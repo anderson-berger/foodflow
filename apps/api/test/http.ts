@@ -3,6 +3,7 @@ import { createApp } from '../src/app.js';
 import type { Clock } from '../src/platform/clock.js';
 import { loadConfig, type AppConfig } from '../src/platform/config.js';
 import { createLogger, type Logger } from '../src/platform/log.js';
+import type { WorkerTrigger } from '../src/platform/outbox/trigger.js';
 
 export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   const config = loadConfig({
@@ -32,10 +33,30 @@ export function captureLogger(): { logger: Logger; lines: () => Record<string, u
   };
 }
 
-export function createTestApp(options: { config?: Partial<AppConfig>; logger?: Logger } = {}) {
-  const clock = fakeClock();
+/** Disparo falso: só conta as chamadas. */
+export function fakeWorkerTrigger(): WorkerTrigger & { calls: number } {
+  const fake = {
+    calls: 0,
+    trigger: () => {
+      fake.calls++;
+      return Promise.resolve();
+    },
+  };
+  return fake;
+}
+
+export interface TestAppOptions {
+  config?: Partial<AppConfig>;
+  logger?: Logger;
+  clock?: ReturnType<typeof fakeClock>;
+  workerTrigger?: WorkerTrigger;
+}
+
+export function createTestApp(options: TestAppOptions = {}) {
+  const clock = options.clock ?? fakeClock();
   const app = createApp({
     clock,
+    workerTrigger: options.workerTrigger ?? fakeWorkerTrigger(),
     config: testConfig(options.config),
     logger: options.logger ?? captureLogger().logger,
   });

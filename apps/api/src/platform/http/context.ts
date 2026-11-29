@@ -2,6 +2,7 @@ import type { Account, Role } from '@foodflow/contracts';
 import type { Clock } from '../clock.js';
 import type { AppConfig } from '../config.js';
 import type { Logger } from '../log.js';
+import type { WorkerTrigger } from '../outbox/trigger.js';
 
 /** Montado pelo middleware session. */
 export interface SessionContext {
@@ -24,6 +25,7 @@ export interface AuthContext {
 export interface AppEnv {
   Variables: {
     clock: Clock;
+    workerTrigger: WorkerTrigger;
     config: AppConfig;
     requestId: string;
     logger: Logger;

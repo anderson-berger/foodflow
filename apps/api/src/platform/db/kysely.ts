@@ -19,7 +19,9 @@ export function initDb(config: DbConfig): Kysely<DB> {
   pool.on('error', (err) => createLogger().error({ err }, 'erro em conexão ociosa do banco'));
   instance = new Kysely<DB>({
     dialect: new PostgresDialect({ pool }),
-    plugins: [new CamelCasePlugin()],
+    // Só nomes de coluna são convertidos: sem a opção, as chaves de dentro de um jsonb
+    // (ex.: o payload do outbox) voltariam diferentes do que foi gravado.
+    plugins: [new CamelCasePlugin({ maintainNestedObjectKeys: true })],
   });
   return instance;
 }

@@ -14,10 +14,11 @@ import { session } from './platform/http/middlewares/session.js';
 import { tenantContext } from './platform/http/middlewares/tenant-context.js';
 import { route } from './platform/http/route.js';
 import { createLogger, type Logger } from './platform/log.js';
+import { outboxTrigger, type WorkerTrigger } from './platform/outbox/trigger.js';
 
-/** O workerTrigger (6.4) entra na T09, junto com a interface WorkerTrigger. */
 export interface AppDeps {
   clock: Clock;
+  workerTrigger: WorkerTrigger;
   config: AppConfig;
   /** Só os testes passam um, para capturar o log. */
   logger?: Logger;
@@ -29,12 +30,13 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
 
   app.use(async (c, next) => {
     c.set('clock', deps.clock);
+    c.set('workerTrigger', deps.workerTrigger);
     c.set('config', deps.config);
     c.set('logger', logger);
     await next();
   });
   // A ordem dos middlewares por prefixo é a da tabela de 7.5.
-  app.use(originSecret, requestId);
+  app.use(originSecret, requestId, outboxTrigger);
   app.use('/auth/*', noStore);
   app.use('/staff/*', noStore);
   app.use('/auth/login', originGuard);
