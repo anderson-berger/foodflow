@@ -1,7 +1,7 @@
 # T13 — Loja
 
 > Spec: seções 10.7, 12, 13 (hosts locais) · Depende de: T11 · Revisão Opus: não
-> **Bloqueada pela decisão 47**, como a T12.
+> Decisão 47 confirmada em 29/11/2026: Composition API (`<script setup lang="ts">`).
 
 ## Arquivos
 

@@ -1,7 +1,7 @@
 # T12 — Admin
 
 > Spec: seções 10.6, 12, 46/47 (decisões) · Depende de: T11 · Revisão Opus: não
-> **Bloqueada pela decisão 47** (Composition API vs Options API). Não comece antes da confirmação.
+> Decisão 47 confirmada em 29/11/2026: Composition API (`<script setup lang="ts">`).
 
 ## Arquivos
 

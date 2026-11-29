@@ -45,8 +45,9 @@ Resolvida em 29/11/2026: e-mail já cadastrado no `tenant:create` reaproveita a 
 
 Resolvida em 29/11/2026: o mínimo do nome da unidade conta caracteres como o banco, não unidades UTF-16 como o `min()` do Zod (contrato da 10.2 atualizado).
 
+Resolvida em 29/11/2026 (Decisão 47): os fronts usam Composition API (`<script setup lang="ts">`), e não Options API. A T12 e a T13 estão liberadas.
+
 
 | Pendência | Bloqueia |
 |---|---|
-| Decisão 47 (Composition API em vez de Options API) | T12, T13 |
 | Nome do produto e domínios (INPI + Registro.br) | T15b |
