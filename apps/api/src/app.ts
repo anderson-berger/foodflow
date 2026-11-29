@@ -1,11 +1,16 @@
 // Ponto único de montagem da aplicação (spec 000, 6.4).
 import { Hono } from 'hono';
+import { registerAuthRoutes } from './platform/auth/auth.routes.js';
 import type { Clock } from './platform/clock.js';
 import type { AppConfig } from './platform/config.js';
 import type { AppEnv } from './platform/http/context.js';
 import { notFound, onError } from './platform/http/errors.js';
+import { noStore } from './platform/http/middlewares/no-store.js';
+import { originGuard } from './platform/http/middlewares/origin-guard.js';
 import { originSecret } from './platform/http/middlewares/origin-secret.js';
 import { requestId } from './platform/http/middlewares/request-id.js';
+import { session } from './platform/http/middlewares/session.js';
+import { tenantContext } from './platform/http/middlewares/tenant-context.js';
 import { route } from './platform/http/route.js';
 import { createLogger, type Logger } from './platform/log.js';
 
@@ -29,10 +34,19 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   });
   // A ordem dos middlewares por prefixo é a da tabela de 7.5.
   app.use(originSecret, requestId);
+  app.use('/auth/*', noStore);
+  app.use('/staff/*', noStore);
+  app.use('/auth/login', originGuard);
+  app.use('/auth/logout', originGuard);
+  app.use('/auth/tenant', originGuard, session);
+  app.use('/auth/me', originGuard, session);
+  app.use('/staff/*', originGuard, session, tenantContext);
   app.onError(onError);
   app.notFound(notFound);
 
   route(app, { method: 'get', path: '/health', public: true }, {}, (c) => c.json({ status: 'ok' }));
+
+  registerAuthRoutes(app);
 
   return app;
 }

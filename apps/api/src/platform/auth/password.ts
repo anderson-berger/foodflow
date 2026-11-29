@@ -42,6 +42,13 @@ function derive(plain: string, salt: Buffer, options: ScryptOptions): Promise<Bu
   });
 }
 
+async function encode(plain: string): Promise<string> {
+  const salt = randomBytes(SALT_BYTES);
+  const key = await derive(plain, salt, PARAMS);
+  const { N, r, p } = PARAMS;
+  return ['scrypt', N, r, p, salt.toString('base64'), key.toString('base64')].join('$');
+}
+
 async function matches(plain: string, hash: string): Promise<boolean> {
   const parsed = parse(hash);
   if (!parsed) return false;
@@ -55,10 +62,15 @@ export const password = {
     if (plain.length < MIN_PASSWORD_LENGTH) {
       throw new Error(`A senha precisa de pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
     }
-    const salt = randomBytes(SALT_BYTES);
-    const key = await derive(plain, salt, PARAMS);
-    const { N, r, p } = PARAMS;
-    return ['scrypt', N, r, p, salt.toString('base64'), key.toString('base64')].join('$');
+    return encode(plain);
+  },
+
+  /**
+   * Regrava o hash de uma senha que acabou de conferir. Não exige o tamanho mínimo:
+   * se ele aumentar, o login de uma conta antiga não pode passar a falhar.
+   */
+  rehash(plain: string): Promise<string> {
+    return encode(plain);
   },
 
   /** Com `hash` nulo (conta inexistente), gasta o mesmo tempo e devolve false. */

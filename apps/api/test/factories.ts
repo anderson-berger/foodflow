@@ -1,11 +1,9 @@
 // Dados de teste, criados como foodflow_app. Cada teste cria os próprios tenants, sem limpeza.
+import type { Role } from '@foodflow/contracts';
 import { accountsRepo, type Account } from '../src/platform/db/global-repos/accounts.repo.js';
 import { tenantsRepo, type Tenant } from '../src/platform/db/global-repos/tenants.repo.js';
 import { withTenant } from '../src/platform/db/with-tenant.js';
 import { newId } from '../src/platform/ids.js';
-
-// Os valores do check da tabela. A T06 traz o tipo Role em contracts.
-type Role = 'owner' | 'manager' | 'attendant' | 'kitchen' | 'courier';
 
 // O começo do UUIDv7 é o horário; o fim é a parte aleatória.
 const unique = (id: string) => id.slice(-12);
