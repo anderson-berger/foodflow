@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/local.ts"
+    "dev": "tsx watch src/local.ts",
+    "tenant:create": "tsx src/cli/tenant-create.ts",
+    "dev:seed": "tsx src/cli/dev-seed.ts"
   },
   "dependencies": {
     "@foodflow/contracts": "*",

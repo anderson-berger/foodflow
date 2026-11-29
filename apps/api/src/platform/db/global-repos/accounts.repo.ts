@@ -1,6 +1,7 @@
-// Tabela global, sem RLS. Nunca chame de dentro do callback de uma transação (spec 000, 6.1).
+// Tabela global, sem RLS. Dentro do callback de uma transação (spec 000, 6.1), só passando
+// a própria transação como `db`.
 import type { DB } from '@foodflow/db';
-import { sql, type Insertable, type Selectable } from 'kysely';
+import { sql, type Insertable, type Selectable, type Kysely } from 'kysely';
 import { getDb } from '../kysely.js';
 
 export type Account = Selectable<DB['accounts']>;
@@ -8,8 +9,9 @@ export type Account = Selectable<DB['accounts']>;
 export const accountsRepo = {
   insert(
     account: Pick<Insertable<DB['accounts']>, 'id' | 'email' | 'name' | 'passwordHash'>,
+    db: Kysely<DB> = getDb(),
   ): Promise<Account> {
-    return getDb().insertInto('accounts').values(account).returningAll().executeTakeFirstOrThrow();
+    return db.insertInto('accounts').values(account).returningAll().executeTakeFirstOrThrow();
   },
 
   findById(id: string): Promise<Account | undefined> {
