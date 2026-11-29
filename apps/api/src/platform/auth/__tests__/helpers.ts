@@ -40,7 +40,7 @@ export async function createMember(...roles: Parameters<typeof addMembership>[2]
 }
 
 export interface RequestOptions {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PATCH';
   body?: unknown;
   ip?: string;
   cookie?: string;
@@ -59,7 +59,7 @@ export function authApp(options: { config?: Partial<AppConfig>; logger?: Logger 
     const method = options.method ?? 'GET';
     const headers = Object.fromEntries(
       Object.entries({
-        ...(method === 'POST' ? { origin: ORIGIN, 'content-type': 'application/json' } : {}),
+        ...(method !== 'GET' ? { origin: ORIGIN, 'content-type': 'application/json' } : {}),
         cookie: options.cookie,
         ...options.headers,
       }).filter((entry): entry is [string, string] => entry[1] !== undefined),
