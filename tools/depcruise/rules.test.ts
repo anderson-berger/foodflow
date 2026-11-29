@@ -38,6 +38,9 @@ describe('regras do dependency-cruiser', () => {
     ['no-cross-app', 'apps/api/src/cross-app-package.ts'],
     ['contracts-only-zod', 'packages/contracts/src/imports-package.ts'],
     ['contracts-only-zod', 'packages/contracts/src/imports-library.ts'],
+    ['api-client-only-contracts-zod', 'packages/api-client/src/imports-db.ts'],
+    ['api-client-only-contracts-zod', 'packages/api-client/src/imports-api.ts'],
+    ['api-client-only-contracts-zod', 'packages/api-client/src/imports-library.ts'],
     ['module-internals-are-private', 'apps/api/src/modules/units/imports-internal.ts'],
     ['frontends-no-backend', 'apps/admin/src/imports-db-relative.ts'],
     ['frontends-no-backend', 'apps/loja/src/imports-db-package.ts'],
@@ -52,6 +55,7 @@ describe('regras do dependency-cruiser', () => {
   it.each([
     'apps/api/src/modules/units/imports-allowed.ts',
     'packages/contracts/src/imports-allowed.ts',
+    'packages/api-client/src/imports-allowed.ts',
     'apps/api/src/modules/units/imports-with-tenant.ts',
     'apps/api/src/platform/auth/imports-allowed.ts',
     'apps/api/src/platform/outbox/imports-allowed.ts',

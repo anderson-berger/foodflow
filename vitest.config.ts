@@ -14,6 +14,13 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'api-client',
+          root: 'packages/api-client',
+          include: ['__tests__/**/*.test.ts'],
+        },
+      },
+      {
+        test: {
           name: 'db',
           root: 'packages/db',
           include: ['__tests__/**/*.test.ts'],
