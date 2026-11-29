@@ -28,5 +28,25 @@ export default defineConfig(
     files: ['**/*.cjs'],
     languageOptions: { sourceType: 'commonjs' },
   },
+  {
+    // TenantTx e AccountTx só nascem nas três fábricas (spec 000, 6.1 e 6.2).
+    files: ['**/*.ts'],
+    ignores: [
+      'apps/api/src/platform/db/with-tenant.ts',
+      'apps/api/src/platform/db/with-account.ts',
+      'apps/api/src/platform/outbox/tenant-tx.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            ':matches(TSAsExpression, TSTypeAssertion) > TSTypeReference[typeName.name=/^(TenantTx|AccountTx)$/]',
+          message:
+            'TenantTx e AccountTx só nascem em withTenant, withAccount e bindTenant. Não converta o tipo.',
+        },
+      ],
+    },
+  },
   prettier,
 );

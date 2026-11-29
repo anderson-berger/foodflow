@@ -42,6 +42,9 @@ describe('regras do dependency-cruiser', () => {
     ['frontends-no-backend', 'apps/admin/src/imports-db-relative.ts'],
     ['frontends-no-backend', 'apps/loja/src/imports-db-package.ts'],
     ['frontends-no-backend', 'apps/admin/src/imports-api-package.ts'],
+    ['api-db-instance-is-private', 'apps/api/src/modules/units/imports-kysely.ts'],
+    ['with-account-only-auth', 'apps/api/src/platform/outbox/imports-with-account.ts'],
+    ['tenant-tx-only-outbox', 'apps/api/src/platform/auth/imports-tenant-tx.ts'],
   ])('%s barra %s', (rule, file) => {
     expect(rulesViolatedBy(file)).toContain(rule);
   });
@@ -49,6 +52,13 @@ describe('regras do dependency-cruiser', () => {
   it.each([
     'apps/api/src/modules/units/imports-allowed.ts',
     'packages/contracts/src/imports-allowed.ts',
+    'apps/api/src/modules/units/imports-with-tenant.ts',
+    'apps/api/src/platform/auth/imports-allowed.ts',
+    'apps/api/src/platform/outbox/imports-allowed.ts',
+    'apps/api/src/cli/imports-allowed.ts',
+    'apps/api/src/local.ts',
+    'apps/api/src/platform/imports-db-type.ts',
+    'apps/api/src/modules/units/__tests__/imports-allowed.test.ts',
   ])('permite as importações de %s', (file) => {
     expect(result.modules.map((m) => m.source)).toContain(file);
     expect(rulesViolatedBy(file)).toEqual([]);
