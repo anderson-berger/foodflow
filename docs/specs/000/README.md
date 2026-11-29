@@ -43,6 +43,8 @@ Resolvida em 28/11/2026: o `~/foodflow` substitui o `~/comanda`.
 
 Resolvida em 29/11/2026: e-mail já cadastrado no `tenant:create` reaproveita a conta e só cria a membership, sem mudar a senha.
 
+Resolvida em 29/11/2026: o mínimo do nome da unidade conta caracteres como o banco, não unidades UTF-16 como o `min()` do Zod (contrato da 10.2 atualizado).
+
 
 | Pendência | Bloqueia |
 |---|---|

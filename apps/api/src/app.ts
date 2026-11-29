@@ -1,5 +1,6 @@
 // Ponto único de montagem da aplicação (spec 000, 6.4).
 import { Hono } from 'hono';
+import { registerUnitsRoutes } from './modules/units/index.js';
 import { registerAuthRoutes } from './platform/auth/auth.routes.js';
 import type { Clock } from './platform/clock.js';
 import type { AppConfig } from './platform/config.js';
@@ -47,6 +48,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   route(app, { method: 'get', path: '/health', public: true }, {}, (c) => c.json({ status: 'ok' }));
 
   registerAuthRoutes(app);
+  registerUnitsRoutes(app);
 
   return app;
 }

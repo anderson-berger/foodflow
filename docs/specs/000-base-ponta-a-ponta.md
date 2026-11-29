@@ -714,6 +714,10 @@ import { z } from 'zod';
 
 const phone = z.string().trim().regex(/^\d{10,11}$/, 'DDD + número, só dígitos');
 
+// O min() do Zod conta unidades UTF-16 ("🍕" vale 2); o check do banco conta caracteres (vale 1).
+const unitName = z.string().trim().max(80)
+  .refine((v) => Array.from(v).length >= 2, { message: 'Mínimo de 2 caracteres' });
+
 export const Unit = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -727,14 +731,14 @@ export const Unit = z.object({
 export type Unit = z.infer<typeof Unit>;
 
 export const CreateUnitInput = z.object({
-  name: z.string().trim().min(2).max(80),
+  name: unitName,
   phone: phone.nullable().default(null),
   addressLine: z.string().trim().max(200).nullable().default(null),
 });
 
 export const UpdateUnitInput = z.object({
   version: z.number().int().positive(),
-  name: z.string().trim().min(2).max(80).optional(),
+  name: unitName.optional(),
   phone: phone.nullable().optional(),
   addressLine: z.string().trim().max(200).nullable().optional(),
 }).refine((v) => Object.keys(v).length > 1, { message: 'Nada para alterar' });
