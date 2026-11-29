@@ -1,0 +1,5 @@
+/* Estilos globais. As cores vêm de tokens.css. */
+body {
+  background: var(--ff-color-background);
+  color: var(--ff-color-text);
+}
