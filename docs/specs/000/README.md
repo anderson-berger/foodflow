@@ -41,9 +41,10 @@ Além disso, a T04 cria a parte de `trigger.ts` que o `withTenant` usa (`WeakSet
 
 Resolvida em 28/11/2026: o `~/foodflow` substitui o `~/comanda`.
 
+Resolvida em 29/11/2026: e-mail já cadastrado no `tenant:create` reaproveita a conta e só cria a membership, sem mudar a senha.
+
 
 | Pendência | Bloqueia |
 |---|---|
 | Decisão 47 (Composition API em vez de Options API) | T12, T13 |
 | Nome do produto e domínios (INPI + Registro.br) | T15b |
-| E-mail já cadastrado no `tenant:create`: reaproveitar a conta? (a T05 assume que sim) | T05 |

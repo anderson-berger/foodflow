@@ -16,7 +16,9 @@
     "format:check": "prettier --check .",
     "depcruise": "depcruise apps packages --config .dependency-cruiser.cjs",
     "lint:sql": "squawk packages/db/migrations/*.sql",
-    "test": "vitest run"
+    "test": "vitest run",
+    "tenant:create": "npm run tenant:create -w @foodflow/api --",
+    "dev:seed": "npm run dev:seed -w @foodflow/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
