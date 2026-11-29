@@ -1,0 +1,5 @@
+{
+  "name": "@foodflow/api",
+  "private": true,
+  "type": "module"
+}

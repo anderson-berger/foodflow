@@ -1,0 +1,49 @@
+# Spec 000 — tarefas
+
+Fonte da verdade: [`../000-base-ponta-a-ponta.md`](../000-base-ponta-a-ponta.md) (v3.5). Cada tarefa aponta para as seções da spec em vez de copiá-las; **se uma tarefa e a spec divergirem, vale a spec**, exceto nos ajustes de ordem listados abaixo.
+
+Regra para quem executa (Sonnet): uma tarefa por sessão, um PR. Leia a tarefa inteira, depois só as seções da spec que ela cita. Se precisar inventar estrutura que não está na tarefa nem na spec, pare e pergunte.
+
+| # | Tarefa | Depende de | Revisão Opus |
+|---|---|---|---|
+| [T01](tarefa-01.md) | Monorepo, devcontainer, lint, testes, CI básico | — | |
+| [T02](tarefa-02.md) | Papéis do Postgres, migrations, tipos, guardrails G1–G6 | T01 | ✔ |
+| [T03](tarefa-03.md) | Esqueleto da API: `initDb`, `createApp`, erros, `route()`, health | T01 | |
+| [T04](tarefa-04.md) | `withTenant`, `withAccount`, `bindTenant`, isolamento I1–I9 | T02, T03 | ✔ |
+| [T05](tarefa-05.md) | Hash de senha, CLI `tenant:create` e `dev:seed` | T04 | |
+| [T06](tarefa-06.md) | Auth: sessões, limite de tentativas, rotas `/api/auth/*`, A1–A9 | T05 | ✔ |
+| [T07](tarefa-07.md) | Autorização: `requirePermission`, escopo de unidade, Z1 | T06 | ✔ |
+| [T08](tarefa-08.md) | Módulo Unidades + `outbox.append`, U1–U5, U7, Z2, Z3 | T07 | ✔ |
+| [T09](tarefa-09.md) | Worker do outbox e disparo pela API, O1–O6 | T08 | ✔ |
+| [T10](tarefa-10.md) | `GET /api/public/stores/by-host/:host`, U6 | T08 | |
+| [T11](tarefa-11.md) | `packages/api-client` | T10 | |
+| [T12](tarefa-12.md) | Admin (Quasar) | T11 | |
+| [T13](tarefa-13.md) | Loja (Quasar) | T11 | |
+| [T14](tarefa-14.md) | `e2e/serve.ts` + smoke E1 no CI | T12, T13 | |
+| [T15a](tarefa-15a.md) | Runbook de bootstrap AWS + Neon (manual) | T14 | |
+| [T15b](tarefa-15b.md) | Infra Serverless + deploy de stage | T15a + nome e domínios | ✔ |
+| [T16](tarefa-16.md) | Deploy de prod por SHA | T15b | |
+| [T17](tarefa-17.md) | Docs de domínio e guia de novo módulo | T16 | |
+
+T10 pode andar em paralelo com T09; T12 e T13 em paralelo.
+
+## Ajustes de ordem em relação à seção 16 da spec
+
+A quebra revelou três dependências que a tabela da seção 16 não previa. Nenhuma muda comportamento; só move trabalho entre tarefas:
+
+1. **Hash de senha vai para a T05** (não T06). O `tenant:create` grava `password_hash`, então precisa do scrypt antes da T06. A T06 só usa o módulo.
+2. **`authz.ts` (constantes de papéis e permissões) vai para a T06** (não T07). O `GET /api/auth/me` devolve `permissions`, que sai de `ROLE_PERMISSIONS`. A T07 fica com `requirePermission` e o escopo de unidade.
+3. **Z3 vai para a T08** (não T07). O Z3 testa endpoints de Unidades, que só existem na T08.
+
+Além disso, a T04 cria a parte de `trigger.ts` que o `withTenant` usa (`WeakSet` + `AsyncLocalStorage`, esboço de 6.1); a T09 completa o arquivo com o middleware e o `WorkerTrigger`.
+
+## Decisões pendentes que bloqueiam tarefas
+
+Resolvida em 28/11/2026: o `~/foodflow` substitui o `~/comanda`.
+
+
+| Pendência | Bloqueia |
+|---|---|
+| Decisão 47 (Composition API em vez de Options API) | T12, T13 |
+| Nome do produto e domínios (INPI + Registro.br) | T15b |
+| E-mail já cadastrado no `tenant:create`: reaproveitar a conta? (a T05 assume que sim) | T05 |

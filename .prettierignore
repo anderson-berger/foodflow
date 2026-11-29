@@ -1,0 +1,6 @@
+node_modules/
+dist/
+coverage/
+package-lock.json
+# Specs e documentos são escritos à mão; o Prettier não os reformata.
+docs/

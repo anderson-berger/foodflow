@@ -1,0 +1,37 @@
+name: foodflow
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ..:/workspaces/foodflow:cached
+      # Persiste login, histórico de conversas e memória do Claude Code entre rebuilds.
+      - claude-config:/home/node/.claude
+    environment:
+      # Faz o Claude Code guardar também o .claude.json dentro do volume acima.
+      CLAUDE_CONFIG_DIR: /home/node/.claude
+    command: sleep infinity
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18
+    environment:
+      # Senha apenas do ambiente local; o banco não é publicado no host.
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: foodflow
+    volumes:
+      # A imagem 18 guarda os dados em um subdiretório por versão (spec 000, 5.1).
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'postgres', '-d', 'foodflow', '-h', '127.0.0.1']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:
+  claude-config:
