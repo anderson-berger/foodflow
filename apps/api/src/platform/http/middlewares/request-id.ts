@@ -1,7 +1,7 @@
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { newId } from '../../ids.js';
-import type { AppEnv } from '../context.js';
+import type { AppEnv, AuthContext, SessionContext } from '../context.js';
 
 const HEADER = 'x-request-id';
 // O valor recebido vai para o log e para a resposta: limita tamanho e caracteres.
@@ -30,9 +30,13 @@ export const requestId = createMiddleware<AppEnv>(async (c, next) => {
   await next();
   // Reaplica: um handler que devolve um Response pronto não herda os headers do contexto.
   c.header(HEADER, id);
-  // tenantId e accountId entram no log quando houver sessão (T06).
+  // Só existem nos prefixos com sessão (spec 000, 7.5).
+  const session = c.get('session') as SessionContext | undefined;
+  const auth = c.get('auth') as AuthContext | undefined;
   logger.info(
     {
+      ...(session === undefined ? {} : { accountId: session.account.id }),
+      ...(auth === undefined ? {} : { tenantId: auth.tenantId }),
       method: c.req.method,
       route: c.req.path,
       status: c.res.status,
