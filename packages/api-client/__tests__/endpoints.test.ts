@@ -23,6 +23,7 @@ const loginResult: LoginResult = {
 };
 const meResult: MeResult = {
   account,
+  memberships: loginResult.memberships,
   activeTenant: null,
   role: null,
   permissions: [],

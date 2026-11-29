@@ -123,10 +123,12 @@ export async function selectTenant(session: SessionContext, tenantId: string): P
 }
 
 export async function me(session: SessionContext): Promise<MeResult> {
+  const memberships = await listMemberships(session.account.id);
   const access = await resolveTenantAccess(session);
   if (!access) {
     return {
       account: session.account,
+      memberships,
       activeTenant: null,
       role: null,
       permissions: [],
@@ -136,6 +138,7 @@ export async function me(session: SessionContext): Promise<MeResult> {
   const { tenant, auth } = access;
   return {
     account: session.account,
+    memberships,
     activeTenant: { id: tenant.id, name: tenant.name, slug: tenant.slug },
     role: auth.role,
     permissions: [...ROLE_PERMISSIONS[auth.role]],

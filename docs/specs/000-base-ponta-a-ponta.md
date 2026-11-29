@@ -549,7 +549,7 @@ Em `POST/PUT/PATCH/DELETE`: o header `Origin` precisa estar em `ALLOWED_ORIGINS`
 |---|---|---|
 | `POST /api/auth/login` | `{ email, password }` | Aplica o limite de tentativas (7.4), cria a sessão e grava o cookie. Lê as memberships com `withAccount` (6.2). Devolve `{ account, memberships: [{ tenantId, tenantName, role }] }`. Com exatamente 1 membership ativa, já define o tenant ativo |
 | `POST /api/auth/tenant` | `{ tenantId }` | Exige membership ativa nesse tenant e tenant `active`; define `active_tenant_id` |
-| `GET /api/auth/me` | — | `{ account, activeTenant: { id, name, slug } \| null, role, permissions: string[], unitScope: 'all' \| string[] }` |
+| `GET /api/auth/me` | — | `{ account, memberships: [{ tenantId, tenantName, role }], activeTenant: { id, name, slug } \| null, role, permissions: string[], unitScope: 'all' \| string[] }` |
 | `POST /api/auth/logout` | — | Não passa pelo middleware `session`. A rota lê o cookie por conta própria: se a sessão existir e estiver ativa, grava `revoked_at`; depois apaga o cookie. Sempre `204`, com ou sem sessão |
 
 ### 7.4 Regras de login

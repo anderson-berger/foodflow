@@ -37,6 +37,7 @@ describe('A4. empresa ativa', () => {
     const me = await app.request('/auth/me', { cookie });
     expect(await me.json()).toEqual({
       account,
+      memberships: [{ tenantId: tenant.id, tenantName: tenant.name, role: 'owner' }],
       activeTenant: { id: tenant.id, name: tenant.name, slug: tenant.slug },
       role: 'owner',
       permissions: ROLE_PERMISSIONS.owner,
@@ -63,6 +64,14 @@ describe('A4. empresa ativa', () => {
     const before = await app.request('/auth/me', { cookie });
     expect(await before.json()).toEqual({
       account,
+      // Por nome da empresa, como no login.
+      memberships: memberships
+        .map(({ tenant }, index) => ({
+          tenantId: tenant.id,
+          tenantName: tenant.name,
+          role: index === 0 ? 'owner' : 'kitchen',
+        }))
+        .sort((a, b) => a.tenantName.localeCompare(b.tenantName)),
       activeTenant: null,
       role: null,
       permissions: [],
@@ -236,7 +245,8 @@ describe('A8. empresa ativa que perdeu a validade → 403 tenant_not_selected', 
 
     await expectError(await app.request('/staff/ping', { cookie }), 403, 'tenant_not_selected');
     const me = await app.request('/auth/me', { cookie });
-    expect(await me.json()).toMatchObject({ activeTenant: null, permissions: [] });
+    // A empresa que perdeu a validade também sai da lista de escolha.
+    expect(await me.json()).toMatchObject({ memberships: [], activeTenant: null, permissions: [] });
   });
 });
 

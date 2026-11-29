@@ -47,6 +47,8 @@ Resolvida em 29/11/2026: o mínimo do nome da unidade conta caracteres como o ba
 
 Resolvida em 29/11/2026 (Decisão 47): os fronts usam Composition API (`<script setup lang="ts">`), e não Options API. A T12 e a T13 estão liberadas.
 
+Resolvida em 29/11/2026: o `GET /api/auth/me` devolve também `memberships` (como o login). Sem isso, a tela `/empresa` do admin não teria a lista depois de recarregar a página (spec 7.3 atualizada).
+
 
 | Pendência | Bloqueia |
 |---|---|
