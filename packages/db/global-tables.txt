@@ -1,0 +1,9 @@
+# Tabelas sem RLS (spec 000, 5.4). Uma por linha: nome, seguido de "# justificativa".
+# Os guardrails G1–G3 leem este arquivo. Incluir uma tabela aqui exige justificativa e revisão.
+tenants            # é o próprio cadastro de tenants
+tenant_domains     # resolve host → tenant antes de existir tenant ativo
+accounts           # identidade global: uma conta pode ser membro de vários tenants
+auth_throttle      # limite de tentativas, usado antes de haver conta ou tenant
+sessions           # sessão pertence à conta, não a um tenant
+outbox_events      # o worker lê eventos de todos os tenants; escrita só via outbox.append(tx)
+schema_migrations  # controle do dbmate; foodflow_app não tem nenhum privilégio nela

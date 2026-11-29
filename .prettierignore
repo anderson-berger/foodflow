@@ -2,5 +2,7 @@ node_modules/
 dist/
 coverage/
 package-lock.json
+# Gerado pelo kysely-codegen; o db:check compara com a saída original.
+packages/db/src/types.ts
 # Specs e documentos são escritos à mão; o Prettier não os reformata.
 docs/

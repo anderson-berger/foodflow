@@ -40,7 +40,8 @@ module.exports = {
       comment: 'Os fronts não importam o banco nem a API.',
       severity: 'error',
       from: { path: '^apps/(admin|loja)/' },
-      to: { path: '^(packages/db|apps/api)/|^@foodflow/(db|api)(/|$)' },
+      // O prefixo ../ aparece nas fixtures do teste, que resolvem para o pacote real.
+      to: { path: '^(\\.\\./)*(packages/db|apps/api)/|^@foodflow/(db|api)(/|$)' },
     },
   ],
   options: {
