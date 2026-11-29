@@ -1,5 +1,23 @@
 {
   "name": "@foodflow/api",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/local.ts"
+  },
+  "dependencies": {
+    "@foodflow/contracts": "*",
+    "@foodflow/db": "*",
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23",
+    "kysely": "^0.29.9",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "uuidv7": "^1.2.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15"
+  }
 }

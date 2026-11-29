@@ -24,6 +24,7 @@ export default defineConfig({
           name: 'api',
           root: 'apps/api',
           include: ['{src,test}/**/*.test.ts'],
+          setupFiles: ['test/setup.ts'],
         },
       },
       {
