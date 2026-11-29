@@ -2,6 +2,7 @@
 import type { ErrorDetail, Permission } from '@foodflow/contracts';
 import type { Context, Hono } from 'hono';
 import type { z } from 'zod';
+import { requirePermission } from '../authz/require-permission.js';
 import type { AppEnv } from './context.js';
 import { AppError } from './errors.js';
 
@@ -67,9 +68,22 @@ async function validate(
   return input;
 }
 
+// Só este prefixo passa por session e tenantContext (spec 000, 7.5).
+const PERMISSION_PREFIX = '/staff/';
+
+function assertValidDefinition({ method, path, public: isPublic, permission }: RouteDefinition) {
+  const name = `${method.toUpperCase()} ${path}`;
+  if ((isPublic === true) === (permission !== undefined)) {
+    throw new Error(`${name}: declare permission ou public: true, e só um dos dois`);
+  }
+  if (permission !== undefined && !path.startsWith(PERMISSION_PREFIX)) {
+    throw new Error(`${name}: rota com permission só existe sob /api${PERMISSION_PREFIX}`);
+  }
+}
+
 /**
- * A `permission` só fica no registro por enquanto; a T07 passa a checá-la.
- * O handler recebe a entrada já validada pelos schemas.
+ * Com `permission`, a checagem roda antes da validação: quem não pode, recebe 403 sem
+ * saber se a entrada era válida. O handler recebe a entrada já validada pelos schemas.
  */
 export function route<S extends RouteSchemas>(
   app: Hono<AppEnv>,
@@ -77,8 +91,10 @@ export function route<S extends RouteSchemas>(
   schemas: S,
   handler: (c: Context<AppEnv>, input: RouteInput<S>) => Response | Promise<Response>,
 ): void {
+  assertValidDefinition(definition);
   register(definition);
   app.on(definition.method.toUpperCase(), definition.path, async (c) => {
+    if (definition.permission !== undefined) requirePermission(c, definition.permission);
     const input = (await validate(c, schemas)) as RouteInput<S>;
     return handler(c, input);
   });
