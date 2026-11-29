@@ -8,6 +8,7 @@
     "dev:seed": "tsx src/cli/dev-seed.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-lambda": "^3.1179.0",
     "@foodflow/contracts": "*",
     "@foodflow/db": "*",
     "@hono/node-server": "^2.1.11",

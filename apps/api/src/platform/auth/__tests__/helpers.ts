@@ -3,12 +3,10 @@
 import { randomInt } from 'node:crypto';
 import { sql } from 'kysely';
 import { addMembership, createAccount, createTenant } from '../../../../test/factories.js';
-import { createTestApp } from '../../../../test/http.js';
-import type { AppConfig } from '../../config.js';
+import { createTestApp, type TestAppOptions } from '../../../../test/http.js';
 import { accountsRepo } from '../../db/global-repos/accounts.repo.js';
 import { getDb } from '../../db/kysely.js';
 import { route } from '../../http/route.js';
-import type { Logger } from '../../log.js';
 import { password } from '../password.js';
 import { LIMITS, throttleKeys } from '../throttle.js';
 
@@ -48,7 +46,7 @@ export interface RequestOptions {
   headers?: Record<string, string | undefined>;
 }
 
-export function authApp(options: { config?: Partial<AppConfig>; logger?: Logger } = {}) {
+export function authApp(options: TestAppOptions = {}) {
   const { app, clock } = createTestApp(options);
   // Rota de teste sob /api/staff/*, para exercitar o tenantContext.
   route(app, { method: 'get', path: '/staff/ping', permission: 'units.read' }, {}, (c) =>

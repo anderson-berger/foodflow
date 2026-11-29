@@ -19,6 +19,7 @@ const envSchema = z
     SESSION_COOKIE_NAME: z.string().min(1),
     SESSION_COOKIE_SECURE: z.enum(['true', 'false']),
     ORIGIN_SECRET: z.string().min(1).optional(),
+    WORKER_FUNCTION_NAME: z.string().min(1).optional(),
     STORE_BASE_DOMAIN: z.string().min(1),
     DATABASE_URL: z.string().min(1),
   })
@@ -33,6 +34,8 @@ export interface AppConfig {
   sessionCookie: { name: string; secure: boolean };
   /** Ausente: o middleware originSecret fica desligado. */
   originSecret?: string;
+  /** Função do worker; só o lambda.ts precisa dela. */
+  workerFunctionName?: string;
   storeBaseDomain: string;
   db: DbConfig;
 }
@@ -50,6 +53,9 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     allowedOrigins: env.ALLOWED_ORIGINS,
     sessionCookie: { name: env.SESSION_COOKIE_NAME, secure: env.SESSION_COOKIE_SECURE === 'true' },
     ...(env.ORIGIN_SECRET === undefined ? {} : { originSecret: env.ORIGIN_SECRET }),
+    ...(env.WORKER_FUNCTION_NAME === undefined
+      ? {}
+      : { workerFunctionName: env.WORKER_FUNCTION_NAME }),
     storeBaseDomain: env.STORE_BASE_DOMAIN,
     db: { connectionString: env.DATABASE_URL, max: 1, connectionTimeoutMillis: 5000 },
   };

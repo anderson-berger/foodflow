@@ -5,6 +5,9 @@ import { systemClock } from './platform/clock.js';
 import { loadConfig } from './platform/config.js';
 import { closeDb, initDb } from './platform/db/kysely.js';
 import { createLogger } from './platform/log.js';
+import { createHandlers } from './platform/outbox/handlers.js';
+import { runSweep } from './platform/outbox/sweep.js';
+import { InProcessWorkerTrigger } from './platform/outbox/trigger.js';
 
 // Valores do ambiente local (spec 000, seção 13); o que estiver no ambiente tem prioridade.
 // O DATABASE_URL vem do devcontainer.
@@ -19,13 +22,20 @@ const config = loadConfig({
 initDb(config.db);
 
 const logger = createLogger();
-const app = createApp({ clock: systemClock, config, logger });
+const worker = { clock: systemClock, handlers: createHandlers(logger), logger };
+const workerTrigger = new InProcessWorkerTrigger(worker);
+const app = createApp({ clock: systemClock, workerTrigger, config, logger });
+// No lugar do agendamento do Lambda.
+const sweep = setInterval(() => {
+  runSweep(worker).catch((err: unknown) => logger.error({ err }, 'falha na varredura'));
+}, 30_000);
 const server = serve({ fetch: app.fetch, port: 3000 }, ({ port }) => {
   logger.info(`API em http://localhost:${port}/api`);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
+    clearInterval(sweep);
     server.close();
     void closeDb().finally(() => process.exit(0));
   });
