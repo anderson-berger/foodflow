@@ -1,0 +1,92 @@
+// Guards de rota.
+import type { MeResult } from '@foodflow/contracts';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSessionGuard } from '../router/guards';
+import { routes } from '../router/routes';
+import { useSessionStore } from '../stores/session';
+import { api } from './api-mock';
+import { apiError, meAs, meWithoutCompany, twoCompanies } from './fixtures';
+
+vi.mock('../boot/api', () => import('./api-mock'));
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  setActivePinia(createPinia());
+});
+
+function guardFor(me: MeResult | null) {
+  if (me) api.me.mockResolvedValue(me);
+  else api.me.mockRejectedValue(apiError(401, 'unauthenticated'));
+  const guard = createSessionGuard(useSessionStore());
+  return (path: string, meta = {}) => guard({ path, meta });
+}
+
+describe('sem sessão → /login', () => {
+  it.each(['/unidades', '/unidades/nova', '/empresa'])('%s', async (path) => {
+    await expect(guardFor(null)(path)).resolves.toBe('/login');
+  });
+
+  it('o próprio /login abre', async () => {
+    await expect(guardFor(null)('/login')).resolves.toBe(true);
+  });
+});
+
+describe('sem empresa → /empresa', () => {
+  it.each(['/unidades', '/unidades/nova', '/login'])('%s', async (path) => {
+    await expect(guardFor(meWithoutCompany())(path)).resolves.toBe('/empresa');
+  });
+
+  it('o próprio /empresa abre', async () => {
+    await expect(guardFor(meWithoutCompany())('/empresa')).resolves.toBe(true);
+  });
+});
+
+describe('com sessão e empresa', () => {
+  it('abre a lista, e o /login volta para ela', async () => {
+    const go = guardFor(meAs());
+
+    await expect(go('/unidades')).resolves.toBe(true);
+    await expect(go('/login')).resolves.toBe('/unidades');
+  });
+
+  it('/empresa só com mais de uma empresa', async () => {
+    await expect(guardFor(meAs())('/empresa')).resolves.toBe('/unidades');
+    setActivePinia(createPinia());
+    const several = guardFor(meAs('owner', { memberships: twoCompanies }));
+    await expect(several('/empresa')).resolves.toBe(true);
+  });
+
+  it('rota que pede uma permissão que falta volta para a lista', async () => {
+    const go = guardFor(meAs('attendant'));
+
+    await expect(go('/unidades/nova', { permission: 'units.create' })).resolves.toBe('/unidades');
+    await expect(go('/unidades/1', { permission: 'units.update' })).resolves.toBe('/unidades');
+    await expect(go('/unidades', {})).resolves.toBe(true);
+  });
+});
+
+describe('o /me falha por outro motivo', () => {
+  it('vai para o /login sem entrar em laço', async () => {
+    api.me.mockRejectedValue(new TypeError('sem rede'));
+    const guard = createSessionGuard(useSessionStore());
+
+    await expect(guard({ path: '/unidades', meta: {} })).resolves.toBe('/login');
+    await expect(guard({ path: '/login', meta: {} })).resolves.toBe(true);
+  });
+});
+
+describe('tabela de rotas', () => {
+  it('criar e editar pedem permissão; a lista, destino dos redirecionamentos, não', () => {
+    const children = routes.flatMap((route) => route.children ?? []);
+    const permissions = Object.fromEntries(
+      children.map((route) => [route.path, route.meta?.permission]),
+    );
+
+    expect(permissions).toMatchObject({
+      unidades: undefined,
+      'unidades/nova': 'units.create',
+      'unidades/:id': 'units.update',
+    });
+  });
+});

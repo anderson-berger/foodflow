@@ -30,6 +30,8 @@ export type SelectTenantInput = z.infer<typeof SelectTenantInput>;
 
 export const MeResult = z.object({
   account: Account,
+  /** As empresas em que a conta pode entrar, para a tela de escolha funcionar a qualquer momento. */
+  memberships: z.array(MembershipSummary),
   activeTenant: z.object({ id: z.uuid(), name: z.string(), slug: z.string() }).nullable(),
   role: z.enum(ROLES).nullable(),
   permissions: z.array(z.enum(PERMISSIONS)),

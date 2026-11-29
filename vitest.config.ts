@@ -21,6 +21,13 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'admin',
+          root: 'apps/admin',
+          include: ['src/__tests__/*.test.ts'],
+        },
+      },
+      {
+        test: {
           name: 'db',
           root: 'packages/db',
           include: ['__tests__/**/*.test.ts'],
