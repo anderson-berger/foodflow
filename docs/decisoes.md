@@ -36,6 +36,42 @@ Status: **Travada** = decidida · **Proposta** = recomendada, falta confirmar.
 | 22 | Loja em Quasar (modo SSR se necessário para preview de link), sem Nuxt | Proposta | — |
 | 23 | Ambientes local, stage e prod com a mesma infraestrutura como código; o mesmo artefato é promovido de stage para prod | Travada | — |
 
+> 29–41: números não registrados neste arquivo. Se existirem no Project do Claude web, trazer para cá; senão, ficam vagos.
+
+## Spec 000 — base de ponta a ponta (v3.5)
+
+Detalhe e justificativa em [`specs/000-base-ponta-a-ponta.md`](specs/000-base-ponta-a-ponta.md), seção "Leia só isto".
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 42 | Módulo de referência = Unidades | Proposta | — |
+| 43 | API em Hono: um Lambda para a API, outro para o worker; o mesmo `app` roda local em Node | Proposta | — |
+| 44 | Kysely + kysely-codegen; migrations em SQL puro com dbmate; lint com squawk | Proposta | — |
+| 45 | Auth da equipe: e-mail + senha (scrypt), sessão opaca no Postgres, cookie `__Host-`; tenant ativo na sessão | Proposta | — |
+| 46 | Mesma origem: cada front publica a API em `/api/*` pelo próprio CloudFront; a loja acha o tenant pelo host | Proposta | — |
+| 47 | Fronts em Quasar + Vue 3 Composition API (`<script setup>`) + TS + Pinia. **Confirmar: bloqueia a T12 e a T13** | Proposta | — |
+| 48 | IaC com Serverless Framework 4 + Compose; artefato gerado uma vez e promovido | Proposta | — |
+| 49 | CI e deploy em GitHub Actions | Proposta | — |
+| 50 | Vitest contra Postgres real; guardrails genéricos pelo catálogo do Postgres; um smoke E2E com Playwright | Proposta | — |
+| 51 | Tenant e dono criados por CLI (`tenant:create`); sem cadastro self-service no MVP | Proposta | — |
+| 52 | Postgres no Neon, um projeto por ambiente; API pelo pooler, migrations pela conexão direta, do CI | Proposta | — |
+| 53 | Região `sa-east-1` (certificados do CloudFront em `us-east-1`) | Proposta | — |
+| 54 | Domínios só depois de fechar o nome (INPI + Registro.br); DNS no Route 53 | Proposta | — |
+| 55 | AWS Organizations com 3 contas; IAM Identity Center; GitHub Actions por OIDC; alarme de orçamento | Proposta | — |
+| 56 | Worker do outbox disparado pela API após commit com eventos, mais varredura agendada | Proposta | — |
+| 57 | Artefatos de build num bucket S3 da conta de prod, indexados pelo SHA | Proposta | — |
+
+## Spec 001 — catálogo e montador (v2)
+
+Detalhe em [`specs/001-catalogo-montador.md`](specs/001-catalogo-montador.md), seção 2.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 58 | Cálculo do preço da pizza como função pura em `packages/pizza-pricing`, usada pela API e pela loja | Travada | — |
+| 59 | `422` para regra de negócio violada, com códigos `snake_case` em `errors.ts`; referência inválida no body é `422 <coisa>_not_found` | Travada | — |
+| 60 | `POST .../pizza/quote` público sem `originGuard` (sem sessão, sem gravação); a regra para `POST` público que grava fica para pedidos | Travada | — |
+| 61 | Catálogo do tenant, não da unidade; itens só são desativados, nunca apagados | Travada | — |
+
 ## Forma de trabalho
 
 | # | Decisão | Status | ADR |

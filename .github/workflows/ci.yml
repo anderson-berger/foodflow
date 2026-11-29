@@ -12,6 +12,23 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Senhas só do banco descartável do CI.
+      DATABASE_URL: postgres://foodflow_app:app_ci@localhost:5432/foodflow?sslmode=disable
+      DATABASE_URL_DIRECT: postgres://foodflow_owner:owner_ci@localhost:5432/foodflow?sslmode=disable
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: foodflow
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d foodflow -h 127.0.0.1"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -23,4 +40,26 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run depcruise
+      - run: npm run lint:sql
+      # pg_dump precisa ser da mesma versão maior do servidor (usado pelo db:check).
+      - name: Instalar cliente do Postgres 18
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
+      # O serviço de container não monta arquivos no initdb.d (spec 000, 5.1).
+      - name: Criar os papéis do banco
+        run: packages/db/bootstrap.sh
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: foodflow
+          BOOTSTRAP_SQL: packages/db/bootstrap.sql
+          FOODFLOW_OWNER_PASSWORD: owner_ci
+          FOODFLOW_APP_PASSWORD: app_ci
+      - run: npm run db:up -w @foodflow/db
+      - run: npm run db:check -w @foodflow/db
       - run: npm test

@@ -1,0 +1,2 @@
+# O dbmate roda cada migration dentro de uma transação.
+assume_in_transaction = true

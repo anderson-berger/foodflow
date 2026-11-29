@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "depcruise": "depcruise apps packages --config .dependency-cruiser.cjs",
+    "lint:sql": "squawk packages/db/migrations/*.sql",
     "test": "vitest run"
   },
   "devDependencies": {
