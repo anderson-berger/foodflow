@@ -1,3 +1,5 @@
+import { quasar, transformAssetUrls } from '@quasar/vite-plugin';
+import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vitest/config';
 
 // O isolamento entre arquivos de teste fica no padrão (ligado). Não desligar:
@@ -24,6 +26,20 @@ export default defineConfig({
           name: 'admin',
           root: 'apps/admin',
           include: ['src/__tests__/*.test.ts'],
+        },
+      },
+      {
+        // Os testes da loja montam componentes: precisam compilar .vue e de um DOM.
+        // O plugin do Quasar importa os componentes usados no template, como no build.
+        plugins: [vue({ template: { transformAssetUrls } }), quasar()],
+        // Fora do navegador, o pacote resolve para a versão de SSR, que não monta aqui.
+        resolve: { alias: [{ find: /^quasar$/, replacement: 'quasar/dist/quasar.client.js' }] },
+        test: {
+          name: 'loja',
+          root: 'apps/loja',
+          include: ['src/__tests__/*.test.ts'],
+          environment: 'happy-dom',
+          environmentOptions: { happyDOM: { url: 'http://forno-alto.loja.localhost:9002/' } },
         },
       },
       {
