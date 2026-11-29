@@ -27,6 +27,11 @@ export const unitsRepo = {
     return query.orderBy('name').orderBy('id').execute();
   },
 
+  /** Todas as unidades do tenant, para leituras sem escopo de membro (ex.: a loja). */
+  listAll(tx: TenantTx): Promise<UnitRow[]> {
+    return unitsRepo.list(tx, 'all');
+  },
+
   findById(tx: TenantTx, id: string): Promise<UnitRow | undefined> {
     return byId(tx, id).executeTakeFirst();
   },

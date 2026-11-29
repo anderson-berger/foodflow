@@ -1,0 +1,121 @@
+// Leitura pública da loja (spec 000, seção 15: U6).
+import { describe, expect, it } from 'vitest';
+import { createTenant, createUnitRaw } from '../../../../test/factories.js';
+import { createTestApp } from '../../../../test/http.js';
+import { errorCode, suspendTenant } from '../../../platform/auth/__tests__/helpers.js';
+import { tenantDomainsRepo } from '../../../platform/db/global-repos/tenant-domains.repo.js';
+import { withTenant } from '../../../platform/db/with-tenant.js';
+
+async function store(...unitNames: string[]) {
+  const tenant = await createTenant();
+  const host = `${tenant.slug}.loja.localhost`;
+  await tenantDomainsRepo.insert({ host, tenantId: tenant.id, kind: 'platform' });
+  const unitIds = [];
+  for (const name of unitNames) unitIds.push(await createUnitRaw(tenant.id, name));
+  return { tenant, host, unitIds };
+}
+
+// Sem cookie e sem Origin: é o que um visitante manda.
+const getStore = (host: string) =>
+  createTestApp().app.request(`/api/public/stores/by-host/${host}`);
+
+describe('U6. loja pelo host', () => {
+  it('host conhecido → nome da loja e só as unidades daquele tenant, por nome', async () => {
+    const { tenant, host, unitIds } = await store('Centro', 'Aeroporto');
+    await store('De outra loja');
+    await withTenant({ tenantId: tenant.id, accountId: null }, (tx) =>
+      tx
+        .updateTable('units')
+        .set({ phone: '11987654321', addressLine: 'Rua A, 1', isOpen: true })
+        .where('id', '=', unitIds[0]!)
+        .execute(),
+    );
+
+    const res = await getStore(host);
+
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({
+      storeName: tenant.name,
+      units: [
+        { id: unitIds[1], name: 'Aeroporto', phone: null, addressLine: null, isOpen: false },
+        {
+          id: unitIds[0],
+          name: 'Centro',
+          phone: '11987654321',
+          addressLine: 'Rua A, 1',
+          isOpen: true,
+        },
+      ],
+    });
+  });
+
+  it('a resposta não tem nenhum campo fora do PublicStore', async () => {
+    const { host } = await store('Matriz');
+
+    const raw = (await (await getStore(host)).json()) as { units: object[] };
+
+    expect(Object.keys(raw).sort()).toEqual(['storeName', 'units']);
+    expect(Object.keys(raw.units[0]!).sort()).toEqual([
+      'addressLine',
+      'id',
+      'isOpen',
+      'name',
+      'phone',
+    ]);
+  });
+
+  it('loja sem unidades → lista vazia', async () => {
+    const { host } = await store();
+
+    await expect((await getStore(host)).json()).resolves.toMatchObject({ units: [] });
+  });
+
+  it('host desconhecido e tenant suspenso → o mesmo 404', async () => {
+    const { tenant, host } = await store('Matriz');
+    await suspendTenant(tenant.id);
+
+    const bodyOf = async (res: Response) => {
+      expect(res.status).toBe(404);
+      const { requestId, ...body } = (await res.json()) as Record<string, unknown>;
+      expect(requestId).toBeDefined();
+      return body;
+    };
+    const unknown = await bodyOf(await getStore('nao-existe.loja.localhost'));
+    const suspended = await bodyOf(await getStore(host));
+
+    expect(suspended).toEqual(unknown);
+  });
+});
+
+describe('host inválido → 400', () => {
+  it.each<[string, string]>([
+    ['com porta', 'forno-alto.loja.localhost:9002'],
+    ['com porta codificada', 'forno-alto.loja.localhost%3A9002'],
+    ['com maiúsculas', 'Forno-Alto.loja.localhost'],
+    ['com sublinhado', 'forno_alto.loja.localhost'],
+    ['com espaço', 'forno%20alto'],
+    ['com rótulo vazio', 'forno-alto..localhost'],
+    ['com 254 caracteres', 'a'.repeat(254)],
+  ])('%s', async (_name, host) => {
+    const res = await getStore(host);
+
+    expect(res.status).toBe(400);
+    await expect(errorCode(res)).resolves.toBe('validation_failed');
+  });
+
+  it('253 caracteres ainda são aceitos pela validação', async () => {
+    expect((await getStore('a'.repeat(253))).status).toBe(404);
+  });
+});
+
+describe('cache', () => {
+  it('a loja pode ficar em cache por 10 s', async () => {
+    const { host } = await store('Matriz');
+
+    expect((await getStore(host)).headers.get('cache-control')).toBe('public, max-age=10');
+  });
+
+  it('o 404 não vai para o cache', async () => {
+    expect((await getStore('nao-existe.loja.localhost')).headers.get('cache-control')).toBeNull();
+  });
+});
