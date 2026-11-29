@@ -28,6 +28,18 @@ module.exports = {
       to: { pathNot: '^packages/contracts/|(^|/)node_modules/zod/|^zod(/|$)' },
     },
     {
+      name: 'api-client-only-contracts-zod',
+      comment:
+        'O api-client roda no navegador: só contracts e zod (os testes do pacote ficam de fora).',
+      severity: 'error',
+      from: { path: '^packages/api-client/', pathNot: '/__tests__/|\\.test\\.ts$' },
+      // O prefixo ../ aparece nas fixtures do teste, que resolvem para o pacote real.
+      to: {
+        pathNot:
+          '^packages/api-client/|^(\\.\\./)*packages/contracts/|(^|/)node_modules/zod/|^(zod|@foodflow/contracts)(/|$)',
+      },
+    },
+    {
       name: 'module-internals-are-private',
       comment: 'Um módulo da API só importa outro pelo index.ts dele.',
       severity: 'error',
