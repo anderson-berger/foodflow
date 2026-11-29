@@ -7,3 +7,7 @@ coverage/
 !.env.example
 *.log
 .DS_Store
+
+# Gerado pelo Quasar CLI
+.quasar/
+quasar.config.*.temporary.compiled*

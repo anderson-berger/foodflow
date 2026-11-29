@@ -1,0 +1,50 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { errorMessage } from '../errors';
+import { useSessionStore } from '../stores/session';
+
+const router = useRouter();
+const session = useSessionStore();
+
+const drawer = ref(false);
+const error = ref<string | null>(null);
+
+async function logout() {
+  error.value = null;
+  try {
+    await session.logout();
+    await router.push('/login');
+  } catch (err) {
+    error.value = `Não foi possível sair. ${errorMessage(err)}`;
+  }
+}
+</script>
+
+<template>
+  <q-layout view="hHh lpR fFf">
+    <q-header elevated>
+      <q-toolbar>
+        <q-btn flat round icon="menu" aria-label="Menu" @click="drawer = !drawer" />
+        <q-toolbar-title>FoodFlow</q-toolbar-title>
+        <q-btn flat icon="logout" label="Sair" @click="logout" />
+      </q-toolbar>
+    </q-header>
+
+    <q-drawer v-model="drawer" show-if-above bordered>
+      <q-list>
+        <q-item-label header>{{ session.me?.activeTenant?.name }}</q-item-label>
+        <q-item v-if="session.can('units.read')" clickable to="/unidades">
+          <q-item-section avatar><q-icon name="store" /></q-item-section>
+          <q-item-section>Unidades</q-item-section>
+        </q-item>
+      </q-list>
+    </q-drawer>
+
+    <q-page-container>
+      <q-banner v-if="error" class="bg-red-1 text-negative" role="alert">{{ error }}</q-banner>
+      <!-- A chave recria a tela quando duas rotas usam o mesmo componente. -->
+      <router-view :key="$route.path" />
+    </q-page-container>
+  </q-layout>
+</template>

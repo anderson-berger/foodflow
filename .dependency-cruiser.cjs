@@ -91,7 +91,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(^|/)dist/' },
+    exclude: { path: '(^|/)(dist|\\.quasar)/' },
     // Também enxerga `import type`, que desaparece na compilação.
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
