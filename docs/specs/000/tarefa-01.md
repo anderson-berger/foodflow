@@ -10,14 +10,14 @@ Repositório vazio que compila, lint e testa no CI, com a estrutura de pastas da
 
 ```
 package.json                      npm workspaces: apps/*, packages/*; scripts typecheck, lint, format:check, depcruise, test
-.nvmrc                            22
+.nvmrc                            24
 .gitignore, .editorconfig, .prettierrc
 packages/config/tsconfig.base.json   strict, noUncheckedIndexedAccess, exactOptionalPropertyTypes, module/moduleResolution NodeNext, target ES2023
 packages/config/eslint.config.js     flat config, typescript-eslint (type-checked), prettier
 tsconfig.json                     raiz com references para cada workspace (tsc -b)
 vitest.config.ts                  projects por workspace; NÃO desligar o isolamento entre arquivos (6.4)
 .dependency-cruiser.cjs           regras gerais da seção 4 (ver abaixo)
-.devcontainer/devcontainer.json, Dockerfile (Node 22), docker-compose.yml (serviços app + postgres:18)
+.devcontainer/devcontainer.json, Dockerfile (Node 24), docker-compose.yml (serviços app + postgres:18)
 .github/workflows/ci.yml          npm ci → tsc -b → eslint → prettier --check → depcruise → vitest
 packages/contracts/               package.json, tsconfig, src/index.ts (vazio exportável), um teste trivial
 apps/api/                         package.json, tsconfig, src/.gitkeep

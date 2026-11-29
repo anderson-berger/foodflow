@@ -7,7 +7,7 @@
 ```
 infra/serverless-compose.yml
 infra/certs/serverless.ts      ACM em us-east-1: admin[.stage].<dominio-admin> e *.[stage.]<dominio-loja>; validação por DNS
-infra/api/serverless.ts        Lambda API (nodejs22.x, arm64, 1024 MB) + HTTP API; Lambda worker (reservedConcurrency 2,
+infra/api/serverless.ts        Lambda API (nodejs24.x, arm64, 1024 MB) + HTTP API; Lambda worker (reservedConcurrency 2,
                                agendamento rate(10 minutes) em prod e rate(6 hours) em stage); API com lambda:InvokeFunction só no ARN do worker;
                                env do SSM; package.artifact apontando para o api.zip baixado
 infra/web/serverless.ts        S3 privado + CloudFront por front; comportamento /api/* com a origin request policy própria e o

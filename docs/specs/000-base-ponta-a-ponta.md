@@ -53,7 +53,7 @@ O módulo **Unidades** é o gabarito: a Spec 001 e todas as seguintes copiam a e
 
 | Item | Versão |
 |---|---|
-| Node.js (local, CI e Lambda) | 22 LTS (`nodejs22.x`, arm64) |
+| Node.js (local, CI e Lambda) | 24 LTS (`nodejs24.x`, arm64) |
 | PostgreSQL (devcontainer, CI e Neon) | 18 (GA no Neon desde maio de 2026; a T15a confirma que a região `aws-sa-east-1` oferece a 18 na criação do projeto, e se não oferecer, cai para 17 nos três lugares) |
 | Zod | 4 (`z.uuid()`, `z.iso.datetime()`; não usar as formas antigas `z.string().uuid()` e `z.string().datetime()`) |
 | Kysely + kysely-codegen | `kysely-codegen --camel-case`, para bater com o `CamelCasePlugin` |
@@ -904,7 +904,7 @@ O Chrome e o Firefox resolvem `*.localhost` para 127.0.0.1; em outro navegador, 
 Serviços do Compose (cada um com deploy independente):
 
 1. `certs` (us-east-1): certificados ACM de `admin[.stage].foodflow.com.br` e `*.foodflow.menu` / `*.stage.foodflow.menu`.
-2. `api`: Lambda HTTP (Node 22, arm64, 1024 MB) atrás de API Gateway HTTP API; Lambda do worker com a varredura agendada por estágio (decisão 56); segredos do SSM Parameter Store (`DATABASE_URL`, `ALLOWED_ORIGINS`, `SESSION_COOKIE_NAME`, `ORIGIN_SECRET`, `WORKER_FUNCTION_NAME`). O zip não tem dependência nativa (o hash de senha usa `node:crypto`, 7.4); se alguma for adicionada no futuro, ela precisa de ADR com a estratégia de empacotamento para arm64.
+2. `api`: Lambda HTTP (Node 24, arm64, 1024 MB) atrás de API Gateway HTTP API; Lambda do worker com a varredura agendada por estágio (decisão 56); segredos do SSM Parameter Store (`DATABASE_URL`, `ALLOWED_ORIGINS`, `SESSION_COOKIE_NAME`, `ORIGIN_SECRET`, `WORKER_FUNCTION_NAME`). O zip não tem dependência nativa (o hash de senha usa `node:crypto`, 7.4); se alguma for adicionada no futuro, ela precisa de ADR com a estratégia de empacotamento para arm64.
 3. `web`: um bucket S3 privado e uma distribuição CloudFront por front.
    - **Comportamento `/api/*`** → origem API Gateway:
      - métodos `GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE`;
