@@ -1,9 +1,11 @@
 // Regras de dependência da spec 000, seção 4.
-// As regras de kysely.ts, with-account.ts e tenant-tx.ts entram na T04.
 //
 // Cada alvo é descrito de duas formas: pelo caminho resolvido (apps/..., packages/...)
 // e pelo nome do pacote (@foodflow/...), que é o que sobra quando a importação não resolve.
 // Toda regra tem um teste em tools/depcruise.
+
+// Os testes montam o banco e exercitam os três escopos: ficam fora das regras de acesso ao banco.
+const apiTests = '/__tests__/|\\.test\\.ts$';
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
@@ -42,6 +44,37 @@ module.exports = {
       from: { path: '^apps/(admin|loja)/' },
       // O prefixo ../ aparece nas fixtures do teste, que resolvem para o pacote real.
       to: { path: '^(\\.\\./)*(packages/db|apps/api)/|^@foodflow/(db|api)(/|$)' },
+    },
+    {
+      name: 'api-db-instance-is-private',
+      comment:
+        'O db cru (kysely.ts) só é usado pela infraestrutura. lambda, local e worker entram porque chamam initDb (6.4).',
+      severity: 'error',
+      from: {
+        path: '^apps/api/src/',
+        pathNot: [
+          '^apps/api/src/platform/(db|outbox|auth)/',
+          '^apps/api/src/cli/',
+          '^apps/api/src/(lambda|local|worker)\\.ts$',
+          apiTests,
+        ],
+      },
+      // Importar só o tipo (ex.: DbConfig no config.ts) não dá acesso ao banco.
+      to: { path: '^apps/api/src/platform/db/kysely\\.ts$', dependencyTypesNot: ['type-only'] },
+    },
+    {
+      name: 'with-account-only-auth',
+      comment: 'O escopo só de conta é exclusivo do auth.',
+      severity: 'error',
+      from: { path: '^apps/api/src/', pathNot: ['^apps/api/src/platform/auth/', apiTests] },
+      to: { path: '^apps/api/src/platform/db/with-account\\.ts$' },
+    },
+    {
+      name: 'tenant-tx-only-outbox',
+      comment: 'O bindTenant é exclusivo do worker do outbox.',
+      severity: 'error',
+      from: { path: '^apps/api/src/', pathNot: ['^apps/api/src/platform/outbox/', apiTests] },
+      to: { path: '^apps/api/src/platform/outbox/tenant-tx\\.ts$' },
     },
   ],
   options: {
