@@ -28,6 +28,6 @@ O MVP já é um produto vendável, melhor que o concorrente na experiência de p
 
 ## Em aberto
 
-- Estabelecimento piloto: a VonPappa (Schroeder/SC) é candidata?
+- Estabelecimento piloto: confirmar a pizzaria candidata (o nome real fica fora do repositório; nos docs e no seed, usar `forno-alto` e `nonna-verde`).
 - Pagamento no MVP: só na entrega/retirada, ou já Pix online?
 - Cupons no MVP? (o concorrente tem cupom e cashback)

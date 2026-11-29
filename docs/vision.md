@@ -14,7 +14,7 @@ Todos os apps consomem uma única API e as mesmas regras de negócio. Um pedido 
 
 ## Concorrente de referência
 
-**Consumer + MenuDino.** O Consumer é um sistema de gestão desktop (instalador Windows) que existe desde 2010. O MenuDino é a loja online acoplada a ele. Ponto forte: amplitude (fiscal NFC-e/SAT/NF-e, impressoras, caixa, estoque, iFood, app de entregador com rotas, cardápio grátis, sem taxa por venda). Loja analisada: vonpappapizzas.menudino.com.
+**Consumer + MenuDino.** O Consumer é um sistema de gestão desktop (instalador Windows) que existe desde 2010. O MenuDino é a loja online acoplada a ele. Ponto forte: amplitude (fiscal NFC-e/SAT/NF-e, impressoras, caixa, estoque, iFood, app de entregador com rotas, cardápio grátis, sem taxa por venda). Análise feita numa loja real de pizzaria no MenuDino (não identificada aqui).
 
 Fraquezas observadas na loja deles:
 
@@ -26,7 +26,7 @@ Fraquezas observadas na loja deles:
 
 ## Onde vamos ser claramente melhores
 
-1. **Motor de catálogo e montador de pizza.** O tamanho define quantos sabores cabem; a regra de preço é configurável (maior sabor, média ou proporcional); borda é um grupo de escolha única; complementos têm preço por tamanho sem cadastro duplicado; o cliente vê a pizza dividida enquanto monta.
+1. **Motor de catálogo e montador de pizza.** O tamanho define quantos sabores cabem; a regra de preço é configurável (sabor mais caro ou média das frações; adicional numa fração cobra cheio ou proporcional); borda é um grupo de escolha única; complementos têm preço por tamanho sem cadastro duplicado; o cliente vê a pizza dividida enquanto monta.
 2. **Loja com a marca do restaurante.** Preview do link com a identidade dele, carregamento rápido e domínio próprio.
 3. **100% web.** Sem instalação; o dono gerencia pelo celular e o KDS roda em qualquer tablet.
 
