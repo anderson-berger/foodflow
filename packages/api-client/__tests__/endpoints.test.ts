@@ -1,5 +1,13 @@
 // Cada função: um sucesso e um erro, com fetch falso.
-import type { LoginResult, MeResult, PublicStore, Unit } from '@foodflow/contracts';
+import type {
+  LoginResult,
+  MeResult,
+  PizzaItemInput,
+  PizzaQuote,
+  PublicPizzaCatalog,
+  PublicStore,
+  Unit,
+} from '@foodflow/contracts';
 import { describe, expect, it } from 'vitest';
 import type { ApiClient } from '../src/index.js';
 import { apiError, clientReturning, json, noContent } from './fake-fetch.js';
@@ -32,6 +40,31 @@ const meResult: MeResult = {
 const store: PublicStore = {
   storeName: 'Forno Alto',
   units: [{ id: ID, name: 'Matriz', phone: null, addressLine: null, isOpen: true }],
+};
+const catalog: PublicPizzaCatalog = {
+  settings: { pricingRule: 'highest', fractionOptionPricing: 'full', allowMixedCategories: true },
+  sizes: [{ id: ID, name: 'Média', diameterCm: 30, slices: 6, maxFlavors: 2 }],
+  tiers: [{ id: ID, name: 'Tradicional', prices: [{ sizeId: ID, priceCents: 4990 }] }],
+  flavors: [
+    { id: ID, name: 'Calabresa', description: '', category: 'savory', tierId: ID, color: null },
+  ],
+  optionGroups: [],
+};
+const pizzaItem: PizzaItemInput = {
+  sizeId: ID,
+  fractions: [{ position: 0, flavorId: ID }],
+  options: [],
+  quantity: 1,
+};
+const quote: PizzaQuote = {
+  pricingRule: 'highest',
+  baseCents: 4990,
+  optionsCents: 0,
+  unitPriceCents: 4990,
+  totalCents: 4990,
+  summary: 'Calabresa (inteira)',
+  fractions: [{ position: 0, flavorId: ID, flavorName: 'Calabresa', label: 'Inteira' }],
+  options: [],
 };
 
 interface Endpoint {
@@ -155,6 +188,25 @@ const ENDPOINTS: Endpoint[] = [
     result: store,
     error: [404, 'not_found'],
   },
+  {
+    name: 'getPizzaCatalog',
+    call: (api) => api.getPizzaCatalog('forno-alto.loja.localhost'),
+    method: 'GET',
+    url: '/api/public/stores/by-host/forno-alto.loja.localhost/pizza/catalog',
+    response: () => json(catalog),
+    result: catalog,
+    error: [404, 'not_found'],
+  },
+  {
+    name: 'quotePizza',
+    call: (api) => api.quotePizza('forno-alto.loja.localhost', pizzaItem),
+    method: 'POST',
+    url: '/api/public/stores/by-host/forno-alto.loja.localhost/pizza/quote',
+    sent: pizzaItem,
+    response: () => json(quote),
+    result: quote,
+    error: [422, 'flavor_not_found'],
+  },
 ];
 
 describe('endpoints', () => {
@@ -162,6 +214,18 @@ describe('endpoints', () => {
     const { api } = clientReturning(noContent);
 
     expect(ENDPOINTS.map((e) => e.name).sort()).toEqual(Object.keys(api).sort());
+  });
+
+  it.each<[string, (api: ApiClient, host: string) => Promise<unknown>]>([
+    ['getStoreByHost', (api, host) => api.getStoreByHost(host)],
+    ['getPizzaCatalog', (api, host) => api.getPizzaCatalog(host)],
+    ['quotePizza', (api, host) => api.quotePizza(host, pizzaItem)],
+  ])('%s codifica o host na URL', async (_name, call) => {
+    const { api, calls } = clientReturning(() => apiError(404, 'not_found'));
+
+    await expect(call(api, 'a/b?c')).rejects.toThrow();
+
+    expect(calls[0]!.url).toContain('/by-host/a%2Fb%3Fc');
   });
 
   describe.each(ENDPOINTS)('$name', (endpoint) => {

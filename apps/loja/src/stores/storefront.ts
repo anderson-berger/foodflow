@@ -1,0 +1,48 @@
+// Loja e cardápio, carregados uma vez e usados por todas as telas.
+import { ApiError, createApiClient } from '@foodflow/api-client';
+import type { PublicPizzaCatalog, PublicStore } from '@foodflow/contracts';
+import { defineStore } from 'pinia';
+import { shallowRef } from 'vue';
+
+export type StorefrontStatus = 'idle' | 'loading' | 'ready' | 'not-found' | 'error';
+
+export const useStorefrontStore = defineStore('storefront', () => {
+  const api = createApiClient();
+  const store = shallowRef<PublicStore | null>(null);
+  const catalog = shallowRef<PublicPizzaCatalog | null>(null);
+  const status = shallowRef<StorefrontStatus>('idle');
+
+  // hostname, e nunca host: o endereço da loja é gravado sem porta (spec 000, 10.7).
+  const host = () => location.hostname;
+
+  async function load() {
+    if (status.value === 'ready') return;
+    status.value = 'loading';
+    // allSettled: um 404 vale mesmo que a outra chamada falhe antes por outro motivo.
+    const results = await Promise.allSettled([
+      api.getStoreByHost(host()),
+      api.getPizzaCatalog(host()),
+    ]);
+    const [storeResult, catalogResult] = results;
+    if (storeResult.status === 'fulfilled' && catalogResult.status === 'fulfilled') {
+      store.value = storeResult.value;
+      catalog.value = catalogResult.value;
+      status.value = 'ready';
+      return;
+    }
+    const notFound = results.some(
+      (result) =>
+        result.status === 'rejected' &&
+        result.reason instanceof ApiError &&
+        result.reason.status === 404,
+    );
+    status.value = notFound ? 'not-found' : 'error';
+  }
+
+  /** Só o cardápio. Quem chama trata o erro; o cardápio atual continua valendo. */
+  async function reloadCatalog() {
+    catalog.value = await api.getPizzaCatalog(host());
+  }
+
+  return { store, catalog, status, load, reloadCatalog };
+});

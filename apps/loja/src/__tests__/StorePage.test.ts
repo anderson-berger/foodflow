@@ -1,9 +1,10 @@
 // A página da loja, montada com o Quasar. Só o fetch é falso: o api-client é o de verdade.
 import type { PublicStore } from '@foodflow/contracts';
 import { Quasar } from 'quasar';
-import { createApp, nextTick, type App } from 'vue';
+import { createApp, type App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StorePage from '../pages/StorePage.vue';
+import { all, apiError, get, json, settle, text } from './helpers';
 
 const store: PublicStore = {
   storeName: 'Forno Alto',
@@ -25,28 +26,7 @@ const store: PublicStore = {
   ],
 };
 
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
-const apiError = (status: number, code: string) =>
-  json({ error: { code, message: code }, requestId: 'req-1' }, status);
-
-/** Espera as promessas pendentes (o fetch e a leitura do corpo) e a tela ser redesenhada. */
-async function settle() {
-  await new Promise((resolve) => setTimeout(resolve));
-  await nextTick();
-}
-
 let app: App | undefined;
-
-const all = (selector: string, root: ParentNode = document.body) => [
-  ...root.querySelectorAll<HTMLElement>(selector),
-];
-/** O único elemento do seletor; falha se houver nenhum ou mais de um. */
-function get(selector: string, root?: ParentNode): HTMLElement {
-  const found = all(selector, root);
-  expect({ selector, found: found.length }).toEqual({ selector, found: 1 });
-  return found[0]!;
-}
-const text = (element: Element = document.body) => element.textContent.replace(/\s+/g, ' ').trim();
 
 async function openStore(...responses: (() => Promise<Response>)[]) {
   const fetch = vi.fn();

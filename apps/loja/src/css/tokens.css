@@ -1,19 +1,39 @@
 /*
  * Todas as cores da loja, num lugar só (spec 000, 10.7). O tema de cada restaurante
  * (ADR-001) vai trocar estes valores. Nenhum outro arquivo tem cor literal: o
- * `npm run lint` falha se tiver.
+ * `npm run lint` falha se tiver. Por enquanto há um tema só, o do Forno Alto no mockup
+ * (spec 001, 001c).
  */
 :root {
-  --ff-color-primary: #b23a1e;
-  --ff-color-background: #faf7f5;
+  --ff-color-primary: #c2410c;
+  --ff-color-on-primary: #ffffff;
+  --ff-color-background: #fff8f0;
+  --ff-color-header: #fcebd9;
   --ff-color-surface: #ffffff;
-  --ff-color-text: #1f1a17;
-  --ff-color-text-muted: #6b605a;
-  --ff-color-border: #e5ddd8;
+  --ff-color-text: #1c1917;
+  --ff-color-text-muted: #57534e;
+  --ff-color-border: #eae0d3;
+  /* Aba escolhida e barra do carrinho. */
+  --ff-color-dark: #1c1917;
+  --ff-color-on-dark: #ffffff;
+  /* O anel de massa em volta da pizza. */
+  --ff-color-crust: #f2d9a8;
+  --ff-color-badge-background: #fcebd9;
+  --ff-color-badge-text: #9a3412;
   --ff-color-open-background: #dcf2e0;
   --ff-color-open-text: #14572a;
   --ff-color-closed-background: #ece8e6;
   --ff-color-closed-text: #554c47;
+
+  /* Cores dos sabores sem cor no cadastro (decisão 63). */
+  --ff-flavor-fallback-1: #2563eb;
+  --ff-flavor-fallback-2: #15803d;
+  --ff-flavor-fallback-3: #7e22ce;
+  --ff-flavor-fallback-4: #0e7490;
+  --ff-flavor-fallback-5: #db2777;
+  --ff-flavor-fallback-6: #eab308;
+  --ff-flavor-fallback-7: #78716c;
+  --ff-flavor-fallback-8: #1e3a8a;
 
   /* Os componentes do Quasar leem estas variáveis. */
   --q-primary: var(--ff-color-primary);
