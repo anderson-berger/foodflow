@@ -40,7 +40,7 @@ Textos e regras na spec, item 3. Pontos de atenção:
 
 ## Critérios de aceite (`BuilderPage.step1.test.ts`)
 
-Fetch falso com o seed da 7.1 e o `PublicStore` do Forno Alto, como no `StorePage.test.ts`.
+Com `fakeApi`, `DEMO_CATALOG`, `FORNO_ALTO_STORE` e `mountPage(BuilderPage, { path: '/montar' })`, todos da T06.
 
 - **Troca de tamanho (aceite da spec):** Grande com 3 frações → clicar em Média abre "A Média cabe 2 sabores. Qual quer tirar?"; "Cancelar" mantém a Grande e as 3 frações; marcar uma e "Confirmar" deixa a Média com 2.
 - **Bloqueio de categorias (aceite da spec):** com `allowMixedCategories = false`, escolher Calabresa desabilita a aba Doces e mostra o motivo; tirar a Calabresa libera.

@@ -34,6 +34,30 @@ Os outros três (`prices_incomplete`, `tier_not_found` e `catalog_limit_reached`
 
 Um teste de tipo garante que todo `PizzaErrorCode` é um código de `errors.ts`: se faltar algum, o teste não compila.
 
+## Entradas novas em `ERRORS`
+
+Mesmo formato das existentes (`{ status, message }`), todas com `status: 422`, nesta ordem, depois de `not_found`. A mensagem é o texto exibido ao usuário; use exatamente estas:
+
+| Código | `message` |
+|---|---|
+| `size_not_found` | Tamanho indisponível |
+| `no_flavors` | Escolha pelo menos um sabor |
+| `too_many_flavors` | Sabores demais para este tamanho |
+| `invalid_fraction_positions` | Divisão da pizza inválida |
+| `flavor_not_found` | Sabor indisponível |
+| `mixed_categories_not_allowed` | Esta pizzaria não mistura salgadas e doces na mesma pizza |
+| `price_not_configured` | Preço não configurado |
+| `option_not_found` | Opção indisponível |
+| `option_duplicated` | Opção repetida |
+| `option_not_allowed_per_fraction` | Esta opção vale só para a pizza inteira |
+| `option_group_min_not_met` | Falta escolher uma opção obrigatória |
+| `option_group_max_exceeded` | Opções demais neste grupo |
+| `prices_incomplete` | Preencha o preço de todos os tamanhos |
+| `tier_not_found` | Faixa de preço não encontrada |
+| `catalog_limit_reached` | Limite de itens do cardápio atingido |
+
+**Não mude `ErrorDetail`:** os `details` da 5.2 são objetos, e a conversão para `{ path, issue }[]` é da T05.
+
 ## Detalhes
 
 - Zod 4: `z.uuid()`, nunca `z.string().uuid()`.

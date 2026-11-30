@@ -45,7 +45,7 @@ Importante: o valor do servidor é o que vai para o carrinho, nunca o local.
 
 ## Critérios de aceite
 
-- `useAddToCart.test.ts`, com o api-client falso (fetch falso): os quatro desfechos acima; no `'price-changed'` o carrinho continua vazio e o catálogo é pedido de novo; no `'catalog-changed'` um sabor que sumiu do novo catálogo sai das frações.
+- `useAddToCart.test.ts`, com `fakeApi` e `DEMO_CATALOG` da T06 (a rota `/pizza/quote` responde cada desfecho): os quatro desfechos acima; no `'price-changed'` o carrinho continua vazio e o catálogo é pedido de novo; no `'catalog-changed'` um sabor que sumiu do novo catálogo sai das frações.
 - `BuilderPage.step2.test.ts`:
   - "Sem borda recheada" vem marcada; escolher Catupiry desmarca a anterior e o rodapé mostra "Borda R$ 8,00";
   - com Calabresa + Quatro queijos na Média, Catupiry e Bacon → "Adicionar R$ 71,90";
