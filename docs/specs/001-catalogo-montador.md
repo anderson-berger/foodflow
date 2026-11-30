@@ -190,7 +190,7 @@ Sabor, tamanho ou opção de outro tenant não existem no catálogo carregado, e
 ### 5.3 Rótulos
 
 - `fractions[i].label`: `"1/3"`, `"1/2"`... e `"Inteira"` quando k = 1.
-- `summary`: os sabores agrupados na ordem da primeira posição em que aparecem, com a soma das frações simplificada. Exemplos: `"2/3 Calabresa · 1/3 Margherita"`, `"1/2 Calabresa · 1/2 Margherita"` e `"Calabresa (inteira)"`.
+- `summary`: os sabores agrupados na ordem da primeira posição em que aparecem, com a soma das frações simplificada. Exemplos: `"2/3 Calabresa · 1/3 Margherita"`, `"1/2 Calabresa · 1/2 Margherita"` e `"Calabresa (inteira)"`. Com um sabor só, mesmo repetido em várias frações, o texto é `"<Nome> (inteira)"`; o `label` de cada fração continua `"1/k"`.
 
 ## 6. API
 
