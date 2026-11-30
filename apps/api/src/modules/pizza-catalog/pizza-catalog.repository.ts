@@ -1,6 +1,6 @@
 // SQL do catálogo de pizza. Toda função recebe TenantTx (spec 000, 6.1).
 import type { DB } from '@foodflow/db';
-import type { Insertable } from 'kysely';
+import type { Insertable, Selectable } from 'kysely';
 import type { TenantTx } from '../../platform/db/with-tenant.js';
 
 type Row<T extends keyof DB> = Omit<Insertable<DB[T]>, 'tenantId'>;
@@ -49,4 +49,122 @@ export async function insertPizzaCatalog(tx: TenantTx, rows: PizzaCatalogRows): 
       .values({ ...rows.settings, tenantId: tx.tenantId })
       .execute();
   }
+}
+
+type Found<T extends keyof DB> = Selectable<DB[T]>;
+type FoundPrice = { sizeId: string; priceCents: number };
+
+export interface ActiveCatalogRows {
+  sizes: Found<'pizzaSizes'>[];
+  tiers: Found<'priceTiers'>[];
+  tierPrices: (FoundPrice & { tierId: string })[];
+  flavors: Found<'pizzaFlavors'>[];
+  optionGroups: Found<'optionGroups'>[];
+  optionItems: Found<'optionItems'>[];
+  optionItemPrices: (FoundPrice & { itemId: string })[];
+  settings: Found<'pizzaSettings'> | undefined;
+}
+
+/**
+ * Só o que a loja pode vender: itens ativos, opções de grupos ativos e preços de tamanhos
+ * ativos. As listas saem por (sort, name). Uma consulta por tabela, em sequência.
+ */
+export async function loadActiveCatalog(tx: TenantTx): Promise<ActiveCatalogRows> {
+  const sizes = await tx
+    .selectFrom('pizzaSizes')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('active', '=', true)
+    .orderBy('sort')
+    .orderBy('name')
+    .execute();
+
+  // Faixa não tem active: ela não é desativada (spec 001, seção 8).
+  const tiers = await tx
+    .selectFrom('priceTiers')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .orderBy('sort')
+    .orderBy('name')
+    .execute();
+
+  const tierPrices = await tx
+    .selectFrom('priceTierPrices as price')
+    .innerJoin('pizzaSizes as size', (join) =>
+      join.onRef('size.tenantId', '=', 'price.tenantId').onRef('size.id', '=', 'price.sizeId'),
+    )
+    .select(['price.tierId', 'price.sizeId', 'price.priceCents'])
+    .where('price.tenantId', '=', tx.tenantId)
+    .where('size.active', '=', true)
+    .orderBy('size.sort')
+    .orderBy('size.name')
+    .execute();
+
+  const flavors = await tx
+    .selectFrom('pizzaFlavors')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('active', '=', true)
+    .orderBy('sort')
+    .orderBy('name')
+    .execute();
+
+  const optionGroups = await tx
+    .selectFrom('optionGroups')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('active', '=', true)
+    .orderBy('sort')
+    .orderBy('name')
+    .execute();
+
+  const optionItems = await tx
+    .selectFrom('optionItems as item')
+    .innerJoin('optionGroups as group', (join) =>
+      join.onRef('group.tenantId', '=', 'item.tenantId').onRef('group.id', '=', 'item.groupId'),
+    )
+    .selectAll('item')
+    .where('item.tenantId', '=', tx.tenantId)
+    .where('item.active', '=', true)
+    .where('group.active', '=', true)
+    .orderBy('item.sort')
+    .orderBy('item.name')
+    .execute();
+
+  const optionItemPrices = await tx
+    .selectFrom('optionItemPrices as price')
+    .innerJoin('optionItems as item', (join) =>
+      join.onRef('item.tenantId', '=', 'price.tenantId').onRef('item.id', '=', 'price.itemId'),
+    )
+    .innerJoin('optionGroups as group', (join) =>
+      join.onRef('group.tenantId', '=', 'item.tenantId').onRef('group.id', '=', 'item.groupId'),
+    )
+    .innerJoin('pizzaSizes as size', (join) =>
+      join.onRef('size.tenantId', '=', 'price.tenantId').onRef('size.id', '=', 'price.sizeId'),
+    )
+    .select(['price.itemId', 'price.sizeId', 'price.priceCents'])
+    .where('price.tenantId', '=', tx.tenantId)
+    .where('item.active', '=', true)
+    .where('group.active', '=', true)
+    .where('size.active', '=', true)
+    .orderBy('size.sort')
+    .orderBy('size.name')
+    .execute();
+
+  const settings = await tx
+    .selectFrom('pizzaSettings')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .executeTakeFirst();
+
+  return {
+    sizes,
+    tiers,
+    tierPrices,
+    flavors,
+    optionGroups,
+    optionItems,
+    optionItemPrices,
+    settings,
+  };
 }

@@ -3,10 +3,9 @@
 // e o evento entra na mesma transação do fato. Nada de HTTP neste arquivo.
 import type { CreateUnitInput, PublicStore, Unit, UpdateUnitInput } from '@foodflow/contracts';
 import { inUnitScope } from '../../platform/authz/unit-scope.js';
-import { tenantDomainsRepo } from '../../platform/db/global-repos/tenant-domains.repo.js';
-import { tenantsRepo } from '../../platform/db/global-repos/tenants.repo.js';
 import { withTenant } from '../../platform/db/with-tenant.js';
 import { AppError } from '../../platform/http/errors.js';
+import { resolvePublicTenant } from '../../platform/http/public-tenant.js';
 import type { ServiceContext } from '../../platform/http/service-context.js';
 import { newId } from '../../platform/ids.js';
 import { outbox } from '../../platform/outbox/append.js';
@@ -66,13 +65,7 @@ export const closeUnit = (ctx: ServiceContext, unitId: string) => setUnitOpen(ct
 
 /** Leitura da loja, sem sessão: o host decide o tenant. */
 export async function getPublicStore(host: string): Promise<PublicStore> {
-  // As tabelas globais são lidas antes da transação, nunca dentro dela (6.1).
-  const domain = await tenantDomainsRepo.findByHost(host);
-  const tenant = domain && (await tenantsRepo.findById(domain.tenantId));
-  // Suspenso responde como inexistente: a loja não conta o motivo.
-  if (!tenant || tenant.status !== 'active') throw new AppError('not_found');
-  const units = await withTenant({ tenantId: tenant.id, accountId: null }, (tx) =>
-    unitsRepo.listAll(tx),
-  );
-  return { storeName: tenant.name, units: units.map(toPublicUnit) };
+  const { tenantId, tenantName } = await resolvePublicTenant(host);
+  const units = await withTenant({ tenantId, accountId: null }, (tx) => unitsRepo.listAll(tx));
+  return { storeName: tenantName, units: units.map(toPublicUnit) };
 }

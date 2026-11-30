@@ -44,14 +44,6 @@ export type UpdateUnitInput = z.infer<typeof UpdateUnitInput>;
 
 export const UnitIdParams = z.object({ unitId: z.uuid() });
 
-/** Como o host é gravado em tenant_domains: minúsculo e sem porta. */
-export const StoreHostParams = z.object({
-  host: z
-    .string()
-    .max(253)
-    .regex(/^[a-z0-9-]+(\.[a-z0-9-]+)*$/, 'Host em minúsculas, sem porta'),
-});
-
 export const PublicStore = z.object({
   storeName: z.string(),
   units: z.array(Unit.pick({ id: true, name: true, phone: true, addressLine: true, isOpen: true })),

@@ -4,7 +4,7 @@ import { createRequest, type Fetch } from './http.js';
 import { publicApi } from './public.js';
 import { unitsApi } from './units.js';
 
-export { ApiError, type ApiErrorCode } from './errors.js';
+export { ApiError, toApiError, type ApiErrorCode } from './errors.js';
 export type { Fetch } from './http.js';
 export type { NewUnit } from './units.js';
 

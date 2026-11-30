@@ -6,5 +6,10 @@
     "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo"
   },
   "include": ["src/**/*", "test/**/*"],
-  "references": [{ "path": "../../packages/contracts" }, { "path": "../../packages/db" }]
+  "references": [
+    { "path": "../../packages/api-client" },
+    { "path": "../../packages/contracts" },
+    { "path": "../../packages/db" },
+    { "path": "../../packages/pizza-pricing" }
+  ]
 }

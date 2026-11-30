@@ -3,4 +3,5 @@ export * from './auth.js';
 export * from './authz.js';
 export * from './errors.js';
 export * from './pizza.js';
+export * from './public.js';
 export * from './units.js';
