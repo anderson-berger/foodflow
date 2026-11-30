@@ -38,7 +38,7 @@ Status: **Travada** = decidida · **Proposta** = recomendada, falta confirmar.
 
 > 29–41: números não registrados neste arquivo. Se existirem no Project do Claude web, trazer para cá; senão, ficam vagos.
 
-## Spec 000 — base de ponta a ponta (v3.5)
+## Spec 000 — base de ponta a ponta (v3.6)
 
 Detalhe e justificativa em [`specs/000-base-ponta-a-ponta.md`](specs/000-base-ponta-a-ponta.md), seção "Leia só isto".
 
@@ -49,7 +49,7 @@ Detalhe e justificativa em [`specs/000-base-ponta-a-ponta.md`](specs/000-base-po
 | 44 | Kysely + kysely-codegen; migrations em SQL puro com dbmate; lint com squawk | Proposta | — |
 | 45 | Auth da equipe: e-mail + senha (scrypt), sessão opaca no Postgres, cookie `__Host-`; tenant ativo na sessão | Proposta | — |
 | 46 | Mesma origem: cada front publica a API em `/api/*` pelo próprio CloudFront; a loja acha o tenant pelo host | Proposta | — |
-| 47 | Fronts em Quasar + Vue 3 Composition API (`<script setup>`) + TS + Pinia. **Confirmar: bloqueia a T12 e a T13** | Proposta | — |
+| 47 | Fronts em Quasar + Vue 3 Composition API (`<script setup>`) + TS + Pinia | Travada | — |
 | 48 | IaC com Serverless Framework 4 + Compose; artefato gerado uma vez e promovido | Proposta | — |
 | 49 | CI e deploy em GitHub Actions | Proposta | — |
 | 50 | Vitest contra Postgres real; guardrails genéricos pelo catálogo do Postgres; um smoke E2E com Playwright | Proposta | — |
