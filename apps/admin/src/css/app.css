@@ -1,1 +1,10 @@
 /* Estilos globais do admin. O tema entra com a ADR-001. */
+
+/* A cor do sabor vem do dado e vai em style. Sem cor, fica só a borda. */
+.flavor-dot {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+}
