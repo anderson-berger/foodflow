@@ -68,7 +68,7 @@ Use os `fractions` e `options` do `result.quote` para os textos, em vez de recal
 
 ## Critérios de aceite
 
-Com o seed da 7.1 escrito como `PublicPizzaCatalog` num fixture da loja:
+Com o `DEMO_CATALOG` da T06 (variações por `structuredClone`):
 
 - **Inicialização:** tamanho Média; com `initialFlavorId` de Calabresa, `fractions = [Calabresa]`; Borda com "Sem borda recheada"; um id fora do catálogo é ignorado.
 - **Contador:** na Grande, Calabresa, Calabresa, Margherita → `quote.summary` = "2/3 Calabresa · 1/3 Margherita", `isFull` verdadeiro e um quarto `addFlavor` não muda nada; `removeFlavor(Calabresa)` tira a posição 1 e Margherita passa à posição 1.

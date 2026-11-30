@@ -147,7 +147,7 @@ export function quotePizza(catalog: PizzaCatalog, input: PizzaItemInput): QuoteR
 // QuoteResult = { ok: true; quote: PizzaQuote } | { ok: false; error: PizzaErrorCode; details?: Record<string, unknown> }
 ```
 
-A função é pura: sem I/O, sem relógio e sem exceção para erro de regra. O `catalog` é o mesmo `PublicPizzaCatalog` que a loja recebe (seção 8), só com itens ativos. A API monta esse catálogo no `withTenant`, chama a função e converte `ok: false` em `AppError(code, details)` → `422`.
+A função é pura: sem I/O, sem relógio e sem exceção para erro de regra. O `catalog` é o mesmo `PublicPizzaCatalog` que a loja recebe (seção 8), só com itens ativos. A API monta esse catálogo no `withTenant`, chama a função e converte `ok: false` em `AppError(code, details)` → `422`. Os `details` saem no formato da seção 9 da 000 (`{ path, issue }[]`): cada chave do objeto vira um item, com o valor como texto. Exemplo: `{ maxFlavors: 2 }` → `[{ path: 'maxFlavors', issue: '2' }]`.
 
 ### 5.1 Fórmula
 

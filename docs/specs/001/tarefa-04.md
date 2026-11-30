@@ -13,10 +13,15 @@ Uma única função grava um catálogo completo num tenant. O `dev:seed` usa ess
 ```
 apps/api/src/modules/pizza-catalog/index.ts                   por ora só exporta seedPizzaCatalog, os seeds e os tipos de seed
 apps/api/src/modules/pizza-catalog/pizza-catalog.repository.ts   insertPizzaCatalog(tx, data)
-apps/api/src/modules/pizza-catalog/pizza-catalog.seed.ts      PizzaCatalogSeed (tipo), DEMO_PIZZA_SEED, seedPizzaCatalog(tx, data, clock)
+apps/api/src/modules/pizza-catalog/pizza-catalog.seed.ts      PizzaCatalogSeed (tipo), DEMO_PIZZA_SEED, seedPizzaCatalog(tx, data)
 apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.seed.test.ts
 apps/api/src/cli/dev-seed.ts                                  + catálogo nos dois tenants; atualizar o comentário do topo
+apps/api/src/cli/__tests__/dev-seed.test.ts                   + o snapshot passa a contar as linhas do catálogo (abaixo)
 ```
+
+Sem relógio: `created_at` e `updated_at` usam o `default now()` do banco, como o resto do `dev:seed`.
+
+**Antes de começar:** o `dev-seed.test.ts` roda contra o banco de desenvolvimento. Se ele falhar **antes** de qualquer mudança (por exemplo, com uma unidade criada à mão no admin), pare e avise; não altere o teste para acomodar esse dado.
 
 ## Formato do seed
 
@@ -61,7 +66,7 @@ export interface PizzaCatalogSeed {
 - Com tenant B definido, nada do A aparece.
 - Uma faixa inexistente citada num sabor → `throw` e nada gravado (a transação reverte).
 - `DEMO_PIZZA_SEED` tem preço para todo par (faixa × tamanho ativo) e (opção × tamanho ativo).
-- `dev:seed` duas vezes seguidas não duplica nada; depois dele, os dois tenants têm catálogo.
+- `dev:seed` duas vezes seguidas não duplica nada; depois dele, os dois tenants têm catálogo. No `dev-seed.test.ts`, o `snapshot(slug)` ganha `pizza: { sizes, tiers, flavors, items, settingsRule }`, e a asserção espera `4, 3, 8, 5` nos dois tenants, com `settingsRule` `null` (sem linha) no `forno-alto` e `'average'` no `nonna-verde`.
 
 ## Fora do escopo
 

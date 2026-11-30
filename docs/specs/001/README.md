@@ -42,7 +42,11 @@ Caminho crítico para a demonstração: T02 → T03 → T06 → T08 → T09 → 
 1. **Resolução de host compartilhada (T05).** A T10 da 000 resolve host → tenant dentro do módulo Unidades, e a regra `module-internals-are-private` impede que outro módulo use isso. A T05 extrai essa resolução para `platform/http/public-tenant.ts` e o schema do host para `packages/contracts/src/public.ts`, sem mudar o comportamento (o U6 continua verde).
 2. **Gravação do catálogo nasce na 001a (T04).** A spec põe o CRUD na 001b, mas o seed e os testes de API da 001a precisam inserir catálogo. A T04 cria um único `insertPizzaCatalog(tx, data)` no repositório. A 001b não o substitui: ela usa as funções de CRUD por entidade dela, e esse insert continua servindo ao seed e aos testes.
 3. **Regras do montador num composable (T08).** A spec descreve o montador como tela; a quebra põe todas as regras em `usePizzaBuilder`, testável sem tela, para que a T09 e a T10 sejam só ligação de componentes.
+4. **`details` no formato da 000 (T02, T05).** O `quotePizza` devolve `details` como objeto, mas o `AppError` e o api-client só aceitam `{ path, issue }[]` (seção 9 da 000, que vale sobre esta spec). A T05 converte no service; o `ErrorDetail` não muda. A T02 traz as mensagens dos 15 códigos novos.
+5. **Apoio aos testes da loja (T06).** Um fixture único do catálogo (`DEMO_CATALOG`) e um jeito único de montar página (`mountPage`, `fakeApi`), usados da T07 à T10.
 
 ## Pendências que bloqueiam
 
-Nenhuma. A v3 foi fechada em 30/11/2026, com as decisões 63 e 64 e as escolhas da comparação com o mockup (seed de demonstração, `nonna-verde` com a regra da média, tema único, repetição por contador e página da loja com o cardápio).
+**Banco de desenvolvimento (antes da T04):** o `dev-seed.test.ts` roda contra o banco de desenvolvimento e falha se houver dado criado à mão (hoje, a unidade "Anderson" no `forno-alto`). Limpe ou recrie o banco e rode o `dev:seed` antes da T04; a T04 manda parar se esse teste já falhar no início.
+
+Fora isso, nenhuma. A v3 foi fechada em 30/11/2026, com as decisões 63 e 64 e as escolhas da comparação com o mockup (seed de demonstração, `nonna-verde` com a regra da média, tema único, repetição por contador e página da loja com o cardápio).

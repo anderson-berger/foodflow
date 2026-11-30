@@ -41,7 +41,7 @@ Ordem e textos na spec, 001c, item 1. Pontos de atenção:
 
 ## Critérios de aceite
 
-- `menu.test.ts`, com o seed da 7.1 escrito como `PublicPizzaCatalog`: Calabresa → 3490 e sem selo; Quatro queijos → 3990 e "ESPECIAL"; Romeu e Julieta → 3290 e sem selo; `maxFlavorsOf` → 4.
+- `menu.test.ts`, com o `DEMO_CATALOG` da T06: Calabresa → 3490 e sem selo; Quatro queijos → 3990 e "ESPECIAL"; Romeu e Julieta → 3290 e sem selo; `maxFlavorsOf` → 4.
 - `StorePage.test.ts`:
   - os testes de hoje continuam passando (o fetch falso passa a responder o catálogo também);
   - mostra "FA", o banner com "Até 4 sabores", as seções Pizzas e Pizzas doces na ordem do catálogo e "a partir de R$ 34,90";
