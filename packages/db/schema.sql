@@ -80,6 +80,68 @@ ALTER TABLE ONLY public.membership_units FORCE ROW LEVEL SECURITY;
 
 
 --
+-- Name: option_groups; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.option_groups (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    name text NOT NULL,
+    min_select integer NOT NULL,
+    max_select integer NOT NULL,
+    allow_per_fraction boolean DEFAULT false NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT option_groups_check CHECK ((min_select <= max_select)),
+    CONSTRAINT option_groups_max_select_check CHECK ((max_select >= 1)),
+    CONSTRAINT option_groups_min_select_check CHECK ((min_select >= 0)),
+    CONSTRAINT option_groups_name_check CHECK (((length(name) >= 1) AND (length(name) <= 40)))
+);
+
+ALTER TABLE ONLY public.option_groups FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: option_item_prices; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.option_item_prices (
+    tenant_id uuid NOT NULL,
+    item_id uuid NOT NULL,
+    size_id uuid NOT NULL,
+    price_cents integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT option_item_prices_price_cents_check CHECK (((price_cents >= 0) AND (price_cents <= 1000000)))
+);
+
+ALTER TABLE ONLY public.option_item_prices FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: option_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.option_items (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    group_id uuid NOT NULL,
+    name text NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT option_items_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60)))
+);
+
+ALTER TABLE ONLY public.option_items FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: outbox_events; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -98,6 +160,111 @@ CREATE TABLE public.outbox_events (
     processed_at timestamp with time zone,
     CONSTRAINT outbox_events_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'processed'::text, 'dead'::text])))
 );
+
+
+--
+-- Name: pizza_flavors; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pizza_flavors (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    name text NOT NULL,
+    description text DEFAULT ''::text NOT NULL,
+    category text NOT NULL,
+    tier_id uuid NOT NULL,
+    color text,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT pizza_flavors_category_check CHECK ((category = ANY (ARRAY['savory'::text, 'sweet'::text]))),
+    CONSTRAINT pizza_flavors_color_check CHECK ((color ~ '^#[0-9a-f]{6}$'::text)),
+    CONSTRAINT pizza_flavors_description_check CHECK ((length(description) <= 300)),
+    CONSTRAINT pizza_flavors_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60)))
+);
+
+ALTER TABLE ONLY public.pizza_flavors FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: pizza_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pizza_settings (
+    tenant_id uuid NOT NULL,
+    pricing_rule text DEFAULT 'highest'::text NOT NULL,
+    fraction_option_pricing text DEFAULT 'full'::text NOT NULL,
+    allow_mixed_categories boolean DEFAULT true NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT pizza_settings_fraction_option_pricing_check CHECK ((fraction_option_pricing = ANY (ARRAY['full'::text, 'proportional'::text]))),
+    CONSTRAINT pizza_settings_pricing_rule_check CHECK ((pricing_rule = ANY (ARRAY['highest'::text, 'average'::text])))
+);
+
+ALTER TABLE ONLY public.pizza_settings FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: pizza_sizes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.pizza_sizes (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    name text NOT NULL,
+    diameter_cm integer,
+    slices integer NOT NULL,
+    max_flavors integer NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT false NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT pizza_sizes_diameter_cm_check CHECK (((diameter_cm >= 10) AND (diameter_cm <= 80))),
+    CONSTRAINT pizza_sizes_max_flavors_check CHECK (((max_flavors >= 1) AND (max_flavors <= 4))),
+    CONSTRAINT pizza_sizes_name_check CHECK (((length(name) >= 1) AND (length(name) <= 40))),
+    CONSTRAINT pizza_sizes_slices_check CHECK (((slices >= 1) AND (slices <= 24)))
+);
+
+ALTER TABLE ONLY public.pizza_sizes FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: price_tier_prices; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.price_tier_prices (
+    tenant_id uuid NOT NULL,
+    tier_id uuid NOT NULL,
+    size_id uuid NOT NULL,
+    price_cents integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT price_tier_prices_price_cents_check CHECK (((price_cents >= 0) AND (price_cents <= 1000000)))
+);
+
+ALTER TABLE ONLY public.price_tier_prices FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: price_tiers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.price_tiers (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    name text NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT price_tiers_name_check CHECK (((length(name) >= 1) AND (length(name) <= 40)))
+);
+
+ALTER TABLE ONLY public.price_tiers FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -234,11 +401,115 @@ ALTER TABLE ONLY public.membership_units
 
 
 --
+-- Name: option_groups option_groups_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.option_groups
+    ADD CONSTRAINT option_groups_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: option_groups option_groups_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.option_groups
+    ADD CONSTRAINT option_groups_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: option_item_prices option_item_prices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.option_item_prices
+    ADD CONSTRAINT option_item_prices_pkey PRIMARY KEY (tenant_id, item_id, size_id);
+
+
+--
+-- Name: option_items option_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.option_items
+    ADD CONSTRAINT option_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: option_items option_items_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.option_items
+    ADD CONSTRAINT option_items_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
 -- Name: outbox_events outbox_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.outbox_events
     ADD CONSTRAINT outbox_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: pizza_flavors pizza_flavors_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pizza_flavors
+    ADD CONSTRAINT pizza_flavors_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: pizza_flavors pizza_flavors_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pizza_flavors
+    ADD CONSTRAINT pizza_flavors_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: pizza_settings pizza_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pizza_settings
+    ADD CONSTRAINT pizza_settings_pkey PRIMARY KEY (tenant_id);
+
+
+--
+-- Name: pizza_sizes pizza_sizes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pizza_sizes
+    ADD CONSTRAINT pizza_sizes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: pizza_sizes pizza_sizes_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pizza_sizes
+    ADD CONSTRAINT pizza_sizes_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: price_tier_prices price_tier_prices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.price_tier_prices
+    ADD CONSTRAINT price_tier_prices_pkey PRIMARY KEY (tenant_id, tier_id, size_id);
+
+
+--
+-- Name: price_tiers price_tiers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.price_tiers
+    ADD CONSTRAINT price_tiers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: price_tiers price_tiers_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.price_tiers
+    ADD CONSTRAINT price_tiers_tenant_id_id_key UNIQUE (tenant_id, id);
 
 
 --
@@ -330,10 +601,38 @@ ALTER TABLE ONLY public.units
 
 
 --
+-- Name: option_item_prices_size_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX option_item_prices_size_idx ON public.option_item_prices USING btree (tenant_id, size_id);
+
+
+--
+-- Name: option_items_group_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX option_items_group_idx ON public.option_items USING btree (tenant_id, group_id);
+
+
+--
 -- Name: outbox_pending_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX outbox_pending_idx ON public.outbox_events USING btree (next_attempt_at) WHERE (status = 'pending'::text);
+
+
+--
+-- Name: pizza_flavors_tier_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX pizza_flavors_tier_idx ON public.pizza_flavors USING btree (tenant_id, tier_id);
+
+
+--
+-- Name: price_tier_prices_size_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX price_tier_prices_size_idx ON public.price_tier_prices USING btree (tenant_id, size_id);
 
 
 --
@@ -360,11 +659,107 @@ ALTER TABLE ONLY public.membership_units
 
 
 --
+-- Name: option_groups option_groups_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.option_groups
+    ADD CONSTRAINT option_groups_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: option_item_prices option_item_prices_tenant_id_item_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.option_item_prices
+    ADD CONSTRAINT option_item_prices_tenant_id_item_id_fkey FOREIGN KEY (tenant_id, item_id) REFERENCES public.option_items(tenant_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: option_item_prices option_item_prices_tenant_id_size_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.option_item_prices
+    ADD CONSTRAINT option_item_prices_tenant_id_size_id_fkey FOREIGN KEY (tenant_id, size_id) REFERENCES public.pizza_sizes(tenant_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: option_items option_items_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.option_items
+    ADD CONSTRAINT option_items_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: option_items option_items_tenant_id_group_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.option_items
+    ADD CONSTRAINT option_items_tenant_id_group_id_fkey FOREIGN KEY (tenant_id, group_id) REFERENCES public.option_groups(tenant_id, id);
+
+
+--
 -- Name: outbox_events outbox_events_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.outbox_events
     ADD CONSTRAINT outbox_events_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: pizza_flavors pizza_flavors_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pizza_flavors
+    ADD CONSTRAINT pizza_flavors_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: pizza_flavors pizza_flavors_tenant_id_tier_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pizza_flavors
+    ADD CONSTRAINT pizza_flavors_tenant_id_tier_id_fkey FOREIGN KEY (tenant_id, tier_id) REFERENCES public.price_tiers(tenant_id, id);
+
+
+--
+-- Name: pizza_settings pizza_settings_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pizza_settings
+    ADD CONSTRAINT pizza_settings_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: pizza_sizes pizza_sizes_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.pizza_sizes
+    ADD CONSTRAINT pizza_sizes_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: price_tier_prices price_tier_prices_tenant_id_size_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.price_tier_prices
+    ADD CONSTRAINT price_tier_prices_tenant_id_size_id_fkey FOREIGN KEY (tenant_id, size_id) REFERENCES public.pizza_sizes(tenant_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: price_tier_prices price_tier_prices_tenant_id_tier_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.price_tier_prices
+    ADD CONSTRAINT price_tier_prices_tenant_id_tier_id_fkey FOREIGN KEY (tenant_id, tier_id) REFERENCES public.price_tiers(tenant_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: price_tiers price_tiers_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.price_tiers
+    ADD CONSTRAINT price_tiers_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
 
 
 --
@@ -422,6 +817,24 @@ ALTER TABLE ONLY public.units
 ALTER TABLE public.membership_units ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: option_groups; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.option_groups ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: option_item_prices; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.option_item_prices ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: option_items; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.option_items ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: tenant_memberships own_memberships_read; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -429,10 +842,96 @@ CREATE POLICY own_memberships_read ON public.tenant_memberships FOR SELECT USING
 
 
 --
+-- Name: pizza_flavors; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.pizza_flavors ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: pizza_settings; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.pizza_settings ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: pizza_sizes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.pizza_sizes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: price_tier_prices; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.price_tier_prices ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: price_tiers; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.price_tiers ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: membership_units tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
 CREATE POLICY tenant_isolation ON public.membership_units USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: option_groups tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.option_groups USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: option_item_prices tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.option_item_prices USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: option_items tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.option_items USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: pizza_flavors tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.pizza_flavors USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: pizza_settings tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.pizza_settings USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: pizza_sizes tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.pizza_sizes USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: price_tier_prices tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.price_tier_prices USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: price_tiers tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.price_tiers USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
 
 
 --
@@ -474,4 +973,5 @@ ALTER TABLE public.units ENABLE ROW LEVEL SECURITY;
 
 INSERT INTO public.schema_migrations (version) VALUES
     ('20261201000001'),
-    ('20261201000002');
+    ('20261201000002'),
+    ('20261210000001');
