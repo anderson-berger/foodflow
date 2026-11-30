@@ -5,7 +5,7 @@ import { authApp, errorCode } from '../../../platform/auth/__tests__/helpers.js'
 import { withTenant } from '../../../platform/db/with-tenant.js';
 import { registeredRoutes } from '../../../platform/http/route.js';
 import { DEMO_PIZZA_SEED } from '../index.js';
-import { staffSetup } from './fixtures.js';
+import { fullCatalogOf, pricesFor, staffSetup } from './fixtures.js';
 
 // Cada login roda o scrypt de verdade, que é lento de propósito.
 vi.setConfig({ testTimeout: 30_000 });
@@ -16,7 +16,8 @@ interface Endpoint {
   /** A permissão da tabela 6.2; a matriz esperada sai dela e de ROLE_PERMISSIONS. */
   permission: Permission;
   success: number;
-  body?: unknown;
+  /** Os ids saem do catálogo do tenant de cada papel. */
+  body?: (catalog: StaffPizzaCatalog) => unknown;
 }
 
 const NEW_SETTINGS = {
@@ -34,9 +35,40 @@ const ENDPOINTS: Endpoint[] = [
     path: '/staff/pizza/settings',
     permission: 'catalog.manage',
     success: 200,
-    body: NEW_SETTINGS,
+    body: () => NEW_SETTINGS,
+  },
+  {
+    method: 'POST',
+    path: '/staff/pizza/sizes',
+    permission: 'catalog.manage',
+    success: 201,
+    body: () => ({ name: 'Família', slices: 16, maxFlavors: 4 }),
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/pizza/sizes/:sizeId',
+    permission: 'catalog.manage',
+    success: 200,
+    body: () => ({ version: 1, name: 'Broto' }),
+  },
+  {
+    method: 'POST',
+    path: '/staff/pizza/tiers',
+    permission: 'catalog.manage',
+    success: 201,
+    body: (catalog) => ({ name: 'Premium', prices: pricesFor(catalog.sizes) }),
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/pizza/tiers/:tierId',
+    permission: 'catalog.manage',
+    success: 200,
+    body: () => ({ version: 1, name: 'Clássica' }),
   },
 ];
+
+const urlOf = (path: string, catalog: StaffPizzaCatalog) =>
+  path.replace(':sizeId', catalog.sizes[0]!.id).replace(':tierId', catalog.tiers[0]!.id);
 
 // O DEMO_PIZZA_SEED não grava settings: o PUT com version 0 vale em todo tenant novo.
 
@@ -50,10 +82,11 @@ describe('Z2. matriz papel × endpoint', () => {
   });
 
   it.each(ROLES)('%s', async (role) => {
-    const { send } = await staffSetup(role);
+    const { send, tenantId } = await staffSetup(role);
+    const catalog = await fullCatalogOf(tenantId);
 
     for (const { method, path, permission, success, body } of ENDPOINTS) {
-      const res = await send(method, path, body);
+      const res = await send(method, urlOf(path, catalog), body?.(catalog));
       const allowed = ROLE_PERMISSIONS[role].includes(permission);
       const endpoint = `${method} ${path}`;
       expect({ endpoint, status: res.status }).toEqual({

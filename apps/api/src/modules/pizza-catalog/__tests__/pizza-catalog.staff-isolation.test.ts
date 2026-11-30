@@ -1,15 +1,37 @@
 // Isolamento por tenant no admin do catálogo (spec 000, seção 15: Z3; seção 17, passo 6).
 import { StaffPizzaCatalog } from '@foodflow/contracts';
 import { describe, expect, it, vi } from 'vitest';
-import { authApp } from '../../../platform/auth/__tests__/helpers.js';
+import { authApp, errorCode } from '../../../platform/auth/__tests__/helpers.js';
 import { registeredRoutes } from '../../../platform/http/route.js';
-import { staffSetup } from './fixtures.js';
+import { newId } from '../../../platform/ids.js';
+import { fullCatalogOf, staffSetup } from './fixtures.js';
 
 // Cada login roda o scrypt de verdade, que é lento de propósito.
 vi.setConfig({ testTimeout: 30_000 });
 
 /** Todo endpoint com :id. Rota nova sem entrada aqui faz o primeiro teste falhar. */
-const BY_ID: { method: 'POST' | 'PATCH'; path: string }[] = [];
+const BY_ID: {
+  method: 'POST' | 'PATCH';
+  path: string;
+  /** O registro do catálogo que o :id aponta. */
+  target: (catalog: StaffPizzaCatalog) => { id: string };
+  body: object;
+}[] = [
+  {
+    method: 'PATCH',
+    path: '/staff/pizza/sizes/:sizeId',
+    target: (catalog) => catalog.sizes[0]!,
+    body: { version: 1, name: 'Invadido' },
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/pizza/tiers/:tierId',
+    target: (catalog) => catalog.tiers[0]!,
+    body: { version: 1, name: 'Invadida', prices: [] },
+  },
+];
+
+const urlOf = (path: string, id: string) => path.replace(/:\w+/, id);
 
 it('a tabela cobre todo endpoint com :id de /staff/pizza', () => {
   authApp();
@@ -46,6 +68,25 @@ describe('outro tenant', () => {
     expect(idsB.length).toBeGreaterThan(0);
     expect(idsB.filter((id) => idsA.has(id))).toEqual([]);
   });
+
+  it.each(BY_ID)(
+    '$method $path com id de B → 404, como um id que não existe, e B não muda',
+    async ({ method, path, target, body }) => {
+      const a = await staffSetup();
+      const b = await staffSetup();
+      const before = await fullCatalogOf(b.tenantId);
+      const answer = async (id: string) => {
+        const res = await a.send(method, urlOf(path, id), body);
+        return { status: res.status, code: await errorCode(res) };
+      };
+
+      const foreign = await answer(target(before).id);
+
+      expect(foreign).toEqual({ status: 404, code: 'not_found' });
+      await expect(answer(newId())).resolves.toEqual(foreign);
+      await expect(fullCatalogOf(b.tenantId)).resolves.toEqual(before);
+    },
+  );
 
   it('o PUT de A não muda as configurações de B', async () => {
     const a = await staffSetup();

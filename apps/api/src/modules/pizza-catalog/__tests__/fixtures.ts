@@ -6,6 +6,8 @@ import { authApp, createLogin } from '../../../platform/auth/__tests__/helpers.j
 import { tenantDomainsRepo } from '../../../platform/db/global-repos/tenant-domains.repo.js';
 import { withTenant } from '../../../platform/db/with-tenant.js';
 import { DEMO_PIZZA_SEED, seedPizzaCatalog, type PizzaCatalogSeed } from '../index.js';
+import { toStaffCatalog } from '../pizza-catalog.mapper.js';
+import { loadFullCatalog } from '../pizza-catalog.repository.js';
 
 /** `null` cria a loja sem catálogo. */
 export async function pizzaStore(seed: PizzaCatalogSeed | null = DEMO_PIZZA_SEED) {
@@ -98,3 +100,14 @@ export async function staffSetup(
     app.request(path, { method, cookie, ...(body === undefined ? {} : { body }) });
   return { app, tenantId: tenant.id, host, cookie, send };
 }
+
+/** O catálogo do admin lido do banco, para quem testa sem depender de catalog.read. */
+export function fullCatalogOf(tenantId: string) {
+  return withTenant({ tenantId, accountId: null }, async (tx) =>
+    toStaffCatalog(await loadFullCatalog(tx)),
+  );
+}
+
+/** Um preço igual em cada um dos tamanhos dados. */
+export const pricesFor = (sizes: { id: string }[], priceCents = 5000) =>
+  sizes.map((size) => ({ sizeId: size.id, priceCents }));

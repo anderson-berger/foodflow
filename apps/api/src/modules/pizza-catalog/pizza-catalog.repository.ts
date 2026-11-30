@@ -293,3 +293,227 @@ export function updateSettings(
     .returningAll()
     .executeTakeFirst();
 }
+
+// ── Tamanhos e faixas ──────────────────────────────────────────────
+
+const countOf = async (tx: TenantTx, table: 'pizzaSizes' | 'priceTiers'): Promise<number> => {
+  const { total } = await tx
+    .selectFrom(table)
+    .select((eb) => eb.fn.countAll().as('total'))
+    .where('tenantId', '=', tx.tenantId)
+    .executeTakeFirstOrThrow();
+  return Number(total);
+};
+
+/** Conta também os inativos. */
+export const countSizes = (tx: TenantTx) => countOf(tx, 'pizzaSizes');
+export const countTiers = (tx: TenantTx) => countOf(tx, 'priceTiers');
+
+export type SizeRow = Found<'pizzaSizes'>;
+export type TierRow = Found<'priceTiers'>;
+
+/** Um campo ausente ou undefined não muda. */
+export interface SizeChanges {
+  name?: string | undefined;
+  diameterCm?: number | null | undefined;
+  slices?: number | undefined;
+  maxFlavors?: number | undefined;
+  sort?: number | undefined;
+  active?: boolean | undefined;
+}
+
+export interface TierChanges {
+  name?: string | undefined;
+  sort?: number | undefined;
+}
+
+export function insertSize(tx: TenantTx, size: Row<'pizzaSizes'>): Promise<SizeRow> {
+  return tx
+    .insertInto('pizzaSizes')
+    .values({ ...size, tenantId: tx.tenantId })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+}
+
+export function findSize(tx: TenantTx, id: string): Promise<SizeRow | undefined> {
+  return tx
+    .selectFrom('pizzaSizes')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .executeTakeFirst();
+}
+
+/** Devolve undefined se nenhuma linha tinha esse id e essa versão. */
+export function updateSize(
+  tx: TenantTx,
+  id: string,
+  version: number,
+  changes: SizeChanges,
+): Promise<SizeRow | undefined> {
+  return tx
+    .updateTable('pizzaSizes')
+    .set({ ...changes, version: version + 1, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('version', '=', version)
+    .returningAll()
+    .executeTakeFirst();
+}
+
+/** Trava todas as linhas de tamanho do tenant até o fim da transação. */
+export async function lockSizes(tx: TenantTx): Promise<void> {
+  await tx
+    .selectFrom('pizzaSizes')
+    .select('id')
+    .where('tenantId', '=', tx.tenantId)
+    .orderBy('id')
+    .forUpdate()
+    .execute();
+}
+
+const sizeIds = (tx: TenantTx) =>
+  tx
+    .selectFrom('pizzaSizes')
+    .select('id')
+    .where('tenantId', '=', tx.tenantId)
+    .orderBy('sort')
+    .orderBy('name')
+    .orderBy('id');
+
+export async function listSizeIds(tx: TenantTx): Promise<string[]> {
+  return (await sizeIds(tx).execute()).map((size) => size.id);
+}
+
+export async function listActiveSizeIds(tx: TenantTx): Promise<string[]> {
+  return (await sizeIds(tx).where('active', '=', true).execute()).map((size) => size.id);
+}
+
+export function insertTier(tx: TenantTx, tier: Row<'priceTiers'>): Promise<TierRow> {
+  return tx
+    .insertInto('priceTiers')
+    .values({ ...tier, tenantId: tx.tenantId })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+}
+
+/** A faixa com os preços, na ordem dos tamanhos. */
+export async function findTier(
+  tx: TenantTx,
+  id: string,
+): Promise<{ tier: TierRow; prices: FoundPrice[] } | undefined> {
+  const tier = await tx
+    .selectFrom('priceTiers')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .executeTakeFirst();
+  if (!tier) return undefined;
+
+  const prices = await tx
+    .selectFrom('priceTierPrices as price')
+    .innerJoin('pizzaSizes as size', (join) =>
+      join.onRef('size.tenantId', '=', 'price.tenantId').onRef('size.id', '=', 'price.sizeId'),
+    )
+    .select(['price.sizeId', 'price.priceCents'])
+    .where('price.tenantId', '=', tx.tenantId)
+    .where('price.tierId', '=', id)
+    .orderBy('size.sort')
+    .orderBy('size.name')
+    .orderBy('size.id')
+    .execute();
+  return { tier, prices };
+}
+
+/** Sem changes, só o version e o updated_at mudam (ex.: troca de preços). */
+export function updateTier(
+  tx: TenantTx,
+  id: string,
+  version: number,
+  changes: TierChanges,
+): Promise<TierRow | undefined> {
+  return tx
+    .updateTable('priceTiers')
+    .set({ ...changes, version: version + 1, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('version', '=', version)
+    .returningAll()
+    .executeTakeFirst();
+}
+
+export async function replaceTierPrices(
+  tx: TenantTx,
+  tierId: string,
+  prices: readonly FoundPrice[],
+): Promise<void> {
+  await tx
+    .deleteFrom('priceTierPrices')
+    .where('tenantId', '=', tx.tenantId)
+    .where('tierId', '=', tierId)
+    .execute();
+  if (prices.length === 0) return;
+  await tx
+    .insertInto('priceTierPrices')
+    .values(prices.map((price) => ({ ...price, tierId, tenantId: tx.tenantId })))
+    .execute();
+}
+
+export async function listTierIdsWithoutPrice(tx: TenantTx, sizeId: string): Promise<string[]> {
+  const rows = await tx
+    .selectFrom('priceTiers as tier')
+    .select('tier.id')
+    .where('tier.tenantId', '=', tx.tenantId)
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('priceTierPrices as price')
+            .select('price.tierId')
+            .whereRef('price.tenantId', '=', 'tier.tenantId')
+            .whereRef('price.tierId', '=', 'tier.id')
+            .where('price.sizeId', '=', sizeId),
+        ),
+      ),
+    )
+    .orderBy('tier.sort')
+    .orderBy('tier.name')
+    .orderBy('tier.id')
+    .execute();
+  return rows.map((row) => row.id);
+}
+
+/** Opções ativas, de qualquer grupo, ativo ou não. Na ordem do grupo e, dentro dele, da opção. */
+export async function listActiveItemIdsWithoutPrice(
+  tx: TenantTx,
+  sizeId: string,
+): Promise<string[]> {
+  const rows = await tx
+    .selectFrom('optionItems as item')
+    .innerJoin('optionGroups as group', (join) =>
+      join.onRef('group.tenantId', '=', 'item.tenantId').onRef('group.id', '=', 'item.groupId'),
+    )
+    .select('item.id')
+    .where('item.tenantId', '=', tx.tenantId)
+    .where('item.active', '=', true)
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('optionItemPrices as price')
+            .select('price.itemId')
+            .whereRef('price.tenantId', '=', 'item.tenantId')
+            .whereRef('price.itemId', '=', 'item.id')
+            .where('price.sizeId', '=', sizeId),
+        ),
+      ),
+    )
+    .orderBy('group.sort')
+    .orderBy('group.name')
+    .orderBy('group.id')
+    .orderBy('item.sort')
+    .orderBy('item.name')
+    .orderBy('item.id')
+    .execute();
+  return rows.map((row) => row.id);
+}
