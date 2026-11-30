@@ -23,7 +23,7 @@ Regra para quem executa (Sonnet): uma tarefa por sessão, um PR. Leia a tarefa i
 | [T15a](tarefa-15a.md) | Runbook de bootstrap AWS + Neon (manual) | T14 | |
 | [T15b](tarefa-15b.md) | Infra Serverless + deploy de stage | T15a + nome e domínios | ✔ |
 | [T16](tarefa-16.md) | Deploy de prod por SHA | T15b | |
-| [T17](tarefa-17.md) | Docs de domínio e guia de novo módulo | T16 | |
+| [T17](tarefa-17.md) | Docs de domínio e guia de novo módulo | T14 | |
 
 T10 pode andar em paralelo com T09; T12 e T13 em paralelo.
 
@@ -36,6 +36,12 @@ A quebra revelou três dependências que a tabela da seção 16 não previa. Nen
 3. **Z3 vai para a T08** (não T07). O Z3 testa endpoints de Unidades, que só existem na T08.
 
 Além disso, a T04 cria a parte de `trigger.ts` que o `withTenant` usa (`WeakSet` + `AsyncLocalStorage`, esboço de 6.1); a T09 completa o arquivo com o middleware e o `WorkerTrigger`.
+
+### Deploy adiado (30/11/2026, decisão 62)
+
+A T15a está concluída: a entrega dela é o runbook, que ainda **não foi executado**. A execução, a T15b e a T16 ficam para quando for preciso publicar o sistema. Antes de executar o runbook, confira de novo telas, planos e preços, e decida quem cria as zonas de DNS (spec 13), que nem o runbook nem a lista de arquivos da T15b cobrem.
+
+A **T17 passa a depender só da T14** e vem antes do deploy. Enquanto ele não acontece, o status das decisões de deploy continua Proposta.
 
 ## Decisões pendentes que bloqueiam tarefas
 
