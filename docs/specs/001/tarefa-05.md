@@ -1,6 +1,6 @@
 # T05 — Rotas públicas de catálogo e quote
 
-> Spec 001: seções 6.1, 5 (só como a API chama `quotePizza`), 7 (Q1–Q6), decisões 59 e 60 · Spec 000: 6.1 (regra sem aninhamento), 9, 10, T10 · Depende de: T03, T04, 000/T10 · **Revisão Opus: sim**
+> Spec 001: seções 6.1, 5 (só como a API chama `quotePizza`), 7.1 e 7.2 (Q1–Q7), decisões 59, 60 e 63 · Spec 000: 6.1 (regra sem aninhamento), 9, 10, T10 · Depende de: T03, T04, 000/T10 · **Revisão Opus: sim**
 
 ## Objetivo
 
@@ -17,7 +17,7 @@ apps/api/src/modules/pizza-catalog/pizza-catalog.public.routes.ts
 apps/api/src/modules/pizza-catalog/pizza-catalog.service.ts       getPublicCatalog(host), quote(host, input)
 apps/api/src/modules/pizza-catalog/pizza-catalog.repository.ts    + loadActiveCatalog(tx)
 apps/api/src/modules/pizza-catalog/pizza-catalog.mapper.ts        linhas → PublicPizzaCatalog
-apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.public.test.ts      Q1, Q2, Q4, Q5, Q6
+apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.public.test.ts      Q1, Q2, Q4, Q5, Q6, Q7
 apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.isolation.test.ts   Q3 e vazamento entre tenants
 apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.service.test.ts     mapeamento de erro, catálogo vazio
 apps/api/src/app.ts                                  registra as rotas públicas de pizza
@@ -42,17 +42,17 @@ Ambas são `route(..., { public: true }, ...)`. Não ganham `originGuard` (decis
 - Só itens com `active = true`. O filtro de opções e preços vale também para o grupo do item e para o tamanho do preço: preço de tamanho inativo não entra.
 - Ordem `(sort, name)` em cada lista.
 - `pizza_settings` ausente → os padrões da seção 4.
-- O mapper descarta os grupos sem nenhuma opção ativa (6.1).
+- O mapper descarta os grupos sem nenhuma opção ativa (6.1) e leva a `color` do sabor como está (`null` continua `null`).
 
 ## Critérios de aceite
 
-- **Q1–Q6** da seção 7, usando `seedPizzaCatalog(FORNO_ALTO_PIZZA_SEED)` num tenant criado pela fábrica de testes, não pelo `dev:seed`.
-- **Q2:** o corpo da resposta é `deepEqual` a `quotePizza(catálogo, input)`, em que o catálogo é a resposta do próprio `GET .../catalog`. Não use o fixture da T03, que tem outros UUIDs.
+- **Q1–Q7** da seção 7.2, usando `seedPizzaCatalog(DEMO_PIZZA_SEED)` num tenant criado pela fábrica de testes, não pelo `dev:seed`. O Q7 usa dois tenants da fábrica: um com `DEMO_PIZZA_SEED` e outro com `{ ...DEMO_PIZZA_SEED, settings: { pricingRule: 'average' } }`.
+- **Q2:** o corpo da resposta é `deepEqual` a `quotePizza(catálogo, input)`, em que o catálogo é a resposta do próprio `GET .../catalog`. Não use o fixture da T03, que tem outros UUIDs e outros dados.
 - **Isolamento:**
   - com os tenants A e B ambos com catálogo, o `GET` de A não contém nenhum id de B;
   - Q3: um quote no host de A com o `flavorId` de B devolve a mesma resposta (status, `code` e `details` iguais, salvo o id ecoado) que um UUID aleatório.
 - **Tenant com dados inativos:** um sabor inativo não aparece no `GET`, e um quote com ele dá `422 flavor_not_found`. O mesmo vale para um tamanho inativo, com `size_not_found`.
-- **Catálogo vazio:** o `nonna-verde` da fábrica, sem seed, recebe `200` com listas vazias e `settings` padrão.
+- **Catálogo vazio:** um tenant da fábrica sem seed de catálogo recebe `200` com listas vazias e `settings` padrão. (O `nonna-verde` do `dev:seed` agora tem catálogo; o caso vazio é só do teste.)
 - **Nenhum aninhamento:** os testes rodam com o pool `max: 1` (6.1 da 000). Um aninhamento vira timeout e reprova.
 - O teste que percorre as rotas registradas (Z1) continua verde: as rotas novas declaram `public: true`.
 

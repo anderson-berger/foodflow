@@ -1,8 +1,10 @@
 # Spec 001 — Catálogo de pizzas e montador
 
-> Épico: Catálogo · Versão: v2 (29/11/2026) · Status: aprovada em 29/11/2026; 001a quebrada em tarefas (`001/`)
+> Épico: Catálogo · Versão: v3 (30/11/2026) · Status: aprovada; 001a e 001c quebradas em tarefas (`001/`)
 > Gabarito: Spec 000 v3.5. Tudo que esta spec não diz segue a 000; **se as duas divergirem, a 000 vale**, a não ser que esta spec proponha uma decisão nova (seção 2).
-> Dividida em três fatias, cada uma com seu próprio aceite: **001a** (motor de preço + leitura pública), **001b** (cadastro no admin), **001c** (montador na loja).
+> Dividida em três fatias, cada uma com seu próprio aceite: **001a** (motor de preço + leitura pública), **001b** (cadastro no admin), **001c** (montador na loja). **Ordem de execução: 001a → 001c → 001b** (decisão 64).
+>
+> **v3 (30/11/2026):** incorpora a comparação com o mockup (`001/mockups/loja-e-montador.pdf`): cor por sabor (decisão 63), seed de demonstração com o cardápio do mockup nos dois tenants (7.1), `nonna-verde` com a regra `average`, página da loja com o cardápio de pizzas, repetição de sabor por contador e tema único até a ADR-001.
 
 ## 1. Objetivo
 
@@ -18,6 +20,10 @@ Aprovadas com a v2: estão no `decisoes.md` como Travada.
 | 59 | **`422`** para regra de negócio violada numa entrada que passou no Zod, com códigos em `snake_case` registrados em `errors.ts`, como os outros. Uma referência inválida **dentro do body** (como um sabor inexistente ou de outro tenant) é `422 <coisa>_not_found`; o `404 not_found` continua valendo para o recurso da URL | `400` diz que a forma está errada, `422` que a combinação não é permitida, e o front trata os dois de jeitos diferentes |
 | 60 | O `POST .../pizza/quote` é público e não passa pelo `originGuard`. Ele não tem sessão, não lê cookie e não grava nada, então não há CSRF a evitar. A regra de origem para um `POST` público **que grava** (o checkout) continua para a ADR da fatia de pedidos (7.5 da 000) | Não antecipa uma decisão que pertence a pedidos |
 | 61 | O catálogo é **do tenant**, não da unidade. Itens nunca são apagados, só desativados (`active = false`) | Simplifica o MVP; catálogo por unidade só entra com uma ADR quando houver um tenant com duas unidades e cardápios diferentes |
+| 63 | Cada sabor tem uma **cor opcional** (`pizza_flavors.color`, `#rrggbb` minúsculo). A loja usa essa cor na lista e na fatia do desenho; sem cor, usa uma paleta de reserva do `tokens.css` | O desenho em SVG substitui a foto do sabor (seção 12), e a cor precisa ser a mesma em toda tela e coerente com o sabor |
+| 64 | A 001c vem **antes** da 001b. Enquanto o admin não existe, o catálogo vem do seed | A 001c só consome as rotas públicas da 001a; o admin não muda nenhum contrato público (10, "Ordem das fatias") |
+
+As decisões 63 e 64 entraram na v3, em 30/11/2026.
 
 ## 3. Glossário
 
@@ -73,6 +79,7 @@ create table pizza_flavors (
   description   text not null default '' check (length(description) <= 300),
   category      text not null check (category in ('savory', 'sweet')),
   tier_id       uuid not null,                         -- FK composta (tenant_id, tier_id) → price_tiers
+  color         text check (color ~ '^#[0-9a-f]{6}$'), -- decisão 63; nula = paleta de reserva da loja
   sort, active (default true), version, created_at, updated_at
 );
 
@@ -129,7 +136,7 @@ Borda e Adicionais são só grupos configurados de um certo jeito, sem tipo espe
 - **Borda:** `min_select = 1`, `max_select = 1`, `allow_per_fraction = false`, com uma opção "Sem borda recheada" de preço 0.
 - **Adicionais:** `min_select = 0`; o `allow_per_fraction` fica a critério da pizzaria.
 
-O `dev:seed` (T05 da 000) ganha um catálogo para o `forno-alto`, com os dados da seção 7. O `nonna-verde` fica sem catálogo, para testar o caso vazio.
+O `dev:seed` (T05 da 000) grava o cardápio de demonstração da seção 7.1 **nos dois tenants**: o `forno-alto` com as configurações padrão e o `nonna-verde` com `pricingRule = 'average'`. O caso de catálogo vazio é testado com um tenant da fábrica de testes, sem seed.
 
 ## 5. Cálculo do preço (fatia 001a)
 
@@ -254,7 +261,7 @@ Nenhum nesta spec. O cache público é de 10 s e se resolve sozinho. Eventos do 
 
 ## 7. Critérios de aceite do cálculo (fatia 001a)
 
-Dados (o mesmo seed do `forno-alto`): Média (`max_flavors` 2) e Grande (`max_flavors` 3). Tradicional: M = 4990, G = 6490. Especial: M = 5790, G = 7490. Calabresa e Margherita são Tradicional, 4 Queijos é Especial e Chocolate é uma doce Tradicional. Borda: Sem borda (0), Catupiry (M = 800, G = 1000). Adicionais, com `allowPerFraction = true`: Bacon (M = 600, G = 800).
+Dados dos testes P (um fixture próprio do pacote, **não** o seed da 7.1): Média (`max_flavors` 2) e Grande (`max_flavors` 3). Tradicional: M = 4990, G = 6490. Especial: M = 5790, G = 7490. Calabresa e Margherita são Tradicional, 4 Queijos é Especial e Chocolate é uma doce Tradicional. Borda: Sem borda (0), Catupiry (M = 800, G = 1000). Adicionais, com `allowPerFraction = true`: Bacon (M = 600, G = 800). Nenhum sabor tem cor.
 
 Salvo dito o contrário, os casos usam a borda Sem borda, quantidade 1 e as configurações padrão.
 
@@ -278,20 +285,68 @@ Testes da função pura (`packages/pizza-pricing/test/quote.test.ts`):
 | P14 | `flavorId` que não está no catálogo | `flavor_not_found` |
 | P15 | Posições `[0, 0]` ou `[0, 2]` | `invalid_fraction_positions` |
 | P16 | Bacon com `fractions: [3]` num pedido de k = 3 | `invalid_fraction_positions` |
-| P17 | Faixa sem preço no tamanho (catálogo montado à mão) | `price_not_configured` |
+| P17 | Faixa sem preço no tamanho (fixture montado à mão) | `price_not_configured` |
 | P18 | P1 com quantidade 3 | unitário 5790, total 17370 |
 | P19 | Vários erros juntos (tamanho inativo e 0 frações) | só o primeiro da ordem de 5.2: `size_not_found` |
 
-Testes da API (`modules/pizza-catalog/__tests__/`):
+### 7.1 Seed de demonstração
+
+É o cardápio do mockup. O `dev:seed` grava nos dois tenants, e os testes Q usam o mesmo seed. Os preços de Média e Grande nas faixas Tradicional e Especial, da Catupiry e do Bacon são os mesmos do fixture acima. A ordem das tabelas é a ordem de exibição (`sort`).
+
+Tamanhos:
+
+| Nome | `diameter_cm` | `slices` | `max_flavors` |
+|---|---|---|---|
+| Pequena | 25 | 4 | 1 |
+| Média | 30 | 6 | 2 |
+| Grande | 35 | 8 | 3 |
+| Gigante | 40 | 12 | 4 |
+
+Faixas, em centavos:
+
+| Faixa | Pequena | Média | Grande | Gigante |
+|---|---|---|---|---|
+| Tradicional | 3490 | 4990 | 6490 | 7990 |
+| Especial | 3990 | 5790 | 7490 | 8990 |
+| Doce | 3290 | 4590 | 5990 | 7290 |
+
+Sabores:
+
+| Nome | Categoria | Faixa | Cor | Descrição |
+|---|---|---|---|---|
+| Calabresa | savory | Tradicional | `#b45309` | Calabresa fatiada, cebola roxa e orégano |
+| Margherita | savory | Tradicional | `#dc2626` | Tomate, mussarela de búfala e manjericão |
+| Portuguesa | savory | Tradicional | `#65a30d` | Presunto, ovo, cebola, ervilha e azeitona |
+| Frango com catupiry | savory | Tradicional | `#f59e0b` | Frango desfiado temperado e catupiry |
+| Quatro queijos | savory | Especial | `#ca8a04` | Mussarela, provolone, parmesão e gorgonzola |
+| Parma e rúcula | savory | Especial | `#a3195b` | Presunto parma, rúcula e lascas de parmesão |
+| Chocolate com morango | sweet | Doce | `#78350f` | Chocolate ao leite e morangos frescos |
+| Romeu e Julieta | sweet | Doce | `#be123c` | Goiabada cascão e queijo minas |
+
+Grupos e opções, em centavos (P / M / G / Gg):
+
+| Grupo | Regra | Opções |
+|---|---|---|
+| Borda | `min 1`, `max 1`, `allowPerFraction = false` | Sem borda recheada (0 / 0 / 0 / 0) · Catupiry (600 / 800 / 1000 / 1200) · Cheddar (600 / 800 / 1000 / 1200) |
+| Adicionais | `min 0`, `max 3`, `allowPerFraction = true` | Bacon (500 / 600 / 800 / 1000) · Azeitona preta (300 / 400 / 500 / 600) |
+
+Configurações: o `forno-alto` usa os padrões; o `nonna-verde` usa `pricingRule = 'average'`.
+
+Conferência com o mockup, na Média, com Calabresa + Quatro queijos, borda Catupiry e Bacon na pizza inteira: `forno-alto` = 5790 + 800 + 600 = **7190**; `nonna-verde` = 5390 + 800 + 600 = **6790**. O "a partir de" da página da loja é o preço da faixa no menor tamanho: 34,90, 39,90 e 32,90.
+
+### 7.2 Testes da API
+
+Testes da API (`modules/pizza-catalog/__tests__/`), com o seed da 7.1:
 
 | # | Cenário | Esperado |
 |---|---|---|
-| Q1 | `GET .../pizza/catalog` do `forno-alto` | só itens ativos; nenhum campo de `StaffPizzaCatalog` que não esteja no `PublicPizzaCatalog` (o teste compara as chaves) |
-| Q2 | `POST .../pizza/quote` do P1 | `200`, igual ao resultado da função pura |
+| Q1 | `GET .../pizza/catalog` do `forno-alto` | só itens ativos; nenhum campo de `StaffPizzaCatalog` que não esteja no `PublicPizzaCatalog` (o teste compara as chaves); os sabores trazem `color` |
+| Q2 | `POST .../pizza/quote` com Média, Calabresa + Quatro queijos e Sem borda recheada | `200`, igual ao resultado da função pura (base 5790) |
 | Q3 | Quote com um sabor que existe no tenant B, feito pelo host do tenant A | `422 flavor_not_found`, resposta idêntica à de um UUID aleatório |
 | Q4 | Body com um campo `unitPriceCents` inventado | ignorado pelo Zod; o preço é o do servidor |
 | Q5 | Host desconhecido | `404 not_found` |
 | Q6 | Quote | `Cache-Control: no-store`; catálogo: `public, max-age=10` |
+| Q7 | O pedido de conferência da 7.1 nos dois tenants | `unitPriceCents` 7190 no `forno-alto` e 6790 no `nonna-verde` |
 
 ## 8. Contratos (fatia 001a)
 
@@ -307,6 +362,7 @@ export const PizzaCategory = z.enum(['savory', 'sweet']);
 export const PricingRule = z.enum(['highest', 'average']);
 export const FractionOptionPricing = z.enum(['full', 'proportional']);
 const SizePrice = z.object({ sizeId: z.uuid(), priceCents: cents });
+export const FlavorColor = z.string().regex(/^#[0-9a-f]{6}$/); // o mesmo check do banco
 
 // ── Entrada da loja ────────────────────────────────────────────────
 export const PizzaFractionInput = z.object({ position, flavorId: z.uuid() });
@@ -346,7 +402,10 @@ export const PublicPizzaCatalog = z.object({
   settings: z.object({ pricingRule: PricingRule, fractionOptionPricing: FractionOptionPricing, allowMixedCategories: z.boolean() }),
   sizes: z.array(z.object({ id: z.uuid(), name: z.string(), diameterCm: z.number().int().nullable(), slices: z.number().int(), maxFlavors: z.number().int() })),
   tiers: z.array(z.object({ id: z.uuid(), name: z.string(), prices: z.array(SizePrice) })),
-  flavors: z.array(z.object({ id: z.uuid(), name: z.string(), description: z.string(), category: PizzaCategory, tierId: z.uuid() })),
+  flavors: z.array(z.object({
+    id: z.uuid(), name: z.string(), description: z.string(), category: PizzaCategory, tierId: z.uuid(),
+    color: FlavorColor.nullable(),                   // decisão 63
+  })),
   optionGroups: z.array(z.object({
     id: z.uuid(), name: z.string(), minSelect: z.number().int(), maxSelect: z.number().int(), allowPerFraction: z.boolean(),
     items: z.array(z.object({ id: z.uuid(), name: z.string(), prices: z.array(SizePrice) })),
@@ -358,7 +417,7 @@ export type PublicPizzaCatalog = z.infer<typeof PublicPizzaCatalog>;
 
 Os contratos do admin (fatia 001b) ficam no mesmo arquivo e seguem o molde de `Unit` / `CreateUnitInput` / `UpdateUnitInput` de 10.2:
 
-- **Entidades:** `PizzaSize`, `PriceTier` (com `prices`), `PizzaFlavor`, `OptionGroup`, `OptionItem` (com `prices`) e `PizzaSettings`. Todas têm `id` (exceto a settings), `active`, `sort`, `version`, `createdAt` e `updatedAt`.
+- **Entidades:** `PizzaSize`, `PriceTier` (com `prices`), `PizzaFlavor` (com `color`, nula), `OptionGroup`, `OptionItem` (com `prices`) e `PizzaSettings`. Todas têm `id` (exceto a settings), `active`, `sort`, `version`, `createdAt` e `updatedAt`.
 - **Entradas:** `Create…Input`, com os limites do DDL da seção 4, e `Update…Input`, com `version` obrigatório e pelo menos um campo além dele. `PutPizzaSettingsInput` tem os três campos e o `version`.
 - **Catálogo do admin:** `StaffPizzaCatalog` tem as mesmas listas do público, com as entidades completas e inclusive os inativos.
 - **Params:** `SizeIdParams`, `TierIdParams`, `FlavorIdParams`, `GroupIdParams` e `ItemIdParams`.
@@ -381,10 +440,11 @@ apps/api/src/modules/pizza-catalog/     copia a estrutura de modules/units/
 ├─ pizza-catalog.service.ts             monta o catálogo no withTenant e chama quotePizza; garante 6.3
 ├─ pizza-catalog.repository.ts
 ├─ pizza-catalog.mapper.ts
-└─ __tests__/                           Q1–Q6, isolamento, rotas e service
+├─ pizza-catalog.seed.ts                seed da 7.1
+└─ __tests__/                           Q1–Q7, isolamento, rotas e service
 
 apps/admin/src/modules/pizza-catalog/   001b
-apps/loja/src/modules/pizza-builder/    001c
+apps/loja/src/modules/pizza-builder/    001c (tarefas T06–T11)
 ```
 
 Regras de dependência novas (`.dependency-cruiser.cjs`, com teste em `tools/depcruise`):
@@ -397,7 +457,7 @@ Regras de dependência novas (`.dependency-cruiser.cjs`, com teste em `tools/dep
 ### 001a — Motor de preço e leitura pública
 
 Entrega a migration, os contratos, `packages/pizza-pricing`, o módulo `pizza-catalog` com as rotas de 6.1, os erros de 6.5, o seed e as regras de dependência.
-**Aceite:** P1–P19, Q1–Q6, G1–G3 verdes nas tabelas novas e o `schema.sql` e o `types.ts` atualizados.
+**Aceite:** P1–P19, Q1–Q7, G1–G3 verdes nas tabelas novas e o `schema.sql` e o `types.ts` atualizados.
 **Revisão Opus:** sim (migration e tenant).
 
 ### 001b — Cadastro no admin
@@ -417,38 +477,64 @@ Telas, no molde de 10.6:
 | `/cardapio/pizzas` | Visão geral | Abas: Tamanhos, Faixas e preços, Sabores, Bordas e adicionais, Regras |
 | aba Faixas e preços | Matriz | Linhas = faixas, colunas = tamanhos ativos, células editáveis em reais (o valor vira centavos no envio). Salva por faixa |
 | aba Regras | Formulário | Os três campos de `pizza_settings`, cada um com um exemplo de preço calculado ao vivo pelo `pizza-pricing` |
+| aba Sabores | Formulário | Inclui a cor (decisão 63): seletor com amostra, opcional; vazio grava `null` |
 
 Botões e itens de menu dependem de `session.can('catalog.manage')`.
 **Revisão Opus:** só na primeira tarefa (contratos).
 
 ### 001c — Montador na loja
 
+**Referência visual:** [`001/mockups/loja-e-montador.pdf`](001/mockups/loja-e-montador.pdf). As páginas 1 e 2 (Forno Alto) são a referência de tela. As páginas 3 e 4 (Nonna Verde) só servem para conferir a regra `average`: o tema por loja fica para a fatia da ADR-001, e as duas lojas usam o mesmo tema nesta fatia. **O texto desta seção vale sobre a imagem.**
+
+**Tema:** um só, com a paleta do Forno Alto no mockup, aplicado em `apps/loja/src/css/tokens.css`. A regra da 000 continua: nenhuma cor literal fora desse arquivo. A cor de um sabor vem do dado (decisão 63) e não conta como cor literal. Fonte do sistema, sem fonte nova.
+
 **Comportamento:**
 
-1. **Passo 1 · Tamanho e sabores**
-   - O cliente escolhe o tamanho; a quantidade de sabores vai de 1 a `maxFlavors`.
-   - Salgadas e doces aparecem em abas separadas. Se `allowMixedCategories = false`, escolher um sabor de uma categoria desabilita a outra aba e mostra o motivo.
-   - O mesmo sabor pode ocupar mais de uma fração. Cada fração é uma posição própria, então uma pode ter adicional e a outra não.
-   - **Trocar para um tamanho menor:** se os sabores escolhidos passam do novo `maxFlavors`, o cliente vê "A Média cabe 2 sabores. Qual quer tirar?" e escolhe quais saem. Se cancelar, o tamanho não muda.
-   - Só avança para o passo 2 com pelo menos 1 sabor.
-2. **Passo 2 · Borda e adicionais**
-   - A borda é de escolha única e obrigatória, com a opção de preço 0 pré-selecionada.
-   - Nos grupos com `allowPerFraction`, o cliente escolhe entre a pizza inteira e frações específicas.
-3. **Sempre visíveis:** a pizza desenhada em SVG (k setores iguais, no sentido horário a partir das 12 h, a posição 0 primeiro), o resumo e o total, recalculados localmente por `quotePizza` a cada escolha.
-4. **Texto da regra de preço,** com mais de um sabor: "Você paga o preço do sabor mais caro" ou "Você paga a média dos preços".
-5. **"Adicionar"** chama `/quote`.
-   - Se o valor do servidor for diferente do local (o catálogo mudou), recarrega o catálogo e avisa: "Os preços foram atualizados".
-   - Com o quote ok, o item vai para uma store Pinia `cart`, só em memória, com um contador no topo. O carrinho de verdade e o checkout ficam para a spec de pedidos.
+1. **Página da loja (`/`)**, de cima para baixo:
+   - Cabeçalho: sigla (iniciais das duas primeiras palavras do nome), nome da loja e o selo **Aberta agora** se alguma unidade estiver aberta (senão, **Fechada**). Slogan, tempo de entrega e taxa não existem no banco e ficam fora.
+   - Banner **"Monte sua pizza"**, com o texto "Até N sabores, borda e adicionais. Você vê a pizza enquanto monta.", em que N é o maior `maxFlavors` ativo. Abre o montador. Sem tamanho ativo, o banner e as seções de pizza não aparecem.
+   - Seções **Pizzas** (`savory`) e **Pizzas doces** (`sweet`), cada uma só se tiver sabor. Cada sabor mostra a bolinha com a cor dele, o nome, o selo da faixa (regra abaixo), a descrição e **"a partir de R$ X"**, em que X é o menor preço da faixa dele entre os tamanhos ativos. Tocar no sabor abre o montador com esse sabor já escolhido.
+   - A lista de unidades da 000 continua, abaixo do cardápio, com o mesmo HTML (o E1 depende dela).
+   - **Barra do carrinho**, fixa embaixo, só com itens: quantidade de itens, "Ver carrinho" e o total. Abre uma lista com o `summary`, o tamanho e o preço de cada item, e um botão para remover. Sem checkout: a lista diz "O pedido online chega na próxima etapa".
+   - **Selo da faixa:** em cada categoria, a faixa de menor `sort` entre as usadas pelos sabores dessa categoria não tem selo; as outras mostram o nome da faixa em maiúsculas. No seed, só os sabores Especial têm selo.
+2. **Montador (`/montar`, com `?sabor=<id>` opcional)**
+   - **Topo:** voltar (para `/`, sem confirmação), o nome da loja e "Monte sua pizza".
+   - **Resumo, sempre visível:** o desenho, "Média · 30 cm · 6 fatias" (o diâmetro só quando existir), uma linha por sabor com a bolinha, a fração somada e simplificada e o nome, na ordem do `summary`, e "+ " seguido dos nomes das opções escolhidas com preço maior que 0, separados por " · ".
+   - **Desenho em SVG:** k setores iguais, no sentido horário a partir das 12 h, a posição 0 primeiro, cada um com a cor do sabor e uma linha clara entre os setores (dois setores do mesmo sabor continuam separados). Um anel em volta é a massa. Com 0 sabores, o disco aparece vazio. O SVG tem `role="img"` e um `aria-label` com o `summary`.
+   - **Tamanho inicial:** o primeiro tamanho ativo, na ordem, com `maxFlavors >= 2`; se não houver, o primeiro. Com `?sabor=`, esse sabor ocupa a posição 0. Um id que não está no catálogo é ignorado.
+3. **Passo 1 · Tamanho e sabores**
+   - Os tamanhos aparecem como cartões com o nome e "1 sabor" ou "N sabores".
+   - Texto da regra de preço, quando o tamanho aceita mais de um sabor: "Mais de um sabor: você paga o preço do sabor mais caro." ou "Mais de um sabor: você paga a média dos preços.", seguido de "X de N escolhidos".
+   - Salgadas e doces em abas separadas; a aba Doces só existe se houver sabor doce. Se `allowMixedCategories = false`, escolher um sabor de uma categoria desabilita a outra aba e mostra o motivo: "Esta pizzaria não mistura salgadas e doces na mesma pizza."
+   - Cada linha mostra a bolinha, o nome, o selo da faixa, a descrição cortada em uma linha e o preço da faixa no tamanho escolhido.
+   - **Repetir sabor (contador):** com `maxFlavors = 1`, o botão é um ✓ que troca o sabor. Com `maxFlavors > 1`, o primeiro toque no **+** adiciona uma fração com o sabor e a linha passa a mostrar **"− n +"**. O **+** adiciona mais uma fração do mesmo sabor e fica desabilitado com a pizza cheia. O **−** tira a fração desse sabor de maior posição. As posições são sempre 0..k−1, na ordem em que as frações foram adicionadas: ao tirar uma, as seguintes sobem uma posição.
+   - **Trocar para um tamanho menor:** se as frações passam do novo `maxFlavors`, o cliente vê "A Média cabe 2 sabores. Qual quer tirar?", com uma linha por fração, e marca exatamente quantas saem. Se cancelar, o tamanho não muda.
+   - Só avança para o passo 2 com pelo menos 1 sabor. O botão é **"Continuar"**, com o total.
+4. **Passo 2 · Borda e adicionais**
+   - Cada grupo é uma seção. Com `maxSelect = 1`, a escolha é única; senão, múltipla até `maxSelect`. A opção de preço 0 de um grupo com `minSelect = 1` vem pré-selecionada.
+   - Nos grupos com `allowPerFraction` e k > 1, cada opção escolhida tem "Pizza inteira" (padrão) ou as frações específicas, cada uma identificada pela posição e pelo sabor ("1ª · Calabresa").
+   - Voltar ao passo 1 e mudar as frações (sabores ou tamanho) desfaz as escolhas por fração; as da pizza inteira ficam.
+   - O botão é **"Adicionar"**, com o total.
+5. **Rodapé, nos dois passos:** "Pizza R$ X" (`baseCents`) e um item por grupo com opção escolhida e valor maior que 0 ("Borda R$ 8,00 · Adicionais R$ 6,00"), na ordem dos grupos. Tudo recalculado localmente por `quotePizza` a cada escolha. A quantidade é sempre 1 nesta fatia.
+6. **"Adicionar"** chama o `/quote`.
+   - `200` com o mesmo `unitPriceCents` do cálculo local: o item vai para a store Pinia `cart` (só em memória), e a loja volta para `/`, onde a barra do carrinho mostra o item.
+   - `200` com outro valor: recarrega o catálogo, recalcula e avisa "Os preços foram atualizados. Confira o total." O item **não** entra no carrinho; o cliente toca em Adicionar de novo.
+   - `422`: recarrega o catálogo, tira do montador o que não existe mais e avisa "O cardápio mudou. Revise sua pizza."
+   - Falha de rede ou `5xx`: "Não foi possível adicionar. Tente de novo.", sem perder as escolhas.
 
 **Aceite:**
-- teste de componente da troca de tamanho (G com 3 sabores → M pergunta qual remover; cancelar mantém G);
+- teste de componente da troca de tamanho (G com 3 frações → M pergunta qual tirar; cancelar mantém G);
 - teste de componente do bloqueio de categorias;
-- um caso no smoke E2E (E1 da 000) que monta Calabresa + Margherita na Média e vê o total do seed;
-- zoom do celular liberado (nada de `user-scalable=no`).
+- teste de componente do contador (Calabresa + Calabresa + Margherita na G → summary "2/3 Calabresa · 1/3 Margherita"; o + desabilita com a pizza cheia);
+- teste de componente do Adicionar nos três desfechos (valor igual, valor diferente, `422`);
+- smoke E2E (seção 15 da 000), sem mudar o E1:
+  - **E2:** em `forno-alto`, monta Calabresa + Margherita na Média, vê R$ 49,90, adiciona e vê "1" e R$ 49,90 na barra do carrinho;
+  - **E3:** Calabresa + Quatro queijos na Média, sem borda e sem adicional, dá R$ 57,90 no `forno-alto` e R$ 53,90 no `nonna-verde`;
+- zoom do celular liberado (nada de `user-scalable=no`) e nenhuma rolagem horizontal a 360 px de largura.
 
 **Revisão Opus:** não.
 
-**Referência visual:** o mockup "FoodFlow — Loja e montador de pizza" (artboards Montador) precisa ser exportado para `docs/specs/001/mockups/` antes da quebra da 001c (decisão 26). O texto desta seção vale sobre a imagem.
+**Ordem das fatias (decisão 64):** a 001c usa só as rotas públicas de 6.1, o `PublicPizzaCatalog`, o `PizzaQuote` e o `quotePizza`, todos da 001a. A 001b acrescenta contratos do admin e rotas `/api/staff/*` e não muda nada público. Enquanto a 001b não existe, o catálogo muda só pelo seed, e o caminho "Os preços foram atualizados" é coberto por teste de componente, não pela demonstração.
 
 ## 11. Snapshot no pedido (contrato para a spec de pedidos)
 
@@ -464,6 +550,10 @@ Não é implementado aqui. Quando o pedido existir, cada item de pizza guarda o 
 - Repetição de sabor como configuração; no MVP ela é sempre permitida
 - Apagar itens do catálogo (decisão 61)
 - Limite de requisições no `/quote` além do throttling padrão do HTTP API
+- Tema, fonte, sigla e slogan por loja (ADR-001, fatia própria); nesta spec há um tema único
+- Na página da loja: busca, atalhos por categoria, tempo de entrega e taxa
+- Quantidade maior que 1 no montador; o contrato aceita, mas a loja envia sempre 1
+- Carrinho persistente e checkout (spec de pedidos)
 
 ## 13. Em aberto
 
