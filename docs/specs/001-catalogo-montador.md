@@ -1,6 +1,6 @@
 # Spec 001 — Catálogo de pizzas e montador
 
-> Épico: Catálogo · Versão: v3 (30/11/2026) · Status: aprovada; 001a, 001c e 001b quebradas em tarefas (`001/`)
+> Épico: Catálogo · Versão: v3 (30/11/2026) · Status: aprovada; 001a, 001c e 001b entregues
 > Gabarito: Spec 000 v3.5. Tudo que esta spec não diz segue a 000; **se as duas divergirem, a 000 vale**, a não ser que esta spec proponha uma decisão nova (seção 2).
 > Dividida em três fatias, cada uma com seu próprio aceite: **001a** (motor de preço + leitura pública), **001b** (cadastro no admin), **001c** (montador na loja). **Ordem de execução: 001a → 001c → 001b** (decisão 64).
 >

@@ -1,8 +1,6 @@
 # Domínio: catálogo de pizza
 
-O que existe **hoje** no código: a leitura do catálogo, o cálculo do preço e o montador da loja (fatias 001a e 001c). O comportamento pedido está na [spec 001](../specs/001-catalogo-montador.md), e as decisões, no [`decisoes.md`](../decisoes.md) (58 a 61, 63 e 64).
-
-Ainda **não existe** o cadastro pelo admin (001b): não há rotas `/api/staff/pizza/*`, telas nem as permissões `catalog.read` e `catalog.manage`.
+O que existe **hoje** no código: a leitura do catálogo, o cálculo do preço, o montador da loja e o cadastro pelo admin (fatias 001a, 001c e 001b). O comportamento pedido está na [spec 001](../specs/001-catalogo-montador.md), e as decisões, no [`decisoes.md`](../decisoes.md) (58 a 61, 63 e 64). Onde a implementação difere da spec, o motivo está nos ajustes do [README das tarefas](../specs/001/README.md).
 
 ## Conceitos
 
@@ -24,7 +22,9 @@ O catálogo é do tenant, não da unidade. As oito tabelas têm RLS e estão na 
 | Contratos | [`pizza.ts`](../../packages/contracts/src/pizza.ts) e [`errors.ts`](../../packages/contracts/src/errors.ts) |
 | Cálculo do preço | [`packages/pizza-pricing`](../../packages/pizza-pricing/src/quote.ts) e os [rótulos](../../packages/pizza-pricing/src/labels.ts) |
 | API | [`modules/pizza-catalog`](../../apps/api/src/modules/pizza-catalog/index.ts) |
-| Cliente HTTP | [`public.ts`](../../packages/api-client/src/public.ts) |
+| Cliente HTTP | [`public.ts`](../../packages/api-client/src/public.ts) (loja) e [`pizza-staff.ts`](../../packages/api-client/src/pizza-staff.ts) (admin) |
+| Permissões | [`authz.ts`](../../packages/contracts/src/authz.ts) |
+| Admin, telas do cardápio | [`modules/pizza-catalog`](../../apps/admin/src/modules/pizza-catalog/pages/PizzaCatalogPage.vue) |
 | Loja, página do cardápio | [`StorePage.vue`](../../apps/loja/src/pages/StorePage.vue) |
 | Loja, montador | [`modules/pizza-builder`](../../apps/loja/src/modules/pizza-builder/pages/BuilderPage.vue) |
 | Estado da loja | [`storefront.ts`](../../apps/loja/src/stores/storefront.ts) e [`cart.ts`](../../apps/loja/src/stores/cart.ts) |
@@ -39,7 +39,7 @@ O catálogo é do tenant, não da unidade. As oito tabelas têm RLS e estão na 
 
 O catálogo que a função recebe só tem o que está ativo. O que não está nele não existe.
 
-## API
+## API pública
 
 As duas rotas são públicas, e o host decide o tenant ([`public-tenant.ts`](../../apps/api/src/platform/http/public-tenant.ts)). Host desconhecido ou tenant que não está ativo recebe `404`.
 
@@ -49,6 +49,73 @@ As duas rotas são públicas, e o host decide o tenant ([`public-tenant.ts`](../
 | `POST /api/public/stores/by-host/:host/pizza/quote` | `PizzaQuote`, ou `422` com o código da regra | `no-store` |
 
 O `quote` não grava nada nem passa pelo `originGuard` (decisão 60).
+
+## Permissões
+
+| Papel | `catalog.read` | `catalog.manage` |
+|---|---|---|
+| owner e manager | ✔ | ✔ |
+| attendant e kitchen | ✔ | |
+| courier | | |
+
+Não há escopo de unidade, porque o catálogo é do tenant (decisão 61).
+
+## API do admin
+
+As rotas ficam em [`pizza-catalog.routes.ts`](../../apps/api/src/modules/pizza-catalog/pizza-catalog.routes.ts), e os contratos, em [`pizza.ts`](../../packages/contracts/src/pizza.ts). Os `GET` pedem `catalog.read`; o resto pede `catalog.manage`.
+
+| Rota (sob `/api/staff/pizza`) | O que faz |
+|---|---|
+| `GET /catalog` | Tudo do tenant, inclusive os inativos e os preços de tamanhos inativos |
+| `GET /settings` | As configurações; sem linha, os padrões com `version: 0` e datas `null` |
+| `PUT /settings` | Com `version: 0` cria a linha; senão, a versão precisa bater |
+| `POST /sizes` | Cria um tamanho, sempre inativo |
+| `PATCH /sizes/:sizeId` | Edita, ativa ou desativa |
+| `POST /tiers` | Cria uma faixa com os preços |
+| `PATCH /tiers/:tierId` | Edita; `prices`, se enviado, substitui todos os preços da faixa |
+| `POST /flavors` | Cria um sabor ativo |
+| `PATCH /flavors/:flavorId` | Edita; `color: null` apaga a cor |
+| `POST /option-groups` | Cria um grupo ativo |
+| `PATCH /option-groups/:groupId` | Edita; o mínimo e o máximo vão juntos |
+| `POST /option-groups/:groupId/items` | Cria uma opção ativa com os preços; o grupo pode estar inativo |
+| `PATCH /option-items/:itemId` | Edita; `prices` substitui todos os preços da opção. A opção não muda de grupo |
+
+- **Versão:** versão antiga é `409 version_conflict`, e a troca de preços também a sobe. Um id que não existe ou é de outro tenant, na URL, é `404`. Nas configurações não há `404`.
+- **Referência no body** que não é do tenant é `422` (decisão 59): `tier_not_found` para a faixa de um sabor, `size_not_found` para o tamanho de um preço.
+- **Limite:** 200 itens por tipo, contando os inativos (`catalog_limit_reached`). Nas opções, o limite soma todos os grupos.
+- Uma mudança aparece na loja em até 10 s, o tempo do cache do catálogo público.
+
+## Preços completos
+
+A regra (spec, 6.3): todo tamanho ativo tem preço em toda faixa e em toda opção ativa. O preço pode ser 0. A API bloqueia com `422 prices_incomplete`:
+
+| Quando | O que o `details` lista |
+|---|---|
+| Ativar um tamanho | `tierId` de cada faixa e `itemId` de cada opção ativa sem preço nele, mesmo as de grupos inativos |
+| Criar uma faixa ou uma opção, ou trocar os preços de uma delas | `sizeId` de cada tamanho ativo sem preço |
+| Reativar uma opção | `sizeId`, conferindo os preços enviados ou, sem eles, os gravados |
+
+O `details` segue o formato da spec 000: um `{ path, issue }` por pendência. Preço de tamanho inativo é aceito e gravado.
+
+Essas gravações pegam antes a trava [`lockCatalogPrices`](../../apps/api/src/modules/pizza-catalog/pizza-catalog.prices.ts), um advisory lock por tenant: sem ela, ativar um tamanho e criar uma faixa sem o preço dele, ao mesmo tempo, passariam os dois. Quem criar um caminho novo que grave preço ou ative tamanho precisa chamá-la no começo da transação.
+
+## Telas do admin
+
+Uma página, `/cardapio/pizzas`, com a aba na URL (`?aba=`). Sem `catalog.manage`, tudo é só leitura.
+
+| Aba | Arquivo |
+|---|---|
+| Tamanhos | [`SizesTab.vue`](../../apps/admin/src/modules/pizza-catalog/tabs/SizesTab.vue) |
+| Faixas e preços (matriz) | [`TiersTab.vue`](../../apps/admin/src/modules/pizza-catalog/tabs/TiersTab.vue) |
+| Sabores, com a cor | [`FlavorsTab.vue`](../../apps/admin/src/modules/pizza-catalog/tabs/FlavorsTab.vue) |
+| Bordas e adicionais | [`OptionsTab.vue`](../../apps/admin/src/modules/pizza-catalog/tabs/OptionsTab.vue) |
+| Regras | [`RulesTab.vue`](../../apps/admin/src/modules/pizza-catalog/tabs/RulesTab.vue) |
+
+- **Gravação:** todas as abas passam pelo `save` de [`usePizzaCatalog`](../../apps/admin/src/modules/pizza-catalog/usePizzaCatalog.ts), que recarrega o catálogo inteiro depois de gravar, num conflito de versão e num `prices_incomplete`.
+- **Matriz de preços:** faixas e opções usam [`price-matrix.ts`](../../apps/admin/src/modules/pizza-catalog/price-matrix.ts). A montagem da tabela se repete nas duas abas.
+- **Edição não salva:** depois de uma recarga, a linha mantém o que foi digitado enquanto a versão dela não mudar. Se mudou, mostra o que está gravado, mesmo sem aviso quando a recarga veio de outra linha. A exceção é ligar ou desligar uma opção, que mantém o digitado.
+- **Aba Regras:** os exemplos usam o mesmo `quotePizza` da API e da loja sobre o cardápio do tenant ([`rules-preview.ts`](../../apps/admin/src/modules/pizza-catalog/rules-preview.ts)).
+- **Testes:** o admin não monta componentes nos testes. Regra nova vai para um arquivo `.ts` testável, e a tela é conferida à mão.
 
 ## Loja
 
@@ -60,13 +127,15 @@ O `quote` não grava nada nem passa pelo `originGuard` (decisão 60).
 
 ## De onde vem o cardápio
 
-Até a 001b, só do [seed](../../apps/api/src/modules/pizza-catalog/pizza-catalog.seed.ts), pelo `npm run dev:seed`: o mesmo cardápio nos dois tenants, e o `nonna-verde` com a regra da média. Se o `forno-alto` já existe, o seed não altera nada. Para apresentar, veja o [roteiro da demonstração](../guides/demo-montador.md).
+Do cadastro no admin. O [seed](../../apps/api/src/modules/pizza-catalog/pizza-catalog.seed.ts) continua gravando o cardápio de demonstração pelo `npm run dev:seed`: o mesmo nos dois tenants, e o `nonna-verde` com a regra da média. Se o `forno-alto` já existe, o comando não altera nada. Para apresentar, veja o [roteiro da demonstração](../guides/demo-montador.md).
 
-## Cuidados para a 001b
+## Cuidados
 
-- **Preços completos** (spec, 6.3): o banco não garante que toda faixa e toda opção ativa tenham preço em todo tamanho ativo, e o seed não confere. Quem vai garantir é o admin. Até lá, o `quotePizza` responde `price_not_configured`.
-- **Grupo obrigatório sem opção grátis:** a loja não pré-seleciona nada. Até o cliente escolher, não há preço, o resumo mostra a pizza sem sabores e o "Adicionar" fica desabilitado. O "Continuar" funciona sem valor. O cardápio do seed não cai nesse caso.
-- **Nada é apagado** (decisão 61): itens são desativados.
+- **Preços completos:** quem garante é a API do admin, não o banco. O seed e o `insertPizzaCatalog` não conferem. O `price_not_configured` do `quotePizza` fica como defesa.
+- **Limite de 200:** em tamanho, sabor e grupo não há trava, então duas criações simultâneas podem chegar a 201. É aceito no MVP.
+- **`version` gigante:** um `PATCH` com `version` a partir de 2.147.483.647 responde `500`, em vez de `409`, porque estoura o `integer` do banco (conferido na rota de tamanho). Nenhum cliente nosso envia isso. O contrato de Unidades também não tem teto.
+- **Grupo obrigatório sem opção grátis:** a loja não pré-seleciona nada. Até o cliente escolher, não há preço, o resumo mostra a pizza sem sabores e o "Adicionar" fica desabilitado. O "Continuar" funciona sem valor. O cardápio do seed não cai nesse caso, mas o admin permite criar um assim.
+- **Nada é apagado** (decisão 61): itens são desativados, e uma faixa não pode nem ser desativada.
 - **`insertPizzaCatalog`** serve ao seed e aos testes; o CRUD do admin usa funções próprias por entidade.
 
 ## Testes
@@ -75,6 +144,12 @@ Até a 001b, só do [seed](../../apps/api/src/modules/pizza-catalog/pizza-catalo
 |---|---|
 | Regras do preço | [`quote.test.ts`](../../packages/pizza-pricing/test/quote.test.ts) |
 | Constraints do banco | [`pizza-catalog.constraints.test.ts`](../../packages/db/__tests__/pizza-catalog.constraints.test.ts) |
-| Rotas e isolamento entre tenants | [`__tests__` do módulo](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.public.test.ts) e [isolamento](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.isolation.test.ts) |
-| Montador e telas | [`apps/loja/src/__tests__`](../../apps/loja/src/__tests__/usePizzaBuilder.test.ts) |
+| Rotas públicas e isolamento entre tenants | [`__tests__` do módulo](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.public.test.ts) e [isolamento](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.isolation.test.ts) |
+| Permissão por papel nas rotas do admin | [`routes`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.routes.test.ts) |
+| Isolamento nas rotas do admin | [`staff-isolation`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.staff-isolation.test.ts) |
+| Cadastro e os três bloqueios dos preços completos (bloco `6.3`) | [`flavors-options`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.flavors-options.test.ts), [`sizes-tiers`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.sizes-tiers.test.ts) e [`settings`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.settings.test.ts) |
+| Trava dos preços | [`concurrency`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.concurrency.test.ts) |
+| Admin: estado e tamanhos, dinheiro, matriz | [`pizza-catalog`](../../apps/admin/src/__tests__/pizza-catalog.test.ts), [`money`](../../apps/admin/src/__tests__/money.test.ts) e [`price-matrix`](../../apps/admin/src/__tests__/price-matrix.test.ts) |
+| Admin: sabores, grupos, exemplos das regras | [`flavor-form`](../../apps/admin/src/__tests__/flavor-form.test.ts), [`option-groups`](../../apps/admin/src/__tests__/option-groups.test.ts) e [`rules-preview`](../../apps/admin/src/__tests__/rules-preview.test.ts) |
+| Loja: montador e telas | [`apps/loja/src/__tests__`](../../apps/loja/src/__tests__/usePizzaBuilder.test.ts) |
 | Ponta a ponta | [`montador.spec.ts`](../../e2e/tests/montador.spec.ts) |
