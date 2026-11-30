@@ -169,7 +169,12 @@ describe('preços', () => {
     expect(ok(CreatePriceTierInput, { name: 'Tradicional', prices: [] })).toBe(true);
   });
 
-  it.each([-1, 1.5])('recusa priceCents %s', (cents) => {
+  it('aceita o teto do banco, 1_000_000', () => {
+    const prices = [price(1_000_000)];
+    expect(ok(CreatePriceTierInput, { name: 'Tradicional', prices })).toBe(true);
+  });
+
+  it.each([-1, 1.5, 1_000_001])('recusa priceCents %s', (cents) => {
     expect(ok(CreatePriceTierInput, { name: 'Tradicional', prices: [price(cents)] })).toBe(false);
   });
 });

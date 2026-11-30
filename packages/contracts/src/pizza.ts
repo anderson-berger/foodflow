@@ -134,9 +134,12 @@ const timestamps = { createdAt: z.iso.datetime(), updatedAt: z.iso.datetime() };
 const hasChanges = (input: object) => Object.keys(input).length > 1;
 const NOTHING_TO_CHANGE = { message: 'Nada para alterar' };
 
+/** Na entrada, o teto do check do banco (R$ 10.000,00): acima disso seria 500, não 400. */
+const SizePriceInput = z.object({ sizeId: z.uuid(), priceCents: cents.max(1_000_000) });
+
 /** Sem sizeId repetido. Cobrir todo tamanho ativo é regra do service (6.3), não do Zod. */
 const SizePrices = z
-  .array(SizePrice)
+  .array(SizePriceInput)
   .max(200)
   .refine((prices) => new Set(prices.map((p) => p.sizeId)).size === prices.length, {
     message: 'Tamanho repetido',
