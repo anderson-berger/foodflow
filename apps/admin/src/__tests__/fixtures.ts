@@ -167,3 +167,94 @@ export const staffCatalog = (): StaffPizzaCatalog => {
     ],
   };
 };
+
+/** O cardápio de demonstração (spec 001, 7.1), como o admin o recebe. O id é o nome. */
+export function demoStaffCatalog(): StaffPizzaCatalog {
+  const listed = (name: string, sort: number) => ({
+    id: name,
+    name,
+    sort,
+    active: true,
+    ...stamps,
+  });
+  const sizes = (
+    [
+      ['Pequena', 25, 4, 1],
+      ['Média', 30, 6, 2],
+      ['Grande', 35, 8, 3],
+      ['Gigante', 40, 12, 4],
+    ] as const
+  ).map(([name, diameterCm, slices, maxFlavors], sort) => ({
+    ...listed(name, sort),
+    diameterCm,
+    slices,
+    maxFlavors,
+  }));
+  const bySize = (...cents: number[]) =>
+    cents.map((priceCents, index) => ({ sizeId: sizes[index]!.id, priceCents }));
+
+  const tiers = [
+    { name: 'Tradicional', prices: bySize(3490, 4990, 6490, 7990) },
+    { name: 'Especial', prices: bySize(3990, 5790, 7490, 8990) },
+    { name: 'Doce', prices: bySize(3290, 4590, 5990, 7290) },
+  ].map(({ name, prices }, sort) => ({ id: name, name, prices, sort, ...stamps }));
+
+  const flavors = (
+    [
+      ['Calabresa', 'savory', 'Tradicional'],
+      ['Margherita', 'savory', 'Tradicional'],
+      ['Portuguesa', 'savory', 'Tradicional'],
+      ['Frango com catupiry', 'savory', 'Tradicional'],
+      ['Quatro queijos', 'savory', 'Especial'],
+      ['Parma e rúcula', 'savory', 'Especial'],
+      ['Chocolate com morango', 'sweet', 'Doce'],
+      ['Romeu e Julieta', 'sweet', 'Doce'],
+    ] as const
+  ).map(([name, category, tierId], sort) => ({
+    ...listed(name, sort),
+    description: '',
+    category,
+    tierId,
+    color: null,
+  }));
+
+  const group = (
+    name: string,
+    sort: number,
+    rules: { minSelect: number; maxSelect: number; allowPerFraction: boolean },
+    items: [string, number[]][],
+  ) => ({
+    ...listed(name, sort),
+    ...rules,
+    items: items.map(([itemName, cents], itemSort) => ({
+      ...listed(itemName, itemSort),
+      groupId: name,
+      prices: bySize(...cents),
+    })),
+  });
+
+  return {
+    settings: {
+      pricingRule: 'highest',
+      fractionOptionPricing: 'full',
+      allowMixedCategories: true,
+      version: 0,
+      createdAt: null,
+      updatedAt: null,
+    },
+    sizes,
+    tiers,
+    flavors,
+    optionGroups: [
+      group('Borda', 0, { minSelect: 1, maxSelect: 1, allowPerFraction: false }, [
+        ['Sem borda recheada', [0, 0, 0, 0]],
+        ['Catupiry', [600, 800, 1000, 1200]],
+        ['Cheddar', [600, 800, 1000, 1200]],
+      ]),
+      group('Adicionais', 1, { minSelect: 0, maxSelect: 3, allowPerFraction: true }, [
+        ['Bacon', [500, 600, 800, 1000]],
+        ['Azeitona preta', [300, 400, 500, 600]],
+      ]),
+    ],
+  };
+}

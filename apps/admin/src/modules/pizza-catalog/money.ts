@@ -14,3 +14,8 @@ export function parseReais(text: string): number | null {
   const cents = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
   return cents <= MAX_CENTS ? cents : null;
 }
+
+const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+/** "R$ 57,90", para os exemplos. O espaço depois do R$ não quebra linha (U+00A0). */
+export const formatCents = (cents: number): string => currency.format(cents / 100);

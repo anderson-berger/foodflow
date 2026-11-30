@@ -58,6 +58,7 @@ describe('regras do dependency-cruiser', () => {
 
   it.each([
     'apps/api/src/modules/units/imports-allowed.ts',
+    'apps/admin/src/imports-allowed.ts',
     'packages/contracts/src/imports-allowed.ts',
     'packages/api-client/src/imports-allowed.ts',
     'packages/pizza-pricing/src/imports-allowed.ts',
