@@ -72,6 +72,12 @@ Detalhe em [`specs/001-catalogo-montador.md`](specs/001-catalogo-montador.md), s
 | 60 | `POST .../pizza/quote` público sem `originGuard` (sem sessão, sem gravação); a regra para `POST` público que grava fica para pedidos | Travada | — |
 | 61 | Catálogo do tenant, não da unidade; itens só são desativados, nunca apagados | Travada | — |
 
+## Ordem de trabalho
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 62 | Deploy adiado até ser preciso publicar o sistema: execução do runbook da T15a, T15b, T16, nome do produto e domínios ficam para depois, e o nome `foodflow` continua provisório. O desenvolvimento segue local, e a T17 vem antes do deploy (30/11/2026) | Travada | — |
+
 ## Forma de trabalho
 
 | # | Decisão | Status | ADR |
