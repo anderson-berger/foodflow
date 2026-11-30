@@ -38,6 +38,7 @@ Um teste de tipo garante que todo `PizzaErrorCode` é um código de `errors.ts`:
 
 - Zod 4: `z.uuid()`, nunca `z.string().uuid()`.
 - `PizzaItemInput.fractions` **não** tem `.min(1)`: lista vazia passa no Zod e vira `422 no_flavors` no cálculo (5.2, item 2).
+- `FlavorColor` (exportado) e o campo `color: FlavorColor.nullable()` nos sabores do `PublicPizzaCatalog` (seção 8, decisão 63). O regex é o mesmo do check do banco da T01.
 - Siga o formato de `units.ts`: cada schema com `export type X = z.infer<typeof X>` ao lado.
 
 ## Critérios de aceite (`pizza.test.ts`)
@@ -47,6 +48,7 @@ Um teste de tipo garante que todo `PizzaErrorCode` é um código de `errors.ts`:
 - `options` ausente vira `[]`.
 - `position: 4` falha; `quantity: 0` e `quantity: 51` falham.
 - `PizzaOptionInput` sem `fractions` passa (pizza inteira).
+- `FlavorColor`: `'#b45309'` passa; `'#B45309'`, `'red'` e `'#abc'` falham. Um sabor do `PublicPizzaCatalog` com `color: null` passa; sem o campo `color`, falha.
 - `errors.ts`: os 15 códigos novos mapeiam para 422.
 
 ## Fora do escopo

@@ -61,7 +61,7 @@ Detalhe e justificativa em [`specs/000-base-ponta-a-ponta.md`](specs/000-base-po
 | 56 | Worker do outbox disparado pela API após commit com eventos, mais varredura agendada | Proposta | — |
 | 57 | Artefatos de build num bucket S3 da conta de prod, indexados pelo SHA | Proposta | — |
 
-## Spec 001 — catálogo e montador (v2)
+## Spec 001 — catálogo e montador (v3)
 
 Detalhe em [`specs/001-catalogo-montador.md`](specs/001-catalogo-montador.md), seção 2.
 
@@ -71,12 +71,14 @@ Detalhe em [`specs/001-catalogo-montador.md`](specs/001-catalogo-montador.md), s
 | 59 | `422` para regra de negócio violada, com códigos `snake_case` em `errors.ts`; referência inválida no body é `422 <coisa>_not_found` | Travada | — |
 | 60 | `POST .../pizza/quote` público sem `originGuard` (sem sessão, sem gravação); a regra para `POST` público que grava fica para pedidos | Travada | — |
 | 61 | Catálogo do tenant, não da unidade; itens só são desativados, nunca apagados | Travada | — |
+| 63 | Cor opcional por sabor (`pizza_flavors.color`, `#rrggbb`), usada na lista e no desenho da loja; sem cor, paleta de reserva do `tokens.css` (spec 001 v3, 30/11/2026) | Travada | — |
 
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |
 |---|---|---|---|
 | 62 | Deploy adiado até ser preciso publicar o sistema: execução do runbook da T15a, T15b, T16, nome do produto e domínios ficam para depois, e o nome `foodflow` continua provisório. O desenvolvimento segue local, e a T17 vem antes do deploy (30/11/2026) | Travada | — |
+| 64 | Spec 001 na ordem 001a → 001c → 001b, para a demonstração do montador; até a 001b, o catálogo vem do `dev:seed`, com o cardápio do mockup nos dois tenants (30/11/2026) | Travada | — |
 
 ## Forma de trabalho
 

@@ -22,6 +22,7 @@ packages/db/__tests__/pizza-catalog.constraints.test.ts  testes abaixo
   - `pizza_flavors.tier_id` → `price_tiers` **sem** cascade: uma faixa com sabores não pode ser apagada, e no MVP nada é apagado (decisão 61).
   - `option_items.group_id` → `option_groups` também sem cascade.
   - As tabelas `*_prices` usam `on delete cascade`, como na seção 4.
+- **Cor do sabor (decisão 63).** `pizza_flavors.color text` **nula**, com `check (color ~ '^#[0-9a-f]{6}$')`, como na seção 4. Sem default.
 - **RLS.** Copie o bloco de 5.5 nas **oito** tabelas, `pizza_settings` inclusive.
 - **Índices.** As FKs compostas já ficam cobertas pelas PKs e pelos `unique`, exceto estas, que ganham índice:
   - `pizza_flavors (tenant_id, tier_id)`;
@@ -41,6 +42,7 @@ packages/db/__tests__/pizza-catalog.constraints.test.ts  testes abaixo
   - `max_flavors = 5` → erro de check;
   - `min_select = 2, max_select = 1` → erro de check;
   - `category = 'salty'` → erro de check;
+  - `color` igual a `'red'`, `'#ABCDEF'` (maiúsculo) ou `'#abc'` → erro de check; `null` e `'#b45309'` passam;
   - `pizza_settings` com `pricing_rule = 'proportional'` → erro de check;
   - sem tenant definido, `select` em cada tabela devolve 0 linhas.
 

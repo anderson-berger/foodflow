@@ -16,7 +16,8 @@ packages/pizza-pricing/src/index.ts        export { quotePizza, type QuoteResult
 packages/pizza-pricing/src/quote.ts        quotePizza (5.1 e 5.2)
 packages/pizza-pricing/src/labels.ts       fractionLabel(k) e summary(...) (5.3)
 packages/pizza-pricing/src/math.ts         divHalfUp(a, b)
-packages/pizza-pricing/test/fixture.ts     catálogo da seção 7 como PublicPizzaCatalog literal, com UUIDs fixos
+packages/pizza-pricing/test/fixture.ts     catálogo dos testes P da seção 7 (não o seed da 7.1) como PublicPizzaCatalog
+                                           literal, com UUIDs fixos e color: null em todos os sabores
 packages/pizza-pricing/test/quote.test.ts  P1–P19
 packages/pizza-pricing/test/labels.test.ts
 tsconfig.json (raiz)                       + reference para packages/pizza-pricing
@@ -54,7 +55,7 @@ export function quotePizza(catalog: PublicPizzaCatalog, input: PizzaItemInput): 
   - a fração é `n/k` simplificada pelo MDC (`2/4` → `1/2`);
   - os itens são separados por `" · "`;
   - com k = 1, o texto é `"<Nome> (inteira)"`.
-- **`notes`** não entra no cálculo nem no quote.
+- **`notes`** não entra no cálculo nem no quote. A `color` do sabor também não.
 - **Pacote puro.** Sem I/O, sem `Date` e sem `throw` para erro de regra. Um `throw` só acontece em bug, por exemplo um sabor cujo `tierId` não existe no catálogo, o que o servidor nunca monta.
 
 ## Regras novas do dependency-cruiser
