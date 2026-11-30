@@ -7,3 +7,5 @@ packages/db/src/types.ts
 # Specs e documentos são escritos à mão; o Prettier não os reformata.
 docs/
 .quasar/
+test-results/
+playwright-report/

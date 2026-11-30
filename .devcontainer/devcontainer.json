@@ -4,7 +4,7 @@
   "service": "app",
   "workspaceFolder": "/workspaces/foodflow",
   "forwardPorts": [3000, 9000, 9002],
-  "postCreateCommand": "npm ci",
+  "postCreateCommand": "npm ci && npx playwright install chromium",
   "remoteUser": "node",
   "customizations": {
     "vscode": {
