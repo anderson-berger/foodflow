@@ -2,6 +2,7 @@
 
 > **Status:** Proposta · **Implementa:** decisões 6–28 e 42–57 do `decisoes.md` · **Vem antes de:** Spec 001 (catálogo e montador)
 > **Revisão obrigatória pelo Opus:** tarefas T02, T04, T06, T07, T08, T09 (tenant, auth, migrations).
+> **v3.6 (30/11/2026):** com o repositório privado, prod sem aprovação obrigatória no GitHub; o papel de deploy de stage confia no environment `stage`; caminho dos parâmetros do SSM (seção 13).
 > **v3.5 (28/11/2026):** `closeDb()` zera a instância, e os arquivos de concorrência trocam o pool no `beforeAll`. **Aprovada sem pendências.**
 > **v3.4 (28/11/2026):** seção 6.4 (onde o banco e as dependências são montados: `initDb`/`getDb`, `createApp(deps)`, arquivos `*.concurrency.test.ts`) e bullet da 6.1 de volta ao lugar.
 > **v3.3 (28/11/2026):** regra contra consultas aninhadas com `max: 1` e timeout de conexão, logout sem o middleware `session` (A9), `outboxPending.run`, caminho da requisição apontando para 7.5, lista completa de colunas de tempo, IPv6 por `/64` (A3l) e `migrate:down` dos privilégios padrão. **Aprovada pelo Opus para quebra em tarefas.**
@@ -888,7 +889,7 @@ apps/admin/src/
 **Contas e acesso (decisão 55):**
 
 - AWS Organizations com três contas: `foodflow-management` (só cobrança e IAM Identity Center; nada roda nela), `foodflow-stage` e `foodflow-prod`.
-- Em stage e prod, um papel IAM `github-deploy` com trust por OIDC restrito ao repositório: o de stage só para a branch `main`, o de prod só para o environment `production` do GitHub, que exige aprovação manual.
+- Em stage e prod, um papel IAM `github-deploy` com trust por OIDC restrito ao repositório: o de stage só para o environment `stage` do GitHub, o de prod só para o environment `production`. Os dois environments aceitam só a branch `main`. O repositório é privado, e nos planos Pro e Team ele não tem aprovação obrigatória: a trava de prod é o deploy manual por SHA. O `sub` das trust policies usa o prefixo que o GitHub informa para o repositório (passo 4.1 do runbook).
 - Alarme do AWS Budgets em stage e prod.
 
 **Banco (decisões 52 e 53):**
@@ -908,7 +909,7 @@ O Chrome e o Firefox resolvem `*.localhost` para 127.0.0.1; em outro navegador, 
 Serviços do Compose (cada um com deploy independente):
 
 1. `certs` (us-east-1): certificados ACM de `admin[.stage].foodflow.com.br` e `*.foodflow.menu` / `*.stage.foodflow.menu`.
-2. `api`: Lambda HTTP (Node 24, arm64, 1024 MB) atrás de API Gateway HTTP API; Lambda do worker com a varredura agendada por estágio (decisão 56); segredos do SSM Parameter Store (`DATABASE_URL`, `ALLOWED_ORIGINS`, `SESSION_COOKIE_NAME`, `ORIGIN_SECRET`, `WORKER_FUNCTION_NAME`). O zip não tem dependência nativa (o hash de senha usa `node:crypto`, 7.4); se alguma for adicionada no futuro, ela precisa de ADR com a estratégia de empacotamento para arm64.
+2. `api`: Lambda HTTP (Node 24, arm64, 1024 MB) atrás de API Gateway HTTP API; Lambda do worker com a varredura agendada por estágio (decisão 56); segredos do SSM Parameter Store, em `/foodflow/<stage>/<NOME>` (`DATABASE_URL`, `ALLOWED_ORIGINS`, `SESSION_COOKIE_NAME`, `ORIGIN_SECRET`, `WORKER_FUNCTION_NAME`). O zip não tem dependência nativa (o hash de senha usa `node:crypto`, 7.4); se alguma for adicionada no futuro, ela precisa de ADR com a estratégia de empacotamento para arm64.
 3. `web`: um bucket S3 privado e uma distribuição CloudFront por front.
    - **Comportamento `/api/*`** → origem API Gateway:
      - métodos `GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE`;
@@ -922,7 +923,7 @@ Serviços do Compose (cada um com deploy independente):
 - **Bucket de artefatos (decisão 57):** `foodflow-artifacts`, na conta de prod, com versionamento ligado e sem permissão de `DeleteObject` para ninguém do CI. Estrutura: `<sha>/api.zip`, `<sha>/admin.tar.gz`, `<sha>/loja.tar.gz`, `<sha>/migrations.tar.gz`. Os objetos expiram depois de 1 ano.
 - A cada merge na `main`, o CI gera esses arquivos **uma vez** e os envia para o bucket, por um papel `github-artifacts` (OIDC, só a branch `main`, só `s3:PutObject` nesse bucket). O papel `github-deploy` de stage lê o bucket pela bucket policy; o de prod lê na própria conta.
 - `deploy-stage.yml` (em seguida ao upload): baixa os artefatos do SHA → `dbmate up` com `DATABASE_URL_DIRECT` → deploy de `api` com `package.artifact` apontando para o zip → sync dos `dist/` → invalidação do CloudFront → smoke em `https://admin.stage.foodflow.com.br/api/health`, **pelo CloudFront**. Chamada direto na URL do API Gateway, ela leva `403` do `originSecret`, e é esse o comportamento esperado.
-- `deploy-prod.yml` (manual, recebe o SHA, exige aprovação do environment `production`): os mesmos artefatos, baixados do bucket, e os mesmos passos.
+- `deploy-prod.yml` (manual, recebe o SHA, roda no environment `production`): os mesmos artefatos, baixados do bucket, e os mesmos passos.
 - O deploy usa o secret `SERVERLESS_ACCESS_KEY` (consequência da decisão 48).
 - Toda diferença entre ambientes fica no SSM e nos parâmetros do Serverless, nunca no código.
 
@@ -1035,7 +1036,7 @@ Testes de integração usam Postgres real com o papel `foodflow_app`. Cada teste
 | T14 | `e2e/serve.ts` e smoke E2E E1 no CI | T12, T13 | |
 | T15a | Bootstrap manual guiado (`docs/runbooks/bootstrap-aws-neon.md`): Organizations, contas, Identity Center, papéis OIDC, Budgets, conta no Serverless (`SERVERLESS_ACCESS_KEY`), projetos Neon em Postgres 18 e `bootstrap.sql` via `psql`. É um passo a passo para você executar, não código | T14 | |
 | T15b | Infra `certs`, `api` e `web` (origin request policy própria, `x-origin-secret`, varredura por estágio), bucket `foodflow-artifacts` e papel `github-artifacts`; upload por SHA e `deploy-stage.yml` com migrations pela conexão direta | T15a + nome e domínios | ✔ |
-| T16 | `deploy-prod.yml` com promoção por SHA e aprovação do environment `production`; `docs/runbooks/deploy.md` | T15b | |
+| T16 | `deploy-prod.yml` manual, com promoção por SHA no environment `production`; `docs/runbooks/deploy.md` | T15b | |
 | T17 | `docs/domains/platform.md` e `docs/guides/novo-modulo.md` (seção 17) | T16 | |
 
 T12 e T13 podem andar em paralelo; T10 também pode andar em paralelo com T09.
