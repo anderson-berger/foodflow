@@ -1,6 +1,7 @@
 // Contratos do catálogo de pizza (spec 001, seção 8): os públicos (001a) e os do admin (001b).
 import { z } from 'zod';
 import type { ErrorCode } from './errors.js';
+import { inputVersion, inputVersionOrNew } from './version.js';
 
 const cents = z.number().int().min(0);
 const position = z.number().int().min(0).max(3);
@@ -252,7 +253,7 @@ export const CreatePizzaSizeInput = SizeFields.extend({
 export type CreatePizzaSizeInput = z.infer<typeof CreatePizzaSizeInput>;
 
 export const UpdatePizzaSizeInput = SizeFields.partial()
-  .extend({ version, active: z.boolean().optional() })
+  .extend({ version: inputVersion, active: z.boolean().optional() })
   .refine(hasChanges, NOTHING_TO_CHANGE);
 export type UpdatePizzaSizeInput = z.infer<typeof UpdatePizzaSizeInput>;
 
@@ -266,7 +267,7 @@ export type CreatePriceTierInput = z.infer<typeof CreatePriceTierInput>;
 /** prices, quando presente, substitui todos os preços da faixa. */
 export const UpdatePriceTierInput = z
   .object({
-    version,
+    version: inputVersion,
     name: text(40).optional(),
     sort: sort.optional(),
     prices: SizePrices.optional(),
@@ -291,7 +292,7 @@ export const CreatePizzaFlavorInput = FlavorFields.extend({
 export type CreatePizzaFlavorInput = z.infer<typeof CreatePizzaFlavorInput>;
 
 export const UpdatePizzaFlavorInput = FlavorFields.partial()
-  .extend({ version, active: z.boolean().optional() })
+  .extend({ version: inputVersion, active: z.boolean().optional() })
   .refine(hasChanges, NOTHING_TO_CHANGE);
 export type UpdatePizzaFlavorInput = z.infer<typeof UpdatePizzaFlavorInput>;
 
@@ -312,7 +313,7 @@ export type CreateOptionGroupInput = z.infer<typeof CreateOptionGroupInput>;
 
 /** minSelect e maxSelect vão juntos: assim o Zod confere o par, e o check do banco nunca dispara. */
 export const UpdateOptionGroupInput = GroupFields.partial()
-  .extend({ version, active: z.boolean().optional() })
+  .extend({ version: inputVersion, active: z.boolean().optional() })
   .refine(hasChanges, NOTHING_TO_CHANGE)
   .refine((g) => (g.minSelect === undefined) === (g.maxSelect === undefined), {
     message: 'Envie o mínimo e o máximo juntos',
@@ -335,7 +336,7 @@ export type CreateOptionItemInput = z.infer<typeof CreateOptionItemInput>;
 /** prices, quando presente, substitui todos os preços da opção. */
 export const UpdateOptionItemInput = z
   .object({
-    version,
+    version: inputVersion,
     name: text(60).optional(),
     sort: sort.optional(),
     active: z.boolean().optional(),
@@ -346,7 +347,7 @@ export type UpdateOptionItemInput = z.infer<typeof UpdateOptionItemInput>;
 
 /** version 0 cria a linha; senão, precisa bater com a atual (6.2). */
 export const PutPizzaSettingsInput = z.object({
-  version: z.number().int().min(0),
+  version: inputVersionOrNew,
   pricingRule: PricingRule,
   fractionOptionPricing: FractionOptionPricing,
   allowMixedCategories: z.boolean(),

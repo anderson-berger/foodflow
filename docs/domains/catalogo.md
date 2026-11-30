@@ -97,7 +97,17 @@ A regra (spec, 6.3): todo tamanho ativo tem preço em toda faixa e em toda opç�
 
 O `details` segue o formato da spec 000: um `{ path, issue }` por pendência. Preço de tamanho inativo é aceito e gravado.
 
-Essas gravações pegam antes a trava [`lockCatalogPrices`](../../apps/api/src/modules/pizza-catalog/pizza-catalog.prices.ts), um advisory lock por tenant: sem ela, ativar um tamanho e criar uma faixa sem o preço dele, ao mesmo tempo, passariam os dois. Quem criar um caminho novo que grave preço ou ative tamanho precisa chamá-la no começo da transação.
+## Grupo que a loja não consegue atender
+
+Um grupo ativo, com alguma opção ativa mas menos que o mínimo, faria todo pedido falhar. A API recusa com `422 option_group_unsatisfiable` a gravação que levaria a isso ([`pizza-catalog.groups.ts`](../../apps/api/src/modules/pizza-catalog/pizza-catalog.groups.ts)): subir o mínimo ou reativar o grupo, e criar, reativar ou desativar uma opção.
+
+- Sem nenhuma opção ativa, o grupo fica fora da loja. Por isso, um grupo com mínimo 0 ou 1 nunca é bloqueado.
+- Para montar um grupo que exige 2 ou mais, crie as opções com o mínimo menor e suba depois, ou monte com o grupo desativado.
+- Um grupo já quebrado, gravado fora do admin, continua editável, para poder ser consertado.
+
+## Trava das gravações
+
+As gravações das duas seções acima pegam antes o [`lockCatalog`](../../apps/api/src/modules/pizza-catalog/pizza-catalog.lock.ts), um advisory lock por tenant: sem ele, duas gravações simultâneas poderiam passar juntas pelas checagens, como ativar um tamanho e criar uma faixa sem o preço dele. Quem criar um caminho novo que grave preço, ative um tamanho ou mude o que um grupo exige ou oferece precisa chamá-lo no começo da transação, e entrar na lista do teste de concorrência.
 
 ## Telas do admin
 
@@ -133,8 +143,7 @@ Do cadastro no admin. O [seed](../../apps/api/src/modules/pizza-catalog/pizza-ca
 
 - **Preços completos:** quem garante é a API do admin, não o banco. O seed e o `insertPizzaCatalog` não conferem. O `price_not_configured` do `quotePizza` fica como defesa.
 - **Limite de 200:** em tamanho, sabor e grupo não há trava, então duas criações simultâneas podem chegar a 201. É aceito no MVP.
-- **`version` gigante:** um `PATCH` com `version` a partir de 2.147.483.647 responde `500`, em vez de `409`, porque estoura o `integer` do banco (conferido na rota de tamanho). Nenhum cliente nosso envia isso. O contrato de Unidades também não tem teto.
-- **Grupo obrigatório sem opção grátis:** a loja não pré-seleciona nada. Até o cliente escolher, não há preço, o resumo mostra a pizza sem sabores e o "Adicionar" fica desabilitado. O "Continuar" funciona sem valor. O cardápio do seed não cai nesse caso, mas o admin permite criar um assim.
+- **Grupo obrigatório sem opção grátis:** a loja não pré-seleciona nada. Até o cliente escolher, não há preço, o resumo mostra a pizza sem sabores e o "Adicionar" fica desabilitado. O "Continuar" funciona sem valor. O cardápio do seed não cai nesse caso, mas o admin permite criar um assim: a venda funciona, só sem a pré-seleção.
 - **Nada é apagado** (decisão 61): itens são desativados, e uma faixa não pode nem ser desativada.
 - **`insertPizzaCatalog`** serve ao seed e aos testes; o CRUD do admin usa funções próprias por entidade.
 
@@ -148,7 +157,8 @@ Do cadastro no admin. O [seed](../../apps/api/src/modules/pizza-catalog/pizza-ca
 | Permissão por papel nas rotas do admin | [`routes`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.routes.test.ts) |
 | Isolamento nas rotas do admin | [`staff-isolation`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.staff-isolation.test.ts) |
 | Cadastro e os três bloqueios dos preços completos (bloco `6.3`) | [`flavors-options`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.flavors-options.test.ts), [`sizes-tiers`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.sizes-tiers.test.ts) e [`settings`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.settings.test.ts) |
-| Trava dos preços | [`concurrency`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.concurrency.test.ts) |
+| Grupo que a loja não consegue atender | [`sellable-groups`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.sellable-groups.test.ts) |
+| Trava das gravações | [`concurrency`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.concurrency.test.ts) |
 | Admin: estado e tamanhos, dinheiro, matriz | [`pizza-catalog`](../../apps/admin/src/__tests__/pizza-catalog.test.ts), [`money`](../../apps/admin/src/__tests__/money.test.ts) e [`price-matrix`](../../apps/admin/src/__tests__/price-matrix.test.ts) |
 | Admin: sabores, grupos, exemplos das regras | [`flavor-form`](../../apps/admin/src/__tests__/flavor-form.test.ts), [`option-groups`](../../apps/admin/src/__tests__/option-groups.test.ts) e [`rules-preview`](../../apps/admin/src/__tests__/rules-preview.test.ts) |
 | Loja: montador e telas | [`apps/loja/src/__tests__`](../../apps/loja/src/__tests__/usePizzaBuilder.test.ts) |

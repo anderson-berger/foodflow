@@ -28,6 +28,11 @@ export const ERRORS = {
   prices_incomplete: { status: 422, message: 'Preencha o preço de todos os tamanhos' },
   tier_not_found: { status: 422, message: 'Faixa de preço não encontrada' },
   catalog_limit_reached: { status: 422, message: 'Limite de itens do cardápio atingido' },
+  option_group_unsatisfiable: {
+    status: 422,
+    message:
+      'O grupo exigiria mais opções do que as ativas. Reduza o mínimo ou desative o grupo antes',
+  },
   version_conflict: { status: 409, message: 'O registro foi alterado. Recarregue e tente de novo' },
   too_many_attempts: { status: 429, message: 'Muitas tentativas. Tente mais tarde' },
   internal_error: { status: 500, message: 'Erro interno' },

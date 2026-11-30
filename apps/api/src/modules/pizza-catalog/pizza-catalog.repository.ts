@@ -372,7 +372,7 @@ export function updateSize(
  * vale também para a loja que ainda não tem tamanho. Uma colisão do hash entre dois
  * tenants só faria um esperar o outro.
  */
-export async function lockTenantPrices(tx: TenantTx): Promise<void> {
+export async function lockTenantCatalog(tx: TenantTx): Promise<void> {
   const key = `pizza-catalog-prices:${tx.tenantId}`;
   await sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`.execute(tx);
 }
@@ -619,6 +619,17 @@ export function updateGroup(
     .where('version', '=', version)
     .returningAll()
     .executeTakeFirst();
+}
+
+export async function countActiveItems(tx: TenantTx, groupId: string): Promise<number> {
+  const { total } = await tx
+    .selectFrom('optionItems')
+    .select((eb) => eb.fn.countAll().as('total'))
+    .where('tenantId', '=', tx.tenantId)
+    .where('groupId', '=', groupId)
+    .where('active', '=', true)
+    .executeTakeFirstOrThrow();
+  return Number(total);
 }
 
 export function insertItem(tx: TenantTx, item: Row<'optionItems'>): Promise<ItemRow> {

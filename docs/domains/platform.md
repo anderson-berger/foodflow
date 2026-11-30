@@ -86,6 +86,7 @@ O dono alcança todas as unidades; os demais, só as de `membership_units`. Recu
 | `/api/staff/*` | equipe | origem, sessão e empresa ativa |
 
 - Toda rota é registrada por `apps/api/src/platform/http/route.ts`, que exige `permission` ou `public`, valida a entrada com Zod e checa a permissão **antes** de validar. Um teste reprova rota fora desse caminho.
+- O mesmo arquivo recusa com `400` um body com byte nulo, que o Postgres não guarda. O `version` de uma edição usa o `inputVersion` de `packages/contracts/src/version.ts`, que tem o teto do `integer`.
 - Erros têm um formato só, com os códigos de `packages/contracts/src/errors.ts`.
 - `/api/staff/*` e `/api/auth/*` respondem com `no-store`. As leituras públicas, quando dão certo, com `max-age=10`. A área pública tem um `POST`, o cálculo da pizza, que não grava nada (decisão 60).
 - Os logs são JSON, com o id da requisição. Campos de senha, token e cookie são ocultados.

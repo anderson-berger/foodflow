@@ -7,19 +7,9 @@ import {
   listActiveSizeIds,
   listSizeIds,
   listTierIdsWithoutPrice,
-  lockTenantPrices,
 } from './pizza-catalog.repository.js';
 
 type SizePrice = PriceTier['prices'][number];
-
-/**
- * Serializa, por tenant, as gravações que mexem em preço ou em tamanho ativo. Sem a trava,
- * ativar um tamanho e criar uma faixa sem o preço dele poderiam passar os dois. Chame no
- * começo da transação: o que for lido depois já enxerga o commit de quem tinha a trava.
- */
-export function lockCatalogPrices(tx: TenantTx): Promise<void> {
-  return lockTenantPrices(tx);
-}
 
 /** Lança size_not_found ou prices_incomplete. Preço de tamanho inativo é aceito. */
 export async function assertCoversActiveSizes(

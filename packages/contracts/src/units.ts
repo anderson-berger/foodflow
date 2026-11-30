@@ -1,5 +1,6 @@
 // Contratos do módulo Unidades (spec 000, 10.2).
 import { z } from 'zod';
+import { inputVersion } from './version.js';
 
 const phone = z
   .string()
@@ -34,7 +35,7 @@ export type CreateUnitInput = z.infer<typeof CreateUnitInput>;
 
 export const UpdateUnitInput = z
   .object({
-    version: z.number().int().positive(),
+    version: inputVersion,
     name: unitName.optional(),
     phone: phone.nullable().optional(),
     addressLine: z.string().trim().max(200).nullable().optional(),

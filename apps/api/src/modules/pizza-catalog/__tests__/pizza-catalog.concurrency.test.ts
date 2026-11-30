@@ -6,9 +6,17 @@ import { closeDb, initDb } from '../../../platform/db/kysely.js';
 import { withTenant } from '../../../platform/db/with-tenant.js';
 import type { ServiceContext } from '../../../platform/http/service-context.js';
 import { newId } from '../../../platform/ids.js';
-import { lockCatalogPrices } from '../pizza-catalog.prices.js';
+import { lockCatalog } from '../pizza-catalog.lock.js';
 import { insertTier } from '../pizza-catalog.repository.js';
-import { createSize, createTier, updateSize } from '../pizza-catalog.service.js';
+import {
+  createItem,
+  createSize,
+  createTier,
+  updateGroup,
+  updateItem,
+  updateSize,
+  updateTier,
+} from '../pizza-catalog.service.js';
 import { fullCatalogOf, pizzaStore, pricesFor } from './fixtures.js';
 
 // Uma rodada só pode passar por sorte sem a trava; várias, não.
@@ -82,7 +90,7 @@ describe('loja ainda sem nenhum tamanho', () => {
     const release = gate();
     // Faz o papel de um createTier que pegou a trava quando não havia tamanho.
     const holder = withTenant(ctx, async (tx) => {
-      await lockCatalogPrices(tx);
+      await lockCatalog(tx);
       locked.open();
       await release.opened;
       await insertTier(tx, { id: newId(), name: 'Tradicional' });
@@ -103,5 +111,82 @@ describe('loja ainda sem nenhum tamanho', () => {
 
     expect(settledWhileLocked).toBe(false);
     await outcome;
+  });
+});
+
+/** O contexto do dono de uma loja com o cardápio de demonstração. */
+async function demoCatalog() {
+  const { tenant } = await pizzaStore();
+  const accountId = (await createAccount()).id;
+  const ctx: ServiceContext = {
+    tenantId: tenant.id,
+    accountId,
+    membershipId: await addMembership(tenant.id, accountId, 'owner'),
+    role: 'owner',
+    unitScope: 'all',
+    clock: fakeClock(),
+  };
+  const catalog = await fullCatalogOf(tenant.id);
+  const group = catalog.optionGroups[0]!;
+  return {
+    ctx,
+    group,
+    item: group.items[0]!,
+    tier: catalog.tiers[0]!,
+    prices: pricesFor(catalog.sizes),
+  };
+}
+
+type Demo = Awaited<ReturnType<typeof demoCatalog>>;
+
+/** Todo caminho que grava preço ou muda o que um grupo consegue atender. */
+const WAITS_FOR_LOCK: [string, (demo: Demo) => Promise<unknown>][] = [
+  [
+    'trocar preços de uma faixa',
+    ({ ctx, tier, prices }) => updateTier(ctx, tier.id, { version: 1, prices }),
+  ],
+  [
+    'criar uma opção',
+    ({ ctx, group, prices }) => createItem(ctx, group.id, { name: 'Nova', sort: 0, prices }),
+  ],
+  [
+    'trocar preços de uma opção',
+    ({ ctx, item, prices }) => updateItem(ctx, item.id, { version: 1, prices }),
+  ],
+  ['ativar uma opção', ({ ctx, item }) => updateItem(ctx, item.id, { version: 1, active: true })],
+  [
+    'desativar uma opção',
+    ({ ctx, item }) => updateItem(ctx, item.id, { version: 1, active: false }),
+  ],
+  [
+    'mudar o mínimo de um grupo',
+    ({ ctx, group }) => updateGroup(ctx, group.id, { version: 1, minSelect: 1, maxSelect: 1 }),
+  ],
+  ['ativar um grupo', ({ ctx, group }) => updateGroup(ctx, group.id, { version: 1, active: true })],
+];
+
+describe('a trava do tenant', () => {
+  it.each(WAITS_FOR_LOCK)('%s espera quem tem a trava', async (_, write) => {
+    const demo = await demoCatalog();
+    const locked = gate();
+    const release = gate();
+    const holder = withTenant(demo.ctx, async (tx) => {
+      await lockCatalog(tx);
+      locked.open();
+      await release.opened;
+    });
+    await locked.opened;
+
+    let settled = false;
+    const writing = write(demo).finally(() => {
+      settled = true;
+    });
+    // Tempo de sobra para a gravação terminar, se nada a segurasse.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const settledWhileLocked = settled;
+    release.open();
+    await Promise.all([holder, writing]);
+
+    expect(settledWhileLocked).toBe(false);
   });
 });

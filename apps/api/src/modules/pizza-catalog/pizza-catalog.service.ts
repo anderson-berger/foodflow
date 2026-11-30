@@ -40,11 +40,9 @@ import {
   toPublicCatalog,
   toStaffCatalog,
 } from './pizza-catalog.mapper.js';
-import {
-  assertCoversActiveSizes,
-  lockCatalogPrices,
-  missingPricesForSize,
-} from './pizza-catalog.prices.js';
+import { assertStaysSatisfiable } from './pizza-catalog.groups.js';
+import { lockCatalog } from './pizza-catalog.lock.js';
+import { assertCoversActiveSizes, missingPricesForSize } from './pizza-catalog.prices.js';
 import * as repo from './pizza-catalog.repository.js';
 
 /** O quotePizza devolve um objeto; a API responde no formato da seção 9 da spec 000. */
@@ -116,7 +114,7 @@ export function updateSize(
 ): Promise<PizzaSize> {
   return withTenant(ctx, async (tx) => {
     if (changes.active === true) {
-      await lockCatalogPrices(tx);
+      await lockCatalog(tx);
       const current = await repo.findSize(tx, sizeId);
       if (current?.version !== version) throw staleOrMissing(current);
       // Só quem está sendo ativado precisa ter todos os preços.
@@ -136,7 +134,7 @@ export function createTier(
   { prices, ...input }: CreatePriceTierInput,
 ): Promise<PriceTier> {
   return withTenant(ctx, async (tx) => {
-    await lockCatalogPrices(tx);
+    await lockCatalog(tx);
     await assertBelowLimit(tx, repo.countTiers);
     await assertCoversActiveSizes(tx, prices);
     const { id } = await repo.insertTier(tx, { id: newId(), ...input });
@@ -151,7 +149,7 @@ export function updateTier(
   { version, prices, ...changes }: UpdatePriceTierInput,
 ): Promise<PriceTier> {
   return withTenant(ctx, async (tx) => {
-    if (prices) await lockCatalogPrices(tx);
+    if (prices) await lockCatalog(tx);
     // O update vem antes: um erro nos preços desfaz a transação inteira.
     const updated = await repo.updateTier(tx, tierId, version, changes);
     if (!updated) throw staleOrMissing(await repo.findTier(tx, tierId));
@@ -223,6 +221,21 @@ export function updateGroup(
   { version, ...changes }: UpdateOptionGroupInput,
 ): Promise<OptionGroup> {
   return withTenant(ctx, async (tx) => {
+    // Só o mínimo e o ativo mudam o que a loja consegue atender.
+    if (changes.minSelect !== undefined || changes.active !== undefined) {
+      await lockCatalog(tx);
+      const current = await repo.findGroup(tx, groupId);
+      if (current?.version !== version) throw staleOrMissing(current);
+      const activeItems = await repo.countActiveItems(tx, groupId);
+      assertStaysSatisfiable(
+        { active: current.active, minSelect: current.minSelect, activeItems },
+        {
+          active: changes.active ?? current.active,
+          minSelect: changes.minSelect ?? current.minSelect,
+          activeItems,
+        },
+      );
+    }
     const updated = await repo.updateGroup(tx, groupId, version, changes);
     if (!updated) throw staleOrMissing(await repo.findGroup(tx, groupId));
     return toOptionGroup(updated);
@@ -235,10 +248,12 @@ export function createItem(
   { prices, ...input }: CreateOptionItemInput,
 ): Promise<OptionItem> {
   return withTenant(ctx, async (tx) => {
-    await lockCatalogPrices(tx);
-    if (!(await repo.findGroup(tx, groupId))) throw new AppError('not_found');
+    await lockCatalog(tx);
+    const group = await repo.findGroup(tx, groupId);
+    if (!group) throw new AppError('not_found');
     await assertBelowLimit(tx, repo.countItems);
     await assertCoversActiveSizes(tx, prices);
+    await assertGroupAcceptsItems(tx, group, 1);
     const { id } = await repo.insertItem(tx, { id: newId(), groupId, ...input, active: true });
     await repo.replaceItemPrices(tx, id, prices);
     return readItem(tx, id);
@@ -251,17 +266,31 @@ export function updateItem(
   { version, prices, ...changes }: UpdateOptionItemInput,
 ): Promise<OptionItem> {
   return withTenant(ctx, async (tx) => {
-    if (prices || changes.active === true) await lockCatalogPrices(tx);
+    if (prices || changes.active !== undefined) await lockCatalog(tx);
     const current = await repo.findItem(tx, itemId);
     if (current?.item.version !== version) throw staleOrMissing(current);
     const reactivating = changes.active === true && !current.item.active;
     // Confere os preços que valerão depois do PATCH: os do body, se vierem, senão os gravados.
     if (prices || reactivating) await assertCoversActiveSizes(tx, prices ?? current.prices);
+    if (changes.active !== undefined && changes.active !== current.item.active) {
+      const group = await repo.findGroup(tx, current.item.groupId);
+      if (group) await assertGroupAcceptsItems(tx, group, changes.active ? 1 : -1);
+    }
     const updated = await repo.updateItem(tx, itemId, version, changes);
     if (!updated) throw staleOrMissing(await repo.findItem(tx, itemId));
     if (prices) await repo.replaceItemPrices(tx, itemId, prices);
     return readItem(tx, itemId);
   });
+}
+
+/** Antes de gravar: o grupo continua atendível com `delta` opções ativas a mais? */
+async function assertGroupAcceptsItems(tx: TenantTx, group: repo.GroupRow, delta: 1 | -1) {
+  const activeItems = await repo.countActiveItems(tx, group.id);
+  const { active, minSelect } = group;
+  assertStaysSatisfiable(
+    { active, minSelect, activeItems },
+    { active, minSelect, activeItems: activeItems + delta },
+  );
 }
 
 async function readItem(tx: TenantTx, itemId: string): Promise<OptionItem> {
