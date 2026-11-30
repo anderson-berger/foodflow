@@ -10,6 +10,7 @@ const props = defineProps<{
   priceCents: number | null;
   label: string;
   disabled: boolean;
+  loading?: boolean;
 }>();
 defineEmits<{ action: [] }>();
 
@@ -25,6 +26,8 @@ const parts = computed(() => {
 <template>
   <q-footer class="footer">
     <div class="footer__content">
+      <!-- O aviso acima do preço. -->
+      <slot />
       <p v-if="parts" class="footer__parts">{{ parts }}</p>
       <q-btn
         class="full-width"
@@ -32,7 +35,8 @@ const parts = computed(() => {
         no-caps
         color="primary"
         size="lg"
-        :disable="disabled"
+        :disable="disabled || loading"
+        :loading="loading"
         @click="$emit('action')"
       >
         <span>{{ label }}</span>
