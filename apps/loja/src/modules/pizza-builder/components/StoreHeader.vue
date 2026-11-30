@@ -1,0 +1,82 @@
+<script setup lang="ts">
+// O topo da página da loja: sigla, nome e se há unidade aberta (spec 001, 001c, item 1).
+import { computed } from 'vue';
+
+const props = defineProps<{ storeName: string; isOpen: boolean }>();
+
+/** As iniciais das duas primeiras palavras: "Forno Alto" → "FA". */
+const initials = computed(() =>
+  props.storeName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    // Array.from, e não [0]: um caractere fora do plano básico não pode ser cortado ao meio.
+    .map((word) => Array.from(word)[0] ?? '')
+    .join('')
+    .toLocaleUpperCase('pt-BR'),
+);
+</script>
+
+<template>
+  <header class="header">
+    <span class="header__initials" aria-hidden="true">{{ initials }}</span>
+    <div class="header__text">
+      <h1 class="header__name">{{ storeName }}</h1>
+      <span :class="['header__status', isOpen ? 'header__status--open' : '']">
+        {{ isOpen ? 'Aberta agora' : 'Fechada' }}
+      </span>
+    </div>
+  </header>
+</template>
+
+<style scoped>
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 16px;
+  background: var(--ff-color-header);
+}
+
+.header__initials {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--ff-color-primary);
+  color: var(--ff-color-on-primary);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.header__text {
+  /* Sem isto, um nome comprido alargaria a página em telas estreitas. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.header__name {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.header__status {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ff-color-closed-background);
+  color: var(--ff-color-closed-text);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.header__status--open {
+  background: var(--ff-color-open-background);
+  color: var(--ff-color-open-text);
+}
+</style>
