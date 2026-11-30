@@ -7,13 +7,22 @@ export const PERMISSIONS = [
   'units.create',
   'units.update',
   'units.toggle_open',
+  'catalog.read',
+  'catalog.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
-  owner: ['units.read', 'units.create', 'units.update', 'units.toggle_open'],
-  manager: ['units.read', 'units.update', 'units.toggle_open'],
-  attendant: ['units.read', 'units.toggle_open'],
-  kitchen: ['units.read'],
+  owner: [
+    'units.read',
+    'units.create',
+    'units.update',
+    'units.toggle_open',
+    'catalog.read',
+    'catalog.manage',
+  ],
+  manager: ['units.read', 'units.update', 'units.toggle_open', 'catalog.read', 'catalog.manage'],
+  attendant: ['units.read', 'units.toggle_open', 'catalog.read'],
+  kitchen: ['units.read', 'catalog.read'],
   courier: [],
 };
