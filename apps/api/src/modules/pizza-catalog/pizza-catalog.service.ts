@@ -1,9 +1,15 @@
 // Casos de uso do catálogo: a leitura pública e o cálculo (spec 001, 6.1) e o admin (6.2).
 // Nada de HTTP neste arquivo.
 import type {
+  CreateOptionGroupInput,
+  CreateOptionItemInput,
+  CreatePizzaFlavorInput,
   CreatePizzaSizeInput,
   CreatePriceTierInput,
   ErrorDetail,
+  OptionGroup,
+  OptionItem,
+  PizzaFlavor,
   PizzaItemInput,
   PizzaQuote,
   PizzaSettings,
@@ -12,6 +18,9 @@ import type {
   PublicPizzaCatalog,
   PutPizzaSettingsInput,
   StaffPizzaCatalog,
+  UpdateOptionGroupInput,
+  UpdateOptionItemInput,
+  UpdatePizzaFlavorInput,
   UpdatePizzaSizeInput,
   UpdatePriceTierInput,
 } from '@foodflow/contracts';
@@ -22,6 +31,9 @@ import { resolvePublicTenant } from '../../platform/http/public-tenant.js';
 import type { ServiceContext } from '../../platform/http/service-context.js';
 import { newId } from '../../platform/ids.js';
 import {
+  toOptionGroup,
+  toOptionItem,
+  toPizzaFlavor,
   toPizzaSettings,
   toPizzaSize,
   toPriceTier,
@@ -156,4 +168,104 @@ async function readTier(tx: TenantTx, tierId: string): Promise<PriceTier> {
   const found = await repo.findTier(tx, tierId);
   if (!found) throw new AppError('not_found');
   return toPriceTier(found.tier, found.prices);
+}
+
+// ── Sabores, grupos e opções ───────────────────────────────────────
+
+/** A faixa vem no body: se não é do tenant, é 422, e não 404 (decisão 59). */
+async function assertTierExists(tx: TenantTx, tierId: string) {
+  if (!(await repo.findTier(tx, tierId))) {
+    throw new AppError('tier_not_found', [{ path: 'tierId', issue: tierId }]);
+  }
+}
+
+export function createFlavor(
+  ctx: ServiceContext,
+  input: CreatePizzaFlavorInput,
+): Promise<PizzaFlavor> {
+  return withTenant(ctx, async (tx) => {
+    await assertBelowLimit(tx, repo.countFlavors);
+    await assertTierExists(tx, input.tierId);
+    return toPizzaFlavor(await repo.insertFlavor(tx, { id: newId(), ...input, active: true }));
+  });
+}
+
+export function updateFlavor(
+  ctx: ServiceContext,
+  flavorId: string,
+  { version, ...changes }: UpdatePizzaFlavorInput,
+): Promise<PizzaFlavor> {
+  return withTenant(ctx, async (tx) => {
+    // Antes da faixa: o recurso da URL que não existe é 404, qualquer que seja o body.
+    const current = await repo.findFlavor(tx, flavorId);
+    if (current?.version !== version) throw staleOrMissing(current);
+    if (changes.tierId !== undefined) await assertTierExists(tx, changes.tierId);
+    const updated = await repo.updateFlavor(tx, flavorId, version, changes);
+    if (!updated) throw staleOrMissing(await repo.findFlavor(tx, flavorId));
+    return toPizzaFlavor(updated);
+  });
+}
+
+export function createGroup(
+  ctx: ServiceContext,
+  input: CreateOptionGroupInput,
+): Promise<OptionGroup> {
+  return withTenant(ctx, async (tx) => {
+    await assertBelowLimit(tx, repo.countGroups);
+    return toOptionGroup(await repo.insertGroup(tx, { id: newId(), ...input, active: true }));
+  });
+}
+
+/** Sem checagem de preço: as opções ativas têm preço mesmo com o grupo inativo (6.3). */
+export function updateGroup(
+  ctx: ServiceContext,
+  groupId: string,
+  { version, ...changes }: UpdateOptionGroupInput,
+): Promise<OptionGroup> {
+  return withTenant(ctx, async (tx) => {
+    const updated = await repo.updateGroup(tx, groupId, version, changes);
+    if (!updated) throw staleOrMissing(await repo.findGroup(tx, groupId));
+    return toOptionGroup(updated);
+  });
+}
+
+export function createItem(
+  ctx: ServiceContext,
+  groupId: string,
+  { prices, ...input }: CreateOptionItemInput,
+): Promise<OptionItem> {
+  return withTenant(ctx, async (tx) => {
+    await lockCatalogPrices(tx);
+    if (!(await repo.findGroup(tx, groupId))) throw new AppError('not_found');
+    await assertBelowLimit(tx, repo.countItems);
+    await assertCoversActiveSizes(tx, prices);
+    const { id } = await repo.insertItem(tx, { id: newId(), groupId, ...input, active: true });
+    await repo.replaceItemPrices(tx, id, prices);
+    return readItem(tx, id);
+  });
+}
+
+export function updateItem(
+  ctx: ServiceContext,
+  itemId: string,
+  { version, prices, ...changes }: UpdateOptionItemInput,
+): Promise<OptionItem> {
+  return withTenant(ctx, async (tx) => {
+    if (prices || changes.active === true) await lockCatalogPrices(tx);
+    const current = await repo.findItem(tx, itemId);
+    if (current?.item.version !== version) throw staleOrMissing(current);
+    const reactivating = changes.active === true && !current.item.active;
+    // Confere os preços que valerão depois do PATCH: os do body, se vierem, senão os gravados.
+    if (prices || reactivating) await assertCoversActiveSizes(tx, prices ?? current.prices);
+    const updated = await repo.updateItem(tx, itemId, version, changes);
+    if (!updated) throw staleOrMissing(await repo.findItem(tx, itemId));
+    if (prices) await repo.replaceItemPrices(tx, itemId, prices);
+    return readItem(tx, itemId);
+  });
+}
+
+async function readItem(tx: TenantTx, itemId: string): Promise<OptionItem> {
+  const found = await repo.findItem(tx, itemId);
+  if (!found) throw new AppError('not_found');
+  return toOptionItem(found.item, found.prices);
 }

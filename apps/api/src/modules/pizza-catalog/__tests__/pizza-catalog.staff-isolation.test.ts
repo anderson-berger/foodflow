@@ -29,6 +29,30 @@ const BY_ID: {
     target: (catalog) => catalog.tiers[0]!,
     body: { version: 1, name: 'Invadida', prices: [] },
   },
+  {
+    method: 'PATCH',
+    path: '/staff/pizza/flavors/:flavorId',
+    target: (catalog) => catalog.flavors[0]!,
+    body: { version: 1, name: 'Invadido' },
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/pizza/option-groups/:groupId',
+    target: (catalog) => catalog.optionGroups[0]!,
+    body: { version: 1, name: 'Invadido' },
+  },
+  {
+    method: 'POST',
+    path: '/staff/pizza/option-groups/:groupId/items',
+    target: (catalog) => catalog.optionGroups[0]!,
+    body: { name: 'Intrusa', prices: [] },
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/pizza/option-items/:itemId',
+    target: (catalog) => catalog.optionGroups[0]!.items[0]!,
+    body: { version: 1, name: 'Invadida', active: true, prices: [] },
+  },
 ];
 
 const urlOf = (path: string, id: string) => path.replace(/:\w+/, id);

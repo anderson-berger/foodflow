@@ -65,10 +65,57 @@ const ENDPOINTS: Endpoint[] = [
     success: 200,
     body: () => ({ version: 1, name: 'Clássica' }),
   },
+  {
+    method: 'POST',
+    path: '/staff/pizza/flavors',
+    permission: 'catalog.manage',
+    success: 201,
+    body: (catalog) => ({ name: 'Pepperoni', category: 'savory', tierId: catalog.tiers[0]!.id }),
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/pizza/flavors/:flavorId',
+    permission: 'catalog.manage',
+    success: 200,
+    body: () => ({ version: 1, name: 'Toscana' }),
+  },
+  {
+    method: 'POST',
+    path: '/staff/pizza/option-groups',
+    permission: 'catalog.manage',
+    success: 201,
+    body: () => ({ name: 'Molhos', minSelect: 0, maxSelect: 1 }),
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/pizza/option-groups/:groupId',
+    permission: 'catalog.manage',
+    success: 200,
+    body: () => ({ version: 1, name: 'Bordas' }),
+  },
+  {
+    method: 'POST',
+    path: '/staff/pizza/option-groups/:groupId/items',
+    permission: 'catalog.manage',
+    success: 201,
+    body: (catalog) => ({ name: 'Cebola', prices: pricesFor(catalog.sizes) }),
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/pizza/option-items/:itemId',
+    permission: 'catalog.manage',
+    success: 200,
+    body: () => ({ version: 1, name: 'Sem borda' }),
+  },
 ];
 
 const urlOf = (path: string, catalog: StaffPizzaCatalog) =>
-  path.replace(':sizeId', catalog.sizes[0]!.id).replace(':tierId', catalog.tiers[0]!.id);
+  path
+    .replace(':sizeId', catalog.sizes[0]!.id)
+    .replace(':tierId', catalog.tiers[0]!.id)
+    .replace(':flavorId', catalog.flavors[0]!.id)
+    .replace(':groupId', catalog.optionGroups[0]!.id)
+    .replace(':itemId', catalog.optionGroups[0]!.items[0]!.id);
 
 // O DEMO_PIZZA_SEED não grava settings: o PUT com version 0 vale em todo tenant novo.
 

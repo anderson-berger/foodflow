@@ -296,7 +296,9 @@ export function updateSettings(
 
 // ── Tamanhos e faixas ──────────────────────────────────────────────
 
-const countOf = async (tx: TenantTx, table: 'pizzaSizes' | 'priceTiers'): Promise<number> => {
+type CountedTable = 'pizzaSizes' | 'priceTiers' | 'pizzaFlavors' | 'optionGroups' | 'optionItems';
+
+const countOf = async (tx: TenantTx, table: CountedTable): Promise<number> => {
   const { total } = await tx
     .selectFrom(table)
     .select((eb) => eb.fn.countAll().as('total'))
@@ -308,6 +310,10 @@ const countOf = async (tx: TenantTx, table: 'pizzaSizes' | 'priceTiers'): Promis
 /** Conta também os inativos. */
 export const countSizes = (tx: TenantTx) => countOf(tx, 'pizzaSizes');
 export const countTiers = (tx: TenantTx) => countOf(tx, 'priceTiers');
+export const countFlavors = (tx: TenantTx) => countOf(tx, 'pizzaFlavors');
+export const countGroups = (tx: TenantTx) => countOf(tx, 'optionGroups');
+/** Somando todos os grupos. */
+export const countItems = (tx: TenantTx) => countOf(tx, 'optionItems');
 
 export type SizeRow = Found<'pizzaSizes'>;
 export type TierRow = Found<'priceTiers'>;
@@ -515,4 +521,171 @@ export async function listActiveItemIdsWithoutPrice(
     .orderBy('item.id')
     .execute();
   return rows.map((row) => row.id);
+}
+
+// ── Sabores, grupos e opções ───────────────────────────────────────
+
+export type FlavorRow = Found<'pizzaFlavors'>;
+export type GroupRow = Found<'optionGroups'>;
+export type ItemRow = Found<'optionItems'>;
+
+export interface FlavorChanges {
+  name?: string | undefined;
+  description?: string | undefined;
+  category?: string | undefined;
+  tierId?: string | undefined;
+  color?: string | null | undefined;
+  sort?: number | undefined;
+  active?: boolean | undefined;
+}
+
+export interface GroupChanges {
+  name?: string | undefined;
+  minSelect?: number | undefined;
+  maxSelect?: number | undefined;
+  allowPerFraction?: boolean | undefined;
+  sort?: number | undefined;
+  active?: boolean | undefined;
+}
+
+/** A opção não muda de grupo. */
+export interface ItemChanges {
+  name?: string | undefined;
+  sort?: number | undefined;
+  active?: boolean | undefined;
+}
+
+export function insertFlavor(tx: TenantTx, flavor: Row<'pizzaFlavors'>): Promise<FlavorRow> {
+  return tx
+    .insertInto('pizzaFlavors')
+    .values({ ...flavor, tenantId: tx.tenantId })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+}
+
+export function findFlavor(tx: TenantTx, id: string): Promise<FlavorRow | undefined> {
+  return tx
+    .selectFrom('pizzaFlavors')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .executeTakeFirst();
+}
+
+export function updateFlavor(
+  tx: TenantTx,
+  id: string,
+  version: number,
+  changes: FlavorChanges,
+): Promise<FlavorRow | undefined> {
+  return tx
+    .updateTable('pizzaFlavors')
+    .set({ ...changes, version: version + 1, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('version', '=', version)
+    .returningAll()
+    .executeTakeFirst();
+}
+
+export function insertGroup(tx: TenantTx, group: Row<'optionGroups'>): Promise<GroupRow> {
+  return tx
+    .insertInto('optionGroups')
+    .values({ ...group, tenantId: tx.tenantId })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+}
+
+export function findGroup(tx: TenantTx, id: string): Promise<GroupRow | undefined> {
+  return tx
+    .selectFrom('optionGroups')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .executeTakeFirst();
+}
+
+export function updateGroup(
+  tx: TenantTx,
+  id: string,
+  version: number,
+  changes: GroupChanges,
+): Promise<GroupRow | undefined> {
+  return tx
+    .updateTable('optionGroups')
+    .set({ ...changes, version: version + 1, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('version', '=', version)
+    .returningAll()
+    .executeTakeFirst();
+}
+
+export function insertItem(tx: TenantTx, item: Row<'optionItems'>): Promise<ItemRow> {
+  return tx
+    .insertInto('optionItems')
+    .values({ ...item, tenantId: tx.tenantId })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+}
+
+/** A opção com os preços, na ordem dos tamanhos. */
+export async function findItem(
+  tx: TenantTx,
+  id: string,
+): Promise<{ item: ItemRow; prices: FoundPrice[] } | undefined> {
+  const item = await tx
+    .selectFrom('optionItems')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .executeTakeFirst();
+  if (!item) return undefined;
+
+  const prices = await tx
+    .selectFrom('optionItemPrices as price')
+    .innerJoin('pizzaSizes as size', (join) =>
+      join.onRef('size.tenantId', '=', 'price.tenantId').onRef('size.id', '=', 'price.sizeId'),
+    )
+    .select(['price.sizeId', 'price.priceCents'])
+    .where('price.tenantId', '=', tx.tenantId)
+    .where('price.itemId', '=', id)
+    .orderBy('size.sort')
+    .orderBy('size.name')
+    .orderBy('size.id')
+    .execute();
+  return { item, prices };
+}
+
+export function updateItem(
+  tx: TenantTx,
+  id: string,
+  version: number,
+  changes: ItemChanges,
+): Promise<ItemRow | undefined> {
+  return tx
+    .updateTable('optionItems')
+    .set({ ...changes, version: version + 1, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('version', '=', version)
+    .returningAll()
+    .executeTakeFirst();
+}
+
+export async function replaceItemPrices(
+  tx: TenantTx,
+  itemId: string,
+  prices: readonly FoundPrice[],
+): Promise<void> {
+  await tx
+    .deleteFrom('optionItemPrices')
+    .where('tenantId', '=', tx.tenantId)
+    .where('itemId', '=', itemId)
+    .execute();
+  if (prices.length === 0) return;
+  await tx
+    .insertInto('optionItemPrices')
+    .values(prices.map((price) => ({ ...price, itemId, tenantId: tx.tenantId })))
+    .execute();
 }

@@ -1,10 +1,19 @@
 // HTTP do admin do catálogo (spec 001, 6.2): contrato, permissão e chamada do service.
 import {
+  CreateOptionGroupInput,
+  CreateOptionItemInput,
+  CreatePizzaFlavorInput,
   CreatePizzaSizeInput,
   CreatePriceTierInput,
+  FlavorIdParams,
+  GroupIdParams,
+  ItemIdParams,
   PutPizzaSettingsInput,
   SizeIdParams,
   TierIdParams,
+  UpdateOptionGroupInput,
+  UpdateOptionItemInput,
+  UpdatePizzaFlavorInput,
   UpdatePizzaSizeInput,
   UpdatePriceTierInput,
 } from '@foodflow/contracts';
@@ -13,11 +22,17 @@ import type { AppEnv } from '../../platform/http/context.js';
 import { route } from '../../platform/http/route.js';
 import type { ServiceContext } from '../../platform/http/service-context.js';
 import {
+  createFlavor,
+  createGroup,
+  createItem,
   createSize,
   createTier,
   getSettings,
   getStaffCatalog,
   putSettings,
+  updateFlavor,
+  updateGroup,
+  updateItem,
   updateSize,
   updateTier,
 } from './pizza-catalog.service.js';
@@ -75,5 +90,54 @@ export function registerPizzaCatalogRoutes(app: Hono<AppEnv>): void {
     { method: 'patch', path: '/staff/pizza/tiers/:tierId', permission: 'catalog.manage' },
     { params: TierIdParams, body: UpdatePriceTierInput },
     async (c, { params, body }) => c.json(await updateTier(serviceContext(c), params.tierId, body)),
+  );
+
+  route(
+    app,
+    { method: 'post', path: '/staff/pizza/flavors', permission: 'catalog.manage' },
+    { body: CreatePizzaFlavorInput },
+    async (c, { body }) => c.json(await createFlavor(serviceContext(c), body), 201),
+  );
+
+  route(
+    app,
+    { method: 'patch', path: '/staff/pizza/flavors/:flavorId', permission: 'catalog.manage' },
+    { params: FlavorIdParams, body: UpdatePizzaFlavorInput },
+    async (c, { params, body }) =>
+      c.json(await updateFlavor(serviceContext(c), params.flavorId, body)),
+  );
+
+  route(
+    app,
+    { method: 'post', path: '/staff/pizza/option-groups', permission: 'catalog.manage' },
+    { body: CreateOptionGroupInput },
+    async (c, { body }) => c.json(await createGroup(serviceContext(c), body), 201),
+  );
+
+  route(
+    app,
+    { method: 'patch', path: '/staff/pizza/option-groups/:groupId', permission: 'catalog.manage' },
+    { params: GroupIdParams, body: UpdateOptionGroupInput },
+    async (c, { params, body }) =>
+      c.json(await updateGroup(serviceContext(c), params.groupId, body)),
+  );
+
+  route(
+    app,
+    {
+      method: 'post',
+      path: '/staff/pizza/option-groups/:groupId/items',
+      permission: 'catalog.manage',
+    },
+    { params: GroupIdParams, body: CreateOptionItemInput },
+    async (c, { params, body }) =>
+      c.json(await createItem(serviceContext(c), params.groupId, body), 201),
+  );
+
+  route(
+    app,
+    { method: 'patch', path: '/staff/pizza/option-items/:itemId', permission: 'catalog.manage' },
+    { params: ItemIdParams, body: UpdateOptionItemInput },
+    async (c, { params, body }) => c.json(await updateItem(serviceContext(c), params.itemId, body)),
   );
 }
