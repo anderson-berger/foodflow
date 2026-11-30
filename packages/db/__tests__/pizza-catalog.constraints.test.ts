@@ -196,9 +196,10 @@ describe('catálogo de pizza: constraints', () => {
       const tenantId = await createTenant();
       await setTenant(tenantId);
       await expect(
-        app.query(`insert into pizza_settings (tenant_id, pricing_rule) values ($1, 'proportional')`, [
-          tenantId,
-        ]),
+        app.query(
+          `insert into pizza_settings (tenant_id, pricing_rule) values ($1, 'proportional')`,
+          [tenantId],
+        ),
       ).rejects.toMatchObject({
         code: CHECK_VIOLATION,
         constraint: 'pizza_settings_pricing_rule_check',
