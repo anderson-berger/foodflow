@@ -5,7 +5,7 @@
 ## Arquivos
 
 ```
-.github/workflows/deploy-prod.yml   workflow_dispatch com input `sha`; environment production (aprovação manual)
+.github/workflows/deploy-prod.yml   workflow_dispatch com input `sha`; environment production
 docs/runbooks/deploy.md             como promover, como voltar para um SHA anterior, o que fazer se a migration falhar
 ```
 
@@ -23,7 +23,7 @@ docs/runbooks/deploy.md             como promover, como voltar para um SHA anter
 
 ## Critérios de aceite
 
-- Promoção de um SHA testado em stage, com aprovação, funciona.
+- Promoção de um SHA testado em stage, disparada à mão, funciona.
 - Tentativa com SHA que não passou por stage para antes de qualquer mudança.
 
 ## Fora do escopo

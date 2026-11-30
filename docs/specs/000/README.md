@@ -1,6 +1,6 @@
 # Spec 000 — tarefas
 
-Fonte da verdade: [`../000-base-ponta-a-ponta.md`](../000-base-ponta-a-ponta.md) (v3.5). Cada tarefa aponta para as seções da spec em vez de copiá-las; **se uma tarefa e a spec divergirem, vale a spec**, exceto nos ajustes de ordem listados abaixo.
+Fonte da verdade: [`../000-base-ponta-a-ponta.md`](../000-base-ponta-a-ponta.md) (v3.6). Cada tarefa aponta para as seções da spec em vez de copiá-las; **se uma tarefa e a spec divergirem, vale a spec**, exceto nos ajustes de ordem listados abaixo.
 
 Regra para quem executa (Sonnet): uma tarefa por sessão, um PR. Leia a tarefa inteira, depois só as seções da spec que ela cita. Se precisar inventar estrutura que não está na tarefa nem na spec, pare e pergunte.
 
@@ -48,6 +48,12 @@ Resolvida em 29/11/2026: o mínimo do nome da unidade conta caracteres como o ba
 Resolvida em 29/11/2026 (Decisão 47): os fronts usam Composition API (`<script setup lang="ts">`), e não Options API. A T12 e a T13 estão liberadas.
 
 Resolvida em 29/11/2026: o `GET /api/auth/me` devolve também `memberships` (como o login). Sem isso, a tela `/empresa` do admin não teria a lista depois de recarregar a página (spec 7.3 atualizada).
+
+Resolvida em 30/11/2026: o repositório continua privado, em GitHub Pro ou Team, sem aprovação obrigatória em prod, que esses planos não oferecem em repositório privado. A trava é o deploy manual por SHA, com os environments limitados à `main` (spec 13, T15a e T16 atualizadas).
+
+Resolvida em 30/11/2026: o papel de deploy de stage confia no environment `stage`, e não em `ref:refs/heads/main`. Um job com environment muda o `sub` do token, e o environment é o que isola o `DATABASE_URL_DIRECT` (spec 13 e T15a atualizadas).
+
+Resolvida em 30/11/2026: os parâmetros do SSM ficam em `/foodflow/<stage>/<NOME>`.
 
 
 | Pendência | Bloqueia |
