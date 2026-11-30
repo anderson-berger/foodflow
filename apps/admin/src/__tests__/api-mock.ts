@@ -14,6 +14,19 @@ const names = [
   'openUnit',
   'closeUnit',
   'getStoreByHost',
+  'getStaffPizzaCatalog',
+  'createPizzaSize',
+  'updatePizzaSize',
+  'createPriceTier',
+  'updatePriceTier',
+  'createPizzaFlavor',
+  'updatePizzaFlavor',
+  'createOptionGroup',
+  'updateOptionGroup',
+  'createOptionItem',
+  'updateOptionItem',
+  'getPizzaSettings',
+  'putPizzaSettings',
 ] as const satisfies readonly (keyof ApiClient)[];
 
 export const api = Object.fromEntries(names.map((name) => [name, vi.fn()])) as Record<
