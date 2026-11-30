@@ -1,5 +1,5 @@
 // Rotas de Unidades sem sessão, para a loja (spec 000, 10.3).
-import { StoreHostParams } from '@foodflow/contracts';
+import { PublicHostParams } from '@foodflow/contracts';
 import type { Hono } from 'hono';
 import type { AppEnv } from '../../platform/http/context.js';
 import { route } from '../../platform/http/route.js';
@@ -9,7 +9,7 @@ export function registerUnitsPublicRoutes(app: Hono<AppEnv>): void {
   route(
     app,
     { method: 'get', path: '/public/stores/by-host/:host', public: true },
-    { params: StoreHostParams },
+    { params: PublicHostParams },
     async (c, { params }) => {
       const store = await getPublicStore(params.host);
       // Só na resposta certa: um erro não deve ficar em cache.
