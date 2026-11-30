@@ -44,16 +44,16 @@ Detalhe e justificativa em [`specs/000-base-ponta-a-ponta.md`](specs/000-base-po
 
 | # | Decisão | Status | ADR |
 |---|---|---|---|
-| 42 | Módulo de referência = Unidades | Proposta | — |
+| 42 | Módulo de referência = Unidades | Travada | — |
 | 43 | API em Hono: um Lambda para a API, outro para o worker; o mesmo `app` roda local em Node | Proposta | — |
-| 44 | Kysely + kysely-codegen; migrations em SQL puro com dbmate; lint com squawk | Proposta | — |
-| 45 | Auth da equipe: e-mail + senha (scrypt), sessão opaca no Postgres, cookie `__Host-`; tenant ativo na sessão | Proposta | — |
+| 44 | Kysely + kysely-codegen; migrations em SQL puro com dbmate; lint com squawk | Travada | — |
+| 45 | Auth da equipe: e-mail + senha (scrypt), sessão opaca no Postgres, cookie `__Host-`; tenant ativo na sessão | Travada | — |
 | 46 | Mesma origem: cada front publica a API em `/api/*` pelo próprio CloudFront; a loja acha o tenant pelo host | Proposta | — |
 | 47 | Fronts em Quasar + Vue 3 Composition API (`<script setup>`) + TS + Pinia | Travada | — |
 | 48 | IaC com Serverless Framework 4 + Compose; artefato gerado uma vez e promovido | Proposta | — |
 | 49 | CI e deploy em GitHub Actions | Proposta | — |
-| 50 | Vitest contra Postgres real; guardrails genéricos pelo catálogo do Postgres; um smoke E2E com Playwright | Proposta | — |
-| 51 | Tenant e dono criados por CLI (`tenant:create`); sem cadastro self-service no MVP | Proposta | — |
+| 50 | Vitest contra Postgres real; guardrails genéricos pelo catálogo do Postgres; um smoke E2E com Playwright | Travada | — |
+| 51 | Tenant e dono criados por CLI (`tenant:create`); sem cadastro self-service no MVP | Travada | — |
 | 52 | Postgres no Neon, um projeto por ambiente; API pelo pooler, migrations pela conexão direta, do CI | Proposta | — |
 | 53 | Região `sa-east-1` (certificados do CloudFront em `us-east-1`) | Proposta | — |
 | 54 | Domínios só depois de fechar o nome (INPI + Registro.br); DNS no Route 53 | Proposta | — |

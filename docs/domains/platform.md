@@ -1,0 +1,108 @@
+# Domínio: plataforma
+
+O que a base do FoodFlow faz **hoje**: empresas, unidades, contas, permissões, sessões e outbox. Foi conferido no código. Onde ele difere da [spec 000](../specs/000-base-ponta-a-ponta.md), este documento segue o código.
+
+O sistema roda **só em ambiente local e no CI**. Não há deploy (decisão 62): o código do Lambda existe, mas não há pasta `infra/` nem workflows de deploy. Para criar um módulo, veja o [guia](../guides/novo-modulo.md). O catálogo de pizza tem [documento próprio](catalogo.md).
+
+## As partes
+
+| Parte | O que é |
+|---|---|
+| `apps/api` | API em Hono, sob `/api`. A montagem é em `apps/api/src/app.ts` |
+| `apps/admin` | Painel da equipe (porta 9000): login, escolha de empresa e unidades |
+| `apps/loja` | Loja pública (porta 9002): o endereço decide o restaurante |
+| `packages/contracts` | Schemas Zod, erros, papéis e permissões, usados pela API e pelos fronts |
+| `packages/api-client` | A única forma de os fronts chamarem a API |
+| `packages/db` | Migrations em SQL, schema e tipos gerados |
+| `packages/pizza-pricing` | Cálculo do preço da pizza |
+| `e2e` | Testes de ponta a ponta com Playwright |
+
+Quem pode importar o quê está em `.dependency-cruiser.cjs`, conferido no CI. Não existe app da cozinha (KDS): o valor `kds` já é aceito como app de sessão, mas nada o usa.
+
+## Empresas, unidades e contas
+
+| Conceito | Tabela | Alcance |
+|---|---|---|
+| Empresa (tenant) | `tenants`, com `status` `active` ou `suspended` | global |
+| Endereço da loja | `tenant_domains` | global |
+| Conta (e-mail e senha) | `accounts` | global: uma conta pode ser membro de várias empresas |
+| Membro | `tenant_memberships`: papel e `status` | da empresa |
+| Unidade | `units` | da empresa |
+| Unidades do membro | `membership_units` | da empresa |
+
+- Uma empresa nasce pela linha de comando (`npm run tenant:create`, em `apps/api/src/cli/tenant-create.ts`), com o endereço `<slug>.<STORE_BASE_DOMAIN>` e o dono. Um e-mail já cadastrado reaproveita a conta, sem mudar a senha.
+- **Não há** telas nem rotas para convidar, alterar ou desativar membros, suspender empresa ou recuperar senha. Os outros membros do ambiente local vêm do `npm run dev:seed`.
+- A unidade nasce fechada. Abrir e fechar é um interruptor: repetir não gera evento e não muda o `version`. O `version` protege nome, telefone e endereço.
+
+## Isolamento entre empresas
+
+São quatro camadas:
+
+1. **Contexto de tenant:** vem da sessão (equipe) ou do endereço da loja (visitante), nunca de um campo escolhido pelo cliente na requisição.
+2. **Autorização:** permissão na rota e escopo de unidade no service.
+3. **Tipos:** repositório de tabela de tenant exige um `TenantTx` e ainda filtra por `tenant_id`. O ESLint proíbe converter um valor para esse tipo.
+4. **RLS no Postgres**, forçado, com `app.tenant_id` valendo só dentro da transação. Sem tenant definido, não aparece nenhuma linha.
+
+| Escopo de transação | Arquivo | Quem usa |
+|---|---|---|
+| `withTenant` | `apps/api/src/platform/db/with-tenant.ts` | os casos de uso |
+| `withAccount` | `apps/api/src/platform/db/with-account.ts` | só o login, para listar as empresas da conta |
+| `bindTenant` | `apps/api/src/platform/outbox/tenant-tx.ts` | só o worker |
+
+As tabelas sem RLS estão em `packages/db/global-tables.txt`, cada uma com o motivo. Elas têm repositórios próprios, como os de `apps/api/src/platform/db/global-repos/tenants.repo.ts`.
+
+**Cuidado:** o pool tem uma conexão. Dentro de uma transação, consulte só pelo `tx`; uma consulta por fora trava até o timeout de 5 s.
+
+O banco tem dois papéis: `foodflow_owner` roda as migrations, e `foodflow_app`, a API, sem poder ignorar o RLS. Os guardrails de `packages/db/__tests__/guardrails.test.ts` conferem isso em toda tabela, inclusive nas novas.
+
+## Papéis e permissões
+
+Definidos em `packages/contracts/src/authz.ts`, que a API usa para autorizar e o admin, para esconder botões.
+
+| Permissão | owner | manager | attendant | kitchen | courier |
+|---|---|---|---|---|---|
+| `units.read` | sim | sim | sim | sim | não |
+| `units.create` | sim | não | não | não | não |
+| `units.update` | sim | sim | não | não | não |
+| `units.toggle_open` | sim | sim | sim | não | não |
+
+O dono alcança todas as unidades; os demais, só as de `membership_units`. Recurso de outra empresa ou fora do escopo responde `404`; `403` é falta de permissão.
+
+## Sessão e login
+
+- Rotas em `apps/api/src/platform/auth/auth.routes.ts`: entrar, escolher a empresa, consultar a sessão e sair.
+- O token é aleatório e fica só no cookie; o banco guarda o hash dele. A sessão vale 30 dias, sem renovação. A empresa ativa fica na sessão.
+- Senha com scrypt do Node. Conta inexistente gasta o mesmo tempo que senha errada.
+- Limite de tentativas (`apps/api/src/platform/auth/throttle.ts`): 5 em 15 min por e-mail e IP, 30 por hora por e-mail e 50 por hora por IP. A tentativa é cobrada antes de conferir a senha. Não há bloqueio de conta.
+- Escritas em rotas de sessão exigem `Origin` conhecido e corpo JSON (`apps/api/src/platform/http/middlewares/origin-guard.ts`).
+
+## API
+
+| Prefixo | Quem acessa | Passa por |
+|---|---|---|
+| `/api/health` | qualquer um | só os middlewares gerais |
+| `/api/public/*` | visitante | só os middlewares gerais |
+| `/api/auth/*` | login e sessão | origem e, em parte das rotas, sessão |
+| `/api/staff/*` | equipe | origem, sessão e empresa ativa |
+
+- Toda rota é registrada por `apps/api/src/platform/http/route.ts`, que exige `permission` ou `public`, valida a entrada com Zod e checa a permissão **antes** de validar. Um teste reprova rota fora desse caminho.
+- Erros têm um formato só, com os códigos de `packages/contracts/src/errors.ts`.
+- `/api/staff/*` e `/api/auth/*` respondem com `no-store`. As leituras públicas, quando dão certo, com `max-age=10`. A área pública tem um `POST`, o cálculo da pizza, que não grava nada (decisão 60).
+- Os logs são JSON, com o id da requisição. Campos de senha, token e cookie são ocultados.
+- A configuração é validada na partida (`apps/api/src/platform/config.ts`). Em `stage` e `prod`, `ORIGIN_SECRET` é obrigatório.
+
+## Outbox e worker
+
+- `outbox.append` (`apps/api/src/platform/outbox/append.ts`) grava o evento na mesma transação do fato.
+- Depois do commit, a API dispara o worker, no máximo uma vez por requisição. No ambiente local, ele roda no mesmo processo, e uma varredura passa a cada 30 s. A varredura também limpa o limite de tentativas vencido.
+- Um evento por transação. Se o handler falha, o que ele gravou é desfeito, e a espera dobra a cada tentativa, de 10 s até 1 h. Na oitava falha, o evento fica `dead`; **não há** ferramenta para reprocessá-lo.
+- A entrega é "pelo menos uma vez": todo handler precisa ser idempotente.
+- O único evento é `unit.status_changed`, e o único handler só registra no log.
+
+## Testes e CI
+
+Os testes usam um Postgres real, com o papel `foodflow_app`. O CI (`.github/workflows/ci.yml`) roda, em todo PR e na `main`: typecheck, lint, formato, dependências, squawk, migrations com conferência do schema e dos tipos, testes, build e os testes de ponta a ponta.
+
+## Dados de desenvolvimento
+
+`npm run dev:seed` cria `forno-alto` e `nonna-verde`, com unidades **fechadas** e o cardápio de demonstração. Ele só roda em ambiente `local` ou `test` e não altera nada se o `forno-alto` já existe.
