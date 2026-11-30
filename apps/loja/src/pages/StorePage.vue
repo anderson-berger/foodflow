@@ -21,7 +21,8 @@ onMounted(storefront.load);
 </script>
 
 <template>
-  <q-layout>
+  <!-- O F maiúsculo fixa o rodapé na tela; sem isso, ele fica no fim da página. -->
+  <q-layout view="hhh lpr fFf">
     <q-page-container>
       <StoreNotFoundPage v-if="storefront.status === 'not-found'" />
 

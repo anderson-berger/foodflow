@@ -1,14 +1,16 @@
 <script setup lang="ts">
-// O montador (spec 001, 001c, itens 2, 3 e 5). As regras são do usePizzaBuilder.
-import { computed, shallowRef, watch } from 'vue';
+// O montador (spec 001, 001c, itens 2 a 6). As regras são do usePizzaBuilder.
+import { computed, effectScope, onScopeDispose, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import StoreNotFoundPage from '../../../pages/StoreNotFoundPage.vue';
 import { useStorefrontStore } from '../../../stores/storefront';
 import BuilderFooter from '../components/BuilderFooter.vue';
 import BuilderSummary from '../components/BuilderSummary.vue';
 import FlavorPicker from '../components/FlavorPicker.vue';
+import OptionGroupPicker from '../components/OptionGroupPicker.vue';
 import RemoveFractionsDialog from '../components/RemoveFractionsDialog.vue';
 import SizePicker from '../components/SizePicker.vue';
+import { useAddToCart, type AddToCart } from '../useAddToCart';
 import { usePizzaBuilder, type PizzaBuilder } from '../usePizzaBuilder';
 
 const storefront = useStorefrontStore();
@@ -16,6 +18,10 @@ const route = useRoute();
 const router = useRouter();
 
 const builder = shallowRef<PizzaBuilder | null>(null);
+const addToCart = shallowRef<AddToCart | null>(null);
+// O builder nasce dentro de um watcher: o escopo garante que ele morra com a página.
+const scope = effectScope();
+onScopeDispose(() => scope.stop());
 /** O passo fica aqui, e não na URL: recarregar a página perde as escolhas de qualquer jeito. */
 const step = shallowRef<1 | 2>(1);
 const pending = shallowRef<{ sizeId: string; mustRemove: number } | null>(null);
@@ -29,15 +35,24 @@ watch(
       return;
     }
     const flavorId = typeof route.query.sabor === 'string' ? route.query.sabor : undefined;
-    builder.value = usePizzaBuilder(
-      computed(() => storefront.catalog!),
-      flavorId,
-    );
+    scope.run(() => {
+      const created = usePizzaBuilder(
+        computed(() => storefront.catalog!),
+        flavorId,
+      );
+      addToCart.value = useAddToCart(created);
+      builder.value = created;
+    });
   },
   { immediate: true },
 );
 
 const hasFlavor = computed(() => (builder.value?.fractions.value.length ?? 0) > 0);
+
+// O cardápio recarregado pode tirar todos os sabores: sem sabor, não há passo 2.
+watch(hasFlavor, (value) => {
+  if (!value) step.value = 1;
+});
 
 const priceCents = computed(() => {
   const result = builder.value?.result.value;
@@ -54,6 +69,11 @@ const flavorNames = computed(() =>
   ),
 );
 
+/** Um grupo sem opções não tem o que mostrar. */
+const optionGroups = computed(() =>
+  (storefront.catalog?.optionGroups ?? []).filter((group) => group.items.length > 0),
+);
+
 function selectSize(sizeId: string) {
   const result = builder.value!.requestSize(sizeId);
   if (!result.ok) pending.value = { sizeId, mustRemove: result.mustRemove };
@@ -64,11 +84,23 @@ function confirmSize(positions: number[]) {
   pending.value = null;
 }
 
+const sending = computed(() => addToCart.value?.status.value === 'sending');
+const message = computed(() => addToCart.value?.message.value);
+
+async function advance() {
+  if (step.value === 1) {
+    step.value = 2;
+    return;
+  }
+  if ((await addToCart.value!.add()) === 'added') await router.push('/');
+}
+
 void storefront.load();
 </script>
 
 <template>
-  <q-layout>
+  <!-- O F maiúsculo fixa o rodapé na tela; sem isso, ele fica no fim da página. -->
+  <q-layout view="hhh lpr fFf">
     <q-page-container>
       <StoreNotFoundPage v-if="storefront.status === 'not-found'" />
 
@@ -96,7 +128,6 @@ void storefront.load();
           <q-tab :name="2" label="2 · Borda e adicionais" :disable="!hasFlavor" />
         </q-tabs>
 
-        <!-- O passo 2 entra na T10. -->
         <div v-if="step === 1" class="q-pa-md">
           <SizePicker
             class="q-mb-md"
@@ -105,6 +136,15 @@ void storefront.load();
             @select="selectSize"
           />
           <FlavorPicker :catalog="storefront.catalog" :builder="builder" />
+        </div>
+        <div v-else class="q-pa-md">
+          <OptionGroupPicker
+            v-for="group in optionGroups"
+            :key="group.id"
+            :group="group"
+            :builder="builder"
+            :flavor-names="flavorNames"
+          />
         </div>
 
         <RemoveFractionsDialog
@@ -123,13 +163,18 @@ void storefront.load();
       </q-page>
     </q-page-container>
     <BuilderFooter
-      v-if="builder && step === 1"
+      v-if="builder"
       :breakdown="builder.breakdown.value"
       :price-cents="priceCents"
-      label="Continuar"
-      :disabled="!hasFlavor"
-      @action="step = 2"
-    />
+      :label="step === 1 ? 'Continuar' : 'Adicionar'"
+      :disabled="step === 1 ? !hasFlavor : priceCents === null"
+      :loading="sending"
+      @action="advance"
+    >
+      <q-banner v-if="message" class="builder__message q-mb-sm" dense rounded role="alert">
+        {{ message }}
+      </q-banner>
+    </BuilderFooter>
   </q-layout>
 </template>
 
@@ -162,6 +207,11 @@ void storefront.load();
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.25;
+}
+
+.builder__message {
+  background: var(--ff-color-badge-background);
+  color: var(--ff-color-badge-text);
 }
 
 .builder__summary {

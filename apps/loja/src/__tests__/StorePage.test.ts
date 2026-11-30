@@ -220,6 +220,8 @@ describe('carrinho', () => {
     addItem();
     await settle();
 
+    // Fixa na tela, e não no fim da página.
+    expect(get('footer').classList).toContain('fixed-bottom');
     expect(all('span', bar()[0]).map((part) => text(part))).toEqual([
       '1',
       'Ver carrinho',
