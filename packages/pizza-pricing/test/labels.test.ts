@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fractionLabel, summary } from '../src/labels.js';
+import { flavorShares, fractionLabel, summary } from '../src/labels.js';
 
 const of = (...names: string[]) => names.map((name) => ({ flavorId: name, flavorName: name }));
 
@@ -27,5 +27,24 @@ describe('summary', () => {
     [of('B', 'A', 'A', 'A'), '1/4 B · 3/4 A'],
   ])('%j → %s', (fractions, expected) => {
     expect(summary(fractions)).toBe(expected);
+  });
+});
+
+describe('flavorShares', () => {
+  it('um item por sabor, na ordem da primeira posição, com a soma simplificada', () => {
+    expect(flavorShares(of('A', 'B', 'A', 'A'))).toEqual([
+      { flavorId: 'A', flavorName: 'A', share: '3/4' },
+      { flavorId: 'B', flavorName: 'B', share: '1/4' },
+    ]);
+  });
+
+  it('um sabor só é a pizza inteira', () => {
+    expect(flavorShares(of('A', 'A'))).toEqual([
+      { flavorId: 'A', flavorName: 'A', share: 'Inteira' },
+    ]);
+  });
+
+  it('sem frações, lista vazia', () => {
+    expect(flavorShares([])).toEqual([]);
   });
 });
