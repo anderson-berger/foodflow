@@ -45,6 +45,41 @@ export interface MembershipUnits {
   unitId: string;
 }
 
+export interface OptionGroups {
+  active: Generated<boolean>;
+  allowPerFraction: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  id: string;
+  maxSelect: number;
+  minSelect: number;
+  name: string;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface OptionItemPrices {
+  createdAt: Generated<Timestamp>;
+  itemId: string;
+  priceCents: number;
+  sizeId: string;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface OptionItems {
+  active: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  groupId: string;
+  id: string;
+  name: string;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
 export interface OutboxEvents {
   aggregateId: string;
   aggregateType: string;
@@ -58,6 +93,64 @@ export interface OutboxEvents {
   status: Generated<string>;
   tenantId: string;
   type: string;
+}
+
+export interface PizzaFlavors {
+  active: Generated<boolean>;
+  category: string;
+  color: string | null;
+  createdAt: Generated<Timestamp>;
+  description: Generated<string>;
+  id: string;
+  name: string;
+  sort: Generated<number>;
+  tenantId: string;
+  tierId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface PizzaSettings {
+  allowMixedCategories: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  fractionOptionPricing: Generated<string>;
+  pricingRule: Generated<string>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface PizzaSizes {
+  active: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  diameterCm: number | null;
+  id: string;
+  maxFlavors: number;
+  name: string;
+  slices: number;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface PriceTierPrices {
+  createdAt: Generated<Timestamp>;
+  priceCents: number;
+  sizeId: string;
+  tenantId: string;
+  tierId: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface PriceTiers {
+  createdAt: Generated<Timestamp>;
+  id: string;
+  name: string;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
 }
 
 export interface SchemaMigrations {
@@ -120,7 +213,15 @@ export interface DB {
   accounts: Accounts;
   authThrottle: AuthThrottle;
   membershipUnits: MembershipUnits;
+  optionGroups: OptionGroups;
+  optionItemPrices: OptionItemPrices;
+  optionItems: OptionItems;
   outboxEvents: OutboxEvents;
+  pizzaFlavors: PizzaFlavors;
+  pizzaSettings: PizzaSettings;
+  pizzaSizes: PizzaSizes;
+  priceTierPrices: PriceTierPrices;
+  priceTiers: PriceTiers;
   schemaMigrations: SchemaMigrations;
   sessions: Sessions;
   tenantDomains: TenantDomains;

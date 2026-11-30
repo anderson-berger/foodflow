@@ -417,7 +417,7 @@ export type PublicPizzaCatalog = z.infer<typeof PublicPizzaCatalog>;
 
 Os contratos do admin (fatia 001b) ficam no mesmo arquivo e seguem o molde de `Unit` / `CreateUnitInput` / `UpdateUnitInput` de 10.2:
 
-- **Entidades:** `PizzaSize`, `PriceTier` (com `prices`), `PizzaFlavor` (com `color`, nula), `OptionGroup`, `OptionItem` (com `prices`) e `PizzaSettings`. Todas têm `id` (exceto a settings), `active`, `sort`, `version`, `createdAt` e `updatedAt`.
+- **Entidades:** `PizzaSize`, `PriceTier` (com `prices`), `PizzaFlavor` (com `color`, nula), `OptionGroup`, `OptionItem` (com `prices`) e `PizzaSettings`. Todas têm `id`, `active`, `sort`, `version`, `createdAt` e `updatedAt`, com duas exceções: a `PizzaSettings` não tem `id`, `active` nem `sort`, e a `PriceTier` não tem `active` (seção 4: uma faixa não é desativada; se o admin precisar disso, a coluna entra numa migration só de acréscimo).
 - **Entradas:** `Create…Input`, com os limites do DDL da seção 4, e `Update…Input`, com `version` obrigatório e pelo menos um campo além dele. `PutPizzaSettingsInput` tem os três campos e o `version`.
 - **Catálogo do admin:** `StaffPizzaCatalog` tem as mesmas listas do público, com as entidades completas e inclusive os inativos.
 - **Params:** `SizeIdParams`, `TierIdParams`, `FlavorIdParams`, `GroupIdParams` e `ItemIdParams`.
