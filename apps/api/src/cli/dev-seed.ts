@@ -4,6 +4,10 @@
 // forno-alto   dono@, gerente@, atendente@ (só a Matriz), cozinha@, entregador@forno-alto.test
 // nonna-verde  dono@nonna-verde.test
 // nos dois     socio@foodflow.test (gerente)
+//
+// Os dois recebem o cardápio de demonstração (spec 001, 7.1). O nonna-verde cobra a média
+// das frações; o forno-alto usa os padrões.
+import { DEMO_PIZZA_SEED, seedPizzaCatalog } from '../modules/pizza-catalog/index.js';
 import { password } from '../platform/auth/password.js';
 import { accountsRepo } from '../platform/db/global-repos/accounts.repo.js';
 import { tenantsRepo } from '../platform/db/global-repos/tenants.repo.js';
@@ -37,8 +41,15 @@ const TENANTS = [
       { email: 'entregador@forno-alto.test', name: 'Entregador', role: 'courier' },
       SHARED,
     ] satisfies Member[],
+    pizza: DEMO_PIZZA_SEED,
   },
-  { slug: 'nonna-verde', name: 'Nonna Verde', unit: 'Nonna Centro', members: [SHARED] },
+  {
+    slug: 'nonna-verde',
+    name: 'Nonna Verde',
+    unit: 'Nonna Centro',
+    members: [SHARED],
+    pizza: { ...DEMO_PIZZA_SEED, settings: { pricingRule: 'average' as const } },
+  },
 ];
 
 async function findOrCreateAccount({ email, name }: Member): Promise<string> {
@@ -79,6 +90,8 @@ async function seedTenant(seed: (typeof TENANTS)[number], storeBaseDomain: strin
       }
     }
   });
+
+  await withTenant({ tenantId, accountId: null }, (tx) => seedPizzaCatalog(tx, seed.pizza));
 }
 
 /** Se o forno-alto já existir, não faz nada e devolve false. */

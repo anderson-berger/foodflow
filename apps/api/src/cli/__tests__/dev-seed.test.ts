@@ -22,6 +22,15 @@ async function snapshot(slug: string) {
       .innerJoin('units', 'units.id', 'membershipUnits.unitId')
       .select(['tenantMemberships.role', 'units.name'])
       .execute(),
+    pizza: {
+      sizes: (await tx.selectFrom('pizzaSizes').select('id').execute()).length,
+      tiers: (await tx.selectFrom('priceTiers').select('id').execute()).length,
+      flavors: (await tx.selectFrom('pizzaFlavors').select('id').execute()).length,
+      items: (await tx.selectFrom('optionItems').select('id').execute()).length,
+      settingsRule:
+        (await tx.selectFrom('pizzaSettings').select('pricingRule').executeTakeFirst())
+          ?.pricingRule ?? null,
+    },
   }));
 }
 
@@ -34,11 +43,13 @@ describe('dev:seed', () => {
       units: ['Matriz'],
       roles: ['attendant', 'courier', 'kitchen', 'manager', 'manager', 'owner'],
       scoped: [{ role: 'attendant', name: 'Matriz' }],
+      pizza: { sizes: 4, tiers: 3, flavors: 8, items: 5, settingsRule: null },
     });
     await expect(snapshot('nonna-verde')).resolves.toEqual({
       units: ['Nonna Centro'],
       roles: ['manager', 'owner'],
       scoped: [],
+      pizza: { sizes: 4, tiers: 3, flavors: 8, items: 5, settingsRule: 'average' },
     });
     const account = await accountsRepo.findByEmail('socio@foodflow.test');
     await expect(password.verify(DEV_PASSWORD, account!.passwordHash)).resolves.toBe(true);
