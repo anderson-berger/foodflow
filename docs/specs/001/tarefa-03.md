@@ -54,7 +54,7 @@ export function quotePizza(catalog: PublicPizzaCatalog, input: PizzaItemInput): 
   - os sabores aparecem na ordem da menor posição de cada um;
   - a fração é `n/k` simplificada pelo MDC (`2/4` → `1/2`);
   - os itens são separados por `" · "`;
-  - com k = 1, o texto é `"<Nome> (inteira)"`.
+  - com um sabor só (k = 1 ou o mesmo sabor em todas as frações), o texto é `"<Nome> (inteira)"`.
 - **`notes`** não entra no cálculo nem no quote. A `color` do sabor também não.
 - **Pacote puro.** Sem I/O, sem `Date` e sem `throw` para erro de regra. Um `throw` só acontece em bug, por exemplo um sabor cujo `tierId` não existe no catálogo, o que o servidor nunca monta.
 

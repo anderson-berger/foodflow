@@ -1,0 +1,11 @@
+{
+  "name": "@foodflow/pizza-pricing",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@foodflow/contracts": "*"
+  }
+}

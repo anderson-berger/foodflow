@@ -166,7 +166,8 @@ foodflow/
 | qualquer arquivo da API | `platform/db/with-tenant.ts` | `platform/db/kysely.ts` (só `platform/db/*`, `platform/outbox/*`, `platform/auth/*` e `cli/*`) |
 | qualquer arquivo da API | — | `platform/db/with-account.ts` (só `platform/auth/*`) |
 | qualquer arquivo da API | — | `platform/outbox/tenant-tx.ts` (só `platform/outbox/*`) |
-| `apps/admin`, `apps/loja` | `packages/contracts`, `packages/api-client` | `packages/db`, `apps/api` |
+| `apps/admin`, `apps/loja` | `packages/contracts`, `packages/api-client`, `packages/pizza-pricing` | `packages/db`, `apps/api` |
+| `packages/pizza-pricing` | `packages/contracts`, `zod` | qualquer outro pacote do repo |
 
 Configuração TS: `strict: true`, `noUncheckedIndexedAccess: true`, `exactOptionalPropertyTypes: true`. Código, banco e API em inglês; textos da interface em português.
 
