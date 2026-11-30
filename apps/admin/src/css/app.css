@@ -8,3 +8,8 @@
   border: 1px solid currentcolor;
   border-radius: 50%;
 }
+
+/* Grupo de opções inativo no cardápio. */
+.inactive-card {
+  opacity: 0.65;
+}
