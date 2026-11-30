@@ -7,7 +7,7 @@ import {
   listActiveSizeIds,
   listSizeIds,
   listTierIdsWithoutPrice,
-  lockSizes,
+  lockTenantPrices,
 } from './pizza-catalog.repository.js';
 
 type SizePrice = PriceTier['prices'][number];
@@ -18,7 +18,7 @@ type SizePrice = PriceTier['prices'][number];
  * começo da transação: o que for lido depois já enxerga o commit de quem tinha a trava.
  */
 export function lockCatalogPrices(tx: TenantTx): Promise<void> {
-  return lockSizes(tx);
+  return lockTenantPrices(tx);
 }
 
 /** Lança size_not_found ou prices_incomplete. Preço de tamanho inativo é aceito. */

@@ -361,15 +361,14 @@ export function updateSize(
     .executeTakeFirst();
 }
 
-/** Trava todas as linhas de tamanho do tenant até o fim da transação. */
-export async function lockSizes(tx: TenantTx): Promise<void> {
-  await tx
-    .selectFrom('pizzaSizes')
-    .select('id')
-    .where('tenantId', '=', tx.tenantId)
-    .orderBy('id')
-    .forUpdate()
-    .execute();
+/**
+ * Advisory lock do tenant, solto no fim da transação. Não depende de nenhuma linha, então
+ * vale também para a loja que ainda não tem tamanho. Uma colisão do hash entre dois
+ * tenants só faria um esperar o outro.
+ */
+export async function lockTenantPrices(tx: TenantTx): Promise<void> {
+  const key = `pizza-catalog-prices:${tx.tenantId}`;
+  await sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`.execute(tx);
 }
 
 const sizeIds = (tx: TenantTx) =>
