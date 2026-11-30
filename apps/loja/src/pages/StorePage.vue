@@ -1,66 +1,74 @@
 <script setup lang="ts">
-import { ApiError, createApiClient } from '@foodflow/api-client';
-import type { PublicStore } from '@foodflow/contracts';
-import { onMounted, shallowRef } from 'vue';
+import { computed, onMounted } from 'vue';
+import BuilderBanner from '../modules/pizza-builder/components/BuilderBanner.vue';
+import CartBar from '../modules/pizza-builder/components/CartBar.vue';
+import FlavorMenuList from '../modules/pizza-builder/components/FlavorMenuList.vue';
+import StoreHeader from '../modules/pizza-builder/components/StoreHeader.vue';
+import { maxFlavorsOf } from '../modules/pizza-builder/menu';
+import { useStorefrontStore } from '../stores/storefront';
 import StoreNotFoundPage from './StoreNotFoundPage.vue';
 
-type State =
-  { status: 'loading' | 'not-found' | 'error' } | { status: 'ready'; store: PublicStore };
+const storefront = useStorefrontStore();
 
-const api = createApiClient();
-const state = shallowRef<State>({ status: 'loading' });
-
-async function load() {
-  state.value = { status: 'loading' };
-  try {
-    // hostname, e nunca host: o endereço da loja é gravado sem porta (spec 000, 10.7).
-    const store = await api.getStoreByHost(location.hostname);
-    state.value = { status: 'ready', store };
-  } catch (error) {
-    const notFound = error instanceof ApiError && error.status === 404;
-    state.value = { status: notFound ? 'not-found' : 'error' };
-  }
-}
+const isOpen = computed(() => storefront.store?.units.some((unit) => unit.isOpen) ?? false);
+/** Zero sem tamanho ativo: aí nem o banner nem o cardápio de pizzas aparecem. */
+const maxFlavors = computed(() => (storefront.catalog ? maxFlavorsOf(storefront.catalog) : 0));
 
 /** 10 ou 11 dígitos: (11) 3333-4444 ou (11) 98765-4321. */
 const formatPhone = (phone: string) => phone.replace(/^(\d{2})(\d+)(\d{4})$/, '($1) $2-$3');
 
-onMounted(load);
+onMounted(storefront.load);
 </script>
 
 <template>
   <q-layout>
     <q-page-container>
-      <StoreNotFoundPage v-if="state.status === 'not-found'" />
+      <StoreNotFoundPage v-if="storefront.status === 'not-found'" />
 
-      <q-page v-else-if="state.status === 'loading'" class="flex flex-center">
+      <q-page
+        v-else-if="storefront.status === 'error'"
+        class="column flex-center text-center q-pa-lg"
+      >
+        <p role="alert">Não foi possível carregar a loja.</p>
+        <q-btn color="primary" label="Tentar de novo" @click="storefront.load" />
+      </q-page>
+
+      <q-page
+        v-else-if="storefront.status === 'ready' && storefront.store && storefront.catalog"
+        class="store"
+      >
+        <StoreHeader :store-name="storefront.store.storeName" :is-open="isOpen" />
+        <div class="q-pa-md">
+          <template v-if="maxFlavors > 0">
+            <BuilderBanner :max-flavors="maxFlavors" />
+            <FlavorMenuList :catalog="storefront.catalog" />
+          </template>
+
+          <h2 class="store__title">Nossas unidades</h2>
+          <p v-if="storefront.store.units.length === 0">Nenhuma unidade disponível no momento.</p>
+          <ul v-else class="store__units">
+            <li v-for="unit in storefront.store.units" :key="unit.id" class="unit">
+              <div class="unit__header">
+                <h2 class="unit__name">{{ unit.name }}</h2>
+                <span :class="['unit__status', unit.isOpen ? 'unit__status--open' : '']">
+                  {{ unit.isOpen ? 'Aberta agora' : 'Fechada' }}
+                </span>
+              </div>
+              <p v-if="unit.addressLine" class="unit__detail">{{ unit.addressLine }}</p>
+              <p v-if="unit.phone" class="unit__detail">
+                <a :href="`tel:+55${unit.phone}`">{{ formatPhone(unit.phone) }}</a>
+              </p>
+            </li>
+          </ul>
+        </div>
+      </q-page>
+
+      <!-- idle e loading -->
+      <q-page v-else class="flex flex-center">
         <q-spinner color="primary" size="3em" aria-label="Carregando" />
       </q-page>
-
-      <q-page v-else-if="state.status === 'error'" class="column flex-center text-center q-pa-lg">
-        <p role="alert">Não foi possível carregar a loja.</p>
-        <q-btn color="primary" label="Tentar de novo" @click="load" />
-      </q-page>
-
-      <q-page v-else-if="state.status === 'ready'" class="store q-pa-md">
-        <h1 class="text-h4 q-mt-md">{{ state.store.storeName }}</h1>
-        <p v-if="state.store.units.length === 0">Nenhuma unidade disponível no momento.</p>
-        <ul v-else class="store__units">
-          <li v-for="unit in state.store.units" :key="unit.id" class="unit">
-            <div class="unit__header">
-              <h2 class="unit__name">{{ unit.name }}</h2>
-              <span :class="['unit__status', unit.isOpen ? 'unit__status--open' : '']">
-                {{ unit.isOpen ? 'Aberta agora' : 'Fechada' }}
-              </span>
-            </div>
-            <p v-if="unit.addressLine" class="unit__detail">{{ unit.addressLine }}</p>
-            <p v-if="unit.phone" class="unit__detail">
-              <a :href="`tel:+55${unit.phone}`">{{ formatPhone(unit.phone) }}</a>
-            </p>
-          </li>
-        </ul>
-      </q-page>
     </q-page-container>
+    <CartBar v-if="storefront.status === 'ready'" />
   </q-layout>
 </template>
 
@@ -68,6 +76,13 @@ onMounted(load);
 .store {
   max-width: 640px;
   margin: 0 auto;
+}
+
+.store__title {
+  margin: 24px 0 12px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
 
 .store__units {
