@@ -12,7 +12,7 @@
   ],
   "scripts": {
     "typecheck": "tsc -b && npm run typecheck -w @foodflow/admin -w @foodflow/loja",
-    "lint": "eslint . --max-warnings=0 && node tools/lint/colors.ts apps/loja",
+    "lint": "eslint . --max-warnings=0 && node tools/lint/colors.ts apps/loja && node tools/lint/doc-paths.ts docs/guides/novo-modulo.md docs/domains/platform.md",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "depcruise": "depcruise apps packages --config .dependency-cruiser.cjs",
