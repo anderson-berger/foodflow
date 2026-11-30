@@ -4,6 +4,8 @@ Fonte da verdade: [`../001-catalogo-montador.md`](../001-catalogo-montador.md) (
 
 Regra para quem executa (Sonnet): uma tarefa por sessão, um PR. Leia a tarefa inteira e depois só as seções que ela cita. Se precisar inventar estrutura que não está na tarefa nem nas specs, pare e pergunte.
 
+Antes de cada commit, rode `npm run format:check`, `npm run lint`, `npm run typecheck` e os testes. O CI reprova o PR com arquivo fora do Prettier; para corrigir, use `npx prettier --write <arquivo>`.
+
 Numeração: as tarefas seguem uma sequência só para a spec inteira. A 001a vai de T01 a T05, a 001c de T06 a T11, e a 001b continua a partir da T12 quando for quebrada.
 
 **Ordem: 001a → 001c → 001b** (decisão 64). O objetivo da semana de 30/11/2026 é a demonstração do montador, com o catálogo vindo do `dev:seed`.
