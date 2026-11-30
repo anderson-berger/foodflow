@@ -1,6 +1,6 @@
 // SQL do catálogo de pizza. Toda função recebe TenantTx (spec 000, 6.1).
 import type { DB } from '@foodflow/db';
-import type { Insertable, Selectable } from 'kysely';
+import { sql, type Insertable, type Selectable } from 'kysely';
 import type { TenantTx } from '../../platform/db/with-tenant.js';
 
 type Row<T extends keyof DB> = Omit<Insertable<DB[T]>, 'tenantId'>;
@@ -151,11 +151,7 @@ export async function loadActiveCatalog(tx: TenantTx): Promise<ActiveCatalogRows
     .orderBy('size.name')
     .execute();
 
-  const settings = await tx
-    .selectFrom('pizzaSettings')
-    .selectAll()
-    .where('tenantId', '=', tx.tenantId)
-    .executeTakeFirst();
+  const settings = await findSettings(tx);
 
   return {
     sizes,
@@ -167,4 +163,133 @@ export async function loadActiveCatalog(tx: TenantTx): Promise<ActiveCatalogRows
     optionItemPrices,
     settings,
   };
+}
+
+/** Tudo do tenant, para o admin: inclusive os inativos e os preços de todos os tamanhos. */
+export async function loadFullCatalog(tx: TenantTx): Promise<ActiveCatalogRows> {
+  const sizes = await tx
+    .selectFrom('pizzaSizes')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .orderBy('sort')
+    .orderBy('name')
+    .orderBy('id')
+    .execute();
+
+  const tiers = await tx
+    .selectFrom('priceTiers')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .orderBy('sort')
+    .orderBy('name')
+    .orderBy('id')
+    .execute();
+
+  const tierPrices = await tx
+    .selectFrom('priceTierPrices as price')
+    .innerJoin('pizzaSizes as size', (join) =>
+      join.onRef('size.tenantId', '=', 'price.tenantId').onRef('size.id', '=', 'price.sizeId'),
+    )
+    .select(['price.tierId', 'price.sizeId', 'price.priceCents'])
+    .where('price.tenantId', '=', tx.tenantId)
+    .orderBy('size.sort')
+    .orderBy('size.name')
+    .orderBy('size.id')
+    .execute();
+
+  const flavors = await tx
+    .selectFrom('pizzaFlavors')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .orderBy('sort')
+    .orderBy('name')
+    .orderBy('id')
+    .execute();
+
+  const optionGroups = await tx
+    .selectFrom('optionGroups')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .orderBy('sort')
+    .orderBy('name')
+    .orderBy('id')
+    .execute();
+
+  const optionItems = await tx
+    .selectFrom('optionItems')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .orderBy('sort')
+    .orderBy('name')
+    .orderBy('id')
+    .execute();
+
+  const optionItemPrices = await tx
+    .selectFrom('optionItemPrices as price')
+    .innerJoin('pizzaSizes as size', (join) =>
+      join.onRef('size.tenantId', '=', 'price.tenantId').onRef('size.id', '=', 'price.sizeId'),
+    )
+    .select(['price.itemId', 'price.sizeId', 'price.priceCents'])
+    .where('price.tenantId', '=', tx.tenantId)
+    .orderBy('size.sort')
+    .orderBy('size.name')
+    .orderBy('size.id')
+    .execute();
+
+  const settings = await findSettings(tx);
+
+  return {
+    sizes,
+    tiers,
+    tierPrices,
+    flavors,
+    optionGroups,
+    optionItems,
+    optionItemPrices,
+    settings,
+  };
+}
+
+export type SettingsRow = Found<'pizzaSettings'>;
+
+/** Os três campos editáveis de pizza_settings. */
+export type SettingsValues = Pick<
+  SettingsRow,
+  'pricingRule' | 'fractionOptionPricing' | 'allowMixedCategories'
+>;
+
+export function findSettings(tx: TenantTx): Promise<SettingsRow | undefined> {
+  return tx
+    .selectFrom('pizzaSettings')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .executeTakeFirst();
+}
+
+/** Cria a linha com version 1. Devolve undefined se o tenant já tinha uma. */
+export function insertSettings(
+  tx: TenantTx,
+  values: SettingsValues,
+): Promise<SettingsRow | undefined> {
+  return tx
+    .insertInto('pizzaSettings')
+    .values({ ...values, tenantId: tx.tenantId })
+    .onConflict((conflict) => conflict.column('tenantId').doNothing())
+    .returningAll()
+    .executeTakeFirst();
+}
+
+/** Devolve undefined se não havia linha com essa versão. */
+export function updateSettings(
+  tx: TenantTx,
+  version: number,
+  values: SettingsValues,
+): Promise<SettingsRow | undefined> {
+  return tx
+    .updateTable('pizzaSettings')
+    .set({ ...values, version: version + 1, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('version', '=', version)
+    .returningAll()
+    .executeTakeFirst();
 }
