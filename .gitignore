@@ -11,3 +11,7 @@ coverage/
 # Gerado pelo Quasar CLI
 .quasar/
 quasar.config.*.temporary.compiled*
+
+# Saída do Playwright
+test-results/
+playwright-report/

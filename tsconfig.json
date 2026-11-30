@@ -5,6 +5,7 @@
     { "path": "packages/db" },
     { "path": "packages/api-client" },
     { "path": "apps/api" },
+    { "path": "e2e" },
     { "path": "tools" }
   ]
 }

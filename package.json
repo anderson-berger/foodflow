@@ -7,7 +7,8 @@
   },
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "e2e"
   ],
   "scripts": {
     "typecheck": "tsc -b && npm run typecheck -w @foodflow/admin -w @foodflow/loja",
@@ -17,6 +18,8 @@
     "depcruise": "depcruise apps packages --config .dependency-cruiser.cjs",
     "lint:sql": "squawk packages/db/migrations/*.sql",
     "test": "vitest run",
+    "build": "npm run build -w @foodflow/admin -w @foodflow/loja",
+    "e2e": "npm run build && npm run e2e -w @foodflow/e2e",
     "tenant:create": "npm run tenant:create -w @foodflow/api --",
     "dev:seed": "npm run dev:seed -w @foodflow/api"
   },
