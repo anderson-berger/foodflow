@@ -10,14 +10,15 @@ Faça tudo isto antes da reunião.
 
 Abra o repositório no devcontainer (VS Code, "Reopen in Container"). Ele sobe o Postgres, cria os papéis do banco e instala as dependências. Precisa de Docker e de internet na primeira vez.
 
-### Banco
+### Banco e servidores
 
-No terminal do devcontainer:
+No terminal do devcontainer, um comando só:
 
 ```bash
-npm run db:up -w @foodflow/db   # migrations
-npm run dev:seed                # as duas lojas e o cardápio
+npm run dev
 ```
+
+Ele roda as migrations e o `dev:seed` (as duas lojas e o cardápio) e sobe, no mesmo terminal, a API (porta 3000), a loja (9002) e o admin (9000). Cada linha começa com o nome de quem a escreveu. Deixe o terminal aberto; o **Ctrl+C** encerra os três.
 
 Se o seed responder `O forno-alto já existe: nada a fazer`, o banco já tem dados e o cardápio **não** é regravado. Para começar do zero, feche o devcontainer e, **no seu computador**, remova o container do Postgres e o volume dele:
 
@@ -29,17 +30,7 @@ docker volume rm foodflow_postgres-data
 
 > Não use `docker compose down -v`: ele também apaga o volume do Claude Code (login e histórico).
 
-Depois reabra o devcontainer e rode os dois comandos do banco.
-
-### Servidores
-
-Um terminal para cada um, e os três ficam abertos:
-
-```bash
-npm run dev -w @foodflow/api     # API em localhost:3000
-npm run dev -w @foodflow/loja    # lojas na porta 9002
-npm run dev -w @foodflow/admin   # admin na porta 9000, usado só para abrir as unidades
-```
+Depois reabra o devcontainer e rode o `npm run dev` de novo.
 
 ### Abrir as unidades
 
