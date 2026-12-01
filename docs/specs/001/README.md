@@ -76,6 +76,6 @@ A T12 passa pela revisão do Opus antes de qualquer outra tarefa da 001b (seçã
 
 ## Pendências que bloqueiam
 
-**Banco de desenvolvimento (antes da T04):** o `dev-seed.test.ts` roda contra o banco de desenvolvimento e falha se houver dado criado à mão (hoje, a unidade "Anderson" no `forno-alto`). Limpe ou recrie o banco e rode o `dev:seed` antes da T04; a T04 manda parar se esse teste já falhar no início.
+**Banco de desenvolvimento (antes da T04, resolvida):** desde a mudança que deu aos testes um banco próprio (`docs/domains/platform.md`), isto não acontece mais. Na época, o `dev-seed.test.ts` rodava contra o banco de desenvolvimento e falhava se houvesse dado criado à mão no `forno-alto`.
 
 Fora isso, nenhuma. A v3 foi fechada em 30/11/2026, com as decisões 63 e 64 e as escolhas da comparação com o mockup (seed de demonstração, `nonna-verde` com a regra da média, tema único, repetição por contador e página da loja com o cardápio).

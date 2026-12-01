@@ -102,7 +102,12 @@ O dono alcança todas as unidades; os demais, só as de `membership_units`. Recu
 
 ## Testes e CI
 
-Os testes usam um Postgres real, com o papel `foodflow_app`. O CI (`.github/workflows/ci.yml`) roda, em todo PR e na `main`: typecheck, lint, formato, dependências, squawk, migrations com conferência do schema e dos tipos, testes, build e os testes de ponta a ponta.
+Os testes usam um Postgres real, com o papel `foodflow_app`, num banco só deles: o `foodflow_test`, recriado a cada execução com todas as migrations (`packages/db/testing/global-setup.ts`). O E2E usa o `foodflow_e2e`, criado pelo mesmo código (`packages/db/testing/databases.ts`). Nenhum dos dois toca o banco de desenvolvimento, então a API local pode ficar ligada durante o `npm test`.
+
+- Só os projetos `db` e `api` precisam de banco. Eles criam o deles com o administrador do Postgres local; fora do devcontainer e do CI, informe-o em `TEST_ADMIN_DATABASE_URL`.
+- Duas execuções ao mesmo tempo não se atrapalham: a segunda espera a primeira terminar.
+
+O CI (`.github/workflows/ci.yml`) roda, em todo PR e na `main`: typecheck, lint, formato, dependências, squawk, migrations com conferência do schema e dos tipos, testes, build e os testes de ponta a ponta.
 
 ## Dados de desenvolvimento
 

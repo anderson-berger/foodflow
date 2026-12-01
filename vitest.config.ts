@@ -4,6 +4,14 @@ import { defineConfig } from 'vitest/config';
 
 // O isolamento entre arquivos de teste fica no padrão (ligado). Não desligar:
 // os arquivos *.concurrency.test.ts trocam o pool do banco (spec 000, seção 6.4).
+
+// Os projetos com banco rodam no foodflow_test, nunca no de desenvolvimento. Os caminhos
+// valem a partir da raiz de cada projeto.
+const testDatabase = (toDb: string) => ({
+  globalSetup: [`${toDb}/testing/global-setup.ts`],
+  setupFiles: [`${toDb}/testing/use-test-database.ts`],
+});
+
 export default defineConfig({
   test: {
     projects: [
@@ -54,6 +62,7 @@ export default defineConfig({
           name: 'db',
           root: 'packages/db',
           include: ['__tests__/**/*.test.ts'],
+          ...testDatabase('.'),
         },
       },
       {
@@ -61,7 +70,10 @@ export default defineConfig({
           name: 'api',
           root: 'apps/api',
           include: ['{src,test}/**/*.test.ts'],
-          setupFiles: ['test/setup.ts'],
+          globalSetup: testDatabase('../../packages/db').globalSetup,
+          // Em ordem: o primeiro troca o banco, e o segundo já conecta nele.
+          setupFiles: [...testDatabase('../../packages/db').setupFiles, 'test/setup.ts'],
+          sequence: { setupFiles: 'list' },
         },
       },
       {
