@@ -73,6 +73,15 @@ Detalhe em [`specs/001-catalogo-montador.md`](specs/001-catalogo-montador.md), s
 | 61 | Catálogo do tenant, não da unidade; itens só são desativados, nunca apagados | Travada | — |
 | 63 | Cor opcional por sabor (`pizza_flavors.color`, `#rrggbb`), usada na lista e no desenho da loja; sem cor, paleta de reserva do `tokens.css` (spec 001 v3, 30/11/2026) | Travada | — |
 
+## Spec 002 — hardening de sessão e isolamento (v1)
+
+Detalhe em [`specs/002-hardening-sessao-isolamento.md`](specs/002-hardening-sessao-isolamento.md), seção 2. Nada desta spec entra antes da demonstração do montador.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 65 | `POST /api/auth/tenant` troca o token: sessão nova com o tenant escolhido, a antiga revogada, a mesma validade absoluta (01/12/2026) | Aceita | — |
+| 66 | Tema por loja só com tokens validados (cores `#rrggbb`, fonte de lista fechada, textos escapados); o tenant nunca envia CSS, JS ou HTML (01/12/2026) | Aceita | ADR-001 (T04 da 002) |
+
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |
