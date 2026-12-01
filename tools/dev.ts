@@ -2,15 +2,39 @@
 // 1. migrations do banco; 2. dev:seed (não faz nada se os dados já existirem);
 // 3. API, loja e admin no mesmo terminal, cada linha com o nome de quem a escreveu.
 // Ctrl+C encerra os três; se um deles cair, os outros também são encerrados.
+// Antes de tudo, confere se as portas estão livres: a API roda com tsx watch, que fica
+// vivo mesmo quando ela cai por porta ocupada, e o terminal pareceria normal.
 import { spawn, type ChildProcess } from 'node:child_process';
+import { createServer } from 'node:net';
 
 const SERVERS = [
-  { name: 'api', color: 36, workspace: '@foodflow/api' },
-  { name: 'loja', color: 35, workspace: '@foodflow/loja' },
-  { name: 'admin', color: 33, workspace: '@foodflow/admin' },
+  { name: 'api', color: 36, workspace: '@foodflow/api', port: 3000 },
+  { name: 'loja', color: 35, workspace: '@foodflow/loja', port: 9002 },
+  { name: 'admin', color: 33, workspace: '@foodflow/admin', port: 9000 },
 ];
 
 const WIDTH = Math.max(...SERVERS.map(({ name }) => name.length));
+
+/** Tenta escutar na porta, como o servidor faria, e solta logo em seguida. */
+function isFree(port: number): Promise<boolean> {
+  return new Promise((resolvePromise) => {
+    const probe = createServer();
+    probe.once('error', () => resolvePromise(false));
+    probe.listen(port, () => probe.close(() => resolvePromise(true)));
+  });
+}
+
+async function assertPortsFree(): Promise<void> {
+  const busy = [];
+  for (const server of SERVERS) {
+    if (!(await isFree(server.port))) busy.push(`${server.port} (${server.name})`);
+  }
+  if (busy.length > 0) {
+    throw new Error(
+      `Porta em uso: ${busy.join(', ')}. Já há um "npm run dev" aberto em outro terminal? Encerre-o com Ctrl+C e rode de novo.`,
+    );
+  }
+}
 
 function step(args: string[]): Promise<void> {
   return new Promise((resolvePromise, reject) => {
@@ -42,6 +66,7 @@ function prefixed(name: string, color: number, chunk: Buffer, carry: string): st
 }
 
 async function main(): Promise<void> {
+  await assertPortsFree();
   process.stdout.write('▸ Migrations\n');
   await step(['run', 'db:up', '--silent', '-w', '@foodflow/db']);
   process.stdout.write('▸ Dados de desenvolvimento\n');
