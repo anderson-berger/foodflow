@@ -1,6 +1,6 @@
 # Roteiro da demonstração: montador de pizza
 
-Demonstração local (spec 001, 001c). São duas lojas com o mesmo cardápio: o **Forno Alto** cobra o preço do sabor mais caro, e a **Nonna Verde**, a média.
+Demonstração local (spec 001: 001c na loja, 001b no admin). São duas lojas com o mesmo cardápio: o **Forno Alto** cobra o preço do sabor mais caro, e a **Nonna Verde**, a média. No fim, o cardápio é editado pelo admin e a mudança chega à loja.
 
 ## 1. Preparar
 
@@ -43,6 +43,12 @@ O seed cria as unidades **fechadas**, e a loja mostra "Fechada". Para cada dono 
 
 A senha das contas de desenvolvimento é `foodflow-dev-123`.
 
+### Tamanho para mostrar a recusa
+
+Uma vez só, logado como `dono@forno-alto.test`: em **Cardápio**, aba **Tamanhos**, toque em **Novo tamanho** e crie a **Família** (12 fatias, até 4 sabores). Ela nasce inativa e não aparece na loja. Na demonstração, tentar ativá-la mostra a recusa por falta de preço. Não preencha os preços dela.
+
+Ao terminar a preparação, deixe o admin aberto numa terceira aba, logado como `dono@forno-alto.test`.
+
 ### Endereços das lojas
 
 - <http://forno-alto.loja.localhost:9002>
@@ -56,7 +62,7 @@ O Chrome e o Firefox resolvem `*.localhost` sozinhos. Em outro navegador, inclua
 
 ### Antes de começar
 
-- Abra as duas lojas, uma em cada aba, e confira o selo **Aberta agora**.
+- Abra as duas lojas, uma em cada aba, e confira o selo **Aberta agora**. A terceira aba é o admin do Forno Alto, em **Cardápio**.
 - O público do cardápio está no celular: no Chrome, ligue o modo de dispositivo (F12 e depois Ctrl+Shift+M), com 360 px de largura.
 - Faça um ensaio completo e depois recarregue as abas. O carrinho fica só em memória, e recarregar o esvazia.
 
@@ -78,13 +84,27 @@ Siga a ordem. Os valores abaixo são os do seed.
 7. **A outra regra:** na aba da Nonna Verde, monte **Calabresa** e **Quatro queijos** na Média. Agora são **R$ 53,90**, a média dos dois sabores, e o texto da tela explica a regra.
 8. Repita a borda e o adicional do passo 5. O total é **R$ 67,90**, contra R$ 71,90 no Forno Alto.
 
+### O cardápio no admin (Forno Alto)
+
+9. **O cadastro:** na aba do admin, mostre as abas do **Cardápio**: Tamanhos, Faixas e preços, Sabores, Bordas e adicionais, Regras. Em **Faixas e preços**, o preço vale para todos os sabores da faixa, em cada tamanho.
+10. **A regra, com exemplo:** na aba **Regras**, troque "Cobra o sabor mais caro" por "Cobra a média dos sabores". O exemplo ao lado recalcula na hora e marca a escolha. **Não salve**: volte para "Cobra o sabor mais caro".
+11. **Uma mudança de preço chega à loja:**
+    - Na aba do Forno Alto, monte **Calabresa** e **Quatro queijos** na Média: R$ 57,90.
+    - No admin, em **Faixas e preços**, mude a **Especial** na **Média** de 57,90 para **59,90** e toque em **Salvar**.
+    - Espere uns 10 segundos (a loja guarda o cardápio por esse tempo) e toque em **Adicionar** na loja. A loja avisa **"Os preços foram atualizados. Confira o total."** e mostra R$ 59,90. O cliente nunca paga um preço que a loja não cobra mais.
+    - Toque em **Adicionar** de novo: agora entra no carrinho.
+12. **O admin não deixa a loja quebrada:** na aba **Tamanhos**, ligue o **Ativo** da **Família**. O admin recusa e lista o que falta: o preço da Família em cada faixa e em cada borda e adicional. Sem isso, a loja ofereceria um tamanho sem preço.
+
+**Depois de cada ensaio e da demonstração:** volte a Especial na Média para **57,90**. Os valores deste roteiro dependem dela.
+
 ## 3. O que ainda não existe
 
 Para responder sem improvisar:
 
 | Pergunta provável | Resposta |
 |---|---|
-| "Como eu cadastro o meu cardápio?" | O cadastro pelo admin é a próxima etapa. Hoje o cardápio vem de dados de demonstração. |
+| "Posso apagar um sabor ou um tamanho?" | Não se apaga: desativa-se. Ele some da loja e continua no admin, pronto para voltar. |
+| "Tem foto do sabor?" | Ainda não. Cada sabor tem nome, descrição e uma cor, que aparece no desenho da pizza. |
 | "A loja terá as minhas cores e a minha marca?" | Ainda não. As duas lojas usam o mesmo tema; o visual por loja é uma etapa à parte. |
 | "O cliente já consegue pedir e pagar?" | Ainda não há checkout nem pagamento. O carrinho para antes disso. |
 | "E as bebidas?" | Por enquanto, só pizza. |
