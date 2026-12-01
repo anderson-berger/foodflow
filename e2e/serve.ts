@@ -44,12 +44,24 @@ function proxy(incoming: IncomingMessage, response: ServerResponse) {
   const upstream = request(
     { ...API, method: incoming.method, path: incoming.url, headers },
     (answer) => {
+      // O navegador desistiu antes da resposta (ex.: recarregou a página). Um pipeline para
+      // uma resposta já fechada lança erro e derrubaria o servidor inteiro.
+      if (response.destroyed) {
+        answer.resume();
+        return;
+      }
       response.writeHead(answer.statusCode ?? 502, answer.headers);
       pipeline(answer, response, () => undefined);
     },
   );
+  // Sem quem espere a resposta, não há por que esperar a API.
+  response.on('close', () => {
+    if (!response.writableFinished) upstream.destroy();
+  });
   pipeline(incoming, upstream, (error) => {
-    if (error && !response.headersSent) reply(response, 502, 'API indisponível');
+    if (error && !response.headersSent && !response.destroyed) {
+      reply(response, 502, 'API indisponível');
+    }
   });
 }
 
