@@ -1,6 +1,6 @@
 # Spec 001 — Catálogo de pizzas e montador
 
-> Épico: Catálogo · Versão: v3 (30/11/2026) · Status: aprovada; 001a, 001c e 001b quebradas em tarefas (`001/`)
+> Épico: Catálogo · Versão: v3 (30/11/2026) · Status: aprovada; 001a, 001c e 001b entregues
 > Gabarito: Spec 000 v3.5. Tudo que esta spec não diz segue a 000; **se as duas divergirem, a 000 vale**, a não ser que esta spec proponha uma decisão nova (seção 2).
 > Dividida em três fatias, cada uma com seu próprio aceite: **001a** (motor de preço + leitura pública), **001b** (cadastro no admin), **001c** (montador na loja). **Ordem de execução: 001a → 001c → 001b** (decisão 64).
 >
@@ -235,6 +235,8 @@ Regra: **todo par (faixa × tamanho ativo) e (opção ativa × tamanho ativo) te
 
 O `price_not_configured` do cálculo (5.2, itens 7 e 12) continua existindo como defesa e não deve aparecer na prática. Um teste prova que os três pontos acima bloqueiam.
 
+**Grupo que a loja não consegue atender** (acrescentado na revisão da 001b): um grupo ativo, com pelo menos uma opção ativa, mas menos opções ativas que o `min_select`, faz todo pedido falhar. A API recusa, com `422 option_group_unsatisfiable` e `details` de `minSelect` e `activeItems`, a gravação que levaria a esse estado: subir o mínimo ou reativar o grupo, e criar, reativar ou desativar uma opção. Um grupo sem opção ativa fica fora da loja (6.1) e é permitido. Um grupo que já estava assim, gravado fora do admin, continua editável.
+
 ### 6.4 Permissões
 
 Novas entradas em `packages/contracts/src/authz.ts`:
@@ -253,7 +255,7 @@ O escopo de unidade não se aplica, porque o catálogo é do tenant (decisão 61
 
 ### 6.5 Erros novos
 
-Vão para `packages/contracts/src/errors.ts`, todos com HTTP `422` (decisão 59): `size_not_found`, `no_flavors`, `too_many_flavors`, `invalid_fraction_positions`, `flavor_not_found`, `mixed_categories_not_allowed`, `price_not_configured`, `option_not_found`, `option_duplicated`, `option_not_allowed_per_fraction`, `option_group_min_not_met`, `option_group_max_exceeded`, `prices_incomplete`, `tier_not_found`, `catalog_limit_reached`.
+Vão para `packages/contracts/src/errors.ts`, todos com HTTP `422` (decisão 59): `size_not_found`, `no_flavors`, `too_many_flavors`, `invalid_fraction_positions`, `flavor_not_found`, `mixed_categories_not_allowed`, `price_not_configured`, `option_not_found`, `option_duplicated`, `option_not_allowed_per_fraction`, `option_group_min_not_met`, `option_group_max_exceeded`, `prices_incomplete`, `tier_not_found`, `catalog_limit_reached`, `option_group_unsatisfiable`.
 
 ### 6.6 Eventos
 

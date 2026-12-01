@@ -1,10 +1,13 @@
 // Lojas de teste com catálogo, gravado pela mesma função do dev:seed.
-import { PublicPizzaCatalog, type PizzaItemInput } from '@foodflow/contracts';
-import { createTenant } from '../../../../test/factories.js';
+import { PublicPizzaCatalog, type PizzaItemInput, type Role } from '@foodflow/contracts';
+import { addMembership, createTenant } from '../../../../test/factories.js';
 import { createTestApp } from '../../../../test/http.js';
+import { authApp, createLogin } from '../../../platform/auth/__tests__/helpers.js';
 import { tenantDomainsRepo } from '../../../platform/db/global-repos/tenant-domains.repo.js';
 import { withTenant } from '../../../platform/db/with-tenant.js';
 import { DEMO_PIZZA_SEED, seedPizzaCatalog, type PizzaCatalogSeed } from '../index.js';
+import { toStaffCatalog } from '../pizza-catalog.mapper.js';
+import { loadFullCatalog } from '../pizza-catalog.repository.js';
 
 /** `null` cria a loja sem catálogo. */
 export async function pizzaStore(seed: PizzaCatalogSeed | null = DEMO_PIZZA_SEED) {
@@ -73,3 +76,38 @@ export async function errorOf(res: Response) {
   };
   return { status: res.status, ...error };
 }
+
+// ── Admin ──────────────────────────────────────────────────────────
+
+type App = ReturnType<typeof authApp>;
+
+/** Cria um membro do tenant e devolve o cookie da sessão dele. */
+export async function signInMember(app: App, tenantId: string, role: Role): Promise<string> {
+  const account = await createLogin();
+  await addMembership(tenantId, account.id, role);
+  return app.signIn(account.email);
+}
+
+/** Tenant da fábrica, com o catálogo de demonstração, e um membro logado com o papel pedido. */
+export async function staffSetup(
+  role: Role = 'owner',
+  seed: PizzaCatalogSeed | null = DEMO_PIZZA_SEED,
+) {
+  const app = authApp();
+  const { tenant, host } = await pizzaStore(seed);
+  const cookie = await signInMember(app, tenant.id, role);
+  const send = (method: 'GET' | 'POST' | 'PUT' | 'PATCH', path: string, body?: unknown) =>
+    app.request(path, { method, cookie, ...(body === undefined ? {} : { body }) });
+  return { app, tenantId: tenant.id, host, cookie, send };
+}
+
+/** O catálogo do admin lido do banco, para quem testa sem depender de catalog.read. */
+export function fullCatalogOf(tenantId: string) {
+  return withTenant({ tenantId, accountId: null }, async (tx) =>
+    toStaffCatalog(await loadFullCatalog(tx)),
+  );
+}
+
+/** Um preço igual em cada um dos tamanhos dados. */
+export const pricesFor = (sizes: { id: string }[], priceCents = 5000) =>
+  sizes.map((size) => ({ sizeId: size.id, priceCents }));

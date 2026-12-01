@@ -58,7 +58,7 @@ export function assertCoversActiveSizes(tx: TenantTx, prices: readonly SizePrice
 export function missingPricesForSize(tx: TenantTx, sizeId: string): Promise<ErrorDetail[]>;
 ```
 
-**Trava:** sem ela, ativar um tamanho e criar uma faixa sem preço nesse tamanho, ao mesmo tempo, podem passar os dois (cada um lê antes de o outro gravar). `lockCatalogPrices` faz `select id from pizza_sizes where tenant_id = $1 order by id for update`, trava todas as linhas de tamanho do tenant e serializa essas gravações sem tabela nova. Chame no começo da transação de: ativar tamanho, criar faixa, `PATCH` de faixa com `prices` e, na T15, criar item, `PATCH` de item com `prices` e reativar item. Criar tamanho não precisa da trava: ele nasce inativo.
+**Trava:** sem ela, ativar um tamanho e criar uma faixa sem preço nesse tamanho, ao mesmo tempo, podem passar os dois (cada um lê antes de o outro gravar). `lockCatalogPrices` faz `select pg_advisory_xact_lock(hashtextextended('pizza-catalog-prices:' || tenant_id, 0))`: uma trava por tenant, solta no fim da transação, que serializa essas gravações sem tabela nova. Ela não depende de nenhuma linha, então vale também para o tenant que ainda não tem tamanho (um `for update` nas linhas de `pizza_sizes` não travaria nada nesse caso). Chame no começo da transação de: ativar tamanho, criar faixa, `PATCH` de faixa com `prices` e, na T15, criar item, `PATCH` de item com `prices` e reativar item. Criar tamanho não precisa da trava: ele nasce inativo.
 
 Desativar um tamanho não tem checagem.
 

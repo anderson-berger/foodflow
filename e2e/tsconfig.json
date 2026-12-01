@@ -7,5 +7,6 @@
     // O serve.ts roda direto no Node, e os demais pelo Playwright.
     "allowImportingTsExtensions": true
   },
-  "include": ["*.ts", "tests/*.ts"]
+  "include": ["*.ts", "tests/*.ts"],
+  "references": [{ "path": "../packages/db" }]
 }

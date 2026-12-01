@@ -34,12 +34,34 @@ function register(definition: RouteDefinition): void {
   else registeredRoutes[index] = definition;
 }
 
+/** O caminho do primeiro texto, valor ou chave, com byte nulo. Sem recursão: o body é do cliente. */
+function findNulByte(body: unknown): string | undefined {
+  const pending: [string[], unknown][] = [[[], body]];
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    const [path, value] = next;
+    if (typeof value === 'string' && value.includes('\0')) return path.join('.');
+    if (typeof value !== 'object' || value === null) continue;
+    for (const [key, child] of Object.entries(value)) {
+      if (key.includes('\0')) return path.join('.');
+      pending.push([[...path, key], child]);
+    }
+  }
+  return undefined;
+}
+
 async function readBody(c: Context<AppEnv>): Promise<unknown> {
+  let body: unknown;
   try {
-    return await c.req.json();
+    body = await c.req.json();
   } catch {
     throw new AppError('validation_failed', [{ path: '', issue: 'invalid_json' }]);
   }
+  // O Postgres não guarda o byte nulo em texto: sem isto, a gravação responderia 500.
+  const path = findNulByte(body);
+  if (path !== undefined) {
+    throw new AppError('validation_failed', [{ path, issue: 'nul_byte' }]);
+  }
+  return body;
 }
 
 async function validate(

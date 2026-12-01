@@ -1,11 +1,18 @@
 // Linhas do banco → contrato. Campo por campo: uma coluna nova não vaza na resposta.
 import type {
   FractionOptionPricing,
+  OptionGroup,
+  OptionItem,
   PizzaCategory,
+  PizzaFlavor,
+  PizzaSettings,
+  PizzaSize,
+  PriceTier,
   PricingRule,
   PublicPizzaCatalog,
+  StaffPizzaCatalog,
 } from '@foodflow/contracts';
-import type { ActiveCatalogRows } from './pizza-catalog.repository.js';
+import type { ActiveCatalogRows, SettingsRow } from './pizza-catalog.repository.js';
 
 /** Sem linha em pizza_settings, valem estes (spec 001, seção 4). */
 const DEFAULT_SETTINGS: PublicPizzaCatalog['settings'] = {
@@ -19,17 +26,23 @@ const toPrice = (row: { sizeId: string; priceCents: number }) => ({
   priceCents: row.priceCents,
 });
 
+// Os checks do banco garantem os valores dos tipos afirmados aqui.
+const toSettingsValues = (row: SettingsRow): PublicPizzaCatalog['settings'] => ({
+  pricingRule: row.pricingRule as PricingRule,
+  fractionOptionPricing: row.fractionOptionPricing as FractionOptionPricing,
+  allowMixedCategories: row.allowMixedCategories,
+});
+
+const toStamps = (row: { version: number; createdAt: Date; updatedAt: Date }) => ({
+  version: row.version,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
+});
+
 export function toPublicCatalog(rows: ActiveCatalogRows): PublicPizzaCatalog {
   const { settings } = rows;
   return {
-    // Os checks do banco garantem os valores dos tipos afirmados aqui.
-    settings: settings
-      ? {
-          pricingRule: settings.pricingRule as PricingRule,
-          fractionOptionPricing: settings.fractionOptionPricing as FractionOptionPricing,
-          allowMixedCategories: settings.allowMixedCategories,
-        }
-      : { ...DEFAULT_SETTINGS },
+    settings: settings ? toSettingsValues(settings) : { ...DEFAULT_SETTINGS },
     sizes: rows.sizes.map((size) => ({
       id: size.id,
       name: size.name,
@@ -67,5 +80,104 @@ export function toPublicCatalog(rows: ActiveCatalogRows): PublicPizzaCatalog {
       }))
       // Grupo sem nenhuma opção ativa não aparece (6.1).
       .filter((group) => group.items.length > 0),
+  };
+}
+
+// ── Admin ──────────────────────────────────────────────────────────
+
+type Rows = ActiveCatalogRows;
+type Price = { sizeId: string; priceCents: number };
+
+export function toPizzaSize(row: Rows['sizes'][number]): PizzaSize {
+  return {
+    id: row.id,
+    name: row.name,
+    diameterCm: row.diameterCm,
+    slices: row.slices,
+    maxFlavors: row.maxFlavors,
+    sort: row.sort,
+    active: row.active,
+    ...toStamps(row),
+  };
+}
+
+export function toPriceTier(row: Rows['tiers'][number], prices: Price[]): PriceTier {
+  return {
+    id: row.id,
+    name: row.name,
+    prices: prices.map(toPrice),
+    sort: row.sort,
+    ...toStamps(row),
+  };
+}
+
+export function toPizzaFlavor(row: Rows['flavors'][number]): PizzaFlavor {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    category: row.category as PizzaCategory,
+    tierId: row.tierId,
+    color: row.color,
+    sort: row.sort,
+    active: row.active,
+    ...toStamps(row),
+  };
+}
+
+export function toOptionGroup(row: Rows['optionGroups'][number]): OptionGroup {
+  return {
+    id: row.id,
+    name: row.name,
+    minSelect: row.minSelect,
+    maxSelect: row.maxSelect,
+    allowPerFraction: row.allowPerFraction,
+    sort: row.sort,
+    active: row.active,
+    ...toStamps(row),
+  };
+}
+
+export function toOptionItem(row: Rows['optionItems'][number], prices: Price[]): OptionItem {
+  return {
+    id: row.id,
+    groupId: row.groupId,
+    name: row.name,
+    prices: prices.map(toPrice),
+    sort: row.sort,
+    active: row.active,
+    ...toStamps(row),
+  };
+}
+
+/** Sem linha: os padrões, com version 0 e sem datas. */
+export function toPizzaSettings(row: SettingsRow | undefined): PizzaSettings {
+  if (!row) return { ...DEFAULT_SETTINGS, version: 0, createdAt: null, updatedAt: null };
+  return { ...toSettingsValues(row), ...toStamps(row) };
+}
+
+export function toStaffCatalog(rows: Rows): StaffPizzaCatalog {
+  return {
+    settings: toPizzaSettings(rows.settings),
+    sizes: rows.sizes.map(toPizzaSize),
+    tiers: rows.tiers.map((tier) =>
+      toPriceTier(
+        tier,
+        rows.tierPrices.filter((price) => price.tierId === tier.id),
+      ),
+    ),
+    flavors: rows.flavors.map(toPizzaFlavor),
+    // No admin, o grupo vazio também aparece.
+    optionGroups: rows.optionGroups.map((group) => ({
+      ...toOptionGroup(group),
+      items: rows.optionItems
+        .filter((item) => item.groupId === group.id)
+        .map((item) =>
+          toOptionItem(
+            item,
+            rows.optionItemPrices.filter((price) => price.itemId === item.id),
+          ),
+        ),
+    })),
   };
 }

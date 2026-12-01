@@ -16,6 +16,7 @@ apps/api/src/modules/pizza-catalog/pizza-catalog.mapper.ts         + toPizzaSize
 apps/api/src/modules/pizza-catalog/index.ts                        + registerPizzaCatalogRoutes
 apps/api/src/app.ts                                                registra as rotas do admin, ao lado de registerUnitsRoutes
 apps/api/src/modules/pizza-catalog/__tests__/fixtures.ts           + staffSetup, signInMember (abaixo)
+apps/api/src/platform/auth/__tests__/helpers.ts                   RequestOptions.method ganha 'PUT' (só o tipo; o resto já funciona)
 apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.routes.test.ts      novo
 apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.staff-isolation.test.ts   novo
 apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.settings.test.ts    novo
@@ -33,7 +34,7 @@ Em `pizza-catalog.routes.ts`, no molde de `units.routes.ts` (mesmo `serviceConte
 | `GET /staff/pizza/settings` | `catalog.read` | `getSettings(ctx)` | `200 PizzaSettings` |
 | `PUT /staff/pizza/settings` | `catalog.manage` | `putSettings(ctx, body)` | `200 PizzaSettings` |
 
-O `PUT` recebe `PutPizzaSettingsInput`. O `route()` já põe o `originGuard` e o `Cache-Control: no-store` em `/staff/*`; confira que vale para as três.
+O `PUT` recebe `PutPizzaSettingsInput`. O `app.ts` já aplica `noStore`, `originGuard`, `session` e `tenantContext` em `/staff/*` (`app.use`), então as três rotas herdam tudo sem código novo.
 
 ## Service
 
@@ -69,10 +70,10 @@ export async function staffSetup(role: Role = 'owner', seed: PizzaCatalogSeed | 
 - Uma lista `ENDPOINTS` com as três rotas desta tarefa, cada uma com a permissão de 6.2 e o status de sucesso. Corpos de sucesso: `PUT settings` com `{ version: 0, pricingRule: 'average', fractionOptionPricing: 'full', allowMixedCategories: true }`.
 - "A matriz cobre todas as rotas": as rotas registradas que começam com `/staff/pizza` são exatamente as da lista. É este teste que obriga a T14 e a T15 a acrescentarem as suas.
 - `it.each(ROLES)`: cada papel recebe o status de sucesso ou `403`, segundo `ROLE_PERMISSIONS`. Cada papel usa um tenant novo, para o `PUT` com `version: 0` não dar `409` no segundo papel.
-- `GET .../catalog` com o seed: `StaffPizzaCatalog.strict()` aceita o corpo (inclusive nos objetos de dentro: use `.strict()` nas entidades também); 4 tamanhos, 3 faixas, 8 sabores e 2 grupos, na ordem da 7.1; cada faixa com 4 preços.
+- `GET .../catalog` com o seed: `StaffPizzaCatalog.parse` aceita o corpo, e nenhum objeto tem campo além do contrato: compare as chaves de cada nível com o helper `keys` de `pizza-catalog.public.test.ts` (Q1), porque `.strict()` não vale para os objetos aninhados; 4 tamanhos, 3 faixas, 8 sabores e 2 grupos, na ordem da 7.1; cada faixa com 4 preços.
 - `GET .../catalog` inclui os inativos: depois de desativar um sabor e uma opção direto no banco (pelo `tx`), os dois aparecem, com `active: false`.
 - `GET .../catalog` de um tenant sem seed: listas vazias e `settings` com `version: 0`.
-- Sem sessão → `401`; `PUT` sem `Origin` válido → `403` (o `originGuard` vale).
+- Sem sessão → `401`; `PUT` sem `Origin` → `403` (o `originGuard` vale). Para tirar o header, passe `headers: { origin: undefined }` ao `request` do `authApp`, como os testes de auth fazem.
 
 **`pizza-catalog.settings.test.ts`:**
 

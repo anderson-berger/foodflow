@@ -1,4 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router';
+import { pizzaCatalogRoutes } from '../modules/pizza-catalog/routes';
 import { unitsRoutes } from '../modules/units/routes';
 
 export const routes: RouteRecordRaw[] = [
@@ -8,7 +9,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/',
     component: () => import('../layouts/MainLayout.vue'),
     // Cada módulo traz as próprias rotas.
-    children: [{ path: '', redirect: '/unidades' }, ...unitsRoutes],
+    children: [{ path: '', redirect: '/unidades' }, ...unitsRoutes, ...pizzaCatalogRoutes],
   },
   { path: '/:pathMatch(.*)*', redirect: '/unidades' },
 ];

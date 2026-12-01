@@ -1,5 +1,5 @@
-// Os slugs do seed são fixos: num banco já usado ele pode não criar nada. As asserções
-// olham o estado final, que é o mesmo nos dois casos.
+// Os slugs do seed são fixos: se já existirem, ele não cria nada. As asserções olham o
+// estado final, que é o mesmo nos dois casos.
 import { describe, expect, it } from 'vitest';
 import { password } from '../../platform/auth/password.js';
 import { accountsRepo } from '../../platform/db/global-repos/accounts.repo.js';
