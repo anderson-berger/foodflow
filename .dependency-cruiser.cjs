@@ -55,6 +55,39 @@ module.exports = {
       },
     },
     {
+      name: 'store-core-only-allowed',
+      comment:
+        'O store-core roda no navegador e não tem visual: só contracts, api-client, pizza-pricing, vue, pinia e zod (os testes e o apoio de testes ficam de fora).',
+      severity: 'error',
+      from: {
+        path: '^packages/store-core/',
+        pathNot: '^packages/store-core/(test|testing)/|\\.test\\.ts$',
+      },
+      // O prefixo ../ aparece nas fixtures do teste, que resolvem para o pacote real.
+      to: {
+        pathNot:
+          '^packages/store-core/|^(\\.\\./)*packages/(contracts|api-client|pizza-pricing)/|(^|/)node_modules/(zod|vue|pinia|@vue)/|^(zod|vue|pinia|@foodflow/(contracts|api-client|pizza-pricing))(/|$)',
+      },
+    },
+    {
+      name: 'store-core-no-visual-files',
+      comment: 'Nenhum .vue nem folha de estilo no store-core, nem dentro do próprio pacote.',
+      severity: 'error',
+      from: { path: '^packages/store-core/' },
+      to: { path: '\\.(vue|css|scss|sass)$' },
+    },
+    {
+      name: 'store-core-public-entry',
+      comment:
+        'Um app importa o store-core só pela entrada pública. O /testing é só para os testes.',
+      severity: 'error',
+      from: { path: '^apps/', pathNot: '/__tests__/|\\.test\\.ts$' },
+      to: {
+        path: '^(\\.\\./)*packages/store-core/|^@foodflow/store-core/',
+        pathNot: '^(\\.\\./)*packages/store-core/src/index\\.ts$',
+      },
+    },
+    {
       name: 'module-internals-are-private',
       comment: 'Um módulo da API só importa outro pelo index.ts dele.',
       severity: 'error',
@@ -66,9 +99,9 @@ module.exports = {
     },
     {
       name: 'frontends-no-backend',
-      comment: 'Os fronts não importam o banco nem a API.',
+      comment: 'Os fronts (admin e todo apps/loja*) não importam o banco nem a API.',
       severity: 'error',
-      from: { path: '^apps/(admin|loja)/' },
+      from: { path: '^apps/(admin|loja[^/]*)/' },
       // O prefixo ../ aparece nas fixtures do teste, que resolvem para o pacote real.
       to: { path: '^(\\.\\./)*(packages/db|apps/api)/|^@foodflow/(db|api)(/|$)' },
     },
@@ -106,7 +139,9 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(^|/)(dist|\\.quasar)/' },
+    // O dist de dentro do node_modules (vue/dist, quasar/dist) não pode sumir do grafo: as regras
+    // do store-core precisam enxergar essas importações para barrar o que não é permitido.
+    exclude: { path: '^((?!node_modules/).)*(^|/)(dist|\\.quasar)/' },
     // Também enxerga `import type`, que desaparece na compilação.
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {

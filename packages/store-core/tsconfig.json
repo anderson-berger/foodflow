@@ -1,0 +1,17 @@
+{
+  "extends": "../config/tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
+    // Roda no navegador: location, localStorage e fetch vêm do DOM, e nada do Node pode entrar.
+    "lib": ["ES2023", "DOM"],
+    "types": []
+  },
+  "include": ["src/**/*", "test/**/*", "testing/**/*"],
+  "references": [
+    { "path": "../contracts" },
+    { "path": "../api-client" },
+    { "path": "../pizza-pricing" }
+  ]
+}
