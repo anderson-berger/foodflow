@@ -33,6 +33,20 @@ export const ERRORS = {
     message:
       'O grupo exigiria mais opções do que as ativas. Reduza o mínimo ou desative o grupo antes',
   },
+  // Catálogo geral (spec 004, 9.5).
+  product_not_found: { status: 422, message: 'Produto indisponível' },
+  product_sold_out: { status: 422, message: 'Produto esgotado hoje' },
+  variant_not_found: { status: 422, message: 'Variação indisponível' },
+  variant_sold_out: { status: 422, message: 'Esta opção do produto esgotou' },
+  option_sold_out: { status: 422, message: 'Um adicional esgotou' },
+  flavor_sold_out: { status: 422, message: 'Sabor esgotado hoje' },
+  category_not_found: { status: 422, message: 'Categoria não encontrada' },
+  option_group_not_found: { status: 422, message: 'Grupo de adicionais não encontrado' },
+  product_without_variant: {
+    status: 422,
+    message: 'O produto precisa de pelo menos uma variação ativa',
+  },
+  order_mismatch: { status: 422, message: 'A lista mudou. Recarregue e tente de novo' },
   version_conflict: { status: 409, message: 'O registro foi alterado. Recarregue e tente de novo' },
   too_many_attempts: { status: 429, message: 'Muitas tentativas. Tente mais tarde' },
   internal_error: { status: 500, message: 'Erro interno' },
