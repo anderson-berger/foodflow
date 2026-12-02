@@ -139,7 +139,7 @@ Uma página, `/cardapio/pizzas`, com a aba na URL (`?aba=`). Sem `catalog.manage
 
 ## De onde vem o cardápio
 
-Do cadastro no admin. O [seed](../../apps/api/src/modules/pizza-catalog/pizza-catalog.seed.ts) continua gravando o cardápio de demonstração pelo `npm run dev:seed`: o mesmo nos dois tenants, e o `nonna-verde` com a regra da média. Se o `forno-alto` já existe, o comando não altera nada. Para apresentar, veja o [roteiro da demonstração](../guides/demo-montador.md).
+Do cadastro no admin. O [seed](../../apps/api/src/modules/pizza-catalog/pizza-catalog.seed.ts) continua gravando o cardápio de demonstração pelo `npm run dev:seed`: o mesmo nos dois tenants, e o `nonna-verde` com a regra da média. Se o `forno-alto` já existe, o comando não altera a pizza; só grava os produtos que faltarem ([`produtos.md`](produtos.md)). Para apresentar, veja o [roteiro da demonstração](../guides/demo-montador.md).
 
 ## Cuidados
 
