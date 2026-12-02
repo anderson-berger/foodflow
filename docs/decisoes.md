@@ -8,7 +8,7 @@ Status: **Travada** = decidida · **Proposta** = recomendada, falta confirmar.
 | # | Decisão | Status | ADR |
 |---|---|---|---|
 | 1 | SaaS multi-tenant, multiunidade (tenant = empresa, unidade = operação física; todo pedido pertence a uma unidade) | Travada | — |
-| 2 | MVP = loja + gestão de pedidos + KDS | Travada | — |
+| 2 | MVP = loja + gestão de pedidos + KDS (caminho em fases na decisão 75) | Travada | — |
 | 3 | PDV no futuro; o pedido já nasce com `channel` | Travada | — |
 | 4 | Fiscal depois do PDV, via provedor de API; o snapshot do pedido já guarda os dados | Travada | — |
 | 5 | Diferencial: motor de catálogo e montador de pizza, loja com a marca do restaurante, 100% web | Travada | — |
@@ -73,12 +73,47 @@ Detalhe em [`specs/001-catalogo-montador.md`](specs/001-catalogo-montador.md), s
 | 61 | Catálogo do tenant, não da unidade; itens só são desativados, nunca apagados | Travada | — |
 | 63 | Cor opcional por sabor (`pizza_flavors.color`, `#rrggbb`), usada na lista e no desenho da loja; sem cor, paleta de reserva do `tokens.css` (spec 001 v3, 30/11/2026) | Travada | — |
 
+## Spec 002 — hardening de sessão e isolamento (v1)
+
+Detalhe em [`specs/002-hardening-sessao-isolamento.md`](specs/002-hardening-sessao-isolamento.md), seção 2. Nada desta spec entra antes da demonstração do montador.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 65 | `POST /api/auth/tenant` troca o token: sessão nova com o tenant escolhido, a antiga revogada, a mesma validade absoluta (01/12/2026) | Aceita | — |
+| 66 | Tema por loja só com tokens validados (cores `#rrggbb`, fonte de lista fechada, textos escapados); o tenant nunca envia CSS, JS ou HTML (01/12/2026) | Aceita | ADR-001 (T04 da 002) |
+
+## Produto vendável (02/12/2026)
+
+Roteiro em [`mvp.md`](mvp.md), seção "Caminho até o produto vendável". Substitui as propostas 67–70 do rascunho v0 da spec 003 (templates e slots), que não chegaram à `main`.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 67 | A loja tem dois modelos: **Standard**, o front nosso, com o tema do restaurante só por tokens (decisão 66); e **Custom**, um app sob medida para um cliente, no monorepo, consumindo a mesma API. O Custom é serviço cobrado à parte e só começa com contrato assinado; até lá, aparece só como protótipo. Substitui a ideia de templates com slots (02/12/2026) | Travada | — |
+| 68 | O visual do Standard segue a direção **Balcão** do Claude Design (tokens, componentes e estados); as telas ainda serão desenhadas (02/12/2026) | Travada | — |
+| 69 | Cada front da loja tem um orçamento de desempenho verificado no CI, em perfil de celular (02/12/2026) | Proposta | — |
+| 70 | Sem editor de site para o restaurante: o que passa dos tokens é Custom (02/12/2026) | Proposta | — |
+| 71 | O catálogo do MVP vai além de pizza: bebidas, lanches e outros produtos, com variações e adicionais (02/12/2026) | Travada | — |
+| 72 | O checkout do MVP pede nome e telefone, sem verificação; o login do cliente por OTP (decisão 17) vem depois (02/12/2026) | Travada | — |
+| 73 | Pagamento no MVP sem gateway: na entrega (dinheiro com troco, cartão na maquininha) e Pix pela chave do restaurante, com confirmação manual; Pix automático depois (02/12/2026) | Proposta | — |
+| 74 | Entrega com taxa por bairro, cadastrada pelo restaurante, e retirada no balcão; entrega por raio em km depois (02/12/2026) | Proposta | — |
+
+## Spec 003 — Loja Standard, direção Balcão (v1)
+
+Detalhe em [`specs/003-loja-standard.md`](specs/003-loja-standard.md), seção 2.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 76 | `packages/store-core` guarda o comportamento da loja sem visual (montador, reconciliação do "Adicionar", carrinho, carregamento pelo host); um front da loja não reimplementa o que está nele (02/12/2026) | Proposta | — |
+| 77 | O tema do restaurante são 4 tokens de listas fechadas (cor primária, fundo, fonte, raio); o resto é derivado por função pura, testada para AA em toda combinação (02/12/2026) | Proposta | — |
+| 78 | Fontes auto-hospedadas em woff2 variável, subconjunto latino; sem Google Fonts e sem fonte de ícones (ícones em SVG) (02/12/2026) | Proposta | — |
+
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |
 |---|---|---|---|
 | 62 | Deploy adiado até ser preciso publicar o sistema: execução do runbook da T15a, T15b, T16, nome do produto e domínios ficam para depois, e o nome `foodflow` continua provisório. O desenvolvimento segue local, e a T17 vem antes do deploy (30/11/2026) | Travada | — |
 | 64 | Spec 001 na ordem 001a → 001c → 001b, para a demonstração do montador; até a 001b, o catálogo vem do `dev:seed`, com o cardápio do mockup nos dois tenants (30/11/2026) | Travada | — |
+| 75 | Caminho até o produto vendável em fases: 0 decisões (nome e domínio, pagamento, entrega, piloto) → 1 Vitrine → 2 Pedido, com o deploy de stage → 3 No ar → 4 depois do piloto. A reunião de venda é no fim da Fase 2, com o stage publicado. Revê a 62: o deploy volta a ser preciso (02/12/2026) | Travada | — |
 
 ## Forma de trabalho
 
