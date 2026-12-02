@@ -66,6 +66,22 @@ CREATE TABLE public.auth_throttle (
 
 
 --
+-- Name: catalog_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.catalog_settings (
+    tenant_id uuid NOT NULL,
+    sold_out_mode text DEFAULT 'next_day'::text NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT catalog_settings_sold_out_mode_check CHECK ((sold_out_mode = ANY (ARRAY['next_day'::text, 'manual'::text])))
+);
+
+ALTER TABLE ONLY public.catalog_settings FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: membership_units; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -135,7 +151,10 @@ CREATE TABLE public.option_items (
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT option_items_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60)))
+    sold_out boolean DEFAULT false NOT NULL,
+    sold_out_until timestamp with time zone,
+    CONSTRAINT option_items_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
+    CONSTRAINT option_items_sold_out_check CHECK ((sold_out OR (sold_out_until IS NULL)))
 );
 
 ALTER TABLE ONLY public.option_items FORCE ROW LEVEL SECURITY;
@@ -179,10 +198,14 @@ CREATE TABLE public.pizza_flavors (
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    featured boolean DEFAULT false NOT NULL,
+    sold_out boolean DEFAULT false NOT NULL,
+    sold_out_until timestamp with time zone,
     CONSTRAINT pizza_flavors_category_check CHECK ((category = ANY (ARRAY['savory'::text, 'sweet'::text]))),
     CONSTRAINT pizza_flavors_color_check CHECK ((color ~ '^#[0-9a-f]{6}$'::text)),
     CONSTRAINT pizza_flavors_description_check CHECK ((length(description) <= 300)),
-    CONSTRAINT pizza_flavors_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60)))
+    CONSTRAINT pizza_flavors_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
+    CONSTRAINT pizza_flavors_sold_out_check CHECK ((sold_out OR (sold_out_until IS NULL)))
 );
 
 ALTER TABLE ONLY public.pizza_flavors FORCE ROW LEVEL SECURITY;
@@ -265,6 +288,140 @@ CREATE TABLE public.price_tiers (
 );
 
 ALTER TABLE ONLY public.price_tiers FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: product_categories; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.product_categories (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    name text NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT product_categories_name_check CHECK (((length(name) >= 1) AND (length(name) <= 40)))
+);
+
+ALTER TABLE ONLY public.product_categories FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: product_option_group_links; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.product_option_group_links (
+    tenant_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    group_id uuid NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+ALTER TABLE ONLY public.product_option_group_links FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: product_option_groups; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.product_option_groups (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    name text NOT NULL,
+    min_select integer NOT NULL,
+    max_select integer NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT product_option_groups_check CHECK ((min_select <= max_select)),
+    CONSTRAINT product_option_groups_max_select_check CHECK ((max_select >= 1)),
+    CONSTRAINT product_option_groups_min_select_check CHECK ((min_select >= 0)),
+    CONSTRAINT product_option_groups_name_check CHECK (((length(name) >= 1) AND (length(name) <= 40)))
+);
+
+ALTER TABLE ONLY public.product_option_groups FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: product_option_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.product_option_items (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    group_id uuid NOT NULL,
+    name text NOT NULL,
+    price_cents integer NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    sold_out boolean DEFAULT false NOT NULL,
+    sold_out_until timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT product_option_items_check CHECK ((sold_out OR (sold_out_until IS NULL))),
+    CONSTRAINT product_option_items_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
+    CONSTRAINT product_option_items_price_cents_check CHECK (((price_cents >= 0) AND (price_cents <= 1000000)))
+);
+
+ALTER TABLE ONLY public.product_option_items FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: product_variants; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.product_variants (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    name text NOT NULL,
+    price_cents integer NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    sold_out boolean DEFAULT false NOT NULL,
+    sold_out_until timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT product_variants_check CHECK ((sold_out OR (sold_out_until IS NULL))),
+    CONSTRAINT product_variants_name_check CHECK (((length(name) >= 1) AND (length(name) <= 40))),
+    CONSTRAINT product_variants_price_cents_check CHECK (((price_cents >= 0) AND (price_cents <= 1000000)))
+);
+
+ALTER TABLE ONLY public.product_variants FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: products; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.products (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    category_id uuid NOT NULL,
+    name text NOT NULL,
+    description text DEFAULT ''::text NOT NULL,
+    featured boolean DEFAULT false NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    sold_out boolean DEFAULT false NOT NULL,
+    sold_out_until timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT products_check CHECK ((sold_out OR (sold_out_until IS NULL))),
+    CONSTRAINT products_description_check CHECK ((length(description) <= 300)),
+    CONSTRAINT products_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60)))
+);
+
+ALTER TABLE ONLY public.products FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -393,6 +550,14 @@ ALTER TABLE ONLY public.auth_throttle
 
 
 --
+-- Name: catalog_settings catalog_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.catalog_settings
+    ADD CONSTRAINT catalog_settings_pkey PRIMARY KEY (tenant_id);
+
+
+--
 -- Name: membership_units membership_units_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -510,6 +675,94 @@ ALTER TABLE ONLY public.price_tiers
 
 ALTER TABLE ONLY public.price_tiers
     ADD CONSTRAINT price_tiers_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: product_categories product_categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_categories
+    ADD CONSTRAINT product_categories_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: product_categories product_categories_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_categories
+    ADD CONSTRAINT product_categories_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: product_option_group_links product_option_group_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_option_group_links
+    ADD CONSTRAINT product_option_group_links_pkey PRIMARY KEY (tenant_id, product_id, group_id);
+
+
+--
+-- Name: product_option_groups product_option_groups_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_option_groups
+    ADD CONSTRAINT product_option_groups_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: product_option_groups product_option_groups_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_option_groups
+    ADD CONSTRAINT product_option_groups_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: product_option_items product_option_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_option_items
+    ADD CONSTRAINT product_option_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: product_option_items product_option_items_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_option_items
+    ADD CONSTRAINT product_option_items_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: product_variants product_variants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_variants
+    ADD CONSTRAINT product_variants_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: product_variants product_variants_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_variants
+    ADD CONSTRAINT product_variants_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: products products_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.products
+    ADD CONSTRAINT products_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: products products_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.products
+    ADD CONSTRAINT products_tenant_id_id_key UNIQUE (tenant_id, id);
 
 
 --
@@ -636,10 +889,46 @@ CREATE INDEX price_tier_prices_size_idx ON public.price_tier_prices USING btree 
 
 
 --
+-- Name: product_option_group_links_group_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX product_option_group_links_group_idx ON public.product_option_group_links USING btree (tenant_id, group_id);
+
+
+--
+-- Name: product_option_items_group_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX product_option_items_group_idx ON public.product_option_items USING btree (tenant_id, group_id);
+
+
+--
+-- Name: product_variants_product_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX product_variants_product_idx ON public.product_variants USING btree (tenant_id, product_id);
+
+
+--
+-- Name: products_category_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX products_category_idx ON public.products USING btree (tenant_id, category_id);
+
+
+--
 -- Name: sessions_account_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX sessions_account_idx ON public.sessions USING btree (account_id);
+
+
+--
+-- Name: catalog_settings catalog_settings_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.catalog_settings
+    ADD CONSTRAINT catalog_settings_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
 
 
 --
@@ -763,6 +1052,86 @@ ALTER TABLE ONLY public.price_tiers
 
 
 --
+-- Name: product_categories product_categories_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_categories
+    ADD CONSTRAINT product_categories_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: product_option_group_links product_option_group_links_tenant_id_group_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_option_group_links
+    ADD CONSTRAINT product_option_group_links_tenant_id_group_id_fkey FOREIGN KEY (tenant_id, group_id) REFERENCES public.product_option_groups(tenant_id, id);
+
+
+--
+-- Name: product_option_group_links product_option_group_links_tenant_id_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_option_group_links
+    ADD CONSTRAINT product_option_group_links_tenant_id_product_id_fkey FOREIGN KEY (tenant_id, product_id) REFERENCES public.products(tenant_id, id);
+
+
+--
+-- Name: product_option_groups product_option_groups_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_option_groups
+    ADD CONSTRAINT product_option_groups_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: product_option_items product_option_items_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_option_items
+    ADD CONSTRAINT product_option_items_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: product_option_items product_option_items_tenant_id_group_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_option_items
+    ADD CONSTRAINT product_option_items_tenant_id_group_id_fkey FOREIGN KEY (tenant_id, group_id) REFERENCES public.product_option_groups(tenant_id, id);
+
+
+--
+-- Name: product_variants product_variants_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_variants
+    ADD CONSTRAINT product_variants_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: product_variants product_variants_tenant_id_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product_variants
+    ADD CONSTRAINT product_variants_tenant_id_product_id_fkey FOREIGN KEY (tenant_id, product_id) REFERENCES public.products(tenant_id, id);
+
+
+--
+-- Name: products products_tenant_id_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.products
+    ADD CONSTRAINT products_tenant_id_category_id_fkey FOREIGN KEY (tenant_id, category_id) REFERENCES public.product_categories(tenant_id, id);
+
+
+--
+-- Name: products products_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.products
+    ADD CONSTRAINT products_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
 -- Name: sessions sessions_account_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -809,6 +1178,12 @@ ALTER TABLE ONLY public.tenant_memberships
 ALTER TABLE ONLY public.units
     ADD CONSTRAINT units_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
 
+
+--
+-- Name: catalog_settings; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.catalog_settings ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: membership_units; Type: ROW SECURITY; Schema: public; Owner: -
@@ -870,6 +1245,49 @@ ALTER TABLE public.price_tier_prices ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.price_tiers ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: product_categories; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.product_categories ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: product_option_group_links; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.product_option_group_links ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: product_option_groups; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.product_option_groups ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: product_option_items; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.product_option_items ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: product_variants; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.product_variants ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: products; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: catalog_settings tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.catalog_settings USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
 
 --
 -- Name: membership_units tenant_isolation; Type: POLICY; Schema: public; Owner: -
@@ -935,6 +1353,48 @@ CREATE POLICY tenant_isolation ON public.price_tiers USING ((tenant_id = public.
 
 
 --
+-- Name: product_categories tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.product_categories USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: product_option_group_links tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.product_option_group_links USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: product_option_groups tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.product_option_groups USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: product_option_items tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.product_option_items USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: product_variants tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.product_variants USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: products tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.products USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
 -- Name: tenant_memberships tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -974,4 +1434,5 @@ ALTER TABLE public.units ENABLE ROW LEVEL SECURITY;
 INSERT INTO public.schema_migrations (version) VALUES
     ('20261201000001'),
     ('20261201000002'),
-    ('20261210000001');
+    ('20261210000001'),
+    ('20261220000001');
