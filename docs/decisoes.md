@@ -114,6 +114,7 @@ Detalhe em [`specs/003-loja-standard.md`](specs/003-loja-standard.md), seção 2
 | 62 | Deploy adiado até ser preciso publicar o sistema: execução do runbook da T15a, T15b, T16, nome do produto e domínios ficam para depois, e o nome `foodflow` continua provisório. O desenvolvimento segue local, e a T17 vem antes do deploy (30/11/2026) | Travada | — |
 | 64 | Spec 001 na ordem 001a → 001c → 001b, para a demonstração do montador; até a 001b, o catálogo vem do `dev:seed`, com o cardápio do mockup nos dois tenants (30/11/2026) | Travada | — |
 | 75 | Caminho até o produto vendável em fases: 0 decisões (nome e domínio, pagamento, entrega, piloto) → 1 Vitrine → 2 Pedido, com o deploy de stage → 3 No ar → 4 depois do piloto. A reunião de venda é no fim da Fase 2, com o stage publicado. Revê a 62: o deploy volta a ser preciso (02/12/2026) | Travada | — |
+| 79 | A v1 é a versão publicada que substitui o MenuDino na operação de uma pizzaria: paridade com o que o piloto usa e claramente melhor nas dores dele. Escopo e hipóteses em [`produto-v1.md`](produto-v1.md); a régua e as fases da 75 deixam de valer, e o roteiro será refeito (02/12/2026) | Proposta | — |
 
 ## Forma de trabalho
 

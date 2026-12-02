@@ -28,6 +28,8 @@ O MVP já é um produto vendável, melhor que o concorrente na experiência de p
 
 ## Caminho até o produto vendável (decisão 75, 02/12/2026)
 
+> **Substituído** pelo [`produto-v1.md`](produto-v1.md) (decisão 79). Mantido aqui até o roteiro ser refeito a partir dele; a régua abaixo não vale mais.
+
 **A régua:** o restaurante põe o link no Instagram na segunda-feira e recebe pedidos de verdade sem perder nenhum, numa loja mais bonita e mais fácil que a do concorrente. O que não serve a isso fica para depois.
 
 **Onde estamos (02/12/2026):** a base da plataforma (spec 000), o catálogo de pizza no admin e o montador com preço confirmado pelo servidor (spec 001) estão na `main`. O carrinho só vive em memória e não há pedido.
