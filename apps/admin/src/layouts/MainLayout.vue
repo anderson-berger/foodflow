@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BRAND } from '@foodflow/contracts';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { errorMessage } from '../errors';
@@ -26,7 +27,7 @@ async function logout() {
     <q-header elevated>
       <q-toolbar>
         <q-btn flat round icon="menu" aria-label="Menu" @click="drawer = !drawer" />
-        <q-toolbar-title>FoodFlow</q-toolbar-title>
+        <q-toolbar-title>{{ BRAND.name }}</q-toolbar-title>
         <q-btn flat icon="logout" label="Sair" @click="logout" />
       </q-toolbar>
     </q-header>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { BRAND } from '@foodflow/contracts';
 import { loginErrorMessage, NO_COMPANY_MESSAGE } from '../errors';
 import { useSessionStore } from '../stores/session';
 
@@ -42,7 +43,7 @@ async function submit() {
       <q-page class="flex flex-center q-pa-md">
         <q-card class="full-width" style="max-width: 360px">
           <q-card-section>
-            <h1 class="text-h5 q-my-none">FoodFlow</h1>
+            <h1 class="text-h5 q-my-none">{{ BRAND.name }}</h1>
           </q-card-section>
           <q-card-section>
             <q-banner v-if="message" class="bg-red-1 text-negative q-mb-md" role="alert">
