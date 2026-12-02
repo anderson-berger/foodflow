@@ -4,11 +4,16 @@ import { quotePizza } from '@foodflow/pizza-pricing';
 import { createPinia, setActivePinia } from 'pinia';
 import { computed, effectScope, type EffectScope } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAddToCart } from '../modules/pizza-builder/useAddToCart';
-import { useCartStore, usePizzaBuilder } from '@foodflow/store-core';
-import { useStorefrontStore } from '../stores/storefront';
-import { DEMO_CATALOG, FLAVOR, FORNO_ALTO_STORE, SIZE } from '@foodflow/store-core/testing';
-import { apiError, fakeApi, json } from './helpers';
+import { useAddToCart, useCartStore, usePizzaBuilder, useStorefrontStore } from '../src/index.js';
+import {
+  DEMO_CATALOG,
+  FLAVOR,
+  FORNO_ALTO_STORE,
+  SIZE,
+  apiError,
+  fakeApi,
+  json,
+} from '../testing/index.js';
 
 let scope: EffectScope;
 beforeEach(() => {

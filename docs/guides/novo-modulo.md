@@ -473,7 +473,7 @@ Outros testes já valem para o módulo sem você escrever nada: `apps/api/test/r
 4. **Permissões:** botão, menu e rota perguntam por `session.can(...)` ou `meta.permission`, nunca pelo nome do papel. Isso é conforto de tela: quem protege os dados é a API.
 5. **Conflito:** no `version_conflict`, recarregue o registro e avise, como o `useUnits` faz.
 
-Na loja, o modelo é `apps/loja/src/stores/storefront.ts`. As cores ficam só em `apps/loja/src/css/tokens.css`, e o `npm run lint` reprova cor fora dele.
+Na loja, o comportamento sem visual fica em `packages/store-core` (modelo: `packages/store-core/src/storefront/storefront.ts`); o app só tem telas. As cores ficam só em `apps/loja/src/css/tokens.css`, e o `npm run lint` reprova cor fora dele.
 
 ```ts
 // packages/api-client/src/dining-tables.ts
