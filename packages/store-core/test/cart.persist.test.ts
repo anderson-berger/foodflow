@@ -1,0 +1,114 @@
+import { quotePizza } from '@foodflow/pizza-pricing';
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useCartStore } from '../src/index.js';
+import { DEMO_CATALOG, FLAVOR, ITEM, SIZE } from '../testing/index.js';
+
+const KEY = 'ff.cart.v1';
+const HOUR = 60 * 60 * 1000;
+
+function quoteOf(flavorId: string) {
+  const result = quotePizza(DEMO_CATALOG, {
+    sizeId: SIZE.media,
+    fractions: [{ position: 0, flavorId }],
+    options: [{ itemId: ITEM.semBorda }],
+    quantity: 1,
+  });
+  if (!result.ok) throw new Error(result.error);
+  return result.quote;
+}
+
+/** "Recarregar a página": um Pinia novo lê de novo o que está salvo. */
+function reload() {
+  setActivePinia(createPinia());
+  return useCartStore();
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-02T12:00:00Z'));
+  setActivePinia(createPinia());
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+describe('carrinho persistente', () => {
+  it('C1: recarregar mantém os itens, a ordem e os ids', () => {
+    const cart = useCartStore();
+    cart.add('Média', quoteOf(FLAVOR.calabresa));
+    cart.add('Média', quoteOf(FLAVOR.quatroQueijos));
+
+    const again = reload();
+    expect(again.items).toEqual(cart.items);
+    expect(again.count).toBe(2);
+    expect(again.totalCents).toBe(cart.totalCents);
+  });
+
+  it('C2: esvaziar apaga a chave', () => {
+    const cart = useCartStore();
+    cart.add('Média', quoteOf(FLAVOR.calabresa));
+    expect(localStorage.getItem(KEY)).not.toBeNull();
+    cart.remove(cart.items[0]!.id);
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('C3: vencido (24 h + 1 ms) começa vazio e apaga a chave', () => {
+    useCartStore().add('Média', quoteOf(FLAVOR.calabresa));
+    vi.advanceTimersByTime(24 * HOUR + 1);
+    expect(reload().count).toBe(0);
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('C4: dentro da validade (24 h − 1 min) o item continua', () => {
+    useCartStore().add('Média', quoteOf(FLAVOR.calabresa));
+    vi.advanceTimersByTime(24 * HOUR - 60_000);
+    expect(reload().count).toBe(1);
+  });
+
+  it('C5: a validade conta da última mudança', () => {
+    useCartStore().add('Média', quoteOf(FLAVOR.calabresa));
+    vi.advanceTimersByTime(23 * HOUR);
+    useCartStore().add('Média', quoteOf(FLAVOR.quatroQueijos));
+    vi.advanceTimersByTime(23 * HOUR);
+    expect(reload().count).toBe(2);
+  });
+
+  it('C6: JSON inválido começa vazio e apaga a chave', () => {
+    localStorage.setItem(KEY, '{não é json');
+    expect(reload().count).toBe(0);
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('C7: item sem quote.totalCents começa vazio e apaga a chave', () => {
+    const broken: Record<string, unknown> = { ...quoteOf(FLAVOR.calabresa) };
+    delete broken.totalCents;
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        savedAt: Date.now(),
+        items: [{ id: 'a', sizeName: 'Média', quote: broken }],
+      }),
+    );
+    expect(reload().count).toBe(0);
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('C8: setItem lançando não impede o add', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    const cart = useCartStore();
+    expect(() => cart.add('Média', quoteOf(FLAVOR.calabresa))).not.toThrow();
+    expect(cart.count).toBe(1);
+  });
+
+  it('C9: getItem lançando faz o store nascer vazio', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    expect(reload().count).toBe(0);
+  });
+});
