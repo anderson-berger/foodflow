@@ -1,13 +1,13 @@
 # FoodFlow — Roadmap até a v1
 
 > Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no `tarefa-NN.md` dela; aqui fica só a ordem, a dependência e o status.
-> Atualizado em: 02/12/2026, depois da 003-T05 (em revisão).
+> Atualizado em: 02/12/2026, depois da 003-T05 entrar na `main` (PR #43).
 
 **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · spec **003a** (núcleo da loja) · 003-T05 em revisão; nenhuma nova tarefa liberada até o merge.
+**Marco 1 — O pedido funciona** · 003a concluída · spec **004** (catálogo geral) aprovada; T01 e T02 liberam com o merge do PR da spec e o `tarefa-NN.md` de cada uma.
 
 Bloqueio à vista: a **H1** (Marco 0) precisa de resposta antes da spec 006.
 
@@ -65,8 +65,8 @@ Corre junto com o Marco 1. Nenhuma linha de código espera por ele, exceto onde 
 
 | Ordem | Spec | Entrega | Status |
 |---|---|---|---|
-| 1 | **003a** — Núcleo da loja (`store-core`) | Regras do montador e do carrinho fora do app; carrinho persistente; nome do produto num lugar só | **Em andamento** (tarefas abaixo) |
-| 2 | **004** — Catálogo geral | Categorias, produtos simples, variações, adicionais, ordem e "esgotado hoje", no admin e na loja | Não especificada |
+| 1 | **003a** — Núcleo da loja (`store-core`) | Regras do montador e do carrinho fora do app; carrinho persistente; nome do produto num lugar só | **Concluída** (tarefas abaixo) |
+| 2 | **004** — Catálogo geral | Categorias, produtos simples, variações, adicionais, ordem e "esgotado hoje", no admin e na loja | **Especificada** ([spec](specs/004-catalogo-geral.md)) · tarefas abaixo |
 | 3 | **005** — Funcionamento da loja | Horários, pausar a loja, taxa fixa ou por bairro, retirada, pedido mínimo, tempo estimado, formas de pagamento e chave Pix | Não especificada |
 | 4 | **006** — Pedido | Checkout, pedido com snapshot, painel com alarme, aceitar e recusar, status, comanda de 80 mm, acompanhamento por link. Deve virar mais de uma fatia | Não especificada · **espera a H1** |
 
@@ -80,10 +80,29 @@ A 003a só muda código de lugar: nenhum teste muda de asserção, e a loja fica
 | 003-T02 | Mudança do cardápio de teste, do fetch falso, do `format` e do `menu` para o `store-core` | T01 | Haiku | | **Concluída (`82f219c`, sem PR)** |
 | 003-T03 | Mudança do montador (`usePizzaBuilder`) e do carrinho para o `store-core` | T02 | Haiku ou Sonnet | | **Concluída (`34ca10a`, sem PR)** |
 | 003-T04 | Mudança do carregamento da loja (`storefront`) e do `useAddToCart`; docs e aceite da 003a | T03 | Sonnet | | **Concluída (PR #42)** |
-| 003-T05 | Carrinho persistente no aparelho por 24 horas | T04 | Sonnet | ✔ | **Em revisão** |
+| 003-T05 | Carrinho persistente no aparelho por 24 horas | T04 | Sonnet | ✔ feita | **Concluída (PR #43)** |
 | 003-T06 | Nome do produto numa constante só, com lint contra o nome escrito à mão | — | Haiku | | **Concluída (PR #40)** |
 
 **A 003a termina quando:** a T04 e a T05 estão na `main`, o e2e do montador passa sem mudança e o carrinho sobrevive a um recarregamento da página.
+
+### 004 — Catálogo geral · tarefas em [`specs/004/README.md`](specs/004/README.md)
+
+Quatro fatias: 004a (modelo, preço e API de produtos), 004b (esgotado e destaque), 004c (loja) e 004d (admin). Cada tarefa é liberada quando as dependências estão na `main` **e** o `tarefa-NN.md` dela está escrito.
+
+| ID | Tarefa | Depende de | Modelo | Revisão Opus | Status |
+|---|---|---|---|---|---|
+| 004-T01 | Migration: tabelas de produto, `catalog_settings`, esgotado e destaque na pizza | — | Sonnet | ✔ | Bloqueada (PR da spec) |
+| 004-T02 | Contratos de produto e o pacote `product-pricing` | — | Sonnet | ✔ | Bloqueada (PR da spec) |
+| 004-T03 | Módulo `product-catalog`: rotas públicas, seed e doc do domínio | T01, T02 | Sonnet | | Bloqueada |
+| 004-T04 | Admin na API: categorias, produtos, variações, ordem e limites | T03 | Sonnet | ✔ | Bloqueada |
+| 004-T05 | Admin na API: grupos, opções, ligação produto–grupo e a trava | T04 | Sonnet | | Bloqueada |
+| 004-T06 | Módulo `catalog-availability`: esgotado nos 5 alvos, permissão nova e destaque | T05 | Sonnet | ✔ | Bloqueada |
+| 004-T07 | `store-core`: carrinho misto, produtos, esgotado no montador e destaques | T06 | Sonnet | ✔ | Bloqueada |
+| 004-T08 | Loja: destaques, categorias, diálogo do produto, selos e o e2e E5 | T07 | Sonnet | | Bloqueada |
+| 004-T09 | Admin: página de produtos | T05 | Sonnet | | Bloqueada |
+| 004-T10 | Admin: disponibilidade, modo do esgotado, destaque do sabor e o aceite da 004 | T06, T09 | Sonnet | ✔ | Bloqueada |
+
+**A 004 termina quando:** os critérios da seção 14 da spec passam, o e2e do montador passa sem mudança e o roteiro manual (14.4) foi seguido.
 
 ## Marco 2 — A loja vende
 
