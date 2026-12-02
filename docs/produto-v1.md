@@ -1,7 +1,7 @@
 # FoodFlow — Produto v1
 
 > Versão: **v0** (02/12/2026) · Status: em discussão.
-> Substitui a seção "Caminho até o produto vendável" do [`mvp.md`](mvp.md) (decisão 75) como definição do que vai ao ar. O roteiro até a v1 será refeito a partir deste documento.
+> Substitui a seção "Caminho até o produto vendável" do [`mvp.md`](mvp.md) (decisão 75) como definição do que vai ao ar. O roteiro até a v1 está na seção 10.
 > O nome real do cliente piloto fica fora do repositório. Aqui ele é "o piloto"; no seed, `forno-alto` e `nonna-verde`.
 
 ## 1. O que é a v1
@@ -159,6 +159,72 @@ A implantação é feita por nós, pelo admin da plataforma. Depois dela, o rest
 3. **Nome do piloto no repositório.** Continua fora, como até agora?
 4. **H1 (Consumer).** É a única resposta que pode mudar o produto inteiro. Precisa vir antes de investir no checkout.
 
-## 10. Próximo passo
+## 10. Roteiro até a v1 (decisão 80)
 
-Com este documento aceito, refazer o roteiro até a v1 na `mvp.md`: a ordem das specs, o que cada uma entrega e quando acontece a reunião de venda.
+Três marcos, cada um com um resultado que dá para ver. Sem datas: cada marco termina quando o resultado dele funciona. Os números das specs novas são provisórios.
+
+```
+Marco 0 (sem código, em paralelo)
+   ↓
+Marco 1 — O pedido funciona            (local, visual atual)
+   ↓
+Marco 2 — A loja vende                 (stage)  → reunião de venda
+   ↓
+Marco 3 — No ar                        (prod)   → o piloto opera
+```
+
+### Marco 0 — respostas e dependências (sem código)
+
+Corre junto com o Marco 1. Nenhuma linha de código espera por ele, exceto onde está dito.
+
+| Item | Destrava |
+|---|---|
+| Mensagem ao dono do piloto (H1, H5, H8, H9) | **H1 precisa vir antes da spec 006 (pedido)** |
+| Levantamento da loja pública do piloto no MenuDino (H2, H3, H4) | Specs 005 e 008 |
+| Telas do Claude Design no visual Balcão, incluindo checkout, acompanhamento e painel de pedidos | 003c |
+| Nome do produto e domínio (busca no INPI e registro) | Deploy de stage com endereço de verdade, e o de prod |
+| Decidir a pergunta aberta 1 (Custom do piloto) | Como a identidade dele aparece no Marco 2 |
+
+### Marco 1 — O pedido funciona
+
+**Resultado:** num ambiente local, um cliente monta uma pizza, adiciona um refrigerante, escolhe o bairro e a forma de pagamento e finaliza. O pedido aparece no painel com o alarme, é aceito, a comanda sai na impressora e o cliente vê o status mudar no link. O visual é o de hoje.
+
+| Ordem | Spec | Entrega |
+|---|---|---|
+| 1 | **003a** — núcleo da loja (`store-core`) | As regras do montador e do carrinho saem do app; o carrinho passa a persistir no aparelho. Já especificada |
+| 2 | **004** — catálogo geral | Categorias, produtos simples, variações, adicionais, ordem e "esgotado hoje", no admin e na loja |
+| 3 | **005** — funcionamento da loja | Horários, pausar a loja, bairros e taxas, retirada, pedido mínimo, tempo estimado, formas de pagamento e chave Pix |
+| 4 | **006** — pedido | Checkout, criação do pedido com snapshot, painel de pedidos com alarme, aceitar e recusar, status, comanda de 80 mm e acompanhamento por link |
+
+A 006 é a maior e a mais importante: ela provavelmente vira mais de uma fatia (checkout e criação; painel e operação; acompanhamento).
+
+### Marco 2 — A loja vende
+
+**Resultado:** o stage publicado, com uma loja bonita, com a identidade do piloto e cupom funcionando. Na reunião, o dono faz um pedido no próprio celular e vê o pedido chegar no admin.
+
+| Ordem | Spec | Entrega |
+|---|---|---|
+| 5 | **007** — aparência | Upload de logo, capa e fotos dos produtos (com ADR de armazenamento) e o tema por tokens no admin |
+| 6 | **003b + 003c** — visual Balcão | Fundação visual e todas as telas da loja, incluindo checkout e acompanhamento. Pode começar antes, assim que as telas chegarem |
+| 7 | **008** — cupons e promoções | Cadastro no admin e uso no carrinho (H3). É uma das dores do piloto, por isso entra antes da reunião |
+| 8 | **Deploy de stage** | Runbook da T15a e T15b, com o domínio do Marco 0 |
+
+**Reunião de venda** no fim do Marco 2.
+
+### Marco 3 — No ar
+
+**Resultado:** o piloto opera de verdade, em prod, sem voltar ao MenuDino.
+
+| Ordem | Spec | Entrega |
+|---|---|---|
+| 9 | **009** — admin da plataforma | Cadastrar restaurantes, primeiro usuário, plano, modelo da loja, ativar e suspender, situação de cada cliente |
+| 10 | **010** — clientes e relatórios | Clientes com histórico no admin; histórico de pedidos com filtro, vendas por dia, ticket médio e mais vendidos; repetir pedido na loja (H6) |
+| 11 | **002** — hardening de sessão e isolamento | Já especificada |
+| 12 | **Prontidão para prod** | Deploy de prod, preview do link com a marca, termos e privacidade (LGPD), backup, monitoramento e alerta de erro, equipe (dono e atendente) |
+| 13 | **Implantação do piloto** | Cadastro do cardápio real, treino do atendente, uma noite acompanhada de perto |
+
+### Regras do roteiro
+
+- **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada e uma edição desta seção. Conversa não muda o roteiro.
+- **Uma spec por vez no caminho crítico.** O que não depende de nada (a 003b com as telas na mão, o deploy de stage) pode correr em paralelo.
+- **Se H1 cair** (o piloto depende do pedido cair no Consumer), o roteiro para e é revisto antes da 006.
