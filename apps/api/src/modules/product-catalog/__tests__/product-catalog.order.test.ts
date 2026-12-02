@@ -1,5 +1,11 @@
 // Ordem do admin de produtos (spec 004, D10; 14.2: A16, A17, O1 a O3).
-import type { Product, ProductCategory, ProductVariant } from '@foodflow/contracts';
+import type {
+  Product,
+  ProductCategory,
+  ProductOptionGroup,
+  ProductOptionItem,
+  ProductVariant,
+} from '@foodflow/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { newId } from '../../../platform/ids.js';
 import {
@@ -152,5 +158,74 @@ describe('produtos e variações', () => {
     const res = await setup.send('PUT', `${P}/categories/order`, { ids: [first!.id, first!.id] });
 
     expect(res.status).toBe(400);
+  });
+});
+
+describe('grupos e opções', () => {
+  it('O4: reordenar os grupos e as opções da Calda extra', async () => {
+    const setup = await productStaffSetup();
+    const created = await setup.send('POST', `${P}/option-groups`, {
+      name: 'Molhos',
+      minSelect: 0,
+      maxSelect: 1,
+    });
+    const molhos = (await created.json()) as ProductOptionGroup;
+    const [calda] = (await fullProductCatalogOf(setup.tenantId)).optionGroups;
+
+    const groups = await setup.send('PUT', `${P}/option-groups/order`, {
+      ids: [molhos.id, calda!.id],
+    });
+    const items = await setup.send('PUT', `${P}/option-groups/${calda!.id}/items/order`, {
+      ids: calda!.items.map((i) => i.id).reverse(),
+    });
+
+    expect(groups.status).toBe(200);
+    expect(
+      ((await groups.json()) as ProductOptionGroup[]).map((g) => [g.name, g.sort, g.version]),
+    ).toEqual([
+      ['Molhos', 0, 1],
+      ['Calda extra', 1, 1],
+    ]);
+    expect(items.status).toBe(200);
+    expect(
+      ((await items.json()) as ProductOptionItem[]).map((i) => [i.name, i.sort, i.version]),
+    ).toEqual([
+      ['Caramelo', 0, 1],
+      ['Chocolate', 1, 1],
+    ]);
+    const publicGroup = (await catalogOf(setup.host)).optionGroups[0]!;
+    expect(publicGroup.items.map((i) => i.name)).toEqual(['Caramelo', 'Chocolate']);
+  });
+
+  it('O5: ordem das opções de um grupo inexistente → 404', async () => {
+    const { send } = await productStaffSetup();
+
+    const res = await send('PUT', `${P}/option-groups/${newId()}/items/order`, { ids: [newId()] });
+
+    expect(await rejected(res)).toEqual({ status: 404, code: 'not_found' });
+  });
+
+  it('O6: reordenar opções com uma opção de outro grupo → 422 order_mismatch', async () => {
+    const setup = await productStaffSetup();
+    const created = await setup.send('POST', `${P}/option-groups`, {
+      name: 'Molhos',
+      minSelect: 0,
+      maxSelect: 1,
+    });
+    const molhos = (await created.json()) as ProductOptionGroup;
+    const item = await setup.send('POST', `${P}/option-groups/${molhos.id}/items`, {
+      name: 'Cheddar',
+      priceCents: 300,
+    });
+    const foreignItem = (await item.json()) as ProductOptionItem;
+    const [calda] = (await fullProductCatalogOf(setup.tenantId)).optionGroups.filter(
+      (g) => g.name === 'Calda extra',
+    );
+
+    const res = await setup.send('PUT', `${P}/option-groups/${calda!.id}/items/order`, {
+      ids: [calda!.items[0]!.id, foreignItem.id],
+    });
+
+    expect(await rejected(res)).toEqual({ status: 422, code: 'order_mismatch' });
   });
 });

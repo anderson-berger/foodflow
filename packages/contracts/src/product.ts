@@ -222,3 +222,52 @@ export type ReorderInput = z.infer<typeof ReorderInput>;
 export const CategoryIdParams = z.object({ categoryId: z.uuid() });
 export const ProductIdParams = z.object({ productId: z.uuid() });
 export const VariantIdParams = z.object({ variantId: z.uuid() });
+
+// ── Admin: grupos, opções e ligação (T05) ──────────────────────────
+
+const GroupFields = z.object({
+  name: text(40),
+  minSelect: z.number().int().min(0).max(20),
+  maxSelect: z.number().int().min(1).max(20),
+});
+const MIN_LE_MAX = { message: 'O mínimo passa do máximo', path: ['minSelect'] };
+
+export const CreateProductOptionGroupInput = GroupFields.refine(
+  (g) => g.minSelect <= g.maxSelect,
+  MIN_LE_MAX,
+);
+export type CreateProductOptionGroupInput = z.infer<typeof CreateProductOptionGroupInput>;
+
+/** minSelect e maxSelect vão juntos, como na pizza: o Zod confere o par. */
+export const UpdateProductOptionGroupInput = GroupFields.partial()
+  .extend({ version: inputVersion, active: z.boolean().optional() })
+  .refine(hasChanges, NOTHING_TO_CHANGE)
+  .refine((g) => (g.minSelect === undefined) === (g.maxSelect === undefined), {
+    message: 'Envie o mínimo e o máximo juntos',
+    path: ['maxSelect'],
+  })
+  .refine(
+    (g) => g.minSelect === undefined || g.maxSelect === undefined || g.minSelect <= g.maxSelect,
+    MIN_LE_MAX,
+  );
+export type UpdateProductOptionGroupInput = z.infer<typeof UpdateProductOptionGroupInput>;
+
+const ItemFields = z.object({ name: text(60), priceCents });
+export const CreateProductOptionItemInput = ItemFields; // o groupId vem da URL
+export type CreateProductOptionItemInput = z.infer<typeof CreateProductOptionItemInput>;
+export const UpdateProductOptionItemInput = ItemFields.partial()
+  .extend({ version: inputVersion, active: z.boolean().optional() })
+  .refine(hasChanges, NOTHING_TO_CHANGE);
+export type UpdateProductOptionItemInput = z.infer<typeof UpdateProductOptionItemInput>;
+
+/** Substitui a ligação inteira, já na ordem. Vazia desliga todos os grupos. */
+export const SetProductOptionGroupsInput = z.object({
+  groupIds: z
+    .array(z.uuid())
+    .max(10)
+    .refine((ids) => new Set(ids).size === ids.length, { message: 'Grupo repetido' }),
+});
+export type SetProductOptionGroupsInput = z.infer<typeof SetProductOptionGroupsInput>;
+
+export const ProductGroupIdParams = z.object({ groupId: z.uuid() });
+export const ProductItemIdParams = z.object({ itemId: z.uuid() });

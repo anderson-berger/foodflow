@@ -3,17 +3,23 @@
 import type {
   CreateProductCategoryInput,
   CreateProductInput,
+  CreateProductOptionGroupInput,
+  CreateProductOptionItemInput,
   CreateProductVariantInput,
   ErrorDetail,
   Product,
   ProductCategory,
   ProductItemInput,
+  ProductOptionGroup,
+  ProductOptionItem,
   ProductQuote,
   ProductVariant,
   PublicProductCatalog,
   StaffProductCatalog,
   UpdateProductCategoryInput,
   UpdateProductInput,
+  UpdateProductOptionGroupInput,
+  UpdateProductOptionItemInput,
   UpdateProductVariantInput,
 } from '@foodflow/contracts';
 import { quoteProduct as quoteProductPure } from '@foodflow/product-pricing';
@@ -22,8 +28,11 @@ import { AppError } from '../../platform/http/errors.js';
 import { resolvePublicTenant } from '../../platform/http/public-tenant.js';
 import type { ServiceContext } from '../../platform/http/service-context.js';
 import { newId } from '../../platform/ids.js';
+import { assertStaysSatisfiable } from './product-catalog.groups.js';
 import {
   toProductCategory,
+  toProductOptionGroup,
+  toProductOptionItem,
   toProducts,
   toProductVariant,
   toPublicProductCatalog,
@@ -251,5 +260,149 @@ export function reorderVariants(
     assertSameIds(ids, await repo.listVariantIds(tx, productId));
     await repo.writeOrder(tx, 'productVariants', ids);
     return (await repo.listVariants(tx, ids)).map(toProductVariant);
+  });
+}
+
+// ── Grupos, opções e ligação (T05) ─────────────────────────────────
+
+export function createGroup(
+  ctx: ServiceContext,
+  input: CreateProductOptionGroupInput,
+): Promise<ProductOptionGroup> {
+  return withTenant(ctx, async (tx) => {
+    await lockProductCatalog(tx);
+    await assertBelowLimit(tx, repo.countGroups);
+    const sort = await repo.nextGroupSort(tx);
+    const row = await repo.insertGroup(tx, { id: newId(), ...input, sort, active: true });
+    return toProductOptionGroup(row, []);
+  });
+}
+
+export function updateGroup(
+  ctx: ServiceContext,
+  groupId: string,
+  { version, ...changes }: UpdateProductOptionGroupInput,
+): Promise<ProductOptionGroup> {
+  return withTenant(ctx, async (tx) => {
+    // Só o mínimo e o ativo mudam o que a loja consegue atender (D5).
+    if (changes.minSelect !== undefined || changes.active !== undefined) {
+      await lockProductCatalog(tx);
+      const current = await repo.findGroup(tx, groupId);
+      if (current?.version !== version) throw staleOrMissing(current);
+      const activeItems = await repo.countActiveItems(tx, groupId);
+      assertStaysSatisfiable(
+        { active: current.active, minSelect: current.minSelect, activeItems },
+        {
+          active: changes.active ?? current.active,
+          minSelect: changes.minSelect ?? current.minSelect,
+          activeItems,
+        },
+      );
+    }
+    const updated = await repo.updateGroup(tx, groupId, version, changes);
+    if (!updated) throw staleOrMissing(await repo.findGroup(tx, groupId));
+    return toProductOptionGroup(updated, await repo.listGroupItems(tx, groupId));
+  });
+}
+
+/** Antes de gravar: o grupo continua atendível com `delta` opções ativas a mais? */
+async function assertGroupAcceptsItems(tx: TenantTx, group: repo.OptionGroupRow, delta: 1 | -1) {
+  const activeItems = await repo.countActiveItems(tx, group.id);
+  const { active, minSelect } = group;
+  assertStaysSatisfiable(
+    { active, minSelect, activeItems },
+    { active, minSelect, activeItems: activeItems + delta },
+  );
+}
+
+async function itemOf(tx: TenantTx, id: string): Promise<ProductOptionItem> {
+  const row = await repo.findItemRow(tx, id);
+  if (!row) throw new AppError('not_found');
+  return toProductOptionItem(row);
+}
+
+export function createItem(
+  ctx: ServiceContext,
+  groupId: string,
+  input: CreateProductOptionItemInput,
+): Promise<ProductOptionItem> {
+  return withTenant(ctx, async (tx) => {
+    await lockProductCatalog(tx);
+    const group = await repo.findGroup(tx, groupId);
+    if (!group) throw new AppError('not_found');
+    await assertBelowLimit(tx, repo.countItems);
+    await assertGroupAcceptsItems(tx, group, 1);
+    const id = newId();
+    const sort = await repo.nextItemSort(tx, groupId);
+    await repo.insertItem(tx, { id, groupId, ...input, sort, active: true });
+    return itemOf(tx, id);
+  });
+}
+
+export function updateItem(
+  ctx: ServiceContext,
+  itemId: string,
+  { version, ...changes }: UpdateProductOptionItemInput,
+): Promise<ProductOptionItem> {
+  return withTenant(ctx, async (tx) => {
+    if (changes.active !== undefined) {
+      await lockProductCatalog(tx);
+      const current = await repo.findItem(tx, itemId);
+      if (current?.version !== version) throw staleOrMissing(current);
+      if (changes.active !== current.active) {
+        const group = await repo.findGroup(tx, current.groupId);
+        if (group) await assertGroupAcceptsItems(tx, group, changes.active ? 1 : -1);
+      }
+    }
+    if (!(await repo.updateItem(tx, itemId, version, changes))) {
+      throw staleOrMissing(await repo.findItem(tx, itemId));
+    }
+    return itemOf(tx, itemId);
+  });
+}
+
+export function reorderGroups(ctx: ServiceContext, ids: string[]): Promise<ProductOptionGroup[]> {
+  return withTenant(ctx, async (tx) => {
+    await lockProductCatalog(tx);
+    assertSameIds(ids, await repo.listGroupIds(tx));
+    await repo.writeOrder(tx, 'productOptionGroups', ids);
+    const [groups, items] = [await repo.listGroups(tx), await repo.listAllItems(tx)];
+    return groups.map((group) =>
+      toProductOptionGroup(
+        group,
+        items.filter((item) => item.groupId === group.id),
+      ),
+    );
+  });
+}
+
+export function reorderItems(
+  ctx: ServiceContext,
+  groupId: string,
+  ids: string[],
+): Promise<ProductOptionItem[]> {
+  return withTenant(ctx, async (tx) => {
+    await lockProductCatalog(tx);
+    if (!(await repo.findGroup(tx, groupId))) throw new AppError('not_found');
+    assertSameIds(ids, await repo.listItemIds(tx, groupId));
+    await repo.writeOrder(tx, 'productOptionItems', ids);
+    return (await repo.listGroupItems(tx, groupId)).map(toProductOptionItem);
+  });
+}
+
+/** Troca a ligação inteira do produto. Não sobe o version dele. */
+export function setProductGroups(
+  ctx: ServiceContext,
+  productId: string,
+  groupIds: string[],
+): Promise<Product> {
+  return withTenant(ctx, async (tx) => {
+    await lockProductCatalog(tx);
+    if (!(await repo.findProduct(tx, productId))) throw new AppError('not_found');
+    if ((await repo.findGroupIds(tx, groupIds)).length !== groupIds.length) {
+      throw new AppError('option_group_not_found');
+    }
+    await repo.replaceProductLinks(tx, productId, groupIds);
+    return productOf(tx, productId);
   });
 }

@@ -4,6 +4,7 @@ import type {
   Availability,
   Product,
   ProductCategory,
+  ProductOptionGroup,
   ProductOptionItem,
   ProductVariant,
   PublicProductCatalog,
@@ -12,6 +13,7 @@ import type {
 import type {
   CategoryRow,
   FullProductCatalogRows,
+  OptionGroupRow,
   OptionItemRow,
   ProductsWithChildren,
   VariantRow,
@@ -130,7 +132,7 @@ export const toProductVariant = (row: VariantRow): ProductVariant => ({
   ...toStamps(row),
 });
 
-const toProductOptionItem = (row: OptionItemRow): ProductOptionItem => ({
+export const toProductOptionItem = (row: OptionItemRow): ProductOptionItem => ({
   id: row.id,
   groupId: row.groupId,
   name: row.name,
@@ -160,20 +162,27 @@ export function toProducts({ products, variants, links }: ProductsWithChildren):
   }));
 }
 
+export const toProductOptionGroup = (
+  group: OptionGroupRow,
+  items: OptionItemRow[],
+): ProductOptionGroup => ({
+  id: group.id,
+  name: group.name,
+  minSelect: group.minSelect,
+  maxSelect: group.maxSelect,
+  sort: group.sort,
+  active: group.active,
+  items: items.map(toProductOptionItem),
+  ...toStamps(group),
+});
+
 export function toStaffProductCatalog(rows: FullProductCatalogRows): StaffProductCatalog {
   const itemsByGroup = groupBy(rows.optionItems, (item) => item.groupId);
   return {
     categories: rows.categories.map(toProductCategory),
     products: toProducts(rows),
-    optionGroups: rows.optionGroups.map((group) => ({
-      id: group.id,
-      name: group.name,
-      minSelect: group.minSelect,
-      maxSelect: group.maxSelect,
-      sort: group.sort,
-      active: group.active,
-      items: (itemsByGroup.get(group.id) ?? []).map(toProductOptionItem),
-      ...toStamps(group),
-    })),
+    optionGroups: rows.optionGroups.map((group) =>
+      toProductOptionGroup(group, itemsByGroup.get(group.id) ?? []),
+    ),
   };
 }

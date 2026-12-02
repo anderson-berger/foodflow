@@ -1,6 +1,6 @@
 # Domínio: catálogo de produtos
 
-O que existe **hoje** no código: a leitura pública dos produtos, a cotação, o seed e o admin de categorias, produtos e variações (spec 004, fatia 004a, até a T04). O comportamento pedido está na [spec 004](../specs/004-catalogo-geral.md), e as decisões, no [`decisoes.md`](../decisoes.md) (85 a 91). O admin de grupos e opções chega na T05. Pizza: [`catalogo.md`](catalogo.md).
+O que existe **hoje** no código: a leitura pública dos produtos, a cotação, o seed e o admin de categorias, produtos, variações, grupos, opções e ligação (spec 004, fatia 004a, até a T05). O comportamento pedido está na [spec 004](../specs/004-catalogo-geral.md), e as decisões, no [`decisoes.md`](../decisoes.md) (85 a 91). Pizza: [`catalogo.md`](catalogo.md).
 
 ## Conceitos
 
@@ -71,6 +71,24 @@ Regras:
 - **`version`:** nenhuma linha mudou e o registro existe é `409`; não existe é `404`. Criar uma variação não sobe o `version` do produto.
 - **Trava:** [`lockProductCatalog`](../../apps/api/src/modules/product-catalog/product-catalog.lock.ts) é um advisory lock por tenant (chave `product-catalog:<tenantId>`), pego no começo da transação. Vale para toda gravação que cria (limite), que ativa ou desativa produto ou variação (D2), que troca o produto de categoria e que reordena. Os `PATCH` que só mudam nome, descrição, preço ou destaque não a pegam.
 
+## Admin: grupos, opções e ligação (T05)
+
+Todas as rotas abaixo pedem `catalog.manage`. As respostas de `ProductOptionGroup` e `ProductOptionItem` já existiam desde a T04.
+
+| Rota | Sucesso | Regras |
+|---|---|---|
+| `POST /option-groups` | 201 `ProductOptionGroup` (`items: []`) | Nasce ativo, no fim da lista. Limite de 200 grupos |
+| `PATCH /option-groups/:groupId` | 200 | `version`. `minSelect` e `maxSelect` vão juntos. Mudar `minSelect` ou `active` passa pela D5 |
+| `PUT /option-groups/order` | 200 `ProductOptionGroup[]` | D10, com todos os grupos do tenant |
+| `POST /option-groups/:groupId/items` | 201 `ProductOptionItem` | Grupo inexistente é `404`. O grupo pode estar inativo. Limite de 200 opções no tenant, somando os grupos. Passa pela D5 (+1 opção ativa) |
+| `PATCH /option-items/:itemId` | 200 | `version`. Mudar `active` passa pela D5 (±1). A opção não muda de grupo |
+| `PUT /option-groups/:groupId/items/order` | 200 `ProductOptionItem[]` | D10, com as opções do grupo. Grupo inexistente é `404` |
+| `PUT /products/:productId/option-groups` | 200 `Product` | Produto inexistente é `404`. Id que não é grupo do tenant é `422 option_group_not_found`. Até 10 grupos, sem repetir; `[]` desliga todos. Grupo inativo pode ser ligado. Apaga as ligações e grava as novas com `sort` = posição. Não sobe o `version` do produto |
+
+- **D5 (grupo atendível):** [`assertStaysSatisfiable`](../../apps/api/src/modules/product-catalog/product-catalog.groups.ts) é uma cópia da regra da pizza, sem import entre os módulos. Um grupo inativo ou sem opção ativa não exige nada. Só é recusada a gravação que **quebra** um grupo que estava atendível, com `422 option_group_unsatisfiable` e os `details` `minSelect` e `activeItems`. Um grupo já quebrado, gravado fora do admin, continua editável. O esgotado não entra na conta; a rota de esgotar é da T06.
+- **Preço da opção:** um só (`priceCents`), sem tabela por tamanho.
+- **Trava:** `lockProductCatalog(tx)` precisa ser chamada, no começo da transação, por toda gravação que cria (limite de grupo ou de opção), que muda `minSelect` ou `active` de grupo, que muda `active` de opção, que reordena grupos ou opções e que troca a ligação produto–grupo. Os `PATCH` que mudam só nome ou preço não a pegam. Quem criar um caminho novo desses precisa chamá-la e entrar no teste de concorrência.
+
 ## Seed
 
 `seedProductCatalog(tx, seed)` grava o `DEMO_PRODUCT_SEED` (spec 004, 12): Refrigerantes (Coca-Cola em destaque e Guaraná, com lata e 2 L) e Sobremesas (Pudim, com a Calda extra). A ordem no seed é a ordem de exibição. Grupo desconhecido no seed é erro de programação. O tenant que já tem alguma categoria não é alterado, e a função devolve `false`.
@@ -88,5 +106,7 @@ Em [`__tests__`](../../apps/api/src/modules/product-catalog/__tests__/), com a `
 | `product-catalog.seed.test.ts` | Seed e `dev:seed` (S1 a S3) |
 | `product-catalog.routes.test.ts` | Matriz papel × rota, sessão e o formato do `GET /catalog` (A8, R1, R2) |
 | `product-catalog.products.test.ts` | Criar, editar, limites e D2 (A9 a A13, A18, P1 a P5) |
-| `product-catalog.order.test.ts` | Ordem, D10 (A16, A17, O1 a O3) |
-| `product-catalog.staff-isolation.test.ts` | Dois tenants no admin (A21, I1) |
+| `product-catalog.order.test.ts` | Ordem, D10 (A16, A17, O1 a O6) |
+| `product-catalog.groups.test.ts` | Grupos, opções, D5 e ligação (A14, A19, A20, G1 a G7, L1 a L4) |
+| `product-catalog.concurrency.test.ts` | A trava sob concorrência (K1, K2) |
+| `product-catalog.staff-isolation.test.ts` | Dois tenants no admin (A21, I1, I2) |

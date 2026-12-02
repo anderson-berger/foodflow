@@ -3,11 +3,18 @@ import {
   CategoryIdParams,
   CreateProductCategoryInput,
   CreateProductInput,
+  CreateProductOptionGroupInput,
+  CreateProductOptionItemInput,
   CreateProductVariantInput,
+  ProductGroupIdParams,
   ProductIdParams,
+  ProductItemIdParams,
   ReorderInput,
+  SetProductOptionGroupsInput,
   UpdateProductCategoryInput,
   UpdateProductInput,
+  UpdateProductOptionGroupInput,
+  UpdateProductOptionItemInput,
   UpdateProductVariantInput,
   VariantIdParams,
 } from '@foodflow/contracts';
@@ -17,13 +24,20 @@ import { route } from '../../platform/http/route.js';
 import type { ServiceContext } from '../../platform/http/service-context.js';
 import {
   createCategory,
+  createGroup,
+  createItem,
   createProduct,
   createVariant,
   getStaffProductCatalog,
   reorderCategories,
+  reorderGroups,
+  reorderItems,
   reorderProducts,
   reorderVariants,
+  setProductGroups,
   updateCategory,
+  updateGroup,
+  updateItem,
   updateProduct,
   updateVariant,
 } from './product-catalog.service.js';
@@ -124,5 +138,79 @@ export function registerProductCatalogRoutes(app: Hono<AppEnv>): void {
     { params: ProductIdParams, body: ReorderInput },
     async (c, { params, body }) =>
       c.json(await reorderVariants(serviceContext(c), params.productId, body.ids)),
+  );
+
+  route(
+    app,
+    { method: 'post', path: '/staff/products/option-groups', permission: 'catalog.manage' },
+    { body: CreateProductOptionGroupInput },
+    async (c, { body }) => c.json(await createGroup(serviceContext(c), body), 201),
+  );
+
+  // As rotas de ordem vêm antes das de :groupId, para "order" não ser lido como id.
+  route(
+    app,
+    { method: 'put', path: '/staff/products/option-groups/order', permission: 'catalog.manage' },
+    { body: ReorderInput },
+    async (c, { body }) => c.json(await reorderGroups(serviceContext(c), body.ids)),
+  );
+
+  route(
+    app,
+    {
+      method: 'patch',
+      path: '/staff/products/option-groups/:groupId',
+      permission: 'catalog.manage',
+    },
+    { params: ProductGroupIdParams, body: UpdateProductOptionGroupInput },
+    async (c, { params, body }) =>
+      c.json(await updateGroup(serviceContext(c), params.groupId, body)),
+  );
+
+  route(
+    app,
+    {
+      method: 'post',
+      path: '/staff/products/option-groups/:groupId/items',
+      permission: 'catalog.manage',
+    },
+    { params: ProductGroupIdParams, body: CreateProductOptionItemInput },
+    async (c, { params, body }) =>
+      c.json(await createItem(serviceContext(c), params.groupId, body), 201),
+  );
+
+  route(
+    app,
+    {
+      method: 'patch',
+      path: '/staff/products/option-items/:itemId',
+      permission: 'catalog.manage',
+    },
+    { params: ProductItemIdParams, body: UpdateProductOptionItemInput },
+    async (c, { params, body }) => c.json(await updateItem(serviceContext(c), params.itemId, body)),
+  );
+
+  route(
+    app,
+    {
+      method: 'put',
+      path: '/staff/products/option-groups/:groupId/items/order',
+      permission: 'catalog.manage',
+    },
+    { params: ProductGroupIdParams, body: ReorderInput },
+    async (c, { params, body }) =>
+      c.json(await reorderItems(serviceContext(c), params.groupId, body.ids)),
+  );
+
+  route(
+    app,
+    {
+      method: 'put',
+      path: '/staff/products/products/:productId/option-groups',
+      permission: 'catalog.manage',
+    },
+    { params: ProductIdParams, body: SetProductOptionGroupsInput },
+    async (c, { params, body }) =>
+      c.json(await setProductGroups(serviceContext(c), params.productId, body.groupIds)),
   );
 }
