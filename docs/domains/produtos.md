@@ -12,7 +12,7 @@ O que existe **hoje** no código: a leitura pública dos produtos, a cotação, 
 | Grupo de opções | `product_option_groups` | Adicionais compartilhados, com mínimo e máximo de escolhas |
 | Opção | `product_option_items` | Um item do grupo, com um preço só |
 | Ligação | `product_option_group_links` | Liga um grupo a um produto, com a ordem do produto. É a única linha que se apaga |
-| Configurações | `catalog_settings` | Modo do esgotado. Sem linha, vale `next_day`. Ainda sem uso na API |
+| Configurações | `catalog_settings` | Modo do esgotado. Sem linha, vale `next_day`. Lido e gravado pelo módulo `catalog-availability` |
 
 O catálogo é do tenant, não da unidade. As tabelas têm RLS e estão na [migration](../../packages/db/migrations/) da T01.
 
@@ -34,6 +34,18 @@ A loja só vê o que passa pela D1. O SQL ([`loadVisibleCatalog`](../../apps/api
 4. `optionGroups` traz só os grupos ligados a algum produto que sobrou.
 
 O esgotado efetivo (D7) sai do SQL, com o relógio do banco: `sold_out` e (`sold_out_until` nulo ou no futuro). O `soldOut` do produto é o dele. "Todas as variações esgotadas" não esgota o produto: quem junta as duas coisas é o `isOrderable` (D6).
+
+## Esgotado: gravação, modos e permissão (T06b)
+
+- **Rota:** `PUT /staff/catalog/availability` com `{ target, id, soldOut }`. Os alvos são `pizza_flavor`, `pizza_option`, `product`, `product_variant` e `product_option`. Item inativo pode ser marcado. Id que não existe no tenant dá `422` com o código do alvo (`flavor_not_found`, `option_not_found`, `product_not_found`, `variant_not_found`).
+- **Efeito:** grava `sold_out`, `sold_out_until` (nulo ao desmarcar) e `updated_at`. **O `version` não muda** (decisão 89): esgotar não conflita com edição.
+- **Dois modos** (`GET` e `PUT /staff/catalog/settings`, tabela `catalog_settings`; sem linha vale `next_day`, `version: 0`):
+  - `next_day`: o esgotado vale até as próximas **05:00** de `America/Sao_Paulo`, estritamente depois de agora. Às 04:59:59 vira 05:00 do mesmo dia; às 05:00 em ponto, 05:00 do dia seguinte. A conta é a função pura [`soldOutUntil`](../../apps/api/src/modules/catalog-availability/sold-out-until.ts); o fuso é fixo até a spec 005.
+  - `manual`: `until` nulo, vale até alguém reativar.
+- **Trocar o modo não mexe** no `until` de quem já está esgotado.
+- **Relógio:** o `now` vem de `select now()` na mesma transação, o mesmo relógio das leituras. O `ctx.clock` não entra: nos testes ele fica parado em 01/01/2026 e o esgotado nasceria vencido.
+- **Quem pode:** esgotar pede `catalog.toggle_availability` (owner, manager, attendant e kitchen; courier não). Ler as configurações pede `catalog.read`. Mudar o modo pede `catalog.manage` (owner e manager).
+- **Esgotar a única opção de um grupo obrigatório** é aceito (D5 não conta esgotado); o produto deixa de ser pedível pelo `isOrderable`.
 
 ## API pública
 
@@ -85,7 +97,7 @@ Todas as rotas abaixo pedem `catalog.manage`. As respostas de `ProductOptionGrou
 | `PUT /option-groups/:groupId/items/order` | 200 `ProductOptionItem[]` | D10, com as opções do grupo. Grupo inexistente é `404` |
 | `PUT /products/:productId/option-groups` | 200 `Product` | Produto inexistente é `404`. Id que não é grupo do tenant é `422 option_group_not_found`. Até 10 grupos, sem repetir; `[]` desliga todos. Grupo inativo pode ser ligado. Apaga as ligações e grava as novas com `sort` = posição. Não sobe o `version` do produto |
 
-- **D5 (grupo atendível):** [`assertStaysSatisfiable`](../../apps/api/src/modules/product-catalog/product-catalog.groups.ts) é uma cópia da regra da pizza, sem import entre os módulos. Um grupo inativo ou sem opção ativa não exige nada. Só é recusada a gravação que **quebra** um grupo que estava atendível, com `422 option_group_unsatisfiable` e os `details` `minSelect` e `activeItems`. Um grupo já quebrado, gravado fora do admin, continua editável. O esgotado não entra na conta; a rota de esgotar é da T06.
+- **D5 (grupo atendível):** [`assertStaysSatisfiable`](../../apps/api/src/modules/product-catalog/product-catalog.groups.ts) é uma cópia da regra da pizza, sem import entre os módulos. Um grupo inativo ou sem opção ativa não exige nada. Só é recusada a gravação que **quebra** um grupo que estava atendível, com `422 option_group_unsatisfiable` e os `details` `minSelect` e `activeItems`. Um grupo já quebrado, gravado fora do admin, continua editável. O esgotado não entra na conta; a rota de esgotar é a da T06b.
 - **Preço da opção:** um só (`priceCents`), sem tabela por tamanho.
 - **Trava:** `lockProductCatalog(tx)` precisa ser chamada, no começo da transação, por toda gravação que cria (limite de grupo ou de opção), que muda `minSelect` ou `active` de grupo, que muda `active` de opção, que reordena grupos ou opções e que troca a ligação produto–grupo. Os `PATCH` que mudam só nome ou preço não a pegam. Quem criar um caminho novo desses precisa chamá-la e entrar no teste de concorrência.
 

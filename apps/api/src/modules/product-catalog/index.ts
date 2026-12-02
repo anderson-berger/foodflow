@@ -6,3 +6,8 @@ export {
   seedProductCatalog,
   type ProductCatalogSeed,
 } from './product-catalog.seed.js';
+export {
+  setProductOptionItemSoldOut,
+  setProductSoldOut,
+  setVariantSoldOut,
+} from './product-catalog.repository.js';
