@@ -123,6 +123,8 @@ export const staffCatalog = (): StaffPizzaCatalog => {
         category: 'savory',
         tierId: 'tier-tradicional',
         color: '#b45309',
+        featured: false,
+        availability: { soldOut: false, until: null },
         sort: 10,
       },
       {
@@ -133,6 +135,8 @@ export const staffCatalog = (): StaffPizzaCatalog => {
         category: 'sweet',
         tierId: 'tier-especial',
         color: null,
+        featured: false,
+        availability: { soldOut: false, until: null },
         sort: 20,
       },
     ],
@@ -152,6 +156,7 @@ export const staffCatalog = (): StaffPizzaCatalog => {
             groupId: 'group-borda',
             name: 'Sem borda',
             prices: prices(0, 0),
+            availability: { soldOut: false, until: null },
             sort: 10,
           },
           {
@@ -160,6 +165,7 @@ export const staffCatalog = (): StaffPizzaCatalog => {
             groupId: 'group-borda',
             name: 'Catupiry',
             prices: prices(800, 1000),
+            availability: { soldOut: false, until: null },
             sort: 20,
           },
         ],
@@ -216,6 +222,8 @@ export function demoStaffCatalog(): StaffPizzaCatalog {
     category,
     tierId,
     color: null,
+    featured: false,
+    availability: { soldOut: false, until: null },
   }));
 
   const group = (
@@ -230,6 +238,7 @@ export function demoStaffCatalog(): StaffPizzaCatalog {
       ...listed(itemName, itemSort),
       groupId: name,
       prices: bySize(...cents),
+      availability: { soldOut: false, until: null },
     })),
   });
 

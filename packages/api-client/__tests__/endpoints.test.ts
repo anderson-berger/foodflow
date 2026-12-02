@@ -53,7 +53,16 @@ const catalog: PublicPizzaCatalog = {
   sizes: [{ id: ID, name: 'Média', diameterCm: 30, slices: 6, maxFlavors: 2 }],
   tiers: [{ id: ID, name: 'Tradicional', prices: [{ sizeId: ID, priceCents: 4990 }] }],
   flavors: [
-    { id: ID, name: 'Calabresa', description: '', category: 'savory', tierId: ID, color: null },
+    {
+      id: ID,
+      name: 'Calabresa',
+      description: '',
+      category: 'savory',
+      tierId: ID,
+      color: null,
+      featured: false,
+      soldOut: false,
+    },
   ],
   optionGroups: [],
 };
@@ -95,6 +104,8 @@ const pizzaFlavor: PizzaFlavor = {
   category: 'savory',
   tierId: ID,
   color: null,
+  featured: false,
+  availability: { soldOut: false, until: null },
 };
 const optionGroup: OptionGroup = {
   ...listed,
@@ -103,7 +114,13 @@ const optionGroup: OptionGroup = {
   maxSelect: 1,
   allowPerFraction: false,
 };
-const optionItem: OptionItem = { ...listed, groupId: ID, name: 'Catupiry', prices: [] };
+const optionItem: OptionItem = {
+  ...listed,
+  groupId: ID,
+  name: 'Catupiry',
+  prices: [],
+  availability: { soldOut: false, until: null },
+};
 const pizzaSettings: PizzaSettings = {
   pricingRule: 'highest',
   fractionOptionPricing: 'full',

@@ -89,6 +89,8 @@ describe('PublicPizzaCatalog', () => {
     category: 'savory',
     tierId: TIER,
     color: null,
+    featured: false,
+    soldOut: false,
   };
   const catalog = (flavors: unknown[]) => ({
     settings: { pricingRule: 'highest', fractionOptionPricing: 'full', allowMixedCategories: true },
@@ -115,10 +117,10 @@ describe('códigos de erro', () => {
     expectTypeOf<PizzaErrorCode>().toExtend<ErrorCode>();
   });
 
-  it('os 15 códigos novos (6.5) respondem 422', () => {
+  it('os 17 códigos novos (6.5 e spec 004) respondem 422', () => {
     const adminCodes = ['prices_incomplete', 'tier_not_found', 'catalog_limit_reached'] as const;
     const codes = [...PIZZA_ERROR_CODES, ...adminCodes];
-    expect(new Set(codes).size).toBe(15);
+    expect(new Set(codes).size).toBe(17);
     for (const code of codes) expect(ERRORS[code].status, code).toBe(422);
   });
 });
@@ -187,6 +189,7 @@ describe('sabor', () => {
       ...flavor,
       description: '',
       color: null,
+      featured: false,
       sort: 0,
     });
   });

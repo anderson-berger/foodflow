@@ -28,6 +28,7 @@ export interface PizzaCatalogSeed {
     tier: string;
     description?: string;
     color?: string;
+    featured?: boolean;
     active?: boolean;
   }[];
   optionGroups: {
@@ -67,6 +68,7 @@ export const DEMO_PIZZA_SEED: PizzaCatalogSeed = {
       category: 'savory',
       tier: 'Tradicional',
       color: '#b45309',
+      featured: true,
       description: 'Calabresa fatiada, cebola roxa e orégano',
     },
     {
@@ -191,6 +193,7 @@ export async function seedPizzaCatalog(tx: TenantTx, data: PizzaCatalogSeed): Pr
       tierId: idOf(tierIds, 'tier', flavor.tier),
       description: flavor.description ?? '',
       color: flavor.color ?? null,
+      featured: flavor.featured ?? false,
       active: flavor.active ?? true,
       sort,
     })),

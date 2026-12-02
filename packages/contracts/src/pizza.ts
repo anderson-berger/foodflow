@@ -1,6 +1,7 @@
 // Contratos do catálogo de pizza (spec 001, seção 8): os públicos (001a) e os do admin (001b).
 import { z } from 'zod';
 import type { ErrorCode } from './errors.js';
+import { Availability } from './product.js';
 import { inputVersion, inputVersionOrNew } from './version.js';
 
 const cents = z.number().int().min(0);
@@ -90,6 +91,8 @@ export const PublicPizzaCatalog = z.object({
       category: PizzaCategory,
       tierId: z.uuid(),
       color: FlavorColor.nullable(), // decisão 63
+      featured: z.boolean(),
+      soldOut: z.boolean(),
     }),
   ),
   optionGroups: z.array(
@@ -99,7 +102,14 @@ export const PublicPizzaCatalog = z.object({
       minSelect: z.number().int(),
       maxSelect: z.number().int(),
       allowPerFraction: z.boolean(),
-      items: z.array(z.object({ id: z.uuid(), name: z.string(), prices: z.array(SizePrice) })),
+      items: z.array(
+        z.object({
+          id: z.uuid(),
+          name: z.string(),
+          prices: z.array(SizePrice),
+          soldOut: z.boolean(),
+        }),
+      ),
     }),
   ),
 });
@@ -114,10 +124,12 @@ export const PIZZA_ERROR_CODES = [
   'too_many_flavors',
   'invalid_fraction_positions',
   'flavor_not_found',
+  'flavor_sold_out',
   'mixed_categories_not_allowed',
   'price_not_configured',
   'option_not_found',
   'option_duplicated',
+  'option_sold_out',
   'option_not_allowed_per_fraction',
   'option_group_min_not_met',
   'option_group_max_exceeded',
@@ -179,6 +191,8 @@ export const PizzaFlavor = z.object({
   category: PizzaCategory,
   tierId: z.uuid(),
   color: FlavorColor.nullable(),
+  featured: z.boolean(),
+  availability: Availability,
   sort: z.number().int(),
   active: z.boolean(),
   version,
@@ -204,6 +218,7 @@ export const OptionItem = z.object({
   groupId: z.uuid(),
   name: z.string(),
   prices: z.array(SizePrice),
+  availability: Availability,
   sort: z.number().int(),
   active: z.boolean(),
   version,
@@ -281,12 +296,14 @@ const FlavorFields = z.object({
   category: PizzaCategory,
   tierId: z.uuid(),
   color: FlavorColor.nullable(),
+  featured: z.boolean(),
   sort,
 });
 
 export const CreatePizzaFlavorInput = FlavorFields.extend({
   description: FlavorFields.shape.description.default(''),
   color: FlavorFields.shape.color.default(null),
+  featured: FlavorFields.shape.featured.default(false),
   sort: sort.default(0),
 });
 export type CreatePizzaFlavorInput = z.infer<typeof CreatePizzaFlavorInput>;

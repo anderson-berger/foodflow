@@ -1,5 +1,6 @@
 // Linhas do banco → contrato. Campo por campo: uma coluna nova não vaza na resposta.
 import type {
+  Availability,
   FractionOptionPricing,
   OptionGroup,
   OptionItem,
@@ -33,6 +34,11 @@ const toSettingsValues = (row: SettingsRow): PublicPizzaCatalog['settings'] => (
   allowMixedCategories: row.allowMixedCategories,
 });
 
+const toAvailability = (row: { soldOutNow: boolean; soldOutUntil: Date | null }): Availability => ({
+  soldOut: row.soldOutNow,
+  until: row.soldOutNow && row.soldOutUntil ? row.soldOutUntil.toISOString() : null,
+});
+
 const toStamps = (row: { version: number; createdAt: Date; updatedAt: Date }) => ({
   version: row.version,
   createdAt: row.createdAt.toISOString(),
@@ -62,6 +68,8 @@ export function toPublicCatalog(rows: ActiveCatalogRows): PublicPizzaCatalog {
       category: flavor.category as PizzaCategory,
       tierId: flavor.tierId,
       color: flavor.color,
+      featured: flavor.featured,
+      soldOut: flavor.soldOutNow,
     })),
     optionGroups: rows.optionGroups
       .map((group) => ({
@@ -75,6 +83,7 @@ export function toPublicCatalog(rows: ActiveCatalogRows): PublicPizzaCatalog {
           .map((item) => ({
             id: item.id,
             name: item.name,
+            soldOut: item.soldOutNow,
             prices: rows.optionItemPrices.filter((price) => price.itemId === item.id).map(toPrice),
           })),
       }))
@@ -119,6 +128,8 @@ export function toPizzaFlavor(row: Rows['flavors'][number]): PizzaFlavor {
     category: row.category as PizzaCategory,
     tierId: row.tierId,
     color: row.color,
+    featured: row.featured,
+    availability: toAvailability(row),
     sort: row.sort,
     active: row.active,
     ...toStamps(row),
@@ -144,6 +155,7 @@ export function toOptionItem(row: Rows['optionItems'][number], prices: Price[]):
     groupId: row.groupId,
     name: row.name,
     prices: prices.map(toPrice),
+    availability: toAvailability(row),
     sort: row.sort,
     active: row.active,
     ...toStamps(row),

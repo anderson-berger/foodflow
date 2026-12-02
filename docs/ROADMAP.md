@@ -1,13 +1,13 @@
 # FoodFlow — Roadmap até a v1
 
 > Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no `tarefa-NN.md` dela; aqui fica só a ordem, a dependência e o status.
-> Atualizado em: 02/12/2026, depois da 004-T04 entrar na `main` (PR #50).
+> Atualizado em: 02/12/2026, depois da 004-T05 entrar na `main` (PR #51).
 
 **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · spec **004** (catálogo geral) · 004-T05 em revisão.
+**Marco 1 — O pedido funciona** · spec **004** (catálogo geral) · 004-T06a em revisão.
 
 Bloqueio à vista: a **H1** (Marco 0) precisa de resposta antes da spec 006.
 
@@ -95,8 +95,8 @@ Quatro fatias: 004a (modelo, preço e API de produtos), 004b (esgotado e destaqu
 | 004-T02 | Contratos de produto e o pacote `product-pricing` | — | Sonnet | ✔ | **Concluída (PR #46)** |
 | 004-T03 | Módulo `product-catalog`: rotas públicas, seed e doc do domínio | T01, T02 | Sonnet | | **Concluída (PR #48)** |
 | 004-T04 | Admin na API: categorias, produtos, variações, ordem e limites | T03 | Sonnet | ✔ | **Concluída (PR #50)** |
-| 004-T05 | Admin na API: grupos, opções, ligação produto–grupo e a trava | T04 | Sonnet | | **Em revisão** |
-| 004-T06a | Esgotado e destaque na pizza: contratos, catálogos e `quotePizza` | T05 | Sonnet | ✔ | Bloqueada |
+| 004-T05 | Admin na API: grupos, opções, ligação produto–grupo e a trava | T04 | Sonnet | | **Concluída (PR #51)** |
+| 004-T06a | Esgotado e destaque na pizza: contratos, catálogos e `quotePizza` | T05 | Sonnet | ✔ | **Em revisão** |
 | 004-T06b | Módulo `catalog-availability`: esgotar, modo e permissão nova | T06a | Sonnet | ✔ | Bloqueada |
 | 004-T07 | `store-core`: carrinho misto, produtos, esgotado no montador e destaques | T06b | Sonnet | ✔ | Bloqueada |
 | 004-T08 | Loja: destaques, categorias, diálogo do produto, selos e o e2e E5 | T07 | Sonnet | | Bloqueada |

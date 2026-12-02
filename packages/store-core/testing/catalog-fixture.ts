@@ -62,6 +62,8 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       category: 'savory',
       tierId: TIER.tradicional,
       color: '#b45309',
+      featured: false,
+      soldOut: false,
     },
     {
       id: FLAVOR.margherita,
@@ -70,6 +72,8 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       category: 'savory',
       tierId: TIER.tradicional,
       color: '#dc2626',
+      featured: false,
+      soldOut: false,
     },
     {
       id: FLAVOR.portuguesa,
@@ -78,6 +82,8 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       category: 'savory',
       tierId: TIER.tradicional,
       color: '#65a30d',
+      featured: false,
+      soldOut: false,
     },
     {
       id: FLAVOR.frangoComCatupiry,
@@ -86,6 +92,8 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       category: 'savory',
       tierId: TIER.tradicional,
       color: '#f59e0b',
+      featured: false,
+      soldOut: false,
     },
     {
       id: FLAVOR.quatroQueijos,
@@ -94,6 +102,8 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       category: 'savory',
       tierId: TIER.especial,
       color: '#ca8a04',
+      featured: false,
+      soldOut: false,
     },
     {
       id: FLAVOR.parmaERucula,
@@ -102,6 +112,8 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       category: 'savory',
       tierId: TIER.especial,
       color: '#a3195b',
+      featured: false,
+      soldOut: false,
     },
     {
       id: FLAVOR.chocolateComMorango,
@@ -110,6 +122,8 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       category: 'sweet',
       tierId: TIER.doce,
       color: '#78350f',
+      featured: false,
+      soldOut: false,
     },
     {
       id: FLAVOR.romeuEJulieta,
@@ -118,6 +132,8 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       category: 'sweet',
       tierId: TIER.doce,
       color: '#be123c',
+      featured: false,
+      soldOut: false,
     },
   ],
   optionGroups: [
@@ -128,9 +144,19 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       maxSelect: 1,
       allowPerFraction: false,
       items: [
-        { id: ITEM.semBorda, name: 'Sem borda recheada', prices: bySize(0, 0, 0, 0) },
-        { id: ITEM.catupiry, name: 'Catupiry', prices: bySize(600, 800, 1000, 1200) },
-        { id: ITEM.cheddar, name: 'Cheddar', prices: bySize(600, 800, 1000, 1200) },
+        {
+          id: ITEM.semBorda,
+          name: 'Sem borda recheada',
+          prices: bySize(0, 0, 0, 0),
+          soldOut: false,
+        },
+        {
+          id: ITEM.catupiry,
+          name: 'Catupiry',
+          prices: bySize(600, 800, 1000, 1200),
+          soldOut: false,
+        },
+        { id: ITEM.cheddar, name: 'Cheddar', prices: bySize(600, 800, 1000, 1200), soldOut: false },
       ],
     },
     {
@@ -140,8 +166,13 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       maxSelect: 3,
       allowPerFraction: true,
       items: [
-        { id: ITEM.bacon, name: 'Bacon', prices: bySize(500, 600, 800, 1000) },
-        { id: ITEM.azeitona, name: 'Azeitona preta', prices: bySize(300, 400, 500, 600) },
+        { id: ITEM.bacon, name: 'Bacon', prices: bySize(500, 600, 800, 1000), soldOut: false },
+        {
+          id: ITEM.azeitona,
+          name: 'Azeitona preta',
+          prices: bySize(300, 400, 500, 600),
+          soldOut: false,
+        },
       ],
     },
   ],

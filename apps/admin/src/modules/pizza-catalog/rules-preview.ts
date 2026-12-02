@@ -44,15 +44,19 @@ export function previewCatalog(staff: StaffPizzaCatalog, settings: Settings): Pu
       maxFlavors,
     })),
     tiers: staff.tiers.map(({ id, name, prices }) => ({ id, name, prices: activePrices(prices) })),
+    // A aba Regras mostra a regra de preço, não a disponibilidade da noite:
+    // por isso soldOut é sempre false, nos sabores e nas opções.
     flavors: staff.flavors
       .filter((flavor) => flavor.active)
-      .map(({ id, name, description, category, tierId, color }) => ({
+      .map(({ id, name, description, category, tierId, color, featured }) => ({
         id,
         name,
         description,
         category,
         tierId,
         color,
+        featured,
+        soldOut: false,
       })),
     optionGroups: staff.optionGroups
       .filter((group) => group.active)
@@ -64,7 +68,12 @@ export function previewCatalog(staff: StaffPizzaCatalog, settings: Settings): Pu
         allowPerFraction,
         items: items
           .filter((item) => item.active)
-          .map((item) => ({ id: item.id, name: item.name, prices: activePrices(item.prices) })),
+          .map((item) => ({
+            id: item.id,
+            name: item.name,
+            prices: activePrices(item.prices),
+            soldOut: false,
+          })),
       }))
       .filter((group) => group.items.length > 0),
   };

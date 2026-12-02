@@ -41,6 +41,14 @@ O catálogo é do tenant, não da unidade. As oito tabelas têm RLS e estão na 
 
 O catálogo que a função recebe só tem o que está ativo. O que não está nele não existe.
 
+## Esgotado e destaque
+
+- **Destaque:** o sabor tem `featured` (padrão `false`). O admin grava pelo `POST` e pelo `PATCH /flavors/:flavorId`; não há regra além do Zod. No seed de demonstração, só a Calabresa nasce em destaque.
+- **Esgotado:** sabor e opção têm `sold_out` e `sold_out_until`. Está esgotado quem tem `sold_out` e `until` nulo ou no futuro, pelo relógio do banco (`now()`), não pelo `ctx.clock`. O catálogo público traz `soldOut` (booleano); o do admin traz `availability: { soldOut, until }`, com `until` só enquanto vale.
+- **Cotação:** o `quotePizza` recusa o sabor esgotado (`flavor_sold_out`, passo 5b) e a opção esgotada (`option_sold_out`, passo 9b). Sabor ou opção inexistente e opção repetida vêm antes.
+- **Respostas de gravação** de sabor e opção são relidas com o esgotado efetivo.
+- A gravação do esgotado (rota, modos e permissão) é da T06b; a loja e o admin passam a usar esses campos nas T07, T08 e T10.
+
 ## API pública
 
 As duas rotas são públicas, e o host decide o tenant ([`public-tenant.ts`](../../apps/api/src/platform/http/public-tenant.ts)). Host desconhecido ou tenant que não está ativo recebe `404`.
