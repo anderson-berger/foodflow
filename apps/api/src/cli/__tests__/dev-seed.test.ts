@@ -59,3 +59,45 @@ describe('dev:seed', () => {
     await expect(devSeed({ ...env, appEnv })).rejects.toThrow('local ou test');
   });
 });
+
+/** Produtos e categorias do tenant (o RLS filtra). */
+const productCounts = (tenantId: string) =>
+  withTenant({ tenantId, accountId: null }, async (tx) => ({
+    productCategories: (await tx.selectFrom('productCategories').select('id').execute()).length,
+    products: (await tx.selectFrom('products').select('id').execute()).length,
+    productVariants: (await tx.selectFrom('productVariants').select('id').execute()).length,
+  }));
+
+describe('dev:seed com o forno-alto já existente (T03, S3)', () => {
+  it('S3: grava os produtos nos dois tenants que não os têm; a segunda chamada não grava nada', async () => {
+    await devSeed(env);
+    const tenants = await Promise.all(
+      ['forno-alto', 'nonna-verde'].map(async (slug) => (await tenantsRepo.findBySlug(slug))!.id),
+    );
+    // Simula o banco antigo: tira os produtos dos dois (as tabelas não têm FK de entrada).
+    for (const id of tenants) {
+      await withTenant({ tenantId: id, accountId: null }, async (tx) => {
+        await tx.deleteFrom('productOptionGroupLinks').execute();
+        await tx.deleteFrom('productOptionItems').execute();
+        await tx.deleteFrom('productVariants').execute();
+        await tx.deleteFrom('products').execute();
+        await tx.deleteFrom('productOptionGroups').execute();
+        await tx.deleteFrom('productCategories').execute();
+      });
+    }
+
+    await expect(devSeed(env)).resolves.toBe(true);
+
+    for (const id of tenants) {
+      await expect(productCounts(id)).resolves.toMatchObject({
+        productCategories: 2,
+        products: 3,
+        productVariants: 5,
+      });
+    }
+    await expect(devSeed(env)).resolves.toBe(false);
+    for (const id of tenants) {
+      await expect(productCounts(id)).resolves.toMatchObject({ productCategories: 2, products: 3 });
+    }
+  }, 30_000);
+});

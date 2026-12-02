@@ -5,9 +5,10 @@
 // nonna-verde  dono@nonna-verde.test
 // nos dois     socio@foodflow.test (gerente)
 //
-// Os dois recebem o cardápio de demonstração (spec 001, 7.1). O nonna-verde cobra a média
-// das frações; o forno-alto usa os padrões.
+// Os dois recebem o cardápio de demonstração (spec 001, 7.1) e os produtos (spec 004, 12).
+// O nonna-verde cobra a média das frações; o forno-alto usa os padrões.
 import { DEMO_PIZZA_SEED, seedPizzaCatalog } from '../modules/pizza-catalog/index.js';
+import { DEMO_PRODUCT_SEED, seedProductCatalog } from '../modules/product-catalog/index.js';
 import { password } from '../platform/auth/password.js';
 import { accountsRepo } from '../platform/db/global-repos/accounts.repo.js';
 import { tenantsRepo } from '../platform/db/global-repos/tenants.repo.js';
@@ -42,6 +43,7 @@ const TENANTS = [
       SHARED,
     ] satisfies Member[],
     pizza: DEMO_PIZZA_SEED,
+    products: DEMO_PRODUCT_SEED,
   },
   {
     slug: 'nonna-verde',
@@ -49,6 +51,7 @@ const TENANTS = [
     unit: 'Nonna Centro',
     members: [SHARED],
     pizza: { ...DEMO_PIZZA_SEED, settings: { pricingRule: 'average' as const } },
+    products: DEMO_PRODUCT_SEED,
   },
 ];
 
@@ -91,23 +94,53 @@ async function seedTenant(seed: (typeof TENANTS)[number], storeBaseDomain: strin
     }
   });
 
-  await withTenant({ tenantId, accountId: null }, (tx) => seedPizzaCatalog(tx, seed.pizza));
+  await withTenant({ tenantId, accountId: null }, async (tx) => {
+    await seedPizzaCatalog(tx, seed.pizza);
+    await seedProductCatalog(tx, seed.products);
+  });
 }
 
-/** Se o forno-alto já existir, não faz nada e devolve false. */
-export async function devSeed(env: Pick<CliEnv, 'appEnv' | 'storeBaseDomain'>): Promise<boolean> {
+/** Banco antigo: grava os produtos nos tenants que existem e ainda não têm categoria. */
+async function seedMissingProducts(): Promise<boolean> {
+  let wrote = false;
+  for (const seed of TENANTS) {
+    const tenant = await tenantsRepo.findBySlug(seed.slug);
+    if (!tenant) continue;
+    const seeded = await withTenant({ tenantId: tenant.id, accountId: null }, (tx) =>
+      seedProductCatalog(tx, seed.products),
+    );
+    wrote ||= seeded;
+  }
+  return wrote;
+}
+
+export type DevSeedResult = 'created' | 'products' | 'nothing';
+
+/** Se o forno-alto já existir, só grava os produtos que faltam. */
+export async function runDevSeed(
+  env: Pick<CliEnv, 'appEnv' | 'storeBaseDomain'>,
+): Promise<DevSeedResult> {
   if (env.appEnv !== 'local' && env.appEnv !== 'test') {
     throw new Error(`O dev:seed só roda com APP_ENV local ou test (atual: ${env.appEnv}).`);
   }
-  if (await tenantsRepo.findBySlug('forno-alto')) return false;
+  if (await tenantsRepo.findBySlug('forno-alto')) {
+    return (await seedMissingProducts()) ? 'products' : 'nothing';
+  }
   for (const seed of TENANTS) await seedTenant(seed, env.storeBaseDomain);
-  return true;
+  return 'created';
+}
+
+/** Devolve true se gravou alguma coisa. */
+export async function devSeed(env: Pick<CliEnv, 'appEnv' | 'storeBaseDomain'>): Promise<boolean> {
+  return (await runDevSeed(env)) !== 'nothing';
 }
 
 await runIfMain(import.meta.url, async (env) => {
-  const created = await devSeed(env);
-  process.stdout.write(
-    created ? 'Dados de desenvolvimento criados.\n' : 'O forno-alto já existe: nada a fazer.\n',
-  );
+  const messages = {
+    created: 'Dados de desenvolvimento criados.',
+    products: 'O forno-alto já existe: só os produtos que faltavam foram gravados.',
+    nothing: 'O forno-alto já existe: nada a fazer.',
+  };
+  process.stdout.write(`${messages[await runDevSeed(env)]}\n`);
   process.stdout.write(`Senha das contas de desenvolvimento: ${DEV_PASSWORD}\n`);
 });
