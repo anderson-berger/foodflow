@@ -62,6 +62,7 @@ Coluna "Hoje": o que já está na `main` em 02/12/2026.
 | Carrinho | Persistente no aparelho; editar, remover, desfazer | Só em memória |
 | Funcionamento | Aberta ou fechada pelo horário, tempo estimado, pedido mínimo | Não existe |
 | Cupom | Aplicado no carrinho, com o motivo claro quando não vale | Não existe |
+| Cashback | Mostra quanto o pedido rende e o saldo; usar o saldo pede o código por SMS (H10) | Não existe |
 | Checkout | Ver o fluxo, passo 3 | Não existe |
 | Acompanhamento | Página do pedido por link, atualizada sozinha | Não existe |
 | Repetir pedido | A partir dos pedidos feitos naquele aparelho (hipótese H6) | Não existe |
@@ -75,7 +76,8 @@ Coluna "Hoje": o que já está na `main` em 02/12/2026.
 | Cardápio de pizza | Tamanhos, sabores, faixas, bordas, adicionais, regras | **Pronto** (spec 001) |
 | Cardápio geral | Categorias, produtos, variações, adicionais, ordem, pausar item | Não existe |
 | Cupons e promoções | Ver H3 | Não existe |
-| Entrega | Bairros atendidos e taxa de cada um; retirada ligada ou desligada | Não existe |
+| Fidelidade | Percentual do cashback, produtos que rendem, saldo de cada cliente (H10) | Não existe |
+| Entrega | Taxa fixa ou por bairro, à escolha do restaurante; retirada ligada ou desligada (H4) | Não existe |
 | Horários | Por dia da semana; pausar a loja na hora (ex.: forno cheio) | Não existe |
 | Pagamento | Formas aceitas e a chave Pix | Não existe |
 | Dados da loja | Nome, telefone, endereço, tempo estimado padrão, pedido mínimo | Parcial |
@@ -109,25 +111,40 @@ Hoje não existe: os tenants nascem pelo seed.
 | Termos de uso e política de privacidade (LGPD) | Não existe |
 | Testes automatizados e CI | **Pronto** e em uso |
 
-## 6. Hipóteses a confirmar com o piloto
+## 6. O que sabemos do piloto
 
-Não sabemos como o piloto opera hoje. Até ele responder, a v1 segue o padrão do mercado. Se uma hipótese cair, muda só aquela linha.
+### 6.1 Levantamento da loja pública (02/12/2026)
 
-| # | Tema | Hipótese | Como confirmar |
+Feito abrindo a loja dele no MenuDino num navegador, como um cliente qualquer.
+
+| Tema | O que a loja mostra |
+|---|---|
+| Cardápio | 3 categorias: Pizzas Salgadas (39), Pizzas Doces (17) e Refrigerantes (9), com os produtos em ordem alfabética |
+| Tamanhos | Broto (25 cm, 1 sabor) e Grande (35 cm, até 2 sabores). O preço é por sabor e por tamanho (ex.: R$ 46 o broto, R$ 76 a grande) |
+| Bordas e adicionais | Nenhum, no item conferido |
+| Bebidas | Cada volume é um produto separado (lata, 1,5 L, 2 L). No nosso catálogo, isso vira um produto com variações |
+| Entrega | Taxa de R$ 3 a R$ 18, calculada pelo endereço; 45 a 70 min; pedido mínimo de R$ 20 |
+| Cupons e promoções | A tela existe, mas não há nenhum cadastrado |
+| Fidelidade | Cashback ativo, de 5% (provável), nos produtos do cardápio |
+| Conta do cliente | Login, "Pedidos" e "Conta" |
+| Catálogo | Todas as categorias e os tamanhos têm um código externo (`externalId`), e foram atualizados em lote no mesmo minuto. **Indício forte de que o cardápio é mantido no Consumer e sincronizado com o MenuDino** |
+
+### 6.2 Hipóteses
+
+| # | Tema | O que vale para a v1 | Situação |
 |---|---|---|---|
-| H1 | **Integração com o Consumer** | O piloto não depende do pedido do MenuDino cair direto no caixa. **Se depender, a troca obriga alguém a redigitar o pedido, e isso pode inviabilizar a venda** | Perguntar ao dono |
-| H2 | Pagamento | Dinheiro com troco, cartão na entrega e Pix pela chave do restaurante, confirmado à mão. Sem gateway (decisão 73) | Loja pública + dono |
-| H3 | Cupons | Percentual ou valor fixo, com pedido mínimo, validade, limite de usos e o primeiro pedido opcional | Loja pública + dono |
-| H4 | Entrega | Taxa por bairro + retirada no balcão (decisão 74) | Loja pública + dono |
-| H5 | Impressão | Comanda pelo navegador em impressora térmica de 80 mm, com um clique ao aceitar | Dono |
-| H6 | Cliente e histórico | Identificado pelo telefone, sem verificação (decisão 72). Por isso o histórico que a **loja** mostra fica só no aparelho: sem verificação, qualquer um veria os pedidos de outro número. O admin vê o histórico completo | Decisão nossa; o OTP resolve depois |
-| H7 | Notificações | O consumidor acompanha pela página do pedido; o restaurante tem alerta sonoro e notificação do navegador. Mensagem automática por WhatsApp, SMS ou e-mail fica fora | Dono |
-| H8 | Nota fiscal | Fora da v1: o piloto continua emitindo como emite hoje | Dono |
-| H9 | Volume | Até algumas dezenas de pedidos por noite, com 1 a 3 pessoas operando | Dono |
+| H1 | **Integração com o Consumer** | O piloto não depende do pedido cair direto no caixa. **Se depender, a troca obriga alguém a redigitar o pedido, e isso pode inviabilizar a venda** | **Em aberto, e agora mais provável que dependa** (6.1, "Catálogo"). Perguntar ao dono |
+| H2 | Pagamento | Dinheiro com troco, cartão na entrega e Pix. No Pix, a loja mostra a chave **e o código "copia e cola" com o valor do pedido** (Pix estático, sem gateway), e o cliente manda o comprovante. O atendente marca como pago no painel | Confirmado pelo usuário: hoje a loja só informa a chave, e o cliente manda o comprovante. O "copia e cola" com o valor é a nossa melhoria |
+| H3 | Cupons | Percentual ou valor fixo, com pedido mínimo, validade, limite de usos e o primeiro pedido opcional | A funcionalidade existe no MenuDino, mas nenhum cupom está cadastrado. Fica na v1 porque é uma das dores relatadas |
+| H4 | Entrega | O restaurante escolhe: **taxa fixa** ou **taxa por bairro**. E a retirada no balcão | Decidido pelo usuário. Hoje a taxa varia de R$ 3 a R$ 18 |
+| H5 | Impressão | Comanda pelo navegador em impressora térmica de 80 mm, com um clique ao aceitar | Em aberto. Perguntar ao dono |
+| H6 | Cliente e histórico | Identificado pelo telefone. Sem verificação, o histórico que a **loja** mostra fica só no aparelho; o admin vê o histórico completo. Ver H10 | Decisão nossa |
+| H7 | Notificações | O consumidor acompanha pela página do pedido; o restaurante tem alerta sonoro e notificação do navegador | Decisão nossa |
+| H8 | Nota fiscal | Fora da v1: o piloto continua emitindo como emite hoje | Em aberto. Perguntar ao dono |
+| H9 | Volume | Cerca de 100 pizzas por noite no fim de semana. O painel precisa aguentar dezenas de pedidos abertos ao mesmo tempo sem confundir o atendente | Estimativa do usuário |
+| H10 | **Fidelidade (cashback)** | Um percentual de cada pedido concluído vira saldo do cliente, que não se saca e só serve de desconto numa próxima compra. O saldo fica ligado ao telefone; **para usar o saldo, o cliente confirma o telefone com um código** (o OTP da decisão 17, só nesse momento). Sem isso, quem digitasse o telefone de outra pessoa gastaria o saldo dela | Confirmado pelo usuário que o piloto usa. Entra na v1 por paridade |
 
-**Mensagem sugerida ao dono** (resolve H1, H5, H8 e H9): "Quando chega pedido do MenuDino, ele cai direto no sistema do caixa ou alguém digita? Imprime comanda? Tira nota? E numa sexta, mais ou menos quantos pedidos?"
-
-H2, H3 e H4 dá para levantar em boa parte na loja pública do piloto no MenuDino.
+**Mensagem sugerida ao dono** (resolve H1, H5 e H8): "Quando chega pedido do MenuDino, ele cai direto no sistema do caixa ou alguém digita? Imprime comanda? Tira nota?"
 
 ## 7. Fora da v1
 
@@ -137,7 +154,7 @@ H2, H3 e H4 dá para levantar em boa parte na loja pública do piloto no MenuDin
 | Emissão de nota fiscal | Depende do PDV (decisão 4) |
 | Integração com Consumer, iFood e WhatsApp | Ver H1; o resto vem depois do piloto |
 | Mensagens automáticas (WhatsApp, SMS, e-mail) | Custo e burocracia; a página do pedido cobre (H7) |
-| Login do cliente por OTP | Decisão 72; libera o histórico entre aparelhos |
+| Login do cliente por OTP | Decisão 72. Na v1, o código só é pedido para usar o saldo de cashback (H10) |
 | KDS | O painel de pedidos e a comanda impressa bastam para uma pizzaria pequena |
 | PDV, entregador, estoque, financeiro e caixa | Evolução prevista na [`vision.md`](vision.md) |
 | Domínio próprio do restaurante | A v1 usa subdomínio do nosso domínio |
@@ -152,12 +169,19 @@ H2, H3 e H4 dá para levantar em boa parte na loja pública do piloto no MenuDin
 
 A implantação é feita por nós, pelo admin da plataforma. Depois dela, o restaurante cuida do dia a dia sozinho: cardápio, preços, cupons, horários e pedidos não dependem de suporte.
 
-## 9. Perguntas abertas
+## 9. Decisões e perguntas abertas
 
-1. **Loja Custom do piloto antes do contrato.** A ideia é apresentar uma experiência visual própria como parte da proposta, mas a decisão 67 diz que o Custom só começa com contrato. Recomendação: mostrar a identidade do piloto **sobre o Standard funcionando** (cores, fonte, logo, fotos e capa dele), não um app separado. Fica muito parecido na reunião e o investimento é reaproveitado por todos os clientes.
-2. **Nome do produto e domínio.** Sem eles não há deploy de prod nem link para vender (decisão 54).
-3. **Nome do piloto no repositório.** Continua fora, como até agora?
-4. **H1 (Consumer).** É a única resposta que pode mudar o produto inteiro. Precisa vir antes de investir no checkout.
+**Decidido em 02/12/2026:**
+
+- **Identidade do piloto:** a loja dele é o Standard com a identidade dele (cores, fonte, logo, fotos e capa), não um app Custom. O sistema fica pronto para o Custom depois: as regras moram no `store-core` (003a) e o tema na `deriveTheme` (decisão 81).
+- **Nome:** o produto continua FoodFlow por enquanto. O nome e os domínios que aparecem para o usuário ficam num lugar só, para a troca ser uma edição de configuração; a busca no INPI fica para depois (decisão 82). Os identificadores internos (pacotes `@foodflow/*`, papéis do banco) não mudam com o nome.
+- **Telas do Claude Design:** o pedido fica para depois. Até lá, a loja segue o padrão Balcão do PDF.
+
+**Em aberto:**
+
+1. **H1 (Consumer).** É a única resposta que pode mudar o produto inteiro, e o levantamento indica que o cardápio dele vem do Consumer. Precisa vir antes da spec 006.
+2. **H5 e H8:** impressão e nota fiscal.
+3. **Domínio:** o stage pode subir num domínio provisório; o prod precisa do definitivo.
 
 ## 10. Roteiro até a v1 (decisão 80)
 
@@ -179,11 +203,11 @@ Corre junto com o Marco 1. Nenhuma linha de código espera por ele, exceto onde 
 
 | Item | Destrava |
 |---|---|
-| Mensagem ao dono do piloto (H1, H5, H8, H9) | **H1 precisa vir antes da spec 006 (pedido)** |
-| Levantamento da loja pública do piloto no MenuDino (H2, H3, H4) | Specs 005 e 008 |
-| Telas do Claude Design no visual Balcão, incluindo checkout, acompanhamento e painel de pedidos | 003c |
-| Nome do produto e domínio (busca no INPI e registro) | Deploy de stage com endereço de verdade, e o de prod |
-| Decidir a pergunta aberta 1 (Custom do piloto) | Como a identidade dele aparece no Marco 2 |
+| Mensagem ao dono do piloto (H1, H5, H8) | **H1 precisa vir antes da spec 006 (pedido)** |
+| ~~Levantamento da loja pública~~ | Feito em 02/12/2026 (seção 6.1) |
+| Telas do Claude Design | Adiado. A 003c segue o padrão Balcão do PDF |
+| Domínio | Stage com domínio provisório; o definitivo, antes do prod |
+| ~~Identidade do piloto~~ | Decidido: Standard com a identidade dele (decisão 81) |
 
 ### Marco 1 — O pedido funciona
 
@@ -191,9 +215,9 @@ Corre junto com o Marco 1. Nenhuma linha de código espera por ele, exceto onde 
 
 | Ordem | Spec | Entrega |
 |---|---|---|
-| 1 | **003a** — núcleo da loja (`store-core`) | As regras do montador e do carrinho saem do app; o carrinho passa a persistir no aparelho. Já especificada |
+| 1 | **003a** — núcleo da loja (`store-core`) | As regras do montador e do carrinho saem do app; o carrinho passa a persistir no aparelho. Já especificada. Junto, o nome e os domínios do produto num lugar só (decisão 82) |
 | 2 | **004** — catálogo geral | Categorias, produtos simples, variações, adicionais, ordem e "esgotado hoje", no admin e na loja |
-| 3 | **005** — funcionamento da loja | Horários, pausar a loja, bairros e taxas, retirada, pedido mínimo, tempo estimado, formas de pagamento e chave Pix |
+| 3 | **005** — funcionamento da loja | Horários, pausar a loja, taxa fixa ou por bairro, retirada, pedido mínimo, tempo estimado, formas de pagamento e chave Pix |
 | 4 | **006** — pedido | Checkout, criação do pedido com snapshot, painel de pedidos com alarme, aceitar e recusar, status, comanda de 80 mm e acompanhamento por link |
 
 A 006 é a maior e a mais importante: ela provavelmente vira mais de uma fatia (checkout e criação; painel e operação; acompanhamento).
@@ -219,9 +243,10 @@ A 006 é a maior e a mais importante: ela provavelmente vira mais de uma fatia (
 |---|---|---|
 | 9 | **009** — admin da plataforma | Cadastrar restaurantes, primeiro usuário, plano, modelo da loja, ativar e suspender, situação de cada cliente |
 | 10 | **010** — clientes e relatórios | Clientes com histórico no admin; histórico de pedidos com filtro, vendas por dia, ticket médio e mais vendidos; repetir pedido na loja (H6) |
-| 11 | **002** — hardening de sessão e isolamento | Já especificada |
-| 12 | **Prontidão para prod** | Deploy de prod, preview do link com a marca, termos e privacidade (LGPD), backup, monitoramento e alerta de erro, equipe (dono e atendente) |
-| 13 | **Implantação do piloto** | Cadastro do cardápio real, treino do atendente, uma noite acompanhada de perto |
+| 11 | **011** — fidelidade (cashback) | Regra no admin, saldo por telefone, uso do saldo com o código por SMS (H10). Paridade: o piloto usa hoje |
+| 12 | **002** — hardening de sessão e isolamento | Já especificada |
+| 13 | **Prontidão para prod** | Deploy de prod, preview do link com a marca, termos e privacidade (LGPD), backup, monitoramento e alerta de erro, equipe (dono e atendente) |
+| 14 | **Implantação do piloto** | Cadastro do cardápio real (39 salgadas, 17 doces, 9 bebidas), treino do atendente, uma noite acompanhada de perto |
 
 ### Regras do roteiro
 

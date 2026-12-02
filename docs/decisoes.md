@@ -95,7 +95,7 @@ Roteiro em [`mvp.md`](mvp.md), seção "Caminho até o produto vendável". Subst
 | 71 | O catálogo do MVP vai além de pizza: bebidas, lanches e outros produtos, com variações e adicionais (02/12/2026) | Travada | — |
 | 72 | O checkout do MVP pede nome e telefone, sem verificação; o login do cliente por OTP (decisão 17) vem depois (02/12/2026) | Travada | — |
 | 73 | Pagamento no MVP sem gateway: na entrega (dinheiro com troco, cartão na maquininha) e Pix pela chave do restaurante, com confirmação manual; Pix automático depois (02/12/2026) | Proposta | — |
-| 74 | Entrega com taxa por bairro, cadastrada pelo restaurante, e retirada no balcão; entrega por raio em km depois (02/12/2026) | Proposta | — |
+| 74 | Entrega com taxa fixa ou por bairro, à escolha do restaurante, e retirada no balcão; entrega por raio em km depois (02/12/2026) | Travada | — |
 
 ## Spec 003 — Loja Standard, direção Balcão (v1)
 
@@ -115,7 +115,10 @@ Detalhe em [`specs/003-loja-standard.md`](specs/003-loja-standard.md), seção 2
 | 64 | Spec 001 na ordem 001a → 001c → 001b, para a demonstração do montador; até a 001b, o catálogo vem do `dev:seed`, com o cardápio do mockup nos dois tenants (30/11/2026) | Travada | — |
 | 75 | Caminho até o produto vendável em fases: 0 decisões (nome e domínio, pagamento, entrega, piloto) → 1 Vitrine → 2 Pedido, com o deploy de stage → 3 No ar → 4 depois do piloto. A reunião de venda é no fim da Fase 2, com o stage publicado. Revê a 62: o deploy volta a ser preciso (02/12/2026) | Travada | — |
 | 79 | A v1 é a versão publicada que substitui o MenuDino na operação de uma pizzaria: paridade com o que o piloto usa e claramente melhor nas dores dele. Escopo e hipóteses em [`produto-v1.md`](produto-v1.md); a régua e as fases da 75 deixam de valer, e o roteiro será refeito (02/12/2026) | Proposta | — |
-| 80 | Roteiro até a v1 em três marcos: 1 O pedido funciona (003a, 004 catálogo geral, 005 funcionamento, 006 pedido) → 2 A loja vende (007 aparência, 003b/c visual, 008 cupons, stage; reunião de venda) → 3 No ar (009 admin da plataforma, 010 clientes e relatórios, 002, prod, implantação do piloto). Detalhe na seção 10 do [`produto-v1.md`](produto-v1.md) (02/12/2026) | Proposta | — |
+| 80 | Roteiro até a v1 em três marcos: 1 O pedido funciona (003a, 004 catálogo geral, 005 funcionamento, 006 pedido) → 2 A loja vende (007 aparência, 003b/c visual, 008 cupons, stage; reunião de venda) → 3 No ar (009 admin da plataforma, 010 clientes e relatórios, 011 fidelidade, 002, prod, implantação do piloto). Detalhe na seção 10 do [`produto-v1.md`](produto-v1.md) (02/12/2026) | Proposta | — |
+| 81 | A loja do piloto é o Standard com a identidade dele (cores, fonte, logo, fotos e capa), não um app Custom; o `store-core` e a `deriveTheme` deixam o Custom pronto para depois (02/12/2026) | Travada | — |
+| 82 | O nome do produto continua FoodFlow por enquanto; o nome e os domínios visíveis ficam num lugar só, para trocar por configuração. Identificadores internos (pacotes, papéis do banco) não mudam (02/12/2026) | Travada | — |
+| 83 | Fidelidade por cashback na v1: saldo por telefone, sem saque, usado como desconto; usar o saldo exige confirmar o telefone por código (OTP só nesse momento) (02/12/2026) | Proposta | — |
 
 ## Forma de trabalho
 
