@@ -204,7 +204,7 @@ Todas ficam em `/api/staff/products/*`. Os `GET` pedem `catalog.read`, e o resto
 
 As gravações que mudam o que um grupo exige ou oferece (D5) e as que passam por limite (D11) pegam um advisory lock por tenant no começo da transação. O molde é o [`lockCatalog`](../../apps/api/src/modules/pizza-catalog/pizza-catalog.lock.ts), com uma chave própria.
 
-### 9.3 Disponibilidade e configurações (004b, T06)
+### 9.3 Disponibilidade e configurações (004b, T06a e T06b)
 
 | Rota | Permissão | O que faz |
 |---|---|---|
@@ -212,7 +212,7 @@ As gravações que mudam o que um grupo exige ou oferece (D5) e as que passam po
 | `GET /api/staff/catalog/settings` | `catalog.read` | `CatalogSettings` (`version: 0` sem linha) |
 | `PUT /api/staff/catalog/settings` | `catalog.manage` | Com `version` (`0` cria). `409` se não bater |
 
-**Onde mora:** num módulo novo, `catalog-availability`, que é dono do `catalog_settings` e da rota. Ele grava pelas funções que `pizza-catalog` e `product-catalog` exportam no `index.ts` deles. A dependência só vai do novo para os dois: eles não o importam. A conta da D8 é a função pura `soldOutUntil(now, mode)`, com o `Clock` injetado (spec 000, 6.3).
+**Onde mora:** num módulo novo, `catalog-availability`, que é dono do `catalog_settings` e da rota. Ele grava pelas funções que `pizza-catalog` e `product-catalog` exportam no `index.ts` deles. A dependência só vai do novo para os dois: eles não o importam. A conta da D8 é a função pura `soldOutUntil(now, mode)`, com o `now()` do banco, lido na mesma transação: o mesmo relógio das leituras do esgotado ([ajuste 2 do README das tarefas](004/README.md#ajustes-em-relação-ao-plano-aprovado)).
 
 ### 9.4 Permissões
 
@@ -356,7 +356,7 @@ O sabor Calabresa vira destaque. O e2e do montador (E2 e E3) continua passando *
 | Q13 | Vários erros ao mesmo tempo | Vale o primeiro da ordem 7.1 |
 | Q14 | `isOrderable`: as variações todas esgotadas; um grupo obrigatório com todas as opções esgotadas | `false` nos dois casos |
 
-### 14.2 API (T03 a T06)
+### 14.2 API (T03 a T06b)
 
 | # | Caso | Esperado |
 |---|---|---|

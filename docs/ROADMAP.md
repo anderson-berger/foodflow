@@ -96,11 +96,12 @@ Quatro fatias: 004a (modelo, preço e API de produtos), 004b (esgotado e destaqu
 | 004-T03 | Módulo `product-catalog`: rotas públicas, seed e doc do domínio | T01, T02 | Sonnet | | **Concluída (PR #48)** |
 | 004-T04 | Admin na API: categorias, produtos, variações, ordem e limites | T03 | Sonnet | ✔ | **Concluída (PR #50)** |
 | 004-T05 | Admin na API: grupos, opções, ligação produto–grupo e a trava | T04 | Sonnet | | **Em revisão** |
-| 004-T06 | Módulo `catalog-availability`: esgotado nos 5 alvos, permissão nova e destaque | T05 | Sonnet | ✔ | Bloqueada |
-| 004-T07 | `store-core`: carrinho misto, produtos, esgotado no montador e destaques | T06 | Sonnet | ✔ | Bloqueada |
+| 004-T06a | Esgotado e destaque na pizza: contratos, catálogos e `quotePizza` | T05 | Sonnet | ✔ | Bloqueada |
+| 004-T06b | Módulo `catalog-availability`: esgotar, modo e permissão nova | T06a | Sonnet | ✔ | Bloqueada |
+| 004-T07 | `store-core`: carrinho misto, produtos, esgotado no montador e destaques | T06b | Sonnet | ✔ | Bloqueada |
 | 004-T08 | Loja: destaques, categorias, diálogo do produto, selos e o e2e E5 | T07 | Sonnet | | Bloqueada |
 | 004-T09 | Admin: página de produtos | T05 | Sonnet | | Bloqueada |
-| 004-T10 | Admin: disponibilidade, modo do esgotado, destaque do sabor e o aceite da 004 | T06, T09 | Sonnet | ✔ | Bloqueada |
+| 004-T10 | Admin: disponibilidade, modo do esgotado, destaque do sabor e o aceite da 004 | T06b, T09 | Sonnet | ✔ | Bloqueada |
 
 **A 004 termina quando:** os critérios da seção 14 da spec passam, o e2e do montador passa sem mudança e o roteiro manual (14.4) foi seguido.
 
