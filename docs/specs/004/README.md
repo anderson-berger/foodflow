@@ -22,8 +22,8 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | T02 | 004a | Contratos públicos de produto (`contracts/product.ts`), os erros novos e o pacote `product-pricing` (`quoteProduct`, `isOrderable`, `fromPriceCents`), com a regra do dependency-cruiser | — | Sonnet | ✔ | Q1–Q14 |
 | T03 | 004a | Módulo `product-catalog` na API: as rotas públicas (catálogo e cotação), o seed e o `docs/domains/produtos.md` | T01, T02 | Sonnet | | A1–A7 e seção 12 |
 | T04 | 004a | Admin na API: categorias, produtos, variações, ordem e limites | T03 | Sonnet | ✔ | A8–A13, A16–A18, A21 |
-| T05 | 004a | Admin na API: grupos, opções, ligação produto–grupo, D5 e a trava | T04 | Sonnet | | A14, A15, A19, A20 |
-| T06 | 004b | Módulo `catalog-availability`: as configurações, o esgotado nos 5 alvos, a permissão nova, o esgotado e o destaque nos dois catálogos públicos e o `quotePizza` com esgotado | T05 | Sonnet | ✔ | B1–B12 |
+| T05 | 004a | Admin na API: grupos, opções, ligação produto–grupo, D5 e a trava | T04 | Sonnet | | A14, A19, A20, G, L, K |
+| T06 | 004b | Módulo `catalog-availability`: as configurações, o esgotado nos 5 alvos, a permissão nova, o esgotado e o destaque nos dois catálogos públicos e o `quotePizza` com esgotado | T05 | Sonnet | ✔ | A15, B1–B12 |
 | T07 | 004c | `store-core`: o carrinho misto, o `storefront` com produtos, o `useProductBuilder`, o `useAddProduct`, o esgotado no montador e o `featuredItems` | T06 | Sonnet | ✔ | S1–S12 |
 | T08 | 004c | Loja: destaques, seções por categoria, diálogo do produto, selos e o e2e E5 | T07 | Sonnet | | L1–L6, E5 |
 | T09 | 004d | Admin: página de produtos (Categorias, Produtos, Adicionais) | T05 | Sonnet | | M1–M3 |
