@@ -4,7 +4,10 @@ import {
   registerPizzaCatalogPublicRoutes,
   registerPizzaCatalogRoutes,
 } from './modules/pizza-catalog/index.js';
-import { registerProductCatalogPublicRoutes } from './modules/product-catalog/index.js';
+import {
+  registerProductCatalogPublicRoutes,
+  registerProductCatalogRoutes,
+} from './modules/product-catalog/index.js';
 import { registerUnitsPublicRoutes, registerUnitsRoutes } from './modules/units/index.js';
 import { registerAuthRoutes } from './platform/auth/auth.routes.js';
 import type { Clock } from './platform/clock.js';
@@ -57,6 +60,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   registerAuthRoutes(app);
   registerUnitsRoutes(app);
   registerPizzaCatalogRoutes(app);
+  registerProductCatalogRoutes(app);
   registerUnitsPublicRoutes(app);
   registerPizzaCatalogPublicRoutes(app);
   registerProductCatalogPublicRoutes(app);

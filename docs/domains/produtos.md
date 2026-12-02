@@ -1,6 +1,6 @@
 # Domínio: catálogo de produtos
 
-O que existe **hoje** no código: a leitura pública dos produtos, a cotação e o seed (spec 004, fatia 004a, até a T03). O comportamento pedido está na [spec 004](../specs/004-catalogo-geral.md), e as decisões, no [`decisoes.md`](../decisoes.md) (85 a 91). O admin chega na T04 e na T05. Pizza: [`catalogo.md`](catalogo.md).
+O que existe **hoje** no código: a leitura pública dos produtos, a cotação, o seed e o admin de categorias, produtos e variações (spec 004, fatia 004a, até a T04). O comportamento pedido está na [spec 004](../specs/004-catalogo-geral.md), e as decisões, no [`decisoes.md`](../decisoes.md) (85 a 91). O admin de grupos e opções chega na T05. Pizza: [`catalogo.md`](catalogo.md).
 
 ## Conceitos
 
@@ -46,6 +46,31 @@ As duas rotas são públicas, e o host decide o tenant. Host desconhecido ou ten
 
 A cotação lê o catálogo e roda o `quoteProduct` fora da transação. Não grava nada nem passa pelo `originGuard` (decisão 60).
 
+## Admin (T04)
+
+Rotas em `/api/staff/products/*`, em [`product-catalog.routes.ts`](../../apps/api/src/modules/product-catalog/product-catalog.routes.ts). Os `GET` pedem `catalog.read`, e o resto pede `catalog.manage`. As respostas do admin saem com `no-store`.
+
+| Rota | Sucesso | Regra |
+|---|---|---|
+| `GET /catalog` | 200 `StaffProductCatalog` | Tudo do tenant, inativos inclusive. `availability.until` só vem preenchido enquanto o esgotado é efetivo (D7) |
+| `POST /categories` | 201 | Limite de 200 (D11) |
+| `PATCH /categories/:categoryId` | 200 | `version`. Desativar não mexe nos produtos |
+| `PUT /categories/order` | 200 | D10 |
+| `POST /products` | 201 | `categoryId` do tenant, senão `422 category_not_found`. Limite de 200. Grava as variações na mesma transação |
+| `PATCH /products/:productId` | 200 | `version`. Trocar de categoria põe o produto no fim da nova. Ativar sem variação ativa é `422 product_without_variant` |
+| `PUT /categories/:categoryId/products/order` | 200 | D10. Categoria inexistente é `404` |
+| `POST /products/:productId/variants` | 201 | Produto inexistente é `404`. Limite de 10 por produto, contando as inativas |
+| `PATCH /variants/:variantId` | 200 | `version`. Desativar a última variação ativa de um produto ativo é `422 product_without_variant` |
+| `PUT /products/:productId/variants/order` | 200 | D10. Produto inexistente é `404` |
+
+Regras:
+
+- **D2 (variações):** de 1 a 10 por produto. A checagem de "última variação ativa" roda sob a trava, e o produto inativo aceita desativar qualquer variação.
+- **D10 (ordem):** o `sort` não entra em nenhum input de criação ou edição. Um item novo vai para o fim da lista (maior `sort` + 1, ou 0). O `PUT …/order` lê os ids dentro da transação, depois da trava. Se o conjunto enviado não for exatamente o gravado (falta, sobra ou é de outro tenant), responde `422 order_mismatch`. Grava `sort = posição` com um `UPDATE` por id, sem mexer no `version` e atualizando o `updated_at`.
+- **D11 (limites):** 200 categorias e 200 produtos por tenant, contando os inativos. Passar disso é `422 catalog_limit_reached`.
+- **`version`:** nenhuma linha mudou e o registro existe é `409`; não existe é `404`. Criar uma variação não sobe o `version` do produto.
+- **Trava:** [`lockProductCatalog`](../../apps/api/src/modules/product-catalog/product-catalog.lock.ts) é um advisory lock por tenant (chave `product-catalog:<tenantId>`), pego no começo da transação. Vale para toda gravação que cria (limite), que ativa ou desativa produto ou variação (D2), que troca o produto de categoria e que reordena. Os `PATCH` que só mudam nome, descrição, preço ou destaque não a pegam.
+
 ## Seed
 
 `seedProductCatalog(tx, seed)` grava o `DEMO_PRODUCT_SEED` (spec 004, 12): Refrigerantes (Coca-Cola em destaque e Guaraná, com lata e 2 L) e Sobremesas (Pudim, com a Calda extra). A ordem no seed é a ordem de exibição. Grupo desconhecido no seed é erro de programação. O tenant que já tem alguma categoria não é alterado, e a função devolve `false`.
@@ -54,10 +79,14 @@ O `npm run dev:seed` grava os produtos depois da pizza, nos dois tenants. Se o `
 
 ## Testes
 
-Em [`__tests__`](../../apps/api/src/modules/product-catalog/__tests__/), com a `productStore(seed)` de `fixtures.ts`:
+Em [`__tests__`](../../apps/api/src/modules/product-catalog/__tests__/), com a `productStore(seed)` e a `productStaffSetup(role)` de `fixtures.ts`:
 
 | Arquivo | Cobre |
 |---|---|
 | `product-catalog.public.test.ts` | D1, esgotado efetivo, cotação, host e o contrato (A1 a A6, P1 a P4) |
 | `product-catalog.isolation.test.ts` | Dois tenants (A7 e A7b) |
 | `product-catalog.seed.test.ts` | Seed e `dev:seed` (S1 a S3) |
+| `product-catalog.routes.test.ts` | Matriz papel × rota, sessão e o formato do `GET /catalog` (A8, R1, R2) |
+| `product-catalog.products.test.ts` | Criar, editar, limites e D2 (A9 a A13, A18, P1 a P5) |
+| `product-catalog.order.test.ts` | Ordem, D10 (A16, A17, O1 a O3) |
+| `product-catalog.staff-isolation.test.ts` | Dois tenants no admin (A21, I1) |

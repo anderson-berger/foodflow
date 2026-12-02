@@ -1,7 +1,8 @@
 // Contratos do catálogo geral (spec 004, seção 8): a parte pública, usada pela loja e pela cotação.
-// Os do admin chegam com as tarefas da API (T04 a T06).
+// O admin entra com as tarefas da API (T04 a T06): a seção "Admin" abaixo.
 import { z } from 'zod';
 import type { ErrorCode } from './errors.js';
+import { inputVersion } from './version.js';
 
 const cents = z.number().int().min(0);
 
@@ -84,3 +85,140 @@ export const PRODUCT_ERROR_CODES = [
   'option_group_max_exceeded',
 ] as const satisfies readonly ErrorCode[];
 export type ProductErrorCode = (typeof PRODUCT_ERROR_CODES)[number];
+
+// ── Admin (T04) ────────────────────────────────────────────────────
+// Molde de pizza.ts. Listas por (sort, name), inativos inclusive.
+
+const version = z.number().int().positive();
+const text = (max: number) => z.string().trim().min(1).max(max);
+const timestamps = { createdAt: z.iso.datetime(), updatedAt: z.iso.datetime() };
+
+const hasChanges = (input: object) => Object.keys(input).length > 1;
+const NOTHING_TO_CHANGE = { message: 'Nada para alterar' };
+
+/** Esgotado efetivo (D7). until null com soldOut = até reativar. */
+export const Availability = z.object({ soldOut: z.boolean(), until: z.iso.datetime().nullable() });
+export type Availability = z.infer<typeof Availability>;
+
+export const ProductCategory = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  sort: z.number().int(),
+  active: z.boolean(),
+  version,
+  ...timestamps,
+});
+export type ProductCategory = z.infer<typeof ProductCategory>;
+
+export const ProductVariant = z.object({
+  id: z.uuid(),
+  productId: z.uuid(),
+  name: z.string(),
+  priceCents: cents,
+  sort: z.number().int(),
+  active: z.boolean(),
+  availability: Availability,
+  version,
+  ...timestamps,
+});
+export type ProductVariant = z.infer<typeof ProductVariant>;
+
+export const Product = z.object({
+  id: z.uuid(),
+  categoryId: z.uuid(),
+  name: z.string(),
+  description: z.string(),
+  featured: z.boolean(),
+  sort: z.number().int(),
+  active: z.boolean(),
+  availability: Availability,
+  variants: z.array(ProductVariant), // todas, por (sort, name)
+  optionGroupIds: z.array(z.uuid()), // pela ordem da ligação
+  version,
+  ...timestamps,
+});
+export type Product = z.infer<typeof Product>;
+
+export const ProductOptionItem = z.object({
+  id: z.uuid(),
+  groupId: z.uuid(),
+  name: z.string(),
+  priceCents: cents,
+  sort: z.number().int(),
+  active: z.boolean(),
+  availability: Availability,
+  version,
+  ...timestamps,
+});
+export type ProductOptionItem = z.infer<typeof ProductOptionItem>;
+
+export const ProductOptionGroup = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  minSelect: z.number().int(),
+  maxSelect: z.number().int(),
+  sort: z.number().int(),
+  active: z.boolean(),
+  items: z.array(ProductOptionItem),
+  version,
+  ...timestamps,
+});
+export type ProductOptionGroup = z.infer<typeof ProductOptionGroup>;
+
+/** Tudo do tenant, inativos inclusive. Listas por (sort, name). */
+export const StaffProductCatalog = z.object({
+  categories: z.array(ProductCategory),
+  products: z.array(Product), // por categoria (sort da categoria), depois (sort, name)
+  optionGroups: z.array(ProductOptionGroup),
+});
+export type StaffProductCatalog = z.infer<typeof StaffProductCatalog>;
+
+const priceCents = cents.max(1_000_000);
+const VariantFields = z.object({ name: text(40), priceCents });
+
+export const CreateProductCategoryInput = z.object({ name: text(40) });
+export type CreateProductCategoryInput = z.infer<typeof CreateProductCategoryInput>;
+export const UpdateProductCategoryInput = z
+  .object({ version: inputVersion, name: text(40).optional(), active: z.boolean().optional() })
+  .refine(hasChanges, NOTHING_TO_CHANGE);
+export type UpdateProductCategoryInput = z.infer<typeof UpdateProductCategoryInput>;
+
+export const CreateProductInput = z.object({
+  categoryId: z.uuid(),
+  name: text(60),
+  description: z.string().trim().max(300).default(''),
+  featured: z.boolean().default(false),
+  variants: z.array(VariantFields).min(1).max(10), // nascem ativas, na ordem enviada
+});
+export type CreateProductInput = z.infer<typeof CreateProductInput>;
+export const UpdateProductInput = z
+  .object({
+    version: inputVersion,
+    categoryId: z.uuid().optional(),
+    name: text(60).optional(),
+    description: z.string().trim().max(300).optional(),
+    featured: z.boolean().optional(),
+    active: z.boolean().optional(),
+  })
+  .refine(hasChanges, NOTHING_TO_CHANGE);
+export type UpdateProductInput = z.infer<typeof UpdateProductInput>;
+
+export const CreateProductVariantInput = VariantFields;
+export type CreateProductVariantInput = z.infer<typeof CreateProductVariantInput>;
+export const UpdateProductVariantInput = VariantFields.partial()
+  .extend({ version: inputVersion, active: z.boolean().optional() })
+  .refine(hasChanges, NOTHING_TO_CHANGE);
+export type UpdateProductVariantInput = z.infer<typeof UpdateProductVariantInput>;
+
+export const ReorderInput = z.object({
+  ids: z
+    .array(z.uuid())
+    .min(1)
+    .max(200)
+    .refine((ids) => new Set(ids).size === ids.length, { message: 'Id repetido' }),
+});
+export type ReorderInput = z.infer<typeof ReorderInput>;
+
+export const CategoryIdParams = z.object({ categoryId: z.uuid() });
+export const ProductIdParams = z.object({ productId: z.uuid() });
+export const VariantIdParams = z.object({ variantId: z.uuid() });

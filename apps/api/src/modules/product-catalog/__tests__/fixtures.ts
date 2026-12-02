@@ -1,10 +1,13 @@
 // Lojas de teste com produtos, gravados pela mesma função do dev:seed.
-import { PublicProductCatalog } from '@foodflow/contracts';
-import { createTenant } from '../../../../test/factories.js';
+import { PublicProductCatalog, type Role, type StaffProductCatalog } from '@foodflow/contracts';
+import { addMembership, createTenant } from '../../../../test/factories.js';
 import { createTestApp } from '../../../../test/http.js';
+import { authApp, createLogin } from '../../../platform/auth/__tests__/helpers.js';
 import { tenantDomainsRepo } from '../../../platform/db/global-repos/tenant-domains.repo.js';
 import { withTenant, type TenantTx } from '../../../platform/db/with-tenant.js';
 import { DEMO_PRODUCT_SEED, seedProductCatalog, type ProductCatalogSeed } from '../index.js';
+import { toStaffProductCatalog } from '../product-catalog.mapper.js';
+import { loadFullProductCatalog } from '../product-catalog.repository.js';
 
 /** `null` cria a loja sem produtos. */
 export async function productStore(seed: ProductCatalogSeed | null = DEMO_PRODUCT_SEED) {
@@ -54,5 +57,51 @@ export function productOf(catalog: PublicProductCatalog, name: string) {
 export function optionOf(catalog: PublicProductCatalog, name: string) {
   const found = catalog.optionGroups.flatMap((g) => g.items).find((i) => i.name === name);
   if (!found) throw new Error(`catalog without option "${name}"`);
+  return found;
+}
+
+// ── Admin ──────────────────────────────────────────────────────────
+
+/** Cria um membro do tenant e devolve o cookie da sessão dele. */
+async function signInMember(
+  app: ReturnType<typeof authApp>,
+  tenantId: string,
+  role: Role,
+): Promise<string> {
+  const account = await createLogin();
+  await addMembership(tenantId, account.id, role);
+  return app.signIn(account.email);
+}
+
+/** Tenant da fábrica, com o cardápio de demonstração, e um membro logado com o papel pedido. */
+export async function productStaffSetup(
+  role: Role = 'owner',
+  seed: ProductCatalogSeed | null = DEMO_PRODUCT_SEED,
+) {
+  const app = authApp();
+  const { tenant, host } = await productStore(seed);
+  const cookie = await signInMember(app, tenant.id, role);
+  const send = (method: 'GET' | 'POST' | 'PUT' | 'PATCH', path: string, body?: unknown) =>
+    app.request(path, { method, cookie, ...(body === undefined ? {} : { body }) });
+  return { app, tenantId: tenant.id, host, cookie, send };
+}
+
+export type ProductSend = Awaited<ReturnType<typeof productStaffSetup>>['send'];
+
+/** O catálogo do admin lido do banco, para quem testa sem depender de catalog.read. */
+export function fullProductCatalogOf(tenantId: string): Promise<StaffProductCatalog> {
+  return inTenant(tenantId, async (tx) => toStaffProductCatalog(await loadFullProductCatalog(tx)));
+}
+
+/** Acha pelo nome no catálogo do admin. */
+export function staffProductOf(catalog: StaffProductCatalog, name: string) {
+  const found = catalog.products.find((p) => p.name === name);
+  if (!found) throw new Error(`staff catalog without product "${name}"`);
+  return found;
+}
+
+export function staffCategoryOf(catalog: StaffProductCatalog, name: string) {
+  const found = catalog.categories.find((c) => c.name === name);
+  if (!found) throw new Error(`staff catalog without category "${name}"`);
   return found;
 }

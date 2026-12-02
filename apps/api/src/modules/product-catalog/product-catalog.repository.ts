@@ -146,3 +146,365 @@ export async function loadVisibleCatalog(tx: TenantTx): Promise<VisibleCatalogRo
 
   return { categories, products, variants, optionGroups, optionItems, links };
 }
+
+// ── Admin (T04) ────────────────────────────────────────────────────
+
+export type CategoryRow = Found<'productCategories'>;
+export type ProductRow = WithSoldOut<Found<'products'>>;
+export type VariantRow = WithSoldOut<Found<'productVariants'>>;
+export type OptionGroupRow = Found<'productOptionGroups'>;
+export type OptionItemRow = WithSoldOut<Found<'productOptionItems'>>;
+export type LinkRow = Found<'productOptionGroupLinks'>;
+
+/** Tudo do tenant, inativos inclusive, com o esgotado efetivo (D7). */
+export interface FullProductCatalogRows {
+  categories: CategoryRow[];
+  products: ProductRow[];
+  variants: VariantRow[];
+  optionGroups: OptionGroupRow[];
+  optionItems: OptionItemRow[];
+  links: LinkRow[];
+}
+
+/** Os produtos do tenant por categoria (sort, name) e depois por (sort, name). */
+const selectProducts = (tx: TenantTx) =>
+  tx
+    .selectFrom('products as product')
+    .innerJoin('productCategories as category', (join) =>
+      join
+        .onRef('category.tenantId', '=', 'product.tenantId')
+        .onRef('category.id', '=', 'product.categoryId'),
+    )
+    .selectAll('product')
+    .select(soldOutNow('product'))
+    .where('product.tenantId', '=', tx.tenantId)
+    .orderBy('category.sort')
+    .orderBy('category.name')
+    .orderBy('product.sort')
+    .orderBy('product.name');
+
+const selectVariants = (tx: TenantTx) =>
+  tx
+    .selectFrom('productVariants as variant')
+    .selectAll('variant')
+    .select(soldOutNow('variant'))
+    .where('variant.tenantId', '=', tx.tenantId)
+    .orderBy('variant.sort')
+    .orderBy('variant.name');
+
+const selectLinks = (tx: TenantTx) =>
+  tx
+    .selectFrom('productOptionGroupLinks')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .orderBy('sort')
+    .orderBy('groupId');
+
+export function listCategories(tx: TenantTx): Promise<CategoryRow[]> {
+  return tx
+    .selectFrom('productCategories')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .orderBy('sort')
+    .orderBy('name')
+    .execute();
+}
+
+export async function loadFullProductCatalog(tx: TenantTx): Promise<FullProductCatalogRows> {
+  const categories = await listCategories(tx);
+  const products = await selectProducts(tx).execute();
+  const variants = await selectVariants(tx).execute();
+  const optionGroups = await tx
+    .selectFrom('productOptionGroups')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .orderBy('sort')
+    .orderBy('name')
+    .execute();
+  const optionItems = await tx
+    .selectFrom('productOptionItems as item')
+    .selectAll('item')
+    .select(soldOutNow('item'))
+    .where('item.tenantId', '=', tx.tenantId)
+    .orderBy('item.sort')
+    .orderBy('item.name')
+    .execute();
+  const links = await selectLinks(tx).execute();
+  return { categories, products, variants, optionGroups, optionItems, links };
+}
+
+export interface ProductsWithChildren {
+  products: ProductRow[];
+  variants: VariantRow[];
+  links: LinkRow[];
+}
+
+/** Os produtos pedidos, com variações e ligações, na ordem do catálogo. */
+export async function loadProducts(tx: TenantTx, ids: string[]): Promise<ProductsWithChildren> {
+  if (ids.length === 0) return { products: [], variants: [], links: [] };
+  const products = await selectProducts(tx).where('product.id', 'in', ids).execute();
+  const variants = await selectVariants(tx).where('variant.productId', 'in', ids).execute();
+  const links = await selectLinks(tx).where('productId', 'in', ids).execute();
+  return { products, variants, links };
+}
+
+/** Uma variação com o esgotado efetivo, para responder depois de gravar. */
+export function findVariantRow(tx: TenantTx, id: string): Promise<VariantRow | undefined> {
+  return selectVariants(tx).where('variant.id', '=', id).executeTakeFirst();
+}
+
+export function listVariants(tx: TenantTx, ids: string[]): Promise<VariantRow[]> {
+  return selectVariants(tx).where('variant.id', 'in', ids).execute();
+}
+
+/**
+ * Advisory lock do tenant, solto no fim da transação (spec 004, 9.2). Cobre o limite (D11),
+ * as variações ativas (D2) e a ordem (D10). Chave própria, para não esperar a pizza.
+ */
+export async function lockProductCatalogRows(tx: TenantTx): Promise<void> {
+  const key = `product-catalog:${tx.tenantId}`;
+  await sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`.execute(tx);
+}
+
+type CountedTable = 'productCategories' | 'products';
+
+const countOf = async (tx: TenantTx, table: CountedTable): Promise<number> => {
+  const { total } = await tx
+    .selectFrom(table)
+    .select((eb) => eb.fn.countAll().as('total'))
+    .where('tenantId', '=', tx.tenantId)
+    .executeTakeFirstOrThrow();
+  return Number(total);
+};
+
+/** Conta também os inativos. */
+export const countCategories = (tx: TenantTx) => countOf(tx, 'productCategories');
+export const countProducts = (tx: TenantTx) => countOf(tx, 'products');
+
+export async function countVariants(tx: TenantTx, productId: string): Promise<number> {
+  const { total } = await tx
+    .selectFrom('productVariants')
+    .select((eb) => eb.fn.countAll().as('total'))
+    .where('tenantId', '=', tx.tenantId)
+    .where('productId', '=', productId)
+    .executeTakeFirstOrThrow();
+  return Number(total);
+}
+
+/** Variações ativas do produto, sem contar a que tem o id `except`. */
+export async function countActiveVariants(
+  tx: TenantTx,
+  productId: string,
+  except?: string,
+): Promise<number> {
+  let query = tx
+    .selectFrom('productVariants')
+    .select((eb) => eb.fn.countAll().as('total'))
+    .where('tenantId', '=', tx.tenantId)
+    .where('productId', '=', productId)
+    .where('active', '=', true);
+  if (except) query = query.where('id', '!=', except);
+  return Number((await query.executeTakeFirstOrThrow()).total);
+}
+
+/** O próximo sort de uma lista: o maior mais 1, ou 0 se estiver vazia (D10). */
+const nextOf = (max: number | null | undefined) =>
+  max === null || max === undefined ? 0 : max + 1;
+
+export async function nextCategorySort(tx: TenantTx): Promise<number> {
+  const row = await tx
+    .selectFrom('productCategories')
+    .select((eb) => eb.fn.max('sort').as('max'))
+    .where('tenantId', '=', tx.tenantId)
+    .executeTakeFirstOrThrow();
+  return nextOf(row.max);
+}
+
+export async function nextProductSort(tx: TenantTx, categoryId: string): Promise<number> {
+  const row = await tx
+    .selectFrom('products')
+    .select((eb) => eb.fn.max('sort').as('max'))
+    .where('tenantId', '=', tx.tenantId)
+    .where('categoryId', '=', categoryId)
+    .executeTakeFirstOrThrow();
+  return nextOf(row.max);
+}
+
+export async function nextVariantSort(tx: TenantTx, productId: string): Promise<number> {
+  const row = await tx
+    .selectFrom('productVariants')
+    .select((eb) => eb.fn.max('sort').as('max'))
+    .where('tenantId', '=', tx.tenantId)
+    .where('productId', '=', productId)
+    .executeTakeFirstOrThrow();
+  return nextOf(row.max);
+}
+
+export interface CategoryChanges {
+  name?: string | undefined;
+  active?: boolean | undefined;
+}
+
+export interface ProductChanges {
+  categoryId?: string | undefined;
+  name?: string | undefined;
+  description?: string | undefined;
+  featured?: boolean | undefined;
+  active?: boolean | undefined;
+  sort?: number | undefined;
+}
+
+export interface VariantChanges {
+  name?: string | undefined;
+  priceCents?: number | undefined;
+  active?: boolean | undefined;
+}
+
+export function insertCategory(tx: TenantTx, row: Row<'productCategories'>): Promise<CategoryRow> {
+  return tx
+    .insertInto('productCategories')
+    .values({ ...row, tenantId: tx.tenantId })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+}
+
+export function findCategory(tx: TenantTx, id: string): Promise<CategoryRow | undefined> {
+  return tx
+    .selectFrom('productCategories')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .executeTakeFirst();
+}
+
+/** Devolve undefined se nenhuma linha tinha esse id e essa versão. */
+export function updateCategory(
+  tx: TenantTx,
+  id: string,
+  version: number,
+  changes: CategoryChanges,
+): Promise<CategoryRow | undefined> {
+  return tx
+    .updateTable('productCategories')
+    .set({ ...changes, version: version + 1, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('version', '=', version)
+    .returningAll()
+    .executeTakeFirst();
+}
+
+export async function insertProduct(tx: TenantTx, row: Row<'products'>): Promise<void> {
+  await tx
+    .insertInto('products')
+    .values({ ...row, tenantId: tx.tenantId })
+    .execute();
+}
+
+export function findProduct(tx: TenantTx, id: string): Promise<Found<'products'> | undefined> {
+  return tx
+    .selectFrom('products')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .executeTakeFirst();
+}
+
+/** Devolve se alguma linha mudou: false = versão antiga ou id inexistente. */
+export async function updateProduct(
+  tx: TenantTx,
+  id: string,
+  version: number,
+  changes: ProductChanges,
+): Promise<boolean> {
+  const updated = await tx
+    .updateTable('products')
+    .set({ ...changes, version: version + 1, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('version', '=', version)
+    .returning('id')
+    .executeTakeFirst();
+  return updated !== undefined;
+}
+
+export async function insertVariants(tx: TenantTx, rows: Row<'productVariants'>[]): Promise<void> {
+  await tx
+    .insertInto('productVariants')
+    .values(rows.map((row) => ({ ...row, tenantId: tx.tenantId })))
+    .execute();
+}
+
+export function findVariant(
+  tx: TenantTx,
+  id: string,
+): Promise<Found<'productVariants'> | undefined> {
+  return tx
+    .selectFrom('productVariants')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .executeTakeFirst();
+}
+
+/** Devolve se alguma linha mudou: false = versão antiga ou id inexistente. */
+export async function updateVariant(
+  tx: TenantTx,
+  id: string,
+  version: number,
+  changes: VariantChanges,
+): Promise<boolean> {
+  const updated = await tx
+    .updateTable('productVariants')
+    .set({ ...changes, version: version + 1, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('version', '=', version)
+    .returning('id')
+    .executeTakeFirst();
+  return updated !== undefined;
+}
+
+/** Os ids de uma lista, para conferir a D10. A ordem não importa. */
+export async function listCategoryIds(tx: TenantTx): Promise<string[]> {
+  const rows = await tx
+    .selectFrom('productCategories')
+    .select('id')
+    .where('tenantId', '=', tx.tenantId)
+    .execute();
+  return rows.map((row) => row.id);
+}
+
+export async function listProductIds(tx: TenantTx, categoryId: string): Promise<string[]> {
+  const rows = await tx
+    .selectFrom('products')
+    .select('id')
+    .where('tenantId', '=', tx.tenantId)
+    .where('categoryId', '=', categoryId)
+    .execute();
+  return rows.map((row) => row.id);
+}
+
+export async function listVariantIds(tx: TenantTx, productId: string): Promise<string[]> {
+  const rows = await tx
+    .selectFrom('productVariants')
+    .select('id')
+    .where('tenantId', '=', tx.tenantId)
+    .where('productId', '=', productId)
+    .execute();
+  return rows.map((row) => row.id);
+}
+
+type OrderedTable = 'productCategories' | 'products' | 'productVariants';
+
+/** sort = posição, um UPDATE por id. Não mexe no version; o updated_at muda. */
+export async function writeOrder(tx: TenantTx, table: OrderedTable, ids: string[]): Promise<void> {
+  for (const [position, id] of ids.entries()) {
+    await tx
+      .updateTable(table)
+      .set({ sort: position, updatedAt: sql<Date>`now()` })
+      .where('tenantId', '=', tx.tenantId)
+      .where('id', '=', id)
+      .execute();
+  }
+}

@@ -1,7 +1,10 @@
 // Contratos públicos do catálogo geral (spec 004, seções 8 e 9.5; tarefa 004/T02).
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
+  CreateProductInput,
   ERRORS,
+  UpdateProductInput,
+  UpdateProductVariantInput,
   ProductItemInput,
   ProductQuote,
   type ErrorCode,
@@ -55,5 +58,39 @@ describe('contratos de produto', () => {
     };
     expect(ProductQuote.safeParse(quote).success).toBe(false);
     expect(ProductQuote.safeParse({ ...quote, variantName: null }).success).toBe(true);
+  });
+
+  it('C6: UpdateProductInput só com version é recusado', () => {
+    const result = UpdateProductInput.safeParse({ version: 1 });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe('Nada para alterar');
+  });
+
+  it('C7: CreateProductInput com 11 variações é recusado', () => {
+    const variants = Array.from({ length: 11 }, (_, n) => ({ name: `V${n}`, priceCents: 100 }));
+    const input = { categoryId: id(1), name: 'Suco', variants };
+    expect(CreateProductInput.safeParse(input).success).toBe(false);
+    expect(
+      CreateProductInput.safeParse({ ...input, variants: variants.slice(0, 10) }).success,
+    ).toBe(true);
+  });
+
+  it('C8: CreateProductInput sem description e sem featured vira "" e false', () => {
+    const parsed = CreateProductInput.parse({
+      categoryId: id(1),
+      name: 'Suco',
+      variants: [{ name: 'Copo', priceCents: 800 }],
+    });
+    expect(parsed.description).toBe('');
+    expect(parsed.featured).toBe(false);
+  });
+
+  it('C9: UpdateProductVariantInput com priceCents 1.000.001 é recusado', () => {
+    expect(UpdateProductVariantInput.safeParse({ version: 1, priceCents: 1_000_001 }).success).toBe(
+      false,
+    );
+    expect(UpdateProductVariantInput.safeParse({ version: 1, priceCents: 1_000_000 }).success).toBe(
+      true,
+    );
   });
 });
