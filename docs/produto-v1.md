@@ -1,7 +1,7 @@
 # FoodFlow — Produto v1
 
 > Versão: **v0** (02/12/2026) · Status: em discussão.
-> Substitui a seção "Caminho até o produto vendável" do [`mvp.md`](mvp.md) (decisão 75) como definição do que vai ao ar. O roteiro até a v1 está na seção 10.
+> Define o que vai ao ar (decisão 79); substituiu o antigo `mvp.md` e as fases da decisão 75. O roteiro até a v1 e o status de cada tarefa estão no [`ROADMAP.md`](ROADMAP.md).
 > O nome real do cliente piloto fica fora do repositório. Aqui ele é "o piloto"; no seed, `forno-alto` e `nonna-verde`.
 
 ## 1. O que é a v1
@@ -156,7 +156,7 @@ Feito abrindo a loja dele no MenuDino num navegador, como um cliente qualquer.
 | Mensagens automáticas (WhatsApp, SMS, e-mail) | Custo e burocracia; a página do pedido cobre (H7) |
 | Login do cliente por OTP | Decisão 72. Na v1, o código só é pedido para usar o saldo de cashback (H10) |
 | KDS | O painel de pedidos e a comanda impressa bastam para uma pizzaria pequena |
-| PDV, entregador, estoque, financeiro e caixa | Evolução prevista na [`vision.md`](vision.md) |
+| PDV, entregador, estoque, financeiro e caixa | Evolução prevista no [`PROJECT.md`](PROJECT.md), seção 7 |
 | Domínio próprio do restaurante | A v1 usa subdomínio do nosso domínio |
 | Cobrança automática do SaaS | A mensalidade é cobrada fora da plataforma no início |
 | Editor de site para o restaurante | O que passa dos tokens é Custom (decisão 70) |
@@ -185,71 +185,4 @@ A implantação é feita por nós, pelo admin da plataforma. Depois dela, o rest
 
 ## 10. Roteiro até a v1 (decisão 80)
 
-Três marcos, cada um com um resultado que dá para ver. Sem datas: cada marco termina quando o resultado dele funciona. Os números das specs novas são provisórios.
-
-```
-Marco 0 (sem código, em paralelo)
-   ↓
-Marco 1 — O pedido funciona            (local, visual atual)
-   ↓
-Marco 2 — A loja vende                 (stage)  → reunião de venda
-   ↓
-Marco 3 — No ar                        (prod)   → o piloto opera
-```
-
-### Marco 0 — respostas e dependências (sem código)
-
-Corre junto com o Marco 1. Nenhuma linha de código espera por ele, exceto onde está dito.
-
-| Item | Destrava |
-|---|---|
-| Mensagem ao dono do piloto (H1, H5, H8) | **H1 precisa vir antes da spec 006 (pedido)** |
-| ~~Levantamento da loja pública~~ | Feito em 02/12/2026 (seção 6.1) |
-| Telas do Claude Design | Adiado. A 003c segue o padrão Balcão do PDF |
-| Domínio | Stage com domínio provisório; o definitivo, antes do prod |
-| ~~Identidade do piloto~~ | Decidido: Standard com a identidade dele (decisão 81) |
-
-### Marco 1 — O pedido funciona
-
-**Resultado:** num ambiente local, um cliente monta uma pizza, adiciona um refrigerante, escolhe o bairro e a forma de pagamento e finaliza. O pedido aparece no painel com o alarme, é aceito, a comanda sai na impressora e o cliente vê o status mudar no link. O visual é o de hoje.
-
-| Ordem | Spec | Entrega |
-|---|---|---|
-| 1 | **003a** — núcleo da loja (`store-core`) | As regras do montador e do carrinho saem do app; o carrinho passa a persistir no aparelho. Já especificada. Junto, o nome e os domínios do produto num lugar só (decisão 82) |
-| 2 | **004** — catálogo geral | Categorias, produtos simples, variações, adicionais, ordem e "esgotado hoje", no admin e na loja |
-| 3 | **005** — funcionamento da loja | Horários, pausar a loja, taxa fixa ou por bairro, retirada, pedido mínimo, tempo estimado, formas de pagamento e chave Pix |
-| 4 | **006** — pedido | Checkout, criação do pedido com snapshot, painel de pedidos com alarme, aceitar e recusar, status, comanda de 80 mm e acompanhamento por link |
-
-A 006 é a maior e a mais importante: ela provavelmente vira mais de uma fatia (checkout e criação; painel e operação; acompanhamento).
-
-### Marco 2 — A loja vende
-
-**Resultado:** o stage publicado, com uma loja bonita, com a identidade do piloto e cupom funcionando. Na reunião, o dono faz um pedido no próprio celular e vê o pedido chegar no admin.
-
-| Ordem | Spec | Entrega |
-|---|---|---|
-| 5 | **007** — aparência | Upload de logo, capa e fotos dos produtos (com ADR de armazenamento) e o tema por tokens no admin |
-| 6 | **003b + 003c** — visual Balcão | Fundação visual e todas as telas da loja, incluindo checkout e acompanhamento. Pode começar antes, assim que as telas chegarem |
-| 7 | **008** — cupons e promoções | Cadastro no admin e uso no carrinho (H3). É uma das dores do piloto, por isso entra antes da reunião |
-| 8 | **Deploy de stage** | Runbook da T15a e T15b, com o domínio do Marco 0 |
-
-**Reunião de venda** no fim do Marco 2.
-
-### Marco 3 — No ar
-
-**Resultado:** o piloto opera de verdade, em prod, sem voltar ao MenuDino.
-
-| Ordem | Spec | Entrega |
-|---|---|---|
-| 9 | **009** — admin da plataforma | Cadastrar restaurantes, primeiro usuário, plano, modelo da loja, ativar e suspender, situação de cada cliente |
-| 10 | **010** — clientes e relatórios | Clientes com histórico no admin; histórico de pedidos com filtro, vendas por dia, ticket médio e mais vendidos; repetir pedido na loja (H6) |
-| 11 | **011** — fidelidade (cashback) | Regra no admin, saldo por telefone, uso do saldo com o código por SMS (H10). Paridade: o piloto usa hoje |
-| 12 | **002** — hardening de sessão e isolamento | Já especificada |
-| 13 | **Prontidão para prod** | Deploy de prod, preview do link com a marca, termos e privacidade (LGPD), backup, monitoramento e alerta de erro, equipe (dono e atendente) |
-| 14 | **Implantação do piloto** | Cadastro do cardápio real (39 salgadas, 17 doces, 9 bebidas), treino do atendente, uma noite acompanhada de perto |
-
-### Regras do roteiro
-
-- **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada e uma edição desta seção. Conversa não muda o roteiro.
-- **Uma spec por vez no caminho crítico.** O que não depende de nada (a 003b com as telas na mão, o deploy de stage) pode correr em paralelo.
-- **Se H1 cair** (o piloto depende do pedido cair no Consumer), o roteiro para e é revisto antes da 006.
+Mudou para o [`ROADMAP.md`](ROADMAP.md), que também guarda o status de cada tarefa (decisão 84).

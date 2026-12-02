@@ -8,7 +8,7 @@ Status: **Travada** = decidida · **Proposta** = recomendada, falta confirmar.
 | # | Decisão | Status | ADR |
 |---|---|---|---|
 | 1 | SaaS multi-tenant, multiunidade (tenant = empresa, unidade = operação física; todo pedido pertence a uma unidade) | Travada | — |
-| 2 | MVP = loja + gestão de pedidos + KDS (caminho em fases na decisão 75) | Travada | — |
+| 2 | MVP = loja + gestão de pedidos + KDS (caminho em fases na decisão 75). Revista pela 79: a v1 não tem KDS | Travada | — |
 | 3 | PDV no futuro; o pedido já nasce com `channel` | Travada | — |
 | 4 | Fiscal depois do PDV, via provedor de API; o snapshot do pedido já guarda os dados | Travada | — |
 | 5 | Diferencial: motor de catálogo e montador de pizza, loja com a marca do restaurante, 100% web | Travada | — |
@@ -84,7 +84,7 @@ Detalhe em [`specs/002-hardening-sessao-isolamento.md`](specs/002-hardening-sess
 
 ## Produto vendável (02/12/2026)
 
-Roteiro em [`mvp.md`](mvp.md), seção "Caminho até o produto vendável". Substitui as propostas 67–70 do rascunho v0 da spec 003 (templates e slots), que não chegaram à `main`.
+O roteiro destas decisões foi substituído pelo das decisões 79 e 80 ([`ROADMAP.md`](ROADMAP.md)). Substitui as propostas 67–70 do rascunho v0 da spec 003 (templates e slots), que não chegaram à `main`.
 
 | # | Decisão | Status | ADR |
 |---|---|---|---|
@@ -114,8 +114,8 @@ Detalhe em [`specs/003-loja-standard.md`](specs/003-loja-standard.md), seção 2
 | 62 | Deploy adiado até ser preciso publicar o sistema: execução do runbook da T15a, T15b, T16, nome do produto e domínios ficam para depois, e o nome `foodflow` continua provisório. O desenvolvimento segue local, e a T17 vem antes do deploy (30/11/2026) | Travada | — |
 | 64 | Spec 001 na ordem 001a → 001c → 001b, para a demonstração do montador; até a 001b, o catálogo vem do `dev:seed`, com o cardápio do mockup nos dois tenants (30/11/2026) | Travada | — |
 | 75 | Caminho até o produto vendável em fases: 0 decisões (nome e domínio, pagamento, entrega, piloto) → 1 Vitrine → 2 Pedido, com o deploy de stage → 3 No ar → 4 depois do piloto. A reunião de venda é no fim da Fase 2, com o stage publicado. Revê a 62: o deploy volta a ser preciso (02/12/2026) | Travada | — |
-| 79 | A v1 é a versão publicada que substitui o MenuDino na operação de uma pizzaria: paridade com o que o piloto usa e claramente melhor nas dores dele. Escopo e hipóteses em [`produto-v1.md`](produto-v1.md); a régua e as fases da 75 deixam de valer, e o roteiro será refeito (02/12/2026) | Proposta | — |
-| 80 | Roteiro até a v1 em três marcos: 1 O pedido funciona (003a, 004 catálogo geral, 005 funcionamento, 006 pedido) → 2 A loja vende (007 aparência, 003b/c visual, 008 cupons, stage; reunião de venda) → 3 No ar (009 admin da plataforma, 010 clientes e relatórios, 011 fidelidade, 002, prod, implantação do piloto). Detalhe na seção 10 do [`produto-v1.md`](produto-v1.md) (02/12/2026) | Proposta | — |
+| 79 | A v1 é a versão publicada que substitui o MenuDino na operação de uma pizzaria: paridade com o que o piloto usa e claramente melhor nas dores dele. Escopo e hipóteses em [`produto-v1.md`](produto-v1.md); a régua e as fases da 75 deixam de valer, e o roteiro será refeito (02/12/2026) | Travada | — |
+| 80 | Roteiro até a v1 em três marcos: 1 O pedido funciona (003a, 004 catálogo geral, 005 funcionamento, 006 pedido) → 2 A loja vende (007 aparência, 003b/c visual, 008 cupons, stage; reunião de venda) → 3 No ar (009 admin da plataforma, 010 clientes e relatórios, 011 fidelidade, 002, prod, implantação do piloto). Detalhe e status no [`ROADMAP.md`](ROADMAP.md) (02/12/2026) | Travada | — |
 | 81 | A loja do piloto é o Standard com a identidade dele (cores, fonte, logo, fotos e capa), não um app Custom; o `store-core` e a `deriveTheme` deixam o Custom pronto para depois (02/12/2026) | Travada | — |
 | 82 | O nome do produto continua FoodFlow por enquanto; o nome e os domínios visíveis ficam num lugar só, para trocar por configuração. Identificadores internos (pacotes, papéis do banco) não mudam (02/12/2026) | Travada | — |
 | 83 | Fidelidade por cashback na v1: saldo por telefone, sem saque, usado como desconto; usar o saldo exige confirmar o telefone por código (OTP só nesse momento) (02/12/2026) | Proposta | — |
@@ -129,3 +129,4 @@ Detalhe em [`specs/003-loja-standard.md`](specs/003-loja-standard.md), seção 2
 | 26 | Handoff sempre por arquivo no repositório (`docs/specs`, `docs/decisions`), nunca por conversa | Travada | — |
 | 27 | Primeira entrega = uma base de ponta a ponta revisada a fundo, que serve de gabarito para a IA copiar | Travada | — |
 | 28 | Guardrails no CI: TS strict, Zod, checagem de fronteiras entre módulos, teste de isolamento de tenant, lint de migrations | Travada | — |
+| 84 | Processo de desenvolvimento com IA em 7 etapas e 4 portões (começar a tarefa, aprovar o plano, push e PR, merge), descrito no [`DEVELOPMENT_WORKFLOW.md`](DEVELOPMENT_WORKFLOW.md). O [`ROADMAP.md`](ROADMAP.md) é o único lugar com status de tarefa; toda sessão começa conferindo o estado real do repositório. Push, PR e merge são do usuário. O [`PROJECT.md`](PROJECT.md) substitui o `vision.md` e o `mvp.md` (02/12/2026) | Travada | — |
