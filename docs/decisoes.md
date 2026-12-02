@@ -107,6 +107,20 @@ Detalhe em [`specs/003-loja-standard.md`](specs/003-loja-standard.md), seção 2
 | 77 | O tema do restaurante são 4 tokens de listas fechadas (cor primária, fundo, fonte, raio); o resto é derivado por função pura, testada para AA em toda combinação (02/12/2026) | Proposta | — |
 | 78 | Fontes auto-hospedadas em woff2 variável, subconjunto latino; sem Google Fonts e sem fonte de ícones (ícones em SVG) (02/12/2026) | Proposta | — |
 
+## Spec 004 — Catálogo geral (v1)
+
+Detalhe em [`specs/004-catalogo-geral.md`](specs/004-catalogo-geral.md), seção 2. Aprovadas com a spec, em 02/12/2026.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 85 | Produtos simples em tabelas próprias, separadas do catálogo de pizza; na loja, as seções de pizza vêm primeiro e as categorias depois, na ordem do admin (02/12/2026) | Travada | — |
+| 86 | Produto com 1 a 10 variações, cada uma com preço; adicionais em grupos compartilhados entre produtos, com um preço só por opção (02/12/2026) | Travada | — |
+| 87 | Preço do produto como função pura em `packages/product-pricing`, usada pela API e pela loja (molde da 58) (02/12/2026) | Travada | — |
+| 88 | Esgotado separado do `active`, em produto, variação, opção, sabor e opção de pizza; modo do restaurante `next_day` (volta às 05:00 de `America/Sao_Paulo`) ou `manual`; a 005 troca o fuso fixo pelo da loja (02/12/2026) | Travada | — |
+| 89 | Permissão `catalog.toggle_availability` para owner, manager, attendant e kitchen; marcar esgotado não sobe o `version` (02/12/2026) | Travada | — |
+| 90 | Destaque manual em produto e sabor; "mais pedidos" automático depois da spec 006 (02/12/2026) | Travada | — |
+| 91 | Carrinho com itens `pizza` e `product` na mesma chave `ff.cart.v1`; item salvo sem `kind` é pizza (02/12/2026) | Travada | — |
+
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |
