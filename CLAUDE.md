@@ -10,14 +10,14 @@ SaaS multi-tenant de delivery para restaurantes; a v1 substitui o MenuDino numa 
 
 ## Onde está cada coisa
 
-| Assunto                           | Arquivo                                               |
-| --------------------------------- | ----------------------------------------------------- |
-| Planejamento e status das tarefas | `docs/ROADMAP.md` (único lugar com status)            |
-| Escopo técnico                    | `docs/specs/NNN-*.md` e `docs/specs/NNN/tarefa-NN.md` |
-| Decisões                          | `docs/decisoes.md`                                    |
-| Escopo da v1                      | `docs/produto-v1.md`                                  |
-| O que o código faz hoje           | `docs/domains/`                                       |
-| Como criar um módulo              | `docs/guides/novo-modulo.md`                          |
+| Assunto                           | Arquivo                                                                                 |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| Planejamento e status das tarefas | `docs/ROADMAP.md` (único lugar com status)                                              |
+| Escopo técnico                    | `docs/specs/NNN-*.md` e `docs/specs/NNN/<modulo>-<nome>.md` (até a 005: `tarefa-NN.md`) |
+| Decisões                          | `docs/decisoes.md`                                                                      |
+| Escopo da v1                      | `docs/produto-v1.md`                                                                    |
+| O que o código faz hoje           | `docs/domains/`                                                                         |
+| Como criar um módulo              | `docs/guides/novo-modulo.md`                                                            |
 
 ## Regras que não se negociam
 

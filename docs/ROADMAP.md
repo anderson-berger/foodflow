@@ -1,13 +1,13 @@
 # FoodFlow — Roadmap até a v1
 
-> Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no `tarefa-NN.md` dela; aqui fica só a ordem, a dependência e o status.
-> Atualizado em: 03/12/2026, depois da 005-T05 entrar na `main` (PR #63).
+> Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no arquivo da tarefa; aqui fica só a ordem, a dependência e o status.
+> Atualizado em: 03/12/2026, depois da 005 inteira entrar na `main` (PRs #58 a #65).
 
 **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · spec **005** (funcionamento da loja) · 005-T06 e 005-T07 em revisão.
+**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · próximo: spec **006** (pedido), que espera a **H1** e começa por uma sessão de estudo (decisão 98).
 
 Bloqueio à vista: a **H1** (Marco 0) precisa de resposta antes da spec 006.
 
@@ -24,7 +24,7 @@ Status de uma tarefa:
 | Concluída (PR #n) | Merge confirmado na `main` |
 | Adiada | Fora da ordem atual, com a decisão que adiou |
 
-Só a spec em andamento tem as tarefas listadas. Spec concluída vira uma linha; spec futura também, até ser quebrada em tarefas.
+A partir da spec 006, cada tarefa aparece pelo nome (`<modulo>/<nome>`), com uma coluna de módulo (decisão 98). Só a spec em andamento tem as tarefas listadas. Spec concluída vira uma linha; spec futura também, até ser quebrada em tarefas.
 
 ```
 Marco 0 (sem código, em paralelo)
@@ -67,7 +67,7 @@ Corre junto com o Marco 1. Nenhuma linha de código espera por ele, exceto onde 
 |---|---|---|---|
 | 1 | **003a** — Núcleo da loja (`store-core`) | Regras do montador e do carrinho fora do app; carrinho persistente; nome do produto num lugar só | **Concluída** (tarefas abaixo) |
 | 2 | **004** — Catálogo geral | Categorias, produtos simples, variações, adicionais, ordem e "esgotado hoje", no admin e na loja | **Concluída** ([spec](specs/004-catalogo-geral.md)) · tarefas abaixo |
-| 3 | **005** — Funcionamento da loja | Horários, pausar a loja, taxa fixa ou por bairro, retirada, pedido mínimo, tempo estimado, formas de pagamento e chave Pix | **Especificada** ([spec](specs/005-funcionamento-loja.md)) · tarefas abaixo |
+| 3 | **005** — Funcionamento da loja | Horários, pausar a loja, taxa fixa ou por bairro, retirada, pedido mínimo, tempo estimado, formas de pagamento e chave Pix | **Concluída** ([spec](specs/005-funcionamento-loja.md)) · tarefas abaixo |
 | 4 | **006** — Pedido | Checkout, pedido com snapshot, painel com alarme, aceitar e recusar, status, comanda de 80 mm, acompanhamento por link. Deve virar mais de uma fatia | Não especificada · **espera a H1** |
 
 ### 003a — Núcleo da loja · tarefas em [`specs/003/README.md`](specs/003/README.md)
@@ -116,8 +116,8 @@ Três fatias: 005a (modelo, horário e Pix puros, API), 005b (admin) e 005c (loj
 | 005-T03 | Pacote `pix` | — | Sonnet | ✔ | **Concluída (PR #61)** |
 | 005-T04 | API do admin: turnos, configurações, bairros, prévia do Pix; seed | T01, T02, T03 | Sonnet | ✔ | **Concluída (PR #62)** |
 | 005-T05 | Estado de "aberta" (pausar e retomar), loja pública, esgotado no fuso | T04 | Sonnet | ✔ | **Concluída (PR #63)** |
-| 005-T06 | Admin: Horários, Entrega, Pagamento, Pausar | T05 | Sonnet | | **Em revisão** |
-| 005-T07 | Loja: estado, condições, aviso de fechada; e2e E6; aceite da 005 | T05 | Sonnet | ✔ | **Em revisão** |
+| 005-T06 | Admin: Horários, Entrega, Pagamento, Pausar | T05 | Sonnet | | **Concluída (PR #64)** |
+| 005-T07 | Loja: estado, condições, aviso de fechada; e2e E6; aceite da 005 | T05 | Sonnet | ✔ | **Concluída (PR #65)** |
 
 **A 005 termina quando:** os critérios da seção 13 da spec passam e o roteiro manual (13.5) foi seguido.
 
