@@ -278,6 +278,48 @@ describe('quotePizza: erros', () => {
     });
   });
 
+  it('B11: sabor esgotado numa meio a meio', () => {
+    const catalog = catalogWith((c) => {
+      c.flavors.find((f) => f.id === ID.calabresa)!.soldOut = true;
+    });
+    const item = input({ fractions: fractions(ID.calabresa, ID.margherita) });
+    expect(quotePizza(catalog, item)).toEqual({
+      ok: false,
+      error: 'flavor_sold_out',
+      details: { flavorId: ID.calabresa },
+    });
+  });
+
+  it('B12: opção esgotada', () => {
+    const catalog = catalogWith((c) => {
+      c.optionGroups[0]!.items.find((i) => i.id === ID.catupiry)!.soldOut = true;
+    });
+    const options = [{ itemId: ID.catupiry }];
+    expect(quotePizza(catalog, input({ options }))).toEqual({
+      ok: false,
+      error: 'option_sold_out',
+      details: { itemId: ID.catupiry },
+    });
+  });
+
+  it('B13: o inexistente e o repetido vêm antes do esgotado', () => {
+    const catalog = catalogWith((c) => {
+      c.flavors.find((f) => f.id === ID.calabresa)!.soldOut = true;
+      c.optionGroups[0]!.items.find((i) => i.id === ID.catupiry)!.soldOut = true;
+    });
+    expect(quotePizza(catalog, input({ fractions: fractions(ID.missing, ID.calabresa) }))).toEqual({
+      ok: false,
+      error: 'flavor_not_found',
+      details: { flavorId: ID.missing },
+    });
+    const options = [{ itemId: ID.catupiry }, { itemId: ID.catupiry }];
+    expect(quotePizza(catalog, input({ fractions: fractions(ID.margherita), options }))).toEqual({
+      ok: false,
+      error: 'option_duplicated',
+      details: { itemId: ID.catupiry },
+    });
+  });
+
   it('P19: com vários erros, devolve o primeiro da ordem', () => {
     const item = input({ sizeId: ID.missing, fractions: [] });
     expect(quotePizza(CATALOG, item)).toEqual({ ok: false, error: 'size_not_found' });

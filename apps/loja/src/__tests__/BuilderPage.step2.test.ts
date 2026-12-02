@@ -171,6 +171,7 @@ describe('passo 2', () => {
       id: '00000000-0000-7000-8000-000000000046',
       name: 'Milho',
       prices: catalog.optionGroups[1]!.items[0]!.prices,
+      soldOut: false,
     });
     await openBuilder({ catalog });
     await halfAndHalf();

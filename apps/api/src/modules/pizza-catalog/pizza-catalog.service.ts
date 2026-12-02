@@ -184,7 +184,8 @@ export function createFlavor(
   return withTenant(ctx, async (tx) => {
     await assertBelowLimit(tx, repo.countFlavors);
     await assertTierExists(tx, input.tierId);
-    return toPizzaFlavor(await repo.insertFlavor(tx, { id: newId(), ...input, active: true }));
+    const { id } = await repo.insertFlavor(tx, { id: newId(), ...input, active: true });
+    return readFlavor(tx, id);
   });
 }
 
@@ -200,8 +201,15 @@ export function updateFlavor(
     if (changes.tierId !== undefined) await assertTierExists(tx, changes.tierId);
     const updated = await repo.updateFlavor(tx, flavorId, version, changes);
     if (!updated) throw staleOrMissing(await repo.findFlavor(tx, flavorId));
-    return toPizzaFlavor(updated);
+    return readFlavor(tx, flavorId);
   });
+}
+
+/** Relê o sabor com o esgotado efetivo (D7). */
+async function readFlavor(tx: TenantTx, flavorId: string): Promise<PizzaFlavor> {
+  const found = await repo.findFlavor(tx, flavorId);
+  if (!found) throw new AppError('not_found');
+  return toPizzaFlavor(found);
 }
 
 export function createGroup(

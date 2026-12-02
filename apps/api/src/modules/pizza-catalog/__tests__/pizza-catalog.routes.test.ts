@@ -185,12 +185,12 @@ describe('GET /staff/pizza/catalog', () => {
     expect(keys(raw.tiers)).toEqual(sorted('id,name,prices,sort'));
     expect(keys(raw.tiers.flatMap((t) => t.prices))).toEqual(['priceCents,sizeId']);
     expect(keys(raw.flavors)).toEqual(
-      sorted('active,category,color,description,id,name,sort,tierId'),
+      sorted('active,availability,category,color,description,featured,id,name,sort,tierId'),
     );
     expect(keys(raw.optionGroups)).toEqual(
       sorted('active,allowPerFraction,id,items,maxSelect,minSelect,name,sort'),
     );
-    expect(keys(items)).toEqual(sorted('active,groupId,id,name,prices,sort'));
+    expect(keys(items)).toEqual(sorted('active,availability,groupId,id,name,prices,sort'));
     expect(keys(items.flatMap((i) => i.prices))).toEqual(['priceCents,sizeId']);
   });
 

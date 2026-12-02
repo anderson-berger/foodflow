@@ -32,6 +32,8 @@ const flavor = (id: string, name: string, tierId: string, category: 'savory' | '
   category,
   tierId,
   color: null,
+  featured: false,
+  soldOut: false,
 });
 
 export const CATALOG: PublicPizzaCatalog = {
@@ -62,8 +64,8 @@ export const CATALOG: PublicPizzaCatalog = {
       maxSelect: 1,
       allowPerFraction: false,
       items: [
-        { id: ID.noCrust, name: 'Sem borda', prices: prices(0, 0) },
-        { id: ID.catupiry, name: 'Catupiry', prices: prices(800, 1000) },
+        { id: ID.noCrust, name: 'Sem borda', prices: prices(0, 0), soldOut: false },
+        { id: ID.catupiry, name: 'Catupiry', prices: prices(800, 1000), soldOut: false },
       ],
     },
     {
@@ -72,7 +74,7 @@ export const CATALOG: PublicPizzaCatalog = {
       minSelect: 0,
       maxSelect: 5,
       allowPerFraction: true,
-      items: [{ id: ID.bacon, name: 'Bacon', prices: prices(600, 800) }],
+      items: [{ id: ID.bacon, name: 'Bacon', prices: prices(600, 800), soldOut: false }],
     },
   ],
 };

@@ -51,6 +51,11 @@ export function quotePizza(catalog: PublicPizzaCatalog, input: PizzaItemInput): 
     chosen.push({ position, flavor });
   }
 
+  // 5b. Nenhum sabor está esgotado (spec 004, D9).
+  for (const { flavor } of chosen) {
+    if (flavor.soldOut) return fail('flavor_sold_out', { flavorId: flavor.id });
+  }
+
   // 6. Sem mistura de categorias, quando a configuração proíbe.
   if (!allowMixedCategories && new Set(chosen.map((c) => c.flavor.category)).size > 1) {
     return fail('mixed_categories_not_allowed');
@@ -89,6 +94,11 @@ export function quotePizza(catalog: PublicPizzaCatalog, input: PizzaItemInput): 
   for (const { item } of selected) {
     if (seen.has(item.id)) return fail('option_duplicated', { itemId: item.id });
     seen.add(item.id);
+  }
+
+  // 9b. Nenhuma opção está esgotada (spec 004, D9).
+  for (const { item } of selected) {
+    if (item.soldOut) return fail('option_sold_out', { itemId: item.id });
   }
 
   // 10. As frações de uma opção, quando presentes, não são vazias, não repetem e são < k.

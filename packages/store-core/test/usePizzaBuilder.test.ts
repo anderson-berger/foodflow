@@ -193,7 +193,7 @@ describe('opções', () => {
   it('liga e desliga um adicional, sem passar do máximo do grupo', () => {
     const { builder } = build((c) => {
       c.optionGroups[1]!.maxSelect = 1 + 1;
-      c.optionGroups[1]!.items.push({ id: 'extra', name: 'Extra', prices: [] });
+      c.optionGroups[1]!.items.push({ id: 'extra', name: 'Extra', prices: [], soldOut: false });
     });
 
     builder.toggleOption(ITEM.bacon);

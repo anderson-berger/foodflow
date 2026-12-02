@@ -5,6 +5,12 @@ import type { TenantTx } from '../../platform/db/with-tenant.js';
 
 type Row<T extends keyof DB> = Omit<Insertable<DB[T]>, 'tenantId'>;
 
+/** O esgotado efetivo (spec 004, D7), com o relógio do banco, não o do ctx.clock. */
+const soldOutNow = (alias: string) =>
+  sql<boolean>`${sql.ref(`${alias}.soldOut`)} and (${sql.ref(`${alias}.soldOutUntil`)} is null or ${sql.ref(`${alias}.soldOutUntil`)} > now())`.as(
+    'soldOutNow',
+  );
+
 /** Um catálogo completo, com os ids já gerados. */
 export interface PizzaCatalogRows {
   sizes: Row<'pizzaSizes'>[];
@@ -52,15 +58,16 @@ export async function insertPizzaCatalog(tx: TenantTx, rows: PizzaCatalogRows): 
 }
 
 type Found<T extends keyof DB> = Selectable<DB[T]>;
+type WithSoldOut<T> = T & { soldOutNow: boolean };
 type FoundPrice = { sizeId: string; priceCents: number };
 
 export interface ActiveCatalogRows {
   sizes: Found<'pizzaSizes'>[];
   tiers: Found<'priceTiers'>[];
   tierPrices: (FoundPrice & { tierId: string })[];
-  flavors: Found<'pizzaFlavors'>[];
+  flavors: WithSoldOut<Found<'pizzaFlavors'>>[];
   optionGroups: Found<'optionGroups'>[];
-  optionItems: Found<'optionItems'>[];
+  optionItems: WithSoldOut<Found<'optionItems'>>[];
   optionItemPrices: (FoundPrice & { itemId: string })[];
   settings: Found<'pizzaSettings'> | undefined;
 }
@@ -103,6 +110,7 @@ export async function loadActiveCatalog(tx: TenantTx): Promise<ActiveCatalogRows
   const flavors = await tx
     .selectFrom('pizzaFlavors')
     .selectAll()
+    .select(soldOutNow('pizzaFlavors'))
     .where('tenantId', '=', tx.tenantId)
     .where('active', '=', true)
     .orderBy('sort')
@@ -124,6 +132,7 @@ export async function loadActiveCatalog(tx: TenantTx): Promise<ActiveCatalogRows
       join.onRef('group.tenantId', '=', 'item.tenantId').onRef('group.id', '=', 'item.groupId'),
     )
     .selectAll('item')
+    .select(soldOutNow('item'))
     .where('item.tenantId', '=', tx.tenantId)
     .where('item.active', '=', true)
     .where('group.active', '=', true)
@@ -200,6 +209,7 @@ export async function loadFullCatalog(tx: TenantTx): Promise<ActiveCatalogRows> 
   const flavors = await tx
     .selectFrom('pizzaFlavors')
     .selectAll()
+    .select(soldOutNow('pizzaFlavors'))
     .where('tenantId', '=', tx.tenantId)
     .orderBy('sort')
     .orderBy('name')
@@ -218,6 +228,7 @@ export async function loadFullCatalog(tx: TenantTx): Promise<ActiveCatalogRows> 
   const optionItems = await tx
     .selectFrom('optionItems')
     .selectAll()
+    .select(soldOutNow('optionItems'))
     .where('tenantId', '=', tx.tenantId)
     .orderBy('sort')
     .orderBy('name')
@@ -526,6 +537,7 @@ export async function listActiveItemIdsWithoutPrice(
 // ── Sabores, grupos e opções ───────────────────────────────────────
 
 export type FlavorRow = Found<'pizzaFlavors'>;
+export type FlavorWithSoldOut = WithSoldOut<FlavorRow>;
 export type GroupRow = Found<'optionGroups'>;
 export type ItemRow = Found<'optionItems'>;
 
@@ -535,6 +547,7 @@ export interface FlavorChanges {
   category?: string | undefined;
   tierId?: string | undefined;
   color?: string | null | undefined;
+  featured?: boolean | undefined;
   sort?: number | undefined;
   active?: boolean | undefined;
 }
@@ -563,10 +576,11 @@ export function insertFlavor(tx: TenantTx, flavor: Row<'pizzaFlavors'>): Promise
     .executeTakeFirstOrThrow();
 }
 
-export function findFlavor(tx: TenantTx, id: string): Promise<FlavorRow | undefined> {
+export function findFlavor(tx: TenantTx, id: string): Promise<FlavorWithSoldOut | undefined> {
   return tx
     .selectFrom('pizzaFlavors')
     .selectAll()
+    .select(soldOutNow('pizzaFlavors'))
     .where('tenantId', '=', tx.tenantId)
     .where('id', '=', id)
     .executeTakeFirst();
@@ -644,10 +658,11 @@ export function insertItem(tx: TenantTx, item: Row<'optionItems'>): Promise<Item
 export async function findItem(
   tx: TenantTx,
   id: string,
-): Promise<{ item: ItemRow; prices: FoundPrice[] } | undefined> {
+): Promise<{ item: WithSoldOut<ItemRow>; prices: FoundPrice[] } | undefined> {
   const item = await tx
     .selectFrom('optionItems')
     .selectAll()
+    .select(soldOutNow('optionItems'))
     .where('tenantId', '=', tx.tenantId)
     .where('id', '=', id)
     .executeTakeFirst();
