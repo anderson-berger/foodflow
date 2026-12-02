@@ -19,7 +19,7 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | # | Fatia | Tarefa | Depende de | Modelo | Revisão Opus | Critérios |
 |---|---|---|---|---|---|---|
 | T01 | 004a | Migration: as 7 tabelas de produto, `catalog_settings`, e o esgotado e o destaque na pizza. Testes de constraint e de RLS | — | Sonnet | ✔ | Seção 6; teste de constraints |
-| T02 | 004a | `contracts/product.ts`, os erros novos e o pacote `product-pricing` (`quoteProduct`, `isOrderable`, `fromPriceCents`), com a regra do dependency-cruiser | — | Sonnet | ✔ | Q1–Q14 |
+| T02 | 004a | Contratos públicos de produto (`contracts/product.ts`), os erros novos e o pacote `product-pricing` (`quoteProduct`, `isOrderable`, `fromPriceCents`), com a regra do dependency-cruiser | — | Sonnet | ✔ | Q1–Q14 |
 | T03 | 004a | Módulo `product-catalog` na API: as rotas públicas (catálogo e cotação), o seed e o `docs/domains/produtos.md` | T01, T02 | Sonnet | | A1–A7 e seção 12 |
 | T04 | 004a | Admin na API: categorias, produtos, variações, ordem e limites | T03 | Sonnet | ✔ | A8–A13, A16–A18, A21 |
 | T05 | 004a | Admin na API: grupos, opções, ligação produto–grupo, D5 e a trava | T04 | Sonnet | | A14, A15, A19, A20 |
