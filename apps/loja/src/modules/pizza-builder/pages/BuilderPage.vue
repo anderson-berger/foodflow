@@ -3,15 +3,19 @@
 import { computed, effectScope, onScopeDispose, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import StoreNotFoundPage from '../../../pages/StoreNotFoundPage.vue';
-import { useStorefrontStore } from '../../../stores/storefront';
 import BuilderFooter from '../components/BuilderFooter.vue';
 import BuilderSummary from '../components/BuilderSummary.vue';
 import FlavorPicker from '../components/FlavorPicker.vue';
 import OptionGroupPicker from '../components/OptionGroupPicker.vue';
 import RemoveFractionsDialog from '../components/RemoveFractionsDialog.vue';
 import SizePicker from '../components/SizePicker.vue';
-import { useAddToCart, type AddToCart } from '../useAddToCart';
-import { usePizzaBuilder, type PizzaBuilder } from '@foodflow/store-core';
+import {
+  useAddToCart,
+  usePizzaBuilder,
+  useStorefrontStore,
+  type AddToCart,
+  type PizzaBuilder,
+} from '@foodflow/store-core';
 
 const storefront = useStorefrontStore();
 const route = useRoute();

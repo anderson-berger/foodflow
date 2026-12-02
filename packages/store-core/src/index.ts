@@ -3,9 +3,11 @@
 export { useCartStore, type CartItem } from './cart/cart.js';
 export { formatCents } from './format.js';
 export { fromPriceCents, maxFlavorsOf, tierBadge } from './pizza-builder/menu.js';
+export { useAddToCart, type AddOutcome, type AddToCart } from './pizza-builder/useAddToCart.js';
 export {
   usePizzaBuilder,
   type Breakdown,
   type GroupCost,
   type PizzaBuilder,
 } from './pizza-builder/usePizzaBuilder.js';
+export { useStorefrontStore, type StorefrontStatus } from './storefront/storefront.js';

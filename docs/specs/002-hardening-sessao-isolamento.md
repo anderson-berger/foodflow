@@ -42,7 +42,7 @@ A trava contra FK simples também já existe. O guardrail **G2** (`packages/db/_
 
 ### 3.2 Estado aberta/fechada da unidade na loja
 
-Ele vem do `GET /api/public/stores/by-host/:host`, que responde `cache-control: public, max-age=10` (`units.public.routes.ts`). Além disso, a loja carrega esse dado **uma vez por página**: o `load()` do `storefront` não recarrega depois do estado `ready` (`apps/loja/src/stores/storefront.ts`). Uma unidade fechada no admin continua "Aberta" na loja até o cliente recarregar a página.
+Ele vem do `GET /api/public/stores/by-host/:host`, que responde `cache-control: public, max-age=10` (`units.public.routes.ts`). Além disso, a loja carrega esse dado **uma vez por página**: o `load()` do `storefront` não recarrega depois do estado `ready` (`packages/store-core/src/storefront/storefront.ts`). Uma unidade fechada no admin continua "Aberta" na loja até o cliente recarregar a página.
 
 Hoje isso é só visual, porque não existe pedido. A seção 5.1 faz da recusa no servidor um requisito obrigatório da spec de pedidos.
 

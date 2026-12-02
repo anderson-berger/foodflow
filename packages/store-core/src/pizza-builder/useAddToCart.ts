@@ -2,8 +2,9 @@
 // entrar no carrinho.
 import { ApiError, createApiClient } from '@foodflow/api-client';
 import { readonly, shallowRef, watch } from 'vue';
-import { useCartStore, type PizzaBuilder } from '@foodflow/store-core';
-import { useStorefrontStore } from '../../stores/storefront';
+import { useCartStore } from '../cart/cart.js';
+import { useStorefrontStore } from '../storefront/storefront.js';
+import type { PizzaBuilder } from './usePizzaBuilder.js';
 
 export type AddOutcome = 'added' | 'price-changed' | 'catalog-changed' | 'failed';
 

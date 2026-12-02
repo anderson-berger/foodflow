@@ -9,8 +9,10 @@ describe('entrada pública do store-core', () => {
         'fromPriceCents',
         'maxFlavorsOf',
         'tierBadge',
+        'useAddToCart',
         'useCartStore',
         'usePizzaBuilder',
+        'useStorefrontStore',
       ].sort(),
     );
   });

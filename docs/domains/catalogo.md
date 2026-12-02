@@ -27,7 +27,7 @@ O catálogo é do tenant, não da unidade. As oito tabelas têm RLS e estão na 
 | Admin, telas do cardápio | [`modules/pizza-catalog`](../../apps/admin/src/modules/pizza-catalog/pages/PizzaCatalogPage.vue) |
 | Loja, página do cardápio | [`StorePage.vue`](../../apps/loja/src/pages/StorePage.vue) |
 | Loja, montador | [`modules/pizza-builder`](../../apps/loja/src/modules/pizza-builder/pages/BuilderPage.vue) |
-| Estado da loja | [`storefront.ts`](../../apps/loja/src/stores/storefront.ts) e [`cart.ts`](../../apps/loja/src/stores/cart.ts) |
+| Estado da loja | [`storefront.ts`](../../packages/store-core/src/storefront/storefront.ts) e [`cart.ts`](../../packages/store-core/src/cart/cart.ts) |
 
 ## Cálculo do preço
 
@@ -130,8 +130,8 @@ Uma página, `/cardapio/pizzas`, com a aba na URL (`?aba=`). Sem `catalog.manage
 ## Loja
 
 - **`/`**: o cardápio por categoria, com "a partir de", e a barra do carrinho.
-- **`/montar`** (`?sabor=<id>` opcional): dois passos. As regras ficam em [`usePizzaBuilder`](../../apps/loja/src/modules/pizza-builder/usePizzaBuilder.ts), testável sem tela; os componentes só ligam botões a ele.
-- **Adicionar** ([`useAddToCart`](../../apps/loja/src/modules/pizza-builder/useAddToCart.ts)): o item só entra no carrinho se o servidor devolver o mesmo preço unitário. Preço diferente ou `422` recarrega o cardápio e tira da pizza o que sumiu.
+- **`/montar`** (`?sabor=<id>` opcional): dois passos. As regras ficam em [`usePizzaBuilder`](../../packages/store-core/src/pizza-builder/usePizzaBuilder.ts), testável sem tela; os componentes só ligam botões a ele.
+- **Adicionar** ([`useAddToCart`](../../packages/store-core/src/pizza-builder/useAddToCart.ts)): o item só entra no carrinho se o servidor devolver o mesmo preço unitário. Preço diferente ou `422` recarrega o cardápio e tira da pizza o que sumiu.
 - **Carrinho:** só em memória, sem checkout. Recarregar a página o esvazia.
 - **Cores:** todas em [`tokens.css`](../../apps/loja/src/css/tokens.css), num tema único. A cor do sabor vem do cadastro; sem ela, de uma paleta de reserva.
 
@@ -161,5 +161,6 @@ Do cadastro no admin. O [seed](../../apps/api/src/modules/pizza-catalog/pizza-ca
 | Trava das gravações | [`concurrency`](../../apps/api/src/modules/pizza-catalog/__tests__/pizza-catalog.concurrency.test.ts) |
 | Admin: estado e tamanhos, dinheiro, matriz | [`pizza-catalog`](../../apps/admin/src/__tests__/pizza-catalog.test.ts), [`money`](../../apps/admin/src/__tests__/money.test.ts) e [`price-matrix`](../../apps/admin/src/__tests__/price-matrix.test.ts) |
 | Admin: sabores, grupos, exemplos das regras | [`flavor-form`](../../apps/admin/src/__tests__/flavor-form.test.ts), [`option-groups`](../../apps/admin/src/__tests__/option-groups.test.ts) e [`rules-preview`](../../apps/admin/src/__tests__/rules-preview.test.ts) |
-| Loja: montador e telas | [`apps/loja/src/__tests__`](../../apps/loja/src/__tests__/usePizzaBuilder.test.ts) |
+| Loja: regras do montador, carrinho e Adicionar | [`packages/store-core/test`](../../packages/store-core/test/usePizzaBuilder.test.ts) |
+| Loja: telas | [`apps/loja/src/__tests__`](../../apps/loja/src/__tests__/StorePage.test.ts) |
 | Ponta a ponta | [`montador.spec.ts`](../../e2e/tests/montador.spec.ts) |
