@@ -1,7 +1,22 @@
 // Linhas do banco para o contrato público (spec 004, 8). Aplica a D1: o que não é visível
 // não sai. O esgotado de cada linha já vem calculado (D7).
-import type { PublicProductCatalog } from '@foodflow/contracts';
-import type { VisibleCatalogRows } from './product-catalog.repository.js';
+import type {
+  Availability,
+  Product,
+  ProductCategory,
+  ProductOptionItem,
+  ProductVariant,
+  PublicProductCatalog,
+  StaffProductCatalog,
+} from '@foodflow/contracts';
+import type {
+  CategoryRow,
+  FullProductCatalogRows,
+  OptionItemRow,
+  ProductsWithChildren,
+  VariantRow,
+  VisibleCatalogRows,
+} from './product-catalog.repository.js';
 
 /** Agrupa por uma chave, mantendo a ordem em que as linhas chegaram. */
 function groupBy<T>(list: T[], key: (row: T) => string): Map<string, T[]> {
@@ -80,4 +95,85 @@ export function toPublicProductCatalog(rows: VisibleCatalogRows): PublicProductC
     categories.flatMap((category) => category.products.flatMap((p) => p.optionGroupIds)),
   );
   return { categories, optionGroups: groups.filter((group) => linked.has(group.id)) };
+}
+
+// ── Admin (T04) ────────────────────────────────────────────────────
+
+const toStamps = (row: { version: number; createdAt: Date; updatedAt: Date }) => ({
+  version: row.version,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
+});
+
+/** `until` só vale enquanto o esgotado é efetivo (D7). */
+const toAvailability = (row: { soldOutNow: boolean; soldOutUntil: Date | null }): Availability => ({
+  soldOut: row.soldOutNow,
+  until: row.soldOutNow && row.soldOutUntil ? row.soldOutUntil.toISOString() : null,
+});
+
+export const toProductCategory = (row: CategoryRow): ProductCategory => ({
+  id: row.id,
+  name: row.name,
+  sort: row.sort,
+  active: row.active,
+  ...toStamps(row),
+});
+
+export const toProductVariant = (row: VariantRow): ProductVariant => ({
+  id: row.id,
+  productId: row.productId,
+  name: row.name,
+  priceCents: row.priceCents,
+  sort: row.sort,
+  active: row.active,
+  availability: toAvailability(row),
+  ...toStamps(row),
+});
+
+const toProductOptionItem = (row: OptionItemRow): ProductOptionItem => ({
+  id: row.id,
+  groupId: row.groupId,
+  name: row.name,
+  priceCents: row.priceCents,
+  sort: row.sort,
+  active: row.active,
+  availability: toAvailability(row),
+  ...toStamps(row),
+});
+
+/** Produtos na ordem recebida, cada um com as variações e as ligações dele. */
+export function toProducts({ products, variants, links }: ProductsWithChildren): Product[] {
+  const variantsByProduct = groupBy(variants, (variant) => variant.productId);
+  const linksByProduct = groupBy(links, (link) => link.productId);
+  return products.map((product) => ({
+    id: product.id,
+    categoryId: product.categoryId,
+    name: product.name,
+    description: product.description,
+    featured: product.featured,
+    sort: product.sort,
+    active: product.active,
+    availability: toAvailability(product),
+    variants: (variantsByProduct.get(product.id) ?? []).map(toProductVariant),
+    optionGroupIds: (linksByProduct.get(product.id) ?? []).map((link) => link.groupId),
+    ...toStamps(product),
+  }));
+}
+
+export function toStaffProductCatalog(rows: FullProductCatalogRows): StaffProductCatalog {
+  const itemsByGroup = groupBy(rows.optionItems, (item) => item.groupId);
+  return {
+    categories: rows.categories.map(toProductCategory),
+    products: toProducts(rows),
+    optionGroups: rows.optionGroups.map((group) => ({
+      id: group.id,
+      name: group.name,
+      minSelect: group.minSelect,
+      maxSelect: group.maxSelect,
+      sort: group.sort,
+      active: group.active,
+      items: (itemsByGroup.get(group.id) ?? []).map(toProductOptionItem),
+      ...toStamps(group),
+    })),
+  };
 }

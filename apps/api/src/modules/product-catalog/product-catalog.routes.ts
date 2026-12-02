@@ -1,0 +1,128 @@
+// HTTP do admin do catálogo de produtos (spec 004, 9.2): contrato, permissão e chamada do service.
+import {
+  CategoryIdParams,
+  CreateProductCategoryInput,
+  CreateProductInput,
+  CreateProductVariantInput,
+  ProductIdParams,
+  ReorderInput,
+  UpdateProductCategoryInput,
+  UpdateProductInput,
+  UpdateProductVariantInput,
+  VariantIdParams,
+} from '@foodflow/contracts';
+import type { Context, Hono } from 'hono';
+import type { AppEnv } from '../../platform/http/context.js';
+import { route } from '../../platform/http/route.js';
+import type { ServiceContext } from '../../platform/http/service-context.js';
+import {
+  createCategory,
+  createProduct,
+  createVariant,
+  getStaffProductCatalog,
+  reorderCategories,
+  reorderProducts,
+  reorderVariants,
+  updateCategory,
+  updateProduct,
+  updateVariant,
+} from './product-catalog.service.js';
+
+const serviceContext = (c: Context<AppEnv>): ServiceContext => ({
+  ...c.get('auth'),
+  clock: c.get('clock'),
+});
+
+export function registerProductCatalogRoutes(app: Hono<AppEnv>): void {
+  route(
+    app,
+    { method: 'get', path: '/staff/products/catalog', permission: 'catalog.read' },
+    {},
+    async (c) => c.json(await getStaffProductCatalog(serviceContext(c))),
+  );
+
+  route(
+    app,
+    { method: 'post', path: '/staff/products/categories', permission: 'catalog.manage' },
+    { body: CreateProductCategoryInput },
+    async (c, { body }) => c.json(await createCategory(serviceContext(c), body), 201),
+  );
+
+  route(
+    app,
+    { method: 'put', path: '/staff/products/categories/order', permission: 'catalog.manage' },
+    { body: ReorderInput },
+    async (c, { body }) => c.json(await reorderCategories(serviceContext(c), body.ids)),
+  );
+
+  route(
+    app,
+    {
+      method: 'patch',
+      path: '/staff/products/categories/:categoryId',
+      permission: 'catalog.manage',
+    },
+    { params: CategoryIdParams, body: UpdateProductCategoryInput },
+    async (c, { params, body }) =>
+      c.json(await updateCategory(serviceContext(c), params.categoryId, body)),
+  );
+
+  route(
+    app,
+    { method: 'post', path: '/staff/products/products', permission: 'catalog.manage' },
+    { body: CreateProductInput },
+    async (c, { body }) => c.json(await createProduct(serviceContext(c), body), 201),
+  );
+
+  route(
+    app,
+    { method: 'patch', path: '/staff/products/products/:productId', permission: 'catalog.manage' },
+    { params: ProductIdParams, body: UpdateProductInput },
+    async (c, { params, body }) =>
+      c.json(await updateProduct(serviceContext(c), params.productId, body)),
+  );
+
+  route(
+    app,
+    {
+      method: 'put',
+      path: '/staff/products/categories/:categoryId/products/order',
+      permission: 'catalog.manage',
+    },
+    { params: CategoryIdParams, body: ReorderInput },
+    async (c, { params, body }) =>
+      c.json(await reorderProducts(serviceContext(c), params.categoryId, body.ids)),
+  );
+
+  route(
+    app,
+    {
+      method: 'post',
+      path: '/staff/products/products/:productId/variants',
+      permission: 'catalog.manage',
+    },
+    { params: ProductIdParams, body: CreateProductVariantInput },
+    async (c, { params, body }) =>
+      c.json(await createVariant(serviceContext(c), params.productId, body), 201),
+  );
+
+  route(
+    app,
+    { method: 'patch', path: '/staff/products/variants/:variantId', permission: 'catalog.manage' },
+    { params: VariantIdParams, body: UpdateProductVariantInput },
+    async (c, { params, body }) =>
+      c.json(await updateVariant(serviceContext(c), params.variantId, body)),
+  );
+
+  route(
+    app,
+    {
+      method: 'put',
+      path: '/staff/products/products/:productId/variants/order',
+      permission: 'catalog.manage',
+    },
+    { params: ProductIdParams, body: ReorderInput },
+    async (c, { params, body }) =>
+      c.json(await reorderVariants(serviceContext(c), params.productId, body.ids)),
+  );
+}
