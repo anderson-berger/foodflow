@@ -1,6 +1,6 @@
 # Spec 003 — Loja Standard (direção Balcão)
 
-> Épico: Loja · Versão: **v1** (02/12/2026) · Status: em discussão. É a Fase 1 do caminho até o produto vendável (decisão 75), item "Loja Standard".
+> Épico: Loja · Versão: **v1** (02/12/2026) · Status: em discussão. No [`ROADMAP.md`](../ROADMAP.md) (decisão 80): a 003a é o item 1 do Marco 1, e a 003b e a 003c, o item 6 do Marco 2.
 > Gabarito: Spec 000 v3.6. Tudo que esta spec não diz segue a 000; **se as duas divergirem, a 000 vale**, a não ser que esta spec proponha uma decisão nova (seção 2).
 > Referência visual: [`003/direcao-balcao.pdf`](003/direcao-balcao.pdf) (tokens, componentes e estados). As telas montadas ainda estão com o Claude Design (seção 9).
 > Tarefas: [`003/README.md`](003/README.md) (003a, com os ajustes desta spec, e as tarefas T05 e T06, que vêm do roteiro).

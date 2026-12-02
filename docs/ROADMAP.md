@@ -1,0 +1,118 @@
+# FoodFlow — Roadmap até a v1
+
+> Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no `tarefa-NN.md` dela; aqui fica só a ordem, a dependência e o status.
+> Atualizado em: 02/12/2026, depois da 003-T02 entrar na `main`.
+
+**Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
+
+## Onde estamos
+
+**Marco 1 — O pedido funciona** · spec **003a** (núcleo da loja) · próxima tarefa liberada: **003-T03**.
+
+Bloqueio à vista: a **H1** (Marco 0) precisa de resposta antes da spec 006.
+
+## Como ler
+
+Status de uma tarefa:
+
+| Status | Significa |
+|---|---|
+| Bloqueada | Alguma dependência ainda não está na `main` |
+| Liberada | Dependências na `main`; espera a autorização para começar |
+| Em execução | Autorizada, numa branch, sem PR |
+| Em revisão | PR aberto, ou revisão Opus em andamento |
+| Concluída (PR #n) | Merge confirmado na `main` |
+| Adiada | Fora da ordem atual, com a decisão que adiou |
+
+Só a spec em andamento tem as tarefas listadas. Spec concluída vira uma linha; spec futura também, até ser quebrada em tarefas.
+
+```
+Marco 0 (sem código, em paralelo)
+   ↓
+Marco 1 — O pedido funciona            (local, visual atual)
+   ↓
+Marco 2 — A loja vende                 (stage)  → reunião de venda
+   ↓
+Marco 3 — No ar                        (prod)   → o piloto opera
+```
+
+Sem datas: cada marco termina quando o resultado dele funciona. Os números das specs novas (004 em diante) são provisórios.
+
+## Antes do roteiro (concluído)
+
+| Spec | O que entregou | Status |
+|---|---|---|
+| [000](specs/000/README.md) — Base de ponta a ponta | Monorepo, banco com RLS, auth, permissões, Unidades, outbox, admin, loja, CI e e2e | Concluída, menos a execução do runbook, a T15b e a T16 (adiadas pela decisão 62; voltam no Marco 2, item 8, e no Marco 3, item 13) |
+| [001](specs/001/README.md) — Catálogo de pizza e montador | Motor de preço, montador na loja e cadastro do cardápio de pizza no admin | Concluída |
+
+## Marco 0 — Respostas e dependências (sem código)
+
+Corre junto com o Marco 1. Nenhuma linha de código espera por ele, exceto onde está dito.
+
+| Item | Destrava | Status |
+|---|---|---|
+| Mensagem ao dono do piloto (H1 Consumer, H5 impressão, H8 nota fiscal) | **H1 precisa vir antes da spec 006** | Pendente (com o usuário) |
+| Levantamento da loja pública do piloto | Seção 6.1 do `produto-v1.md` | Feito (02/12/2026) |
+| Telas do Claude Design | A 003c segue o padrão Balcão do PDF | Adiado |
+| Domínio | Stage com domínio provisório; o definitivo antes do prod | Pendente |
+| Identidade do piloto | Standard com a identidade dele | Decidido (decisão 81) |
+
+**Se H1 cair** (o piloto depende do pedido cair no Consumer), o roadmap para e é revisto antes da 006.
+
+## Marco 1 — O pedido funciona
+
+**Concluído quando:** num ambiente local, um cliente monta uma pizza, adiciona um refrigerante, escolhe o bairro e a forma de pagamento e finaliza. O pedido aparece no painel com o alarme, é aceito, a comanda sai na impressora e o cliente vê o status mudar no link. O visual é o de hoje.
+
+| Ordem | Spec | Entrega | Status |
+|---|---|---|---|
+| 1 | **003a** — Núcleo da loja (`store-core`) | Regras do montador e do carrinho fora do app; carrinho persistente; nome do produto num lugar só | **Em andamento** (tarefas abaixo) |
+| 2 | **004** — Catálogo geral | Categorias, produtos simples, variações, adicionais, ordem e "esgotado hoje", no admin e na loja | Não especificada |
+| 3 | **005** — Funcionamento da loja | Horários, pausar a loja, taxa fixa ou por bairro, retirada, pedido mínimo, tempo estimado, formas de pagamento e chave Pix | Não especificada |
+| 4 | **006** — Pedido | Checkout, pedido com snapshot, painel com alarme, aceitar e recusar, status, comanda de 80 mm, acompanhamento por link. Deve virar mais de uma fatia | Não especificada · **espera a H1** |
+
+### 003a — Núcleo da loja · tarefas em [`specs/003/README.md`](specs/003/README.md)
+
+A 003a só muda código de lugar: nenhum teste muda de asserção, e a loja fica idêntica. Da T02 à T05, uma de cada vez (mexem nos mesmos imports da loja).
+
+| ID | Tarefa | Depende de | Modelo | Revisão Opus | Status |
+|---|---|---|---|---|---|
+| 003-T01 | Criação do pacote `store-core` e das regras de fronteira no dependency-cruiser | — | Sonnet | ✔ feita | **Concluída (PR #39)** |
+| 003-T02 | Mudança do cardápio de teste, do fetch falso, do `format` e do `menu` para o `store-core` | T01 | Haiku | | **Concluída (`82f219c`, sem PR)** |
+| 003-T03 | Mudança do montador (`usePizzaBuilder`) e do carrinho para o `store-core` | T02 | Haiku ou Sonnet | | **Liberada** |
+| 003-T04 | Mudança do carregamento da loja (`storefront`) e do `useAddToCart`; docs e aceite da 003a | T03 | Sonnet | | Bloqueada |
+| 003-T05 | Carrinho persistente no aparelho por 24 horas | T04 | Sonnet | ✔ | Bloqueada |
+| 003-T06 | Nome do produto numa constante só, com lint contra o nome escrito à mão | — | Haiku | | **Concluída (PR #40)** |
+
+**A 003a termina quando:** a T04 e a T05 estão na `main`, o e2e do montador passa sem mudança e o carrinho sobrevive a um recarregamento da página.
+
+## Marco 2 — A loja vende
+
+**Concluído quando:** o stage está publicado, com uma loja bonita, a identidade do piloto e cupom funcionando. Na reunião, o dono faz um pedido no próprio celular e vê o pedido chegar no admin.
+
+| Ordem | Spec | Entrega | Status |
+|---|---|---|---|
+| 5 | **007** — Aparência | Upload de logo, capa e fotos dos produtos (com ADR de armazenamento) e o tema por tokens no admin | Não especificada |
+| 6 | **003b + 003c** — Visual Balcão | Fundação visual e todas as telas da loja, incluindo checkout e acompanhamento | Especificada ([spec 003](specs/003-loja-standard.md)), sem tarefas |
+| 7 | **008** — Cupons e promoções | Cadastro no admin e uso no carrinho (H3) | Não especificada |
+| 8 | **Deploy de stage** | Runbook da 000-T15a e a 000-T15b, com o domínio do Marco 0 | Adiado até aqui (decisão 62) |
+
+**Reunião de venda** no fim do Marco 2.
+
+## Marco 3 — No ar
+
+**Concluído quando:** o piloto opera de verdade, em prod, sem voltar ao MenuDino.
+
+| Ordem | Spec | Entrega | Status |
+|---|---|---|---|
+| 9 | **009** — Admin da plataforma | Cadastrar restaurantes, primeiro usuário, plano, modelo da loja, ativar e suspender, situação de cada cliente | Não especificada |
+| 10 | **010** — Clientes e relatórios | Clientes com histórico; histórico de pedidos com filtro, vendas por dia, ticket médio, mais vendidos; repetir pedido na loja (H6) | Não especificada |
+| 11 | **011** — Fidelidade (cashback) | Regra no admin, saldo por telefone, uso do saldo com código por SMS (H10) | Não especificada |
+| 12 | **002** — Hardening de sessão e isolamento | 4 tarefas independentes ([README](specs/002/README.md)) | Especificada, com tarefas · não iniciada |
+| 13 | **Prontidão para prod** | Deploy de prod (000-T16), preview do link com a marca, termos e privacidade (LGPD), backup, monitoramento e alerta de erro, equipe (dono e atendente) | Não especificada |
+| 14 | **Implantação do piloto** | Cadastro do cardápio real, treino do atendente, uma noite acompanhada de perto | — |
+
+## Regras
+
+- **Uma spec por vez no caminho crítico.** O que não depende de nada (a 003b com as telas na mão, o deploy de stage) pode correr em paralelo.
+- **Status só muda com fato:** "Concluída" depois de conferir o merge no remoto, nunca antes.
+- **A próxima tarefa é a primeira Liberada na ordem acima**, e só começa com autorização ([`DEVELOPMENT_WORKFLOW.md`](DEVELOPMENT_WORKFLOW.md), etapa 1).

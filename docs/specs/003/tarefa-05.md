@@ -1,6 +1,6 @@
 # T05 — Carrinho persistente no aparelho
 
-> `produto-v1.md`: seção 5.1, linha "Carrinho"; seção 10, Marco 1 · Depende de: T04 · Modelo: Sonnet · **Revisão Opus: sim**
+> `produto-v1.md`: seção 5.1, linha "Carrinho"; `ROADMAP.md`, Marco 1 · Depende de: T04 · Modelo: Sonnet · **Revisão Opus: sim**
 
 ## Objetivo
 

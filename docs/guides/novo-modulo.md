@@ -517,7 +517,7 @@ npm test
 
 Para arquivo fora do formato, use `npm run format`. As regras de dependência estão em `.dependency-cruiser.cjs`: um módulo só importa outro pelo `index` dele.
 
-Revisão do Opus antes do merge quando o PR mexe em **tenant, autenticação, pagamento ou migration** (`docs/fluxo-de-trabalho.md`).
+Revisão do Opus antes do merge quando o PR mexe em **tenant, autenticação, pagamento ou migration** (`docs/DEVELOPMENT_WORKFLOW.md`).
 
 ## Quando o gabarito não tem o padrão
 

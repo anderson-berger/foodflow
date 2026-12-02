@@ -1,0 +1,163 @@
+# FoodFlow — Fluxo de desenvolvimento com IA
+
+> Protocolo obrigatório (decisão 84). Rigoroso nos pontos de controle, leve no resto: o que não é um dos quatro portões não pede confirmação.
+
+## 1. Papéis
+
+| Quem | Faz |
+|---|---|
+| **Você (o usuário)** | Decide escopo e rumo, aprova nos portões, faz push, abre o PR e faz o merge |
+| **Sessão condutora (Opus)** | Etapas 1, 2, 3, a revisão da 5, a 6 e a 7. Escreve specs e tarefas |
+| **Sessão executora** (o modelo da tarefa) | Etapas 4 e 5: implementa, verifica e relata. Uma tarefa por sessão, uma branch, um commit ou poucos |
+
+Modelo de cada etapa (decisão 24): o mais econômico que dá conta.
+
+| Modelo | Quando |
+|---|---|
+| Haiku | Mudança mecânica e isolada: mover arquivo, trocar import, constante, lint simples |
+| Sonnet | Implementação de complexidade média: o padrão já existe no gabarito |
+| Opus | Planejar e quebrar specs, revisar tenant, auth, pagamento e migration, decisão de arquitetura |
+
+## 2. Os níveis de trabalho
+
+| Nível | Exemplo | Onde nasce | Tamanho |
+|---|---|---|---|
+| Marco | O pedido funciona | [`ROADMAP.md`](ROADMAP.md) | Semanas |
+| Spec (fatia) | 003a — núcleo da loja | `docs/specs/NNN-*.md`, com o Opus (Claude Code ou Claude web) | 2 a 6 tarefas |
+| Tarefa | 003-T02 | `docs/specs/NNN/tarefa-NN.md`, escrita pelo Opus a partir da spec | 1 sessão, 1 PR, revisável em ~10 min |
+
+**O plano técnico de uma tarefa é o `tarefa-NN.md` dela.** O Opus planeja quando quebra a spec em tarefas, e você aprova esse plano no PR de docs da spec. Por isso, na etapa 3, uma tarefa já escrita só é conferida, não replanejada.
+
+Toda `tarefa-NN.md` tem: objetivo, arquivos com caminho, código ou contrato já escrito quando houver, módulo de referência, critérios de aceite escritos como teste, fora do escopo, dependências e modelo recomendado. Se o executor precisa perguntar ou inventar estrutura, a tarefa estava aberta demais: volta para o Opus.
+
+## 3. Os quatro portões
+
+Nada passa deles sem a sua palavra explícita:
+
+1. **Começar uma tarefa** (fim da etapa 2).
+2. **Aprovar o plano** (etapa 3): o PR de docs de uma spec, ou o plano de uma tarefa que não tinha `tarefa-NN.md` ou que precisou mudar.
+3. **Push e PR** (etapa 6).
+4. **Merge**: sempre seu, nunca automático.
+
+## 4. O ciclo
+
+### Etapa 0 — Estado real (toda sessão nova)
+
+Antes de dizer onde estamos, conferir o repositório, e não a conversa anterior:
+
+```
+git fetch origin --prune
+git log --oneline -5 origin/main
+git status --short && git branch --show-current
+```
+
+E ler o "Onde estamos" do `ROADMAP.md`. Se o repositório e o ROADMAP divergirem, vale o repositório, e a divergência é dita antes de qualquer outra coisa.
+
+### Etapa 1 — Seleção da tarefa
+
+- A próxima tarefa é a **primeira Liberada** do ROADMAP, na ordem do marco atual.
+- Apresentar o ID e o nome completo, o objetivo, os entregáveis e as dependências (confirmando que estão na `main`).
+- **Nunca começar sozinho.** Apresentar não é autorizar.
+
+### Etapa 2 — Alinhamento técnico
+
+- Se a spec e a tarefa estão fechadas: uma linha dizendo isso. Não inventar discussão.
+- Se há decisão em aberto, risco ou impacto de arquitetura: apresentar o contexto, as alternativas, a recomendação, **o porquê** e a consequência de cada alternativa. Decisão nova vira linha no [`decisoes.md`](decisoes.md).
+- Terminar perguntando se pode seguir. **← Portão 1**
+
+### Etapa 3 — Plano
+
+- **Tarefa já escrita:** conferir o `tarefa-NN.md` contra a `main` atual (caminhos, imports, o que entrou depois). Responder "vale como está" ou listar os ajustes.
+- **Tarefa sem `tarefa-NN.md`, ou que precisou mudar:** o Opus escreve o plano com objetivo, estratégia, arquivos, etapas, testes, critérios de aceite, riscos e as decisões de arquitetura que ele respeita.
+- **Spec nova:** o Opus quebra em tarefas num PR de docs.
+- Nada de implementação antes da aprovação. **← Portão 2**
+
+### Etapa 4 — Execução
+
+A condutora recomenda o modelo e entrega o prompt. Você abre a sessão executora:
+
+```
+Execute a tarefa docs/specs/NNN/tarefa-NN.md. Siga o README de docs/specs/NNN. Um PR só.
+```
+
+A executora:
+
+- cria a branch a partir da `main` atualizada, numa worktree própria quando outra frente estiver aberta;
+- segue a tarefa; **não amplia o escopo nem cria abstração que a tarefa não pede**;
+- **para e relata** se algo invalida o plano, em vez de improvisar;
+- atualiza a documentação que a tarefa manda atualizar.
+
+### Etapa 5 — Verificação e revisão
+
+A executora roda, na raiz:
+
+```
+npm run format:check && npm run lint && npm run typecheck && npm run depcruise && npm test
+```
+
+Mais `npm run lint:sql` se mexeu em migration, `npm run e2e` se a tarefa pede, e a validação manual que a tarefa descreve.
+
+**Testes verdes não bastam:** cada critério de aceite da tarefa é conferido um a um. O relatório diz o que foi feito, os arquivos, os testes e os resultados, os critérios atendidos, as pendências e os riscos.
+
+A condutora revisa (o Opus revisa a fundo quando a tarefa marca "Revisão Opus", e sempre que o diff mexe em tenant, auth, pagamento ou migration) e recomenda **uma** destas:
+
+1. Pronto para PR.
+2. Precisa de correções.
+3. Precisa de revisão de arquitetura.
+4. Precisa de validação manual (diz o quê e como).
+
+### Etapa 6 — Git e PR
+
+A condutora confere e mostra: branch e base certas, working tree limpa, commits, diff sem nada fora do escopo, e que a branch entra na `main` sem conflito.
+
+Você autoriza e faz o push e o PR (o terminal do agente não tem credencial do GitHub). **← Portão 3.** O merge é seu. **← Portão 4**
+
+### Etapa 7 — Atualização
+
+Depois de **conferir o merge no remoto**:
+
+- atualizar o status no `ROADMAP.md` (Concluída, com o PR) e o "Onde estamos";
+- liberar o que dependia da tarefa e registrar pendências;
+- apresentar a próxima tarefa liberada (volta para a etapa 1).
+
+Atualizar o ROADMAP a cada merge geraria um PR de docs por tarefa. Por isso, a atualização vai **no PR da próxima tarefa** ou no próximo PR de docs, o que vier primeiro. Entre um e outro, a etapa 0 de cada sessão garante que o estado real prevalece.
+
+## 5. Como a condutora se comunica
+
+Ao fim de cada etapa:
+
+> **Onde estamos:** marco e tarefa.
+> **O que foi feito:** as entregas.
+> **Resultado:** a situação da etapa.
+> **Pendências:** o que ainda falta, e de quem.
+> **Próximo passo:** a ação recomendada.
+> **Aprovação necessária:** o que depende de você (ou "nenhuma").
+
+A próxima tarefa nunca aparece como se já estivesse autorizada. Quando houver decisão, explicar o que se recomenda, por que, e o que acontece com as alternativas.
+
+## 6. Convenções de Git
+
+| Item | Padrão |
+|---|---|
+| Branch de tarefa | `feat/NNN-tNN-assunto` (ex.: `feat/003-t02-store-core-format-menu`) |
+| Branch de docs | `docs/assunto` |
+| Commit | `tipo(escopo): descrição (NNN/Tnn)`; tipos `feat`, `fix`, `test`, `docs`, `chore` |
+| PR | Um por tarefa, contra a `main`, merge commit |
+| Base | Sempre a `main` atualizada; nunca a branch de outra tarefa |
+
+## 7. Regras fundamentais
+
+1. O ROADMAP é a referência do planejamento; as specs, do escopo técnico; o `decisoes.md`, das decisões.
+2. Decisão de arquitetura aprovada é respeitada; mudar exige decisão nova.
+3. Não pular dependência.
+4. Não começar tarefa sem autorização.
+5. Não fazer push nem merge sem autorização.
+6. Não mudar escopo em silêncio.
+7. Não declarar pronto sem conferir os critérios de aceite.
+8. Não repetir análise já documentada.
+9. Toda sessão começa pelo estado real (etapa 0).
+10. Explicar as decisões técnicas de modo que você acompanhe e aprenda.
+
+## 8. Specs no Claude web
+
+Épicos e specs grandes podem nascer numa conversa no Project FoodFlow do Claude web. O entregável sempre vira arquivo no repositório (decisão 26): a spec em `docs/specs/`, a ADR em `docs/decisions/` e a linha no `decisoes.md`. O repositório é a fonte da verdade; o Project guarda só o resumo.

@@ -12,7 +12,7 @@ npm run format:check && npm run lint && npm run typecheck && npm run depcruise &
 
 O CI reprova o PR com arquivo fora do Prettier; para corrigir, use `npx prettier --write <arquivo>`. Nas tarefas que pedem o e2e, rode também `npm run e2e` (precisa do Postgres do devcontainer).
 
-Numeração: uma sequência só para a spec inteira. Esta página cobre a fatia **003a** (T01–T04) e as duas tarefas que o roteiro põe logo depois dela (T05 e T06; seção 10 do [`produto-v1.md`](../../produto-v1.md), Marco 1, item 1). A 003b e a 003c ganham tarefas quando chegarem a vez delas.
+Numeração: uma sequência só para a spec inteira. Esta página cobre a fatia **003a** (T01–T04) e as duas tarefas que o roteiro põe logo depois dela (T05 e T06; [`ROADMAP.md`](../../ROADMAP.md), Marco 1, item 1). O status de cada tarefa fica no ROADMAP. A 003b e a 003c ganham tarefas quando chegarem a vez delas.
 
 ## Fatia 003a — Núcleo da loja (`packages/store-core`)
 
