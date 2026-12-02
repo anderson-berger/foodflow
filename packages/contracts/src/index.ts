@@ -1,6 +1,7 @@
 // Schemas Zod, tipos, códigos de erro, papéis e permissões compartilhados entre API e fronts.
 export * from './auth.js';
 export * from './authz.js';
+export * from './brand.js';
 export * from './errors.js';
 export * from './pizza.js';
 export * from './public.js';
