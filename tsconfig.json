@@ -5,6 +5,7 @@
     { "path": "packages/pizza-pricing" },
     { "path": "packages/db" },
     { "path": "packages/api-client" },
+    { "path": "packages/store-core" },
     { "path": "apps/api" },
     { "path": "e2e" },
     { "path": "tools" }

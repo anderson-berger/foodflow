@@ -37,6 +37,16 @@ export default defineConfig({
         },
       },
       {
+        // Os stores usam location e localStorage: precisam de um DOM, mas não montam tela.
+        test: {
+          name: 'store-core',
+          root: 'packages/store-core',
+          include: ['test/**/*.test.ts'],
+          environment: 'happy-dom',
+          environmentOptions: { happyDOM: { url: 'http://forno-alto.loja.localhost:9002/' } },
+        },
+      },
+      {
         test: {
           name: 'admin',
           root: 'apps/admin',

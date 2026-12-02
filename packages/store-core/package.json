@@ -1,0 +1,19 @@
+{
+  "name": "@foodflow/store-core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./testing/index.ts"
+  },
+  "dependencies": {
+    "@foodflow/api-client": "*",
+    "@foodflow/contracts": "*",
+    "@foodflow/pizza-pricing": "*",
+    "pinia": "^4.1.0",
+    "vue": "^3.5.46"
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4"
+  }
+}

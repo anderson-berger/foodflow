@@ -3,6 +3,7 @@
 > Épico: Loja · Versão: **v1** (02/12/2026) · Status: em discussão. É a Fase 1 do caminho até o produto vendável (decisão 75), item "Loja Standard".
 > Gabarito: Spec 000 v3.6. Tudo que esta spec não diz segue a 000; **se as duas divergirem, a 000 vale**, a não ser que esta spec proponha uma decisão nova (seção 2).
 > Referência visual: [`003/direcao-balcao.pdf`](003/direcao-balcao.pdf) (tokens, componentes e estados). As telas montadas ainda estão com o Claude Design (seção 9).
+> Tarefas: [`003/README.md`](003/README.md) (003a, com os ajustes desta spec, e as tarefas T05 e T06, que vêm do roteiro).
 > Dividida em três fatias: **003a** (núcleo sem visual), **003b** (fundação visual) e **003c** (telas). A 003a não depende do design e pode começar já.
 >
 > **v1 (02/12/2026):** substitui o rascunho v0 (templates com slots e as propostas 67–70 daquela versão). A loja passa a ter dois modelos, Standard e Custom (decisão 67), e esta spec trata só do Standard.
