@@ -12,6 +12,7 @@
     "@foodflow/contracts": "*",
     "@foodflow/db": "*",
     "@foodflow/pizza-pricing": "*",
+    "@foodflow/product-pricing": "*",
     "@hono/node-server": "^2.1.11",
     "hono": "^4.13.23",
     "kysely": "^0.29.9",

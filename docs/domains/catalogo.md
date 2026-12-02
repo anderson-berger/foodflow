@@ -1,5 +1,7 @@
 # Domínio: catálogo de pizza
 
+Produtos que não são pizza: [`produtos.md`](produtos.md).
+
 O que existe **hoje** no código: a leitura do catálogo, o cálculo do preço, o montador da loja e o cadastro pelo admin (fatias 001a, 001c e 001b). O comportamento pedido está na [spec 001](../specs/001-catalogo-montador.md), e as decisões, no [`decisoes.md`](../decisoes.md) (58 a 61, 63 e 64). Onde a implementação difere da spec, o motivo está nos ajustes do [README das tarefas](../specs/001/README.md).
 
 ## Conceitos

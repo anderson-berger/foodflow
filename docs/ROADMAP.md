@@ -1,13 +1,13 @@
 # FoodFlow — Roadmap até a v1
 
 > Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no `tarefa-NN.md` dela; aqui fica só a ordem, a dependência e o status.
-> Atualizado em: 02/12/2026, depois da 003-T05 entrar na `main` (PR #43).
+> Atualizado em: 02/12/2026, depois da 004-T02 entrar na `main` (PR #46).
 
 **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · 003a concluída · spec **004** (catálogo geral) aprovada; T01 e T02 liberam com o merge do PR da spec e o `tarefa-NN.md` de cada uma.
+**Marco 1 — O pedido funciona** · spec **004** (catálogo geral) · 004-T03 em revisão.
 
 Bloqueio à vista: a **H1** (Marco 0) precisa de resposta antes da spec 006.
 
@@ -91,9 +91,9 @@ Quatro fatias: 004a (modelo, preço e API de produtos), 004b (esgotado e destaqu
 
 | ID | Tarefa | Depende de | Modelo | Revisão Opus | Status |
 |---|---|---|---|---|---|
-| 004-T01 | Migration: tabelas de produto, `catalog_settings`, esgotado e destaque na pizza | — | Sonnet | ✔ | Bloqueada (PR da spec) |
-| 004-T02 | Contratos de produto e o pacote `product-pricing` | — | Sonnet | ✔ | Bloqueada (PR da spec) |
-| 004-T03 | Módulo `product-catalog`: rotas públicas, seed e doc do domínio | T01, T02 | Sonnet | | Bloqueada |
+| 004-T01 | Migration: tabelas de produto, `catalog_settings`, esgotado e destaque na pizza | — | Sonnet | ✔ | **Concluída (PR #45)** |
+| 004-T02 | Contratos de produto e o pacote `product-pricing` | — | Sonnet | ✔ | **Concluída (PR #46)** |
+| 004-T03 | Módulo `product-catalog`: rotas públicas, seed e doc do domínio | T01, T02 | Sonnet | | **Em revisão** |
 | 004-T04 | Admin na API: categorias, produtos, variações, ordem e limites | T03 | Sonnet | ✔ | Bloqueada |
 | 004-T05 | Admin na API: grupos, opções, ligação produto–grupo e a trava | T04 | Sonnet | | Bloqueada |
 | 004-T06 | Módulo `catalog-availability`: esgotado nos 5 alvos, permissão nova e destaque | T05 | Sonnet | ✔ | Bloqueada |
