@@ -31,6 +31,13 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'product-pricing',
+          root: 'packages/product-pricing',
+          include: ['test/**/*.test.ts'],
+        },
+      },
+      {
+        test: {
           name: 'api-client',
           root: 'packages/api-client',
           include: ['__tests__/**/*.test.ts'],
