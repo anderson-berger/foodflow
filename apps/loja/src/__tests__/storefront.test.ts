@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStorefrontStore } from '../stores/storefront';
-import { DEMO_CATALOG, FORNO_ALTO_STORE } from './catalog-fixture';
+import { DEMO_CATALOG, FORNO_ALTO_STORE } from '@foodflow/store-core/testing';
 import { apiError, fakeApi, json, type FakeRoutes } from './helpers';
 
 const STORE_URL = '/by-host/forno-alto.loja.localhost';

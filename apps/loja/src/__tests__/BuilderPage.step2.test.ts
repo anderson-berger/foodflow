@@ -5,7 +5,7 @@ import { quotePizza } from '@foodflow/pizza-pricing';
 import type { App as VueApp } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.vue';
-import { DEMO_CATALOG, FORNO_ALTO_STORE, ITEM } from './catalog-fixture';
+import { DEMO_CATALOG, FORNO_ALTO_STORE, ITEM } from '@foodflow/store-core/testing';
 import { all, apiError, fakeApi, get, json, mountPage, settle, text } from './helpers';
 
 let app: VueApp | undefined;

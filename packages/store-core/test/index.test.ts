@@ -1,6 +1,10 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import * as core from '../src/index.js';
 
-it('ainda não exporta nada', () => {
-  expect(Object.keys(core)).toEqual([]);
+describe('entrada pública do store-core', () => {
+  it('expõe só o que a loja usa', () => {
+    expect(Object.keys(core).sort()).toEqual(
+      ['formatCents', 'fromPriceCents', 'maxFlavorsOf', 'tierBadge'].sort(),
+    );
+  });
 });

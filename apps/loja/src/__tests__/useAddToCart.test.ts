@@ -8,7 +8,7 @@ import { useAddToCart } from '../modules/pizza-builder/useAddToCart';
 import { usePizzaBuilder } from '../modules/pizza-builder/usePizzaBuilder';
 import { useCartStore } from '../stores/cart';
 import { useStorefrontStore } from '../stores/storefront';
-import { DEMO_CATALOG, FLAVOR, FORNO_ALTO_STORE, SIZE } from './catalog-fixture';
+import { DEMO_CATALOG, FLAVOR, FORNO_ALTO_STORE, SIZE } from '@foodflow/store-core/testing';
 import { apiError, fakeApi, json } from './helpers';
 
 let scope: EffectScope;

@@ -3,35 +3,10 @@ import { createPinia } from 'pinia';
 import { Quasar } from 'quasar';
 import { createApp, nextTick, type App, type Component } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
-import { expect, onTestFinished, vi } from 'vitest';
+import { expect } from 'vitest';
 import { routes } from '../router/routes';
 
-export const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
-export const apiError = (status: number, code: string) =>
-  json({ error: { code, message: code }, requestId: 'req-1' }, status);
-
-export type FakeRoutes = Record<string, () => Response | Promise<Response>>;
-
-/**
- * Instala um fetch falso que responde pela URL: a chave é o fim do caminho. Uma URL sem
- * rota reprova o teste no fim dele, porque a loja trataria a recusa como falha de rede.
- * Chame dentro do teste ou de um beforeEach.
- */
-export function fakeApi(fakeRoutes: FakeRoutes) {
-  const unknown: string[] = [];
-  // O init entra no tipo para o teste poder conferir o método e o corpo das chamadas.
-  const fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>((url) => {
-    const match = Object.entries(fakeRoutes).find(([end]) => url.endsWith(end));
-    if (match) return Promise.resolve(match[1]());
-    unknown.push(url);
-    return Promise.reject(new Error(`fakeApi: sem rota para ${url}`));
-  });
-  vi.stubGlobal('fetch', fetch);
-  onTestFinished(() => {
-    expect(unknown).toEqual([]);
-  });
-  return fetch;
-}
+export { apiError, fakeApi, json, type FakeRoutes } from '@foodflow/store-core/testing';
 
 /** Espera as promessas pendentes (o fetch e a leitura do corpo) e a tela ser redesenhada. */
 export async function settle() {

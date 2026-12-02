@@ -3,7 +3,7 @@
 // q-layout: o q-footer reserva o espaço, e a barra não cobre o fim da página.
 import { shallowRef } from 'vue';
 import { useCartStore } from '../../../stores/cart';
-import { formatCents } from '../format';
+import { formatCents } from '@foodflow/store-core';
 
 const cart = useCartStore();
 const open = shallowRef(false);

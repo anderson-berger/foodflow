@@ -2,7 +2,7 @@ import { quotePizza } from '@foodflow/pizza-pricing';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useCartStore } from '../stores/cart';
-import { DEMO_CATALOG, FLAVOR, ITEM, SIZE } from './catalog-fixture';
+import { DEMO_CATALOG, FLAVOR, ITEM, SIZE } from '@foodflow/store-core/testing';
 
 function quoteOf(flavorId: string) {
   const result = quotePizza(DEMO_CATALOG, {

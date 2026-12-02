@@ -3,7 +3,7 @@
 import type { PublicPizzaCatalog } from '@foodflow/contracts';
 import { QCheckbox, QRadio } from 'quasar';
 import { computed } from 'vue';
-import { formatCents } from '../format';
+import { formatCents } from '@foodflow/store-core';
 import type { PizzaBuilder } from '../usePizzaBuilder';
 import FractionChooser from './FractionChooser.vue';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fromPriceCents, maxFlavorsOf, tierBadge } from '../modules/pizza-builder/menu';
-import { DEMO_CATALOG, TIER } from './catalog-fixture';
+import { fromPriceCents, maxFlavorsOf, tierBadge } from '../src/index.js';
+import { DEMO_CATALOG, TIER } from '../testing/index.js';
 
 const flavor = (name: string) => DEMO_CATALOG.flavors.find((f) => f.name === name)!;
 

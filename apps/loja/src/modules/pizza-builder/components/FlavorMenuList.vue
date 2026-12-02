@@ -4,8 +4,7 @@
 import type { PizzaCategory, PublicPizzaCatalog } from '@foodflow/contracts';
 import { computed } from 'vue';
 import { flavorColor } from '../colors';
-import { formatCents } from '../format';
-import { fromPriceCents, tierBadge } from '../menu';
+import { formatCents, fromPriceCents, tierBadge } from '@foodflow/store-core';
 
 const props = defineProps<{ catalog: PublicPizzaCatalog }>();
 

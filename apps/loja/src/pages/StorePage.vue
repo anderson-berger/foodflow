@@ -4,7 +4,7 @@ import BuilderBanner from '../modules/pizza-builder/components/BuilderBanner.vue
 import CartBar from '../modules/pizza-builder/components/CartBar.vue';
 import FlavorMenuList from '../modules/pizza-builder/components/FlavorMenuList.vue';
 import StoreHeader from '../modules/pizza-builder/components/StoreHeader.vue';
-import { maxFlavorsOf } from '../modules/pizza-builder/menu';
+import { maxFlavorsOf } from '@foodflow/store-core';
 import { useStorefrontStore } from '../stores/storefront';
 import StoreNotFoundPage from './StoreNotFoundPage.vue';
 

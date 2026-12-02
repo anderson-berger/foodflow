@@ -3,8 +3,7 @@
 import type { PizzaCategory, PublicPizzaCatalog } from '@foodflow/contracts';
 import { computed, shallowRef } from 'vue';
 import { flavorColor } from '../colors';
-import { formatCents } from '../format';
-import { tierBadge } from '../menu';
+import { formatCents, tierBadge } from '@foodflow/store-core';
 import type { PizzaBuilder } from '../usePizzaBuilder';
 
 const props = defineProps<{ catalog: PublicPizzaCatalog; builder: PizzaBuilder }>();

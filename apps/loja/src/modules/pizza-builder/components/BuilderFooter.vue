@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // O rodapé dos dois passos (spec 001, 001c, item 5). Precisa estar num q-layout.
 import { computed } from 'vue';
-import { formatCents } from '../format';
+import { formatCents } from '@foodflow/store-core';
 import type { Breakdown } from '../usePizzaBuilder';
 
 const props = defineProps<{

@@ -3,7 +3,7 @@ import type { PublicPizzaCatalog } from '@foodflow/contracts';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import BuilderPage from '../modules/pizza-builder/pages/BuilderPage.vue';
-import { DEMO_CATALOG, FLAVOR, FORNO_ALTO_STORE, SIZE } from './catalog-fixture';
+import { DEMO_CATALOG, FLAVOR, FORNO_ALTO_STORE, SIZE } from '@foodflow/store-core/testing';
 import { all, fakeApi, get, json, mountPage, settle, text } from './helpers';
 
 let app: App | undefined;

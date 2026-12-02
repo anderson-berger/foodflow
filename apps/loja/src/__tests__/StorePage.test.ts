@@ -5,7 +5,7 @@ import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StorePage from '../pages/StorePage.vue';
 import { useCartStore } from '../stores/cart';
-import { DEMO_CATALOG, FLAVOR, ITEM, SIZE } from './catalog-fixture';
+import { DEMO_CATALOG, FLAVOR, ITEM, SIZE } from '@foodflow/store-core/testing';
 import { all, apiError, fakeApi, get, json, mountPage, settle, text } from './helpers';
 
 const store: PublicStore = {
