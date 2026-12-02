@@ -38,6 +38,14 @@ export interface AuthThrottle {
   windowStart: Timestamp;
 }
 
+export interface CatalogSettings {
+  createdAt: Generated<Timestamp>;
+  soldOutMode: Generated<string>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
 export interface MembershipUnits {
   createdAt: Generated<Timestamp>;
   membershipId: string;
@@ -74,6 +82,8 @@ export interface OptionItems {
   groupId: string;
   id: string;
   name: string;
+  soldOut: Generated<boolean>;
+  soldOutUntil: Timestamp | null;
   sort: Generated<number>;
   tenantId: string;
   updatedAt: Generated<Timestamp>;
@@ -101,8 +111,11 @@ export interface PizzaFlavors {
   color: string | null;
   createdAt: Generated<Timestamp>;
   description: Generated<string>;
+  featured: Generated<boolean>;
   id: string;
   name: string;
+  soldOut: Generated<boolean>;
+  soldOutUntil: Timestamp | null;
   sort: Generated<number>;
   tenantId: string;
   tierId: string;
@@ -147,6 +160,84 @@ export interface PriceTiers {
   createdAt: Generated<Timestamp>;
   id: string;
   name: string;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface ProductCategories {
+  active: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  id: string;
+  name: string;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface ProductOptionGroupLinks {
+  createdAt: Generated<Timestamp>;
+  groupId: string;
+  productId: string;
+  sort: Generated<number>;
+  tenantId: string;
+}
+
+export interface ProductOptionGroups {
+  active: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  id: string;
+  maxSelect: number;
+  minSelect: number;
+  name: string;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface ProductOptionItems {
+  active: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  groupId: string;
+  id: string;
+  name: string;
+  priceCents: number;
+  soldOut: Generated<boolean>;
+  soldOutUntil: Timestamp | null;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface Products {
+  active: Generated<boolean>;
+  categoryId: string;
+  createdAt: Generated<Timestamp>;
+  description: Generated<string>;
+  featured: Generated<boolean>;
+  id: string;
+  name: string;
+  soldOut: Generated<boolean>;
+  soldOutUntil: Timestamp | null;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface ProductVariants {
+  active: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  id: string;
+  name: string;
+  priceCents: number;
+  productId: string;
+  soldOut: Generated<boolean>;
+  soldOutUntil: Timestamp | null;
   sort: Generated<number>;
   tenantId: string;
   updatedAt: Generated<Timestamp>;
@@ -212,6 +303,7 @@ export interface Units {
 export interface DB {
   accounts: Accounts;
   authThrottle: AuthThrottle;
+  catalogSettings: CatalogSettings;
   membershipUnits: MembershipUnits;
   optionGroups: OptionGroups;
   optionItemPrices: OptionItemPrices;
@@ -222,6 +314,12 @@ export interface DB {
   pizzaSizes: PizzaSizes;
   priceTierPrices: PriceTierPrices;
   priceTiers: PriceTiers;
+  productCategories: ProductCategories;
+  productOptionGroupLinks: ProductOptionGroupLinks;
+  productOptionGroups: ProductOptionGroups;
+  productOptionItems: ProductOptionItems;
+  products: Products;
+  productVariants: ProductVariants;
   schemaMigrations: SchemaMigrations;
   sessions: Sessions;
   tenantDomains: TenantDomains;
