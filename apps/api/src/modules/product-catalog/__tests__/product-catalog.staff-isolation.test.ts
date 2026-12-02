@@ -59,6 +59,36 @@ const BY_ID: {
     target: (catalog) => staffProductOf(catalog, 'Coca-Cola'),
     body: { ids: [newId()] },
   },
+  {
+    method: 'PATCH',
+    path: '/staff/products/option-groups/:groupId',
+    target: (catalog) => catalog.optionGroups[0]!,
+    body: { version: 1, name: 'Invadida' },
+  },
+  {
+    method: 'POST',
+    path: '/staff/products/option-groups/:groupId/items',
+    target: (catalog) => catalog.optionGroups[0]!,
+    body: { name: 'Intrusa', priceCents: 100 },
+  },
+  {
+    method: 'PUT',
+    path: '/staff/products/option-groups/:groupId/items/order',
+    target: (catalog) => catalog.optionGroups[0]!,
+    body: { ids: [newId()] },
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/products/option-items/:itemId',
+    target: (catalog) => catalog.optionGroups[0]!.items[0]!,
+    body: { version: 1, name: 'Invadida' },
+  },
+  {
+    method: 'PUT',
+    path: '/staff/products/products/:productId/option-groups',
+    target: (catalog) => staffProductOf(catalog, 'Coca-Cola'),
+    body: { groupIds: [] },
+  },
 ];
 
 const urlOf = (path: string, id: string) => path.replace(/:\w+/, id);

@@ -58,6 +58,55 @@ const ENDPOINTS: Endpoint[] = [
     }),
   },
   {
+    method: 'PUT',
+    path: '/staff/products/option-groups/order',
+    permission: 'catalog.manage',
+    success: 200,
+    body: (catalog) => ({ ids: catalog.optionGroups.map((g) => g.id).reverse() }),
+  },
+  {
+    method: 'PUT',
+    path: '/staff/products/option-groups/:groupId/items/order',
+    permission: 'catalog.manage',
+    success: 200,
+    body: (catalog) => ({ ids: catalog.optionGroups[0]!.items.map((i) => i.id).reverse() }),
+  },
+  {
+    method: 'POST',
+    path: '/staff/products/option-groups',
+    permission: 'catalog.manage',
+    success: 201,
+    body: () => ({ name: 'Molhos', minSelect: 0, maxSelect: 2 }),
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/products/option-groups/:groupId',
+    permission: 'catalog.manage',
+    success: 200,
+    body: () => ({ version: 1, name: 'Caldas' }),
+  },
+  {
+    method: 'POST',
+    path: '/staff/products/option-groups/:groupId/items',
+    permission: 'catalog.manage',
+    success: 201,
+    body: () => ({ name: 'Doce de leite', priceCents: 300 }),
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/products/option-items/:itemId',
+    permission: 'catalog.manage',
+    success: 200,
+    body: () => ({ version: 1, name: 'Choc' }),
+  },
+  {
+    method: 'PUT',
+    path: '/staff/products/products/:productId/option-groups',
+    permission: 'catalog.manage',
+    success: 200,
+    body: (catalog) => ({ groupIds: [catalog.optionGroups[0]!.id] }),
+  },
+  {
     method: 'POST',
     path: '/staff/products/categories',
     permission: 'catalog.manage',
@@ -110,7 +159,9 @@ const urlOf = (path: string, catalog: StaffProductCatalog) => {
   return path
     .replace(':categoryId', staffCategoryOf(catalog, 'Refrigerantes').id)
     .replace(':productId', coca.id)
-    .replace(':variantId', coca.variants[0]!.id);
+    .replace(':variantId', coca.variants[0]!.id)
+    .replace(':groupId', catalog.optionGroups[0]!.id)
+    .replace(':itemId', catalog.optionGroups[0]!.items[0]!.id);
 };
 
 describe('A8. matriz papel × rota', () => {

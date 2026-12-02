@@ -266,7 +266,7 @@ export async function lockProductCatalogRows(tx: TenantTx): Promise<void> {
   await sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`.execute(tx);
 }
 
-type CountedTable = 'productCategories' | 'products';
+type CountedTable = 'productCategories' | 'products' | 'productOptionGroups' | 'productOptionItems';
 
 const countOf = async (tx: TenantTx, table: CountedTable): Promise<number> => {
   const { total } = await tx
@@ -280,6 +280,9 @@ const countOf = async (tx: TenantTx, table: CountedTable): Promise<number> => {
 /** Conta também os inativos. */
 export const countCategories = (tx: TenantTx) => countOf(tx, 'productCategories');
 export const countProducts = (tx: TenantTx) => countOf(tx, 'products');
+export const countGroups = (tx: TenantTx) => countOf(tx, 'productOptionGroups');
+/** Somando todos os grupos. */
+export const countItems = (tx: TenantTx) => countOf(tx, 'productOptionItems');
 
 export async function countVariants(tx: TenantTx, productId: string): Promise<number> {
   const { total } = await tx
@@ -495,7 +498,12 @@ export async function listVariantIds(tx: TenantTx, productId: string): Promise<s
   return rows.map((row) => row.id);
 }
 
-type OrderedTable = 'productCategories' | 'products' | 'productVariants';
+type OrderedTable =
+  | 'productCategories'
+  | 'products'
+  | 'productVariants'
+  | 'productOptionGroups'
+  | 'productOptionItems';
 
 /** sort = posição, um UPDATE por id. Não mexe no version; o updated_at muda. */
 export async function writeOrder(tx: TenantTx, table: OrderedTable, ids: string[]): Promise<void> {
@@ -507,4 +515,206 @@ export async function writeOrder(tx: TenantTx, table: OrderedTable, ids: string[
       .where('id', '=', id)
       .execute();
   }
+}
+
+// ── Grupos, opções e ligação (T05) ─────────────────────────────────
+
+export interface GroupChanges {
+  name?: string | undefined;
+  minSelect?: number | undefined;
+  maxSelect?: number | undefined;
+  active?: boolean | undefined;
+}
+
+export interface ItemChanges {
+  name?: string | undefined;
+  priceCents?: number | undefined;
+  active?: boolean | undefined;
+}
+
+export async function nextGroupSort(tx: TenantTx): Promise<number> {
+  const row = await tx
+    .selectFrom('productOptionGroups')
+    .select((eb) => eb.fn.max('sort').as('max'))
+    .where('tenantId', '=', tx.tenantId)
+    .executeTakeFirstOrThrow();
+  return nextOf(row.max);
+}
+
+export async function nextItemSort(tx: TenantTx, groupId: string): Promise<number> {
+  const row = await tx
+    .selectFrom('productOptionItems')
+    .select((eb) => eb.fn.max('sort').as('max'))
+    .where('tenantId', '=', tx.tenantId)
+    .where('groupId', '=', groupId)
+    .executeTakeFirstOrThrow();
+  return nextOf(row.max);
+}
+
+export function insertGroup(
+  tx: TenantTx,
+  row: Row<'productOptionGroups'>,
+): Promise<OptionGroupRow> {
+  return tx
+    .insertInto('productOptionGroups')
+    .values({ ...row, tenantId: tx.tenantId })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+}
+
+export function findGroup(tx: TenantTx, id: string): Promise<OptionGroupRow | undefined> {
+  return tx
+    .selectFrom('productOptionGroups')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .executeTakeFirst();
+}
+
+/** Devolve undefined se nenhuma linha tinha esse id e essa versão. */
+export function updateGroup(
+  tx: TenantTx,
+  id: string,
+  version: number,
+  changes: GroupChanges,
+): Promise<OptionGroupRow | undefined> {
+  return tx
+    .updateTable('productOptionGroups')
+    .set({ ...changes, version: version + 1, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('version', '=', version)
+    .returningAll()
+    .executeTakeFirst();
+}
+
+/** Todos os grupos do tenant, por (sort, name). */
+export function listGroups(tx: TenantTx): Promise<OptionGroupRow[]> {
+  return tx
+    .selectFrom('productOptionGroups')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .orderBy('sort')
+    .orderBy('name')
+    .execute();
+}
+
+export async function listGroupIds(tx: TenantTx): Promise<string[]> {
+  const rows = await tx
+    .selectFrom('productOptionGroups')
+    .select('id')
+    .where('tenantId', '=', tx.tenantId)
+    .execute();
+  return rows.map((row) => row.id);
+}
+
+/** Os ids que existem neste tenant, entre os pedidos. */
+export async function findGroupIds(tx: TenantTx, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const rows = await tx
+    .selectFrom('productOptionGroups')
+    .select('id')
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', 'in', ids)
+    .execute();
+  return rows.map((row) => row.id);
+}
+
+const selectItems = (tx: TenantTx) =>
+  tx
+    .selectFrom('productOptionItems as item')
+    .selectAll('item')
+    .select(soldOutNow('item'))
+    .where('item.tenantId', '=', tx.tenantId)
+    .orderBy('item.sort')
+    .orderBy('item.name');
+
+/** As opções de um grupo, inativas inclusive, com o esgotado efetivo. */
+export function listGroupItems(tx: TenantTx, groupId: string): Promise<OptionItemRow[]> {
+  return selectItems(tx).where('item.groupId', '=', groupId).execute();
+}
+
+/** As opções do tenant, de todos os grupos. */
+export function listAllItems(tx: TenantTx): Promise<OptionItemRow[]> {
+  return selectItems(tx).execute();
+}
+
+export function findItemRow(tx: TenantTx, id: string): Promise<OptionItemRow | undefined> {
+  return selectItems(tx).where('item.id', '=', id).executeTakeFirst();
+}
+
+export async function listItemIds(tx: TenantTx, groupId: string): Promise<string[]> {
+  const rows = await tx
+    .selectFrom('productOptionItems')
+    .select('id')
+    .where('tenantId', '=', tx.tenantId)
+    .where('groupId', '=', groupId)
+    .execute();
+  return rows.map((row) => row.id);
+}
+
+export async function countActiveItems(tx: TenantTx, groupId: string): Promise<number> {
+  const { total } = await tx
+    .selectFrom('productOptionItems')
+    .select((eb) => eb.fn.countAll().as('total'))
+    .where('tenantId', '=', tx.tenantId)
+    .where('groupId', '=', groupId)
+    .where('active', '=', true)
+    .executeTakeFirstOrThrow();
+  return Number(total);
+}
+
+export async function insertItem(tx: TenantTx, row: Row<'productOptionItems'>): Promise<void> {
+  await tx
+    .insertInto('productOptionItems')
+    .values({ ...row, tenantId: tx.tenantId })
+    .execute();
+}
+
+export function findItem(
+  tx: TenantTx,
+  id: string,
+): Promise<Found<'productOptionItems'> | undefined> {
+  return tx
+    .selectFrom('productOptionItems')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .executeTakeFirst();
+}
+
+/** Devolve se alguma linha mudou: false = versão antiga ou id inexistente. */
+export async function updateItem(
+  tx: TenantTx,
+  id: string,
+  version: number,
+  changes: ItemChanges,
+): Promise<boolean> {
+  const updated = await tx
+    .updateTable('productOptionItems')
+    .set({ ...changes, version: version + 1, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('version', '=', version)
+    .returning('id')
+    .executeTakeFirst();
+  return updated !== undefined;
+}
+
+/** Apaga as ligações do produto e grava as novas, com sort = posição. Não mexe no produto. */
+export async function replaceProductLinks(
+  tx: TenantTx,
+  productId: string,
+  groupIds: string[],
+): Promise<void> {
+  await tx
+    .deleteFrom('productOptionGroupLinks')
+    .where('tenantId', '=', tx.tenantId)
+    .where('productId', '=', productId)
+    .execute();
+  if (groupIds.length === 0) return;
+  await tx
+    .insertInto('productOptionGroupLinks')
+    .values(groupIds.map((groupId, sort) => ({ tenantId: tx.tenantId, productId, groupId, sort })))
+    .execute();
 }

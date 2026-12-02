@@ -2,8 +2,11 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   CreateProductInput,
+  CreateProductOptionGroupInput,
   ERRORS,
+  SetProductOptionGroupsInput,
   UpdateProductInput,
+  UpdateProductOptionGroupInput,
   UpdateProductVariantInput,
   ProductItemInput,
   ProductQuote,
@@ -92,5 +95,32 @@ describe('contratos de produto', () => {
     expect(UpdateProductVariantInput.safeParse({ version: 1, priceCents: 1_000_000 }).success).toBe(
       true,
     );
+  });
+
+  it('C10: UpdateProductOptionGroupInput só com minSelect é recusado', () => {
+    const result = UpdateProductOptionGroupInput.safeParse({ version: 1, minSelect: 1 });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((i) => i.message)).toContain(
+      'Envie o mínimo e o máximo juntos',
+    );
+    expect(
+      UpdateProductOptionGroupInput.safeParse({ version: 1, minSelect: 1, maxSelect: 2 }).success,
+    ).toBe(true);
+  });
+
+  it('C11: CreateProductOptionGroupInput com mínimo 3 e máximo 2 é recusado', () => {
+    expect(
+      CreateProductOptionGroupInput.safeParse({ name: 'Molhos', minSelect: 3, maxSelect: 2 })
+        .success,
+    ).toBe(false);
+    expect(
+      CreateProductOptionGroupInput.safeParse({ name: 'Molhos', minSelect: 2, maxSelect: 2 })
+        .success,
+    ).toBe(true);
+  });
+
+  it('C12: SetProductOptionGroupsInput recusa id repetido e aceita []', () => {
+    expect(SetProductOptionGroupsInput.safeParse({ groupIds: [id(1), id(1)] }).success).toBe(false);
+    expect(SetProductOptionGroupsInput.safeParse({ groupIds: [] }).success).toBe(true);
   });
 });
