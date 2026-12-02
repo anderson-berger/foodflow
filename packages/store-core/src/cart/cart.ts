@@ -1,7 +1,8 @@
-// Carrinho só em memória: recarregar a página esvazia (spec 001, 001c).
+// Carrinho, salvo no aparelho por 24 h desde a última mudança (tarefa 003/T05).
 import type { PizzaQuote } from '@foodflow/contracts';
 import { defineStore } from 'pinia';
 import { computed, shallowRef } from 'vue';
+import { loadCart, saveCart } from './storage.js';
 
 export interface CartItem {
   id: string;
@@ -10,18 +11,23 @@ export interface CartItem {
 }
 
 export const useCartStore = defineStore('cart', () => {
-  const items = shallowRef<CartItem[]>([]);
+  const items = shallowRef<CartItem[]>(loadCart());
   const count = computed(() => items.value.length);
   const totalCents = computed(() =>
     items.value.reduce((sum, item) => sum + item.quote.totalCents, 0),
   );
 
+  function set(next: CartItem[]) {
+    items.value = next;
+    saveCart(next);
+  }
+
   function add(sizeName: string, quote: PizzaQuote) {
-    items.value = [...items.value, { id: crypto.randomUUID(), sizeName, quote }];
+    set([...items.value, { id: crypto.randomUUID(), sizeName, quote }]);
   }
 
   function remove(id: string) {
-    items.value = items.value.filter((item) => item.id !== id);
+    set(items.value.filter((item) => item.id !== id));
   }
 
   return { items, count, totalCents, add, remove };

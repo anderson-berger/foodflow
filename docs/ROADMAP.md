@@ -1,13 +1,13 @@
 # FoodFlow — Roadmap até a v1
 
 > Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no `tarefa-NN.md` dela; aqui fica só a ordem, a dependência e o status.
-> Atualizado em: 02/12/2026, depois da 003-T04.
+> Atualizado em: 02/12/2026, depois da 003-T05 (em revisão).
 
 **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · spec **003a** (núcleo da loja) · próxima tarefa liberada: **003-T05**.
+**Marco 1 — O pedido funciona** · spec **003a** (núcleo da loja) · 003-T05 em revisão; nenhuma nova tarefa liberada até o merge.
 
 Bloqueio à vista: a **H1** (Marco 0) precisa de resposta antes da spec 006.
 
@@ -79,8 +79,8 @@ A 003a só muda código de lugar: nenhum teste muda de asserção, e a loja fica
 | 003-T01 | Criação do pacote `store-core` e das regras de fronteira no dependency-cruiser | — | Sonnet | ✔ feita | **Concluída (PR #39)** |
 | 003-T02 | Mudança do cardápio de teste, do fetch falso, do `format` e do `menu` para o `store-core` | T01 | Haiku | | **Concluída (`82f219c`, sem PR)** |
 | 003-T03 | Mudança do montador (`usePizzaBuilder`) e do carrinho para o `store-core` | T02 | Haiku ou Sonnet | | **Concluída (`34ca10a`, sem PR)** |
-| 003-T04 | Mudança do carregamento da loja (`storefront`) e do `useAddToCart`; docs e aceite da 003a | T03 | Sonnet | | **Concluída (PR da 003-T04)** |
-| 003-T05 | Carrinho persistente no aparelho por 24 horas | T04 | Sonnet | ✔ | **Liberada** |
+| 003-T04 | Mudança do carregamento da loja (`storefront`) e do `useAddToCart`; docs e aceite da 003a | T03 | Sonnet | | **Concluída (PR #42)** |
+| 003-T05 | Carrinho persistente no aparelho por 24 horas | T04 | Sonnet | ✔ | **Em revisão** |
 | 003-T06 | Nome do produto numa constante só, com lint contra o nome escrito à mão | — | Haiku | | **Concluída (PR #40)** |
 
 **A 003a termina quando:** a T04 e a T05 estão na `main`, o e2e do montador passa sem mudança e o carrinho sobrevive a um recarregamento da página.

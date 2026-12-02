@@ -132,7 +132,7 @@ Uma página, `/cardapio/pizzas`, com a aba na URL (`?aba=`). Sem `catalog.manage
 - **`/`**: o cardápio por categoria, com "a partir de", e a barra do carrinho.
 - **`/montar`** (`?sabor=<id>` opcional): dois passos. As regras ficam em [`usePizzaBuilder`](../../packages/store-core/src/pizza-builder/usePizzaBuilder.ts), testável sem tela; os componentes só ligam botões a ele.
 - **Adicionar** ([`useAddToCart`](../../packages/store-core/src/pizza-builder/useAddToCart.ts)): o item só entra no carrinho se o servidor devolver o mesmo preço unitário. Preço diferente ou `422` recarrega o cardápio e tira da pizza o que sumiu.
-- **Carrinho:** só em memória, sem checkout. Recarregar a página o esvazia.
+- **Carrinho:** fica salvo no aparelho (`localStorage`, chave `ff.cart.v1`) por 24 h desde a última mudança; vencido ou inválido, começa vazio. O preço salvo é o que o servidor confirmou no "Adicionar"; o checkout recalcula tudo no servidor (decisão 14). Sem `localStorage`, vale só em memória. Ainda sem checkout.
 - **Cores:** todas em [`tokens.css`](../../apps/loja/src/css/tokens.css), num tema único. A cor do sabor vem do cadastro; sem ela, de uma paleta de reserva.
 
 ## De onde vem o cardápio

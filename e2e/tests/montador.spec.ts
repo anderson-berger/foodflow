@@ -1,4 +1,4 @@
-// E2, E3 e o celular (spec 001, 001c, aceite): o montador de ponta a ponta nos dois tenants,
+// E2, E3, E4 e o celular (spec 001, 001c, aceite): o montador de ponta a ponta nos dois tenants,
 // com o cardápio do dev:seed.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
@@ -41,6 +41,24 @@ test('E2: monta uma meio a meio no forno-alto e a vê na barra do carrinho', asy
   await footerButton(store, 'Adicionar', '49,90').click();
 
   await expect(store.getByRole('heading', { name: 'Forno Alto' })).toBeVisible();
+  await expect(store.getByRole('button', { name: /Ver carrinho/ })).toHaveText(
+    /^\s*1\s*Ver carrinho\s*R\$\s49,90\s*$/,
+  );
+  await store.context().close();
+});
+
+test('E4: o carrinho sobrevive a recarregar a página', async ({ browser }) => {
+  const store = await visitStore(browser, 'forno-alto');
+  await openBuilder(store);
+
+  await addFlavor(store, 'Calabresa');
+  await addFlavor(store, 'Margherita');
+  await footerButton(store, 'Continuar', '49,90').click();
+  await footerButton(store, 'Adicionar', '49,90').click();
+  await expect(store.getByRole('button', { name: /Ver carrinho/ })).toBeVisible();
+
+  await store.reload();
+
   await expect(store.getByRole('button', { name: /Ver carrinho/ })).toHaveText(
     /^\s*1\s*Ver carrinho\s*R\$\s49,90\s*$/,
   );
