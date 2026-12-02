@@ -5,6 +5,7 @@ import {
   type PizzaSize,
   type Role,
   type StaffPizzaCatalog,
+  type StaffProductCatalog,
   type Unit,
 } from '@foodflow/contracts';
 
@@ -255,6 +256,79 @@ export function demoStaffCatalog(): StaffPizzaCatalog {
         ['Bacon', [500, 600, 800, 1000]],
         ['Azeitona preta', [300, 400, 500, 600]],
       ]),
+    ],
+  };
+}
+
+/** O seed de demonstração de produtos (spec 004, 12), como o admin o recebe. O id é o nome. */
+export function staffProductCatalog(): StaffProductCatalog {
+  const availability = { soldOut: false, until: null };
+  const row = (id: string, name: string, sort: number) => ({
+    id,
+    name,
+    sort,
+    active: true,
+    ...stamps,
+  });
+  const variants = (productId: string, list: [string, number][]) =>
+    list.map(([name, priceCents], sort) => ({
+      ...row(`${productId}/${name}`, name, sort),
+      productId,
+      priceCents,
+      availability,
+    }));
+  const product = (
+    id: string,
+    categoryId: string,
+    sort: number,
+    list: [string, number][],
+    extra: { featured?: boolean; optionGroupIds?: string[] } = {},
+  ) => ({
+    ...row(id, id, sort),
+    categoryId,
+    description: '',
+    featured: extra.featured ?? false,
+    availability,
+    variants: variants(id, list),
+    optionGroupIds: extra.optionGroupIds ?? [],
+  });
+  const items = (groupId: string, list: [string, number][]) =>
+    list.map(([name, priceCents], sort) => ({
+      ...row(`${groupId}/${name}`, name, sort),
+      groupId,
+      priceCents,
+      availability,
+    }));
+
+  return {
+    categories: [row('Refrigerantes', 'Refrigerantes', 0), row('Sobremesas', 'Sobremesas', 1)],
+    products: [
+      product(
+        'Coca-Cola',
+        'Refrigerantes',
+        0,
+        [
+          ['Lata 350 ml', 600],
+          ['2 L', 1400],
+        ],
+        { featured: true },
+      ),
+      product('Guaraná', 'Refrigerantes', 1, [
+        ['Lata 350 ml', 550],
+        ['2 L', 1200],
+      ]),
+      product('Pudim', 'Sobremesas', 0, [['Fatia', 1200]], { optionGroupIds: ['Calda extra'] }),
+    ],
+    optionGroups: [
+      {
+        ...row('Calda extra', 'Calda extra', 0),
+        minSelect: 0,
+        maxSelect: 1,
+        items: items('Calda extra', [
+          ['Chocolate', 200],
+          ['Caramelo', 200],
+        ]),
+      },
     ],
   };
 }

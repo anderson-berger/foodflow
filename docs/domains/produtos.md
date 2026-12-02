@@ -89,6 +89,17 @@ Todas as rotas abaixo pedem `catalog.manage`. As respostas de `ProductOptionGrou
 - **Preço da opção:** um só (`priceCents`), sem tabela por tamanho.
 - **Trava:** `lockProductCatalog(tx)` precisa ser chamada, no começo da transação, por toda gravação que cria (limite de grupo ou de opção), que muda `minSelect` ou `active` de grupo, que muda `active` de opção, que reordena grupos ou opções e que troca a ligação produto–grupo. Os `PATCH` que mudam só nome ou preço não a pegam. Quem criar um caminho novo desses precisa chamá-la e entrar no teste de concorrência.
 
+## Telas do admin (T09)
+
+`/cardapio/produtos` ([`product-catalog`](../../apps/admin/src/modules/product-catalog/useProductCatalog.ts)), com `catalog.read`. O menu lateral tem "Pizzas" e "Produtos". Abas em `?aba=`: `categorias`, `produtos` (padrão) e `adicionais`. Quem não tem `catalog.manage` vê tudo desabilitado e sem botão de gravar.
+
+- **Estado:** `useProductCatalog` tem `catalog`, `loading`, `saving`, `error`, `notice`, `canManage`, `load()` e `save(call)`. Toda gravação passa pelo `save`, que recarrega o catálogo. `version_conflict` e `order_mismatch` recarregam e mostram a `notice` de conflito; os outros erros viram `error`, sem recarregar.
+- **Categorias:** uma linha por categoria (nome, "Ativa", Salvar, setas) e uma linha para criar.
+- **Produtos:** um bloco por categoria, com o preço (a variação mais barata, "a partir de" se houver mais de uma), os selos e as setas. O `ProductDialog` cria (com as variações) e edita em três seções: dados, variações e adicionais do produto (`setProductOptionGroups` com a lista inteira).
+- **Adicionais:** um cartão por grupo, com as opções dentro e uma linha para criar. O `groupChanges` manda `minSelect` e `maxSelect` juntos.
+- **Regras sem tela:** `reorder.ts`, `product-form.ts`, `variant-form.ts` e `group-form.ts`. O preço é texto ("6,50"), convertido pelo `parseReais` da pizza.
+- **Fora daqui:** esgotado e disponibilidade (T10), fotos (spec 007).
+
 ## Seed
 
 `seedProductCatalog(tx, seed)` grava o `DEMO_PRODUCT_SEED` (spec 004, 12): Refrigerantes (Coca-Cola em destaque e Guaraná, com lata e 2 L) e Sobremesas (Pudim, com a Calda extra). A ordem no seed é a ordem de exibição. Grupo desconhecido no seed é erro de programação. O tenant que já tem alguma categoria não é alterado, e a função devolve `false`.

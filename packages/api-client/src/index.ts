@@ -2,6 +2,7 @@
 import { authApi } from './auth.js';
 import { createRequest, type Fetch } from './http.js';
 import { pizzaStaffApi } from './pizza-staff.js';
+import { productsStaffApi } from './products-staff.js';
 import { publicApi } from './public.js';
 import { unitsApi } from './units.js';
 
@@ -15,6 +16,13 @@ export type {
   NewPizzaSize,
   NewPriceTier,
 } from './pizza-staff.js';
+export type {
+  NewProduct,
+  NewProductCategory,
+  NewProductOptionGroup,
+  NewProductOptionItem,
+  NewProductVariant,
+} from './products-staff.js';
 
 export interface ApiClientOptions {
   /** Só para testes. */
@@ -29,6 +37,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
     ...unitsApi(request),
     ...publicApi(request),
     ...pizzaStaffApi(request),
+    ...productsStaffApi(request),
   };
 }
 

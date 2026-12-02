@@ -27,6 +27,23 @@ const names = [
   'updateOptionItem',
   'getPizzaSettings',
   'putPizzaSettings',
+  'getStaffProductCatalog',
+  'createProductCategory',
+  'updateProductCategory',
+  'reorderProductCategories',
+  'createProduct',
+  'updateProduct',
+  'reorderProducts',
+  'createProductVariant',
+  'updateProductVariant',
+  'reorderProductVariants',
+  'setProductOptionGroups',
+  'createProductOptionGroup',
+  'updateProductOptionGroup',
+  'reorderProductOptionGroups',
+  'createProductOptionItem',
+  'updateProductOptionItem',
+  'reorderProductOptionItems',
 ] as const satisfies readonly (keyof ApiClient)[];
 
 export const api = Object.fromEntries(names.map((name) => [name, vi.fn()])) as Record<
