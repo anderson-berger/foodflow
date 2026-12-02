@@ -3,7 +3,7 @@ import type { App } from 'vue';
 import { defineComponent, h, nextTick, shallowRef } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import BuilderSummary from '../modules/pizza-builder/components/BuilderSummary.vue';
-import { usePizzaBuilder, type PizzaBuilder } from '../modules/pizza-builder/usePizzaBuilder';
+import { usePizzaBuilder, type PizzaBuilder } from '@foodflow/store-core';
 import { DEMO_CATALOG, FLAVOR, ITEM } from '@foodflow/store-core/testing';
 import { all, get, mountPage, text } from './helpers';
 

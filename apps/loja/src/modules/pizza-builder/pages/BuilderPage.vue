@@ -11,7 +11,7 @@ import OptionGroupPicker from '../components/OptionGroupPicker.vue';
 import RemoveFractionsDialog from '../components/RemoveFractionsDialog.vue';
 import SizePicker from '../components/SizePicker.vue';
 import { useAddToCart, type AddToCart } from '../useAddToCart';
-import { usePizzaBuilder, type PizzaBuilder } from '../usePizzaBuilder';
+import { usePizzaBuilder, type PizzaBuilder } from '@foodflow/store-core';
 
 const storefront = useStorefrontStore();
 const route = useRoute();

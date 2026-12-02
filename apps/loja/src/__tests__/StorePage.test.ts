@@ -4,7 +4,7 @@ import { quotePizza } from '@foodflow/pizza-pricing';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StorePage from '../pages/StorePage.vue';
-import { useCartStore } from '../stores/cart';
+import { useCartStore } from '@foodflow/store-core';
 import { DEMO_CATALOG, FLAVOR, ITEM, SIZE } from '@foodflow/store-core/testing';
 import { all, apiError, fakeApi, get, json, mountPage, settle, text } from './helpers';
 

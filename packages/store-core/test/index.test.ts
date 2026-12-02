@@ -4,7 +4,14 @@ import * as core from '../src/index.js';
 describe('entrada pública do store-core', () => {
   it('expõe só o que a loja usa', () => {
     expect(Object.keys(core).sort()).toEqual(
-      ['formatCents', 'fromPriceCents', 'maxFlavorsOf', 'tierBadge'].sort(),
+      [
+        'formatCents',
+        'fromPriceCents',
+        'maxFlavorsOf',
+        'tierBadge',
+        'useCartStore',
+        'usePizzaBuilder',
+      ].sort(),
     );
   });
 });

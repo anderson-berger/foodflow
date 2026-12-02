@@ -2,8 +2,8 @@
 import type { PublicPizzaCatalog } from '@foodflow/contracts';
 import { describe, expect, it } from 'vitest';
 import { shallowRef } from 'vue';
-import { usePizzaBuilder } from '../modules/pizza-builder/usePizzaBuilder';
-import { DEMO_CATALOG, FLAVOR, GROUP, ITEM, SIZE } from '@foodflow/store-core/testing';
+import { usePizzaBuilder } from '../src/index.js';
+import { DEMO_CATALOG, FLAVOR, GROUP, ITEM, SIZE } from '../testing/index.js';
 
 function build(change?: (catalog: PublicPizzaCatalog) => void, initialFlavorId?: string) {
   const data = structuredClone(DEMO_CATALOG);

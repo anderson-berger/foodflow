@@ -2,8 +2,7 @@
 // A barra do carrinho e a lista dos itens (spec 001, 001c, item 1). Precisa estar num
 // q-layout: o q-footer reserva o espaço, e a barra não cobre o fim da página.
 import { shallowRef } from 'vue';
-import { useCartStore } from '../../../stores/cart';
-import { formatCents } from '@foodflow/store-core';
+import { formatCents, useCartStore } from '@foodflow/store-core';
 
 const cart = useCartStore();
 const open = shallowRef(false);

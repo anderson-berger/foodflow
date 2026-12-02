@@ -4,7 +4,7 @@ import type { PublicPizzaCatalog } from '@foodflow/contracts';
 import { flavorShares } from '@foodflow/pizza-pricing';
 import { computed } from 'vue';
 import { flavorColor } from '../colors';
-import type { PizzaBuilder } from '../usePizzaBuilder';
+import type { PizzaBuilder } from '@foodflow/store-core';
 import PizzaDrawing from './PizzaDrawing.vue';
 
 const props = defineProps<{ catalog: PublicPizzaCatalog; builder: PizzaBuilder }>();
