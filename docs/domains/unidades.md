@@ -66,3 +66,13 @@ Toda gravação de turno, configuração ou bairro toma, no começo, um advisory
 ## Esgotado no fuso do restaurante
 
 O `soldOutUntil(now, mode, timeZone)` do `next_day` volta às 05:00 **do fuso do restaurante** (em Manaus, 09:00Z). O `setAvailability` lê o `tenants.time_zone` da mesma forma que o estado.
+
+## Telas do admin
+
+Em `apps/admin/src/modules/units/`. As regras ficam em `.ts` testável; as telas só ligam os campos.
+
+- **Lista de unidades:** cada unidade mostra o `unitStatusText` (hora local do navegador): "Aberta até 23:30", "Pausada até 21:10", "Fechada · abre hoje às 18:00" (ou "amanhã", ou o dia da semana) e "Fechada · sem horário". O botão **Pausar** (aberta) ou **Retomar** (pausada) chama `POST /close` ou `POST /open`; fechada pelo horário, não há botão. Sem `units.toggle_open`, só o texto. `422 unit_not_in_shift` mostra a mensagem do erro.
+- **Unidade, ao editar:** abas escolhidas em `?aba=` (`dados`, `horarios`, `entrega`, `pagamento`). Criar continua só com os dados. O estado das abas novas é o `useUnitOperation`, que lê `GET /operation` e recarrega depois de cada gravação (`409` recarrega e avisa).
+- **Horários** (`shifts-form.ts`): uma linha por dia, até 3 turnos, "vira o dia" e "24 horas", "Copiar para todos os dias" e um "Salvar semana" (`PUT /shifts`). Hora inválida, mais de 3 turnos e sobreposição são barrados antes da API.
+- **Entrega** e **Pagamento** (`settings-form.ts`): um formulário só, gravado junto com o "Salvar" de qualquer das duas abas (`PUT /settings`). O que o modo desligado não usa vai como `null` (taxa fora do modo fixo, tempos do que está desligado, Pix com o Pix desligado). Os bairros têm Salvar por linha, setas e uma linha para criar; só a criação, a edição e a ordem chamam a API de bairros.
+- **Prévia do Pix:** "Gerar prévia de R$ 1,00" chama `POST /pix-preview` e mostra o "copia e cola" num campo só leitura, com "Copiar". Usa a chave **gravada**: salve antes de gerar. Sem QR code.

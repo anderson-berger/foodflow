@@ -6,6 +6,7 @@ import { pizzaStaffApi } from './pizza-staff.js';
 import { productsStaffApi } from './products-staff.js';
 import { publicApi } from './public.js';
 import { unitsApi } from './units.js';
+import { unitsOperationApi } from './units-operation.js';
 
 export { ApiError, toApiError, type ApiErrorCode } from './errors.js';
 export type { Fetch } from './http.js';
@@ -36,6 +37,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
   return {
     ...authApi(request),
     ...unitsApi(request),
+    ...unitsOperationApi(request),
     ...publicApi(request),
     ...pizzaStaffApi(request),
     ...productsStaffApi(request),

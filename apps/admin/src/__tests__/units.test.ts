@@ -10,40 +10,61 @@ beforeEach(() => {
   vi.resetAllMocks();
 });
 
-describe('interruptor Aberta/Fechada', () => {
-  async function listWithOneUnit() {
-    api.listUnits.mockResolvedValue([unit()]);
+describe('Pausar e Retomar', () => {
+  const open = (overrides = {}) =>
+    unit({
+      isOpen: true,
+      status: { open: true, paused: false, closesAt: '2026-01-01T23:30:00.000Z', opensAt: null },
+      ...overrides,
+    });
+
+  async function listWith(current = open()) {
+    api.listUnits.mockResolvedValue([current]);
     const state = useUnits();
     await state.load();
     return state;
   }
 
   it('fica em andamento até a resposta e ignora um segundo toque', async () => {
-    const { units, toggling, setOpen } = await listWithOneUnit();
+    const { units, toggling, pause, resume } = await listWith();
     let finish!: () => void;
-    api.openUnit.mockReturnValue(
-      new Promise((resolve) => (finish = () => resolve(unit({ isOpen: true })))),
+    api.closeUnit.mockReturnValue(
+      new Promise(
+        (resolve) =>
+          (finish = () =>
+            resolve(
+              unit({
+                status: {
+                  open: false,
+                  paused: true,
+                  closesAt: null,
+                  opensAt: '2026-01-01T23:30:00.000Z',
+                },
+              }),
+            )),
+      ),
     );
 
-    const first = setOpen(units.value[0]!, true);
+    const first = pause(units.value[0]!);
     expect(toggling.has('unit-1')).toBe(true);
-    expect(units.value[0]!.isOpen).toBe(true);
-    await setOpen(units.value[0]!, false);
+    expect(units.value[0]!.status.paused).toBe(true);
+    await resume(units.value[0]!);
 
     finish();
     await first;
     expect(toggling.has('unit-1')).toBe(false);
-    expect(api.openUnit).toHaveBeenCalledTimes(1);
-    expect(api.closeUnit).not.toHaveBeenCalled();
+    expect(api.closeUnit).toHaveBeenCalledTimes(1);
+    expect(api.closeUnit).toHaveBeenCalledWith('unit-1');
+    expect(api.openUnit).not.toHaveBeenCalled();
   });
 
   it('volta ao estado anterior se a chamada falhar', async () => {
-    const { units, toggling, error, setOpen } = await listWithOneUnit();
-    api.openUnit.mockRejectedValue(new TypeError('sem rede'));
+    const { units, toggling, error, pause } = await listWith();
+    api.closeUnit.mockRejectedValue(new TypeError('sem rede'));
 
-    await setOpen(units.value[0]!, true);
+    await pause(units.value[0]!);
 
-    expect(units.value[0]!.isOpen).toBe(false);
+    expect(units.value[0]).toEqual(open());
     expect(toggling.size).toBe(0);
     expect(error.value).toBe('Não foi possível falar com o servidor. Tente de novo.');
   });
