@@ -10,6 +10,9 @@ export const PERMISSIONS = [
   'catalog.read',
   'catalog.manage',
   'catalog.toggle_availability',
+  'orders.read',
+  'orders.advance',
+  'orders.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -22,6 +25,9 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'catalog.read',
     'catalog.manage',
     'catalog.toggle_availability',
+    'orders.read',
+    'orders.advance',
+    'orders.manage',
   ],
   manager: [
     'units.read',
@@ -30,8 +36,25 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'catalog.read',
     'catalog.manage',
     'catalog.toggle_availability',
+    'orders.read',
+    'orders.advance',
+    'orders.manage',
   ],
-  attendant: ['units.read', 'units.toggle_open', 'catalog.read', 'catalog.toggle_availability'],
-  kitchen: ['units.read', 'catalog.read', 'catalog.toggle_availability'],
+  attendant: [
+    'units.read',
+    'units.toggle_open',
+    'catalog.read',
+    'catalog.toggle_availability',
+    'orders.read',
+    'orders.advance',
+    'orders.manage',
+  ],
+  kitchen: [
+    'units.read',
+    'catalog.read',
+    'catalog.toggle_availability',
+    'orders.read',
+    'orders.advance',
+  ],
   courier: [],
 };
