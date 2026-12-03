@@ -69,6 +69,13 @@ module.exports = {
       to: { pathNot: '^packages/opening-hours/' },
     },
     {
+      name: 'pix-no-deps',
+      comment: 'O pix é função pura e roda no navegador: não importa nada de fora do pacote.',
+      severity: 'error',
+      from: { path: '^packages/pix/', pathNot: '^packages/pix/test/|\\.test\\.ts$' },
+      to: { pathNot: '^packages/pix/' },
+    },
+    {
       name: 'api-client-only-contracts-zod',
       comment:
         'O api-client roda no navegador: só contracts e zod (os testes do pacote ficam de fora).',
