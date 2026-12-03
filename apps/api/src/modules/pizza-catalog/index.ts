@@ -2,3 +2,4 @@
 export { registerPizzaCatalogPublicRoutes } from './pizza-catalog.public.routes.js';
 export { registerPizzaCatalogRoutes } from './pizza-catalog.routes.js';
 export { DEMO_PIZZA_SEED, seedPizzaCatalog, type PizzaCatalogSeed } from './pizza-catalog.seed.js';
+export { setFlavorSoldOut, setOptionItemSoldOut } from './pizza-catalog.repository.js';

@@ -9,6 +9,7 @@ export const PERMISSIONS = [
   'units.toggle_open',
   'catalog.read',
   'catalog.manage',
+  'catalog.toggle_availability',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -20,9 +21,17 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'units.toggle_open',
     'catalog.read',
     'catalog.manage',
+    'catalog.toggle_availability',
   ],
-  manager: ['units.read', 'units.update', 'units.toggle_open', 'catalog.read', 'catalog.manage'],
-  attendant: ['units.read', 'units.toggle_open', 'catalog.read'],
-  kitchen: ['units.read', 'catalog.read'],
+  manager: [
+    'units.read',
+    'units.update',
+    'units.toggle_open',
+    'catalog.read',
+    'catalog.manage',
+    'catalog.toggle_availability',
+  ],
+  attendant: ['units.read', 'units.toggle_open', 'catalog.read', 'catalog.toggle_availability'],
+  kitchen: ['units.read', 'catalog.read', 'catalog.toggle_availability'],
   courier: [],
 };

@@ -1,5 +1,6 @@
 // Ponto único de montagem da aplicação (spec 000, 6.4).
 import { Hono } from 'hono';
+import { registerCatalogAvailabilityRoutes } from './modules/catalog-availability/index.js';
 import {
   registerPizzaCatalogPublicRoutes,
   registerPizzaCatalogRoutes,
@@ -61,6 +62,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   registerUnitsRoutes(app);
   registerPizzaCatalogRoutes(app);
   registerProductCatalogRoutes(app);
+  registerCatalogAvailabilityRoutes(app);
   registerUnitsPublicRoutes(app);
   registerPizzaCatalogPublicRoutes(app);
   registerProductCatalogPublicRoutes(app);

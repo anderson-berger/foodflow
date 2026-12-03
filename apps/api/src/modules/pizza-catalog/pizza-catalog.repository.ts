@@ -715,3 +715,35 @@ export async function replaceItemPrices(
     .values(prices.map((price) => ({ ...price, itemId, tenantId: tx.tenantId })))
     .execute();
 }
+
+// ── Esgotado (spec 004, 9.3) ───────────────────────────────────────
+
+type SoldOutTable = 'pizzaFlavors' | 'optionItems';
+
+/** Não mexe no version (decisão 89). Devolve false se o id não existe neste tenant. */
+async function writeSoldOut(
+  tx: TenantTx,
+  table: SoldOutTable,
+  id: string,
+  soldOut: boolean,
+  until: Date | null,
+): Promise<boolean> {
+  const updated = await tx
+    .updateTable(table)
+    .set({ soldOut, soldOutUntil: soldOut ? until : null, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .returning('id')
+    .executeTakeFirst();
+  return updated !== undefined;
+}
+
+export const setFlavorSoldOut = (tx: TenantTx, id: string, soldOut: boolean, until: Date | null) =>
+  writeSoldOut(tx, 'pizzaFlavors', id, soldOut, until);
+
+export const setOptionItemSoldOut = (
+  tx: TenantTx,
+  id: string,
+  soldOut: boolean,
+  until: Date | null,
+) => writeSoldOut(tx, 'optionItems', id, soldOut, until);

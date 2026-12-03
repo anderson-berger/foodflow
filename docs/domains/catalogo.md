@@ -47,7 +47,19 @@ O catálogo que a função recebe só tem o que está ativo. O que não está ne
 - **Esgotado:** sabor e opção têm `sold_out` e `sold_out_until`. Está esgotado quem tem `sold_out` e `until` nulo ou no futuro, pelo relógio do banco (`now()`), não pelo `ctx.clock`. O catálogo público traz `soldOut` (booleano); o do admin traz `availability: { soldOut, until }`, com `until` só enquanto vale.
 - **Cotação:** o `quotePizza` recusa o sabor esgotado (`flavor_sold_out`, passo 5b) e a opção esgotada (`option_sold_out`, passo 9b). Sabor ou opção inexistente e opção repetida vêm antes.
 - **Respostas de gravação** de sabor e opção são relidas com o esgotado efetivo.
-- A gravação do esgotado (rota, modos e permissão) é da T06b; a loja e o admin passam a usar esses campos nas T07, T08 e T10.
+- A gravação do esgotado (rota, modos e permissão) é da T06b, descrita abaixo; a loja e o admin passam a usar esses campos nas T07, T08 e T10.
+
+## Esgotado: gravação, modos e permissão (T06b)
+
+- **Rota:** `PUT /staff/catalog/availability` com `{ target, id, soldOut }`. Os alvos são `pizza_flavor`, `pizza_option`, `product`, `product_variant` e `product_option`. Item inativo pode ser marcado. Id que não existe no tenant dá `422` com o código do alvo (`flavor_not_found`, `option_not_found`, `product_not_found`, `variant_not_found`).
+- **Efeito:** grava `sold_out`, `sold_out_until` (nulo ao desmarcar) e `updated_at`. **O `version` não muda** (decisão 89): esgotar não conflita com edição.
+- **Dois modos** (`GET` e `PUT /staff/catalog/settings`, tabela `catalog_settings`; sem linha vale `next_day`, `version: 0`):
+  - `next_day`: o esgotado vale até as próximas **05:00** de `America/Sao_Paulo`, estritamente depois de agora. Às 04:59:59 vira 05:00 do mesmo dia; às 05:00 em ponto, 05:00 do dia seguinte. A conta é a função pura [`soldOutUntil`](../../apps/api/src/modules/catalog-availability/sold-out-until.ts); o fuso é fixo até a spec 005.
+  - `manual`: `until` nulo, vale até alguém reativar.
+- **Trocar o modo não mexe** no `until` de quem já está esgotado.
+- **Relógio:** o `now` vem de `select now()` na mesma transação, o mesmo relógio das leituras. O `ctx.clock` não entra: nos testes ele fica parado em 01/01/2026 e o esgotado nasceria vencido.
+- **Quem pode:** esgotar pede `catalog.toggle_availability` (owner, manager, attendant e kitchen; courier não). Ler as configurações pede `catalog.read`. Mudar o modo pede `catalog.manage` (owner e manager).
+- **Esgotar a única opção de um grupo obrigatório** é aceito (D5 não conta esgotado); o produto deixa de ser pedível pelo `isOrderable`.
 
 ## API pública
 
@@ -62,11 +74,11 @@ O `quote` não grava nada nem passa pelo `originGuard` (decisão 60).
 
 ## Permissões
 
-| Papel | `catalog.read` | `catalog.manage` |
-|---|---|---|
-| owner e manager | ✔ | ✔ |
-| attendant e kitchen | ✔ | |
-| courier | | |
+| Papel | `catalog.read` | `catalog.manage` | `catalog.toggle_availability` |
+|---|---|---|---|
+| owner e manager | ✔ | ✔ | ✔ |
+| attendant e kitchen | ✔ | | ✔ |
+| courier | | | |
 
 Não há escopo de unidade, porque o catálogo é do tenant (decisão 61).
 
