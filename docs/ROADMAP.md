@@ -7,7 +7,7 @@
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · próximo: spec **006** (pedido), que espera a **H1** e começa por uma sessão de estudo (decisão 98).
+**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · próximo: spec **006** (pedido). O estudo está feito ([`specs/006/estudo.md`](specs/006/estudo.md), decisões 99 a 101); a spec só é aprovada depois da **H1**.
 
 Bloqueio à vista: a **H1** (Marco 0) precisa de resposta antes da spec 006.
 
@@ -68,7 +68,7 @@ Corre junto com o Marco 1. Nenhuma linha de código espera por ele, exceto onde 
 | 1 | **003a** — Núcleo da loja (`store-core`) | Regras do montador e do carrinho fora do app; carrinho persistente; nome do produto num lugar só | **Concluída** (tarefas abaixo) |
 | 2 | **004** — Catálogo geral | Categorias, produtos simples, variações, adicionais, ordem e "esgotado hoje", no admin e na loja | **Concluída** ([spec](specs/004-catalogo-geral.md)) · tarefas abaixo |
 | 3 | **005** — Funcionamento da loja | Horários, pausar a loja, taxa fixa ou por bairro, retirada, pedido mínimo, tempo estimado, formas de pagamento e chave Pix | **Concluída** ([spec](specs/005-funcionamento-loja.md)) · tarefas abaixo |
-| 4 | **006** — Pedido | Checkout, pedido com snapshot, painel com alarme, aceitar e recusar, status, comanda de 80 mm, acompanhamento por link. Deve virar mais de uma fatia | Não especificada · **espera a H1** |
+| 4 | **006** — Pedido | Checkout, pedido com snapshot, painel com alarme, aceitar e recusar, status, comanda de 80 mm, acompanhamento por link. Deve virar mais de uma fatia | Estudo feito ([estudo](specs/006/estudo.md)) · spec **espera a H1** |
 
 ### 003a — Núcleo da loja · tarefas em [`specs/003/README.md`](specs/003/README.md)
 
