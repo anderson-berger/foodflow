@@ -7,9 +7,9 @@
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · próximo: spec **006** (pedido). Estudo feito e spec em rascunho ([`specs/006-pedido.md`](specs/006-pedido.md), decisões 102 a 112 propostas); a spec só é aprovada depois da **H1**.
+**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · próximo: spec **006** (pedido). Estudo feito e spec em rascunho ([`specs/006-pedido.md`](specs/006-pedido.md), decisões 102 a 112 propostas). A H1 foi assumida como "não depende" (decisão 113) e não trava mais a 006.
 
-Bloqueio à vista: a **H1** (Marco 0) precisa de resposta antes da spec 006.
+Risco à vista: a **H1** está assumida, não respondida. Se vier "depende", a decisão entre integrar e trocar de piloto é tomada antes do Marco 2 (`produto-v1.md`, H1).
 
 ## Como ler
 
@@ -51,13 +51,13 @@ Corre junto com o Marco 1. Nenhuma linha de código espera por ele, exceto onde 
 
 | Item | Destrava | Status |
 |---|---|---|
-| Mensagem ao dono do piloto (H1 Consumer, H5 impressão, H8 nota fiscal) | **H1 precisa vir antes da spec 006** | Pendente (com o usuário) |
+| Mensagem ao dono do piloto (H1 Consumer, H5 impressão, H8 nota fiscal) | H1 assumida (decisão 113); a resposta confirma ou aciona o plano do "depende" antes do Marco 2 | Pendente: ainda sem contato com o piloto |
 | Levantamento da loja pública do piloto | Seção 6.1 do `produto-v1.md` | Feito (02/12/2026) |
 | Telas do Claude Design | A 003c segue o padrão Balcão do PDF | Adiado |
 | Domínio | Stage com domínio provisório; o definitivo antes do prod | Pendente |
 | Identidade do piloto | Standard com a identidade dele | Decidido (decisão 81) |
 
-**Se H1 cair** (o piloto depende do pedido cair no Consumer), o roadmap para e é revisto antes da 006.
+**Se H1 cair** (o piloto depende do pedido cair no Consumer), o Marco 1 segue, e o plano do `produto-v1.md` (H1) é decidido antes do Marco 2.
 
 ## Marco 1 — O pedido funciona
 
@@ -68,7 +68,7 @@ Corre junto com o Marco 1. Nenhuma linha de código espera por ele, exceto onde 
 | 1 | **003a** — Núcleo da loja (`store-core`) | Regras do montador e do carrinho fora do app; carrinho persistente; nome do produto num lugar só | **Concluída** (tarefas abaixo) |
 | 2 | **004** — Catálogo geral | Categorias, produtos simples, variações, adicionais, ordem e "esgotado hoje", no admin e na loja | **Concluída** ([spec](specs/004-catalogo-geral.md)) · tarefas abaixo |
 | 3 | **005** — Funcionamento da loja | Horários, pausar a loja, taxa fixa ou por bairro, retirada, pedido mínimo, tempo estimado, formas de pagamento e chave Pix | **Concluída** ([spec](specs/005-funcionamento-loja.md)) · tarefas abaixo |
-| 4 | **006** — Pedido | Checkout, pedido com snapshot, painel com alarme, aceitar e recusar, status, comanda de 80 mm, acompanhamento por link. Deve virar mais de uma fatia | Spec em rascunho ([spec](specs/006-pedido.md), [tarefas](specs/006/README.md)) · aprovação **espera a H1** |
+| 4 | **006** — Pedido | Checkout, pedido com snapshot, painel com alarme, aceitar e recusar, status, comanda de 80 mm, acompanhamento por link. Deve virar mais de uma fatia | Spec em rascunho ([spec](specs/006-pedido.md), [tarefas](specs/006/README.md)) · em revisão |
 
 ### 003a — Núcleo da loja · tarefas em [`specs/003/README.md`](specs/003/README.md)
 
