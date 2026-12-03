@@ -1,12 +1,12 @@
 # FoodFlow — Fluxo de desenvolvimento com IA
 
-> Protocolo obrigatório (decisão 84). Rigoroso nos pontos de controle, leve no resto: o que não é um dos quatro portões não pede confirmação.
+> Protocolo obrigatório (decisões 84 e 98). Rigoroso nos pontos de controle, leve no resto: o que não é um dos quatro portões não pede confirmação.
 
 ## 1. Papéis
 
 | Quem | Faz |
 |---|---|
-| **Você (o usuário)** | Decide escopo e rumo, aprova nos portões, faz push, abre o PR e faz o merge |
+| **Você (o usuário)** | Decide escopo e rumo, valida o entendimento do módulo, aprova nos portões, faz push, abre o PR e faz o merge |
 | **Sessão condutora (Opus)** | Etapas 1, 2, 3, a revisão da 5, a 6 e a 7. Escreve specs e tarefas |
 | **Sessão executora** (o modelo da tarefa) | Etapas 4 e 5: implementa, verifica e relata. Uma tarefa por sessão, uma branch, um commit ou poucos |
 
@@ -23,19 +23,55 @@ Modelo de cada etapa (decisão 24): o mais econômico que dá conta.
 | Nível | Exemplo | Onde nasce | Tamanho |
 |---|---|---|---|
 | Marco | O pedido funciona | [`ROADMAP.md`](ROADMAP.md) | Semanas |
-| Spec (fatia) | 003a — núcleo da loja | `docs/specs/NNN-*.md`, com o Opus (Claude Code ou Claude web) | 2 a 6 tarefas |
-| Tarefa | 003-T02 | `docs/specs/NNN/tarefa-NN.md`, escrita pelo Opus a partir da spec | 1 sessão, 1 PR, revisável em ~10 min |
+| Spec (funcionalidade) | Catálogo geral (004) | `docs/specs/NNN-nome.md`, com o Opus (Claude Code ou Claude web) | 4 a 8 tarefas |
+| Tarefa | `catalogo/migration-produtos` | `docs/specs/NNN/<modulo>-<nome>.md`, escrita pelo Opus a partir da spec | 1 sessão, 1 PR, revisável em 15 a 30 min |
 
-**O plano técnico de uma tarefa é o `tarefa-NN.md` dela.** O Opus planeja quando quebra a spec em tarefas, e você aprova esse plano no PR de docs da spec. Por isso, na etapa 3, uma tarefa já escrita só é conferida, não replanejada.
+**Planejamento amplo, implementação incremental** (decisão 98). A funcionalidade é estudada e planejada por inteiro na spec. A implementação vem em tarefas, uma por vez, cada uma com merge próprio. O aceite de ponta a ponta da spec só fecha na última.
 
-Toda `tarefa-NN.md` tem: objetivo, arquivos com caminho, código ou contrato já escrito quando houver, módulo de referência, critérios de aceite escritos como teste, fora do escopo, dependências e modelo recomendado. Se o executor precisa perguntar ou inventar estrutura, a tarefa estava aberta demais: volta para o Opus.
+### 2.1 Estudo do módulo, antes da spec
+
+Funcionalidade com risco (auth, pagamento, pedidos, tenant, dinheiro) começa por uma **sessão de estudo**, separada da que escreve a spec. Nela, você e o Opus entendem o módulo por completo: o domínio, o código que já existe, as regras, os riscos e as alternativas. O que sai dela é a entrada da spec. Em módulo simples, o estudo pode ficar dentro da própria sessão da spec. Quem decide é você, na etapa 2.
+
+Toda spec nova tem a seção **"Como funciona"**: o módulo explicado em até 10 linhas, sem jargão. Você confirma que entendeu antes de aprovar a spec (portão 2). Se a explicação não fecha, a spec não está pronta.
+
+### 2.2 Nome da tarefa
+
+A tarefa é identificada pelo **módulo e pelo que entrega**, não pela posição na spec:
+
+| Item | Padrão | Exemplo |
+|---|---|---|
+| ID | `<modulo>/<nome>` | `carrinho/persistencia-24h` |
+| Arquivo | `docs/specs/NNN/<modulo>-<nome>.md` | `docs/specs/006/pedidos-checkout.md` |
+| Branch | `feat/<modulo>-<nome>` | `feat/carrinho-persistencia-24h` |
+
+- **Módulo** é a área do produto ou do código: `auth`, `catalogo`, `carrinho`, `loja`, `admin`, `pedidos`, `pagamento`, `db`… Prefira o nome do domínio em [`docs/domains/`](domains/) quando existir.
+- **Nome** é curto, em kebab-case, e diz a entrega: `migration-produtos`, `api-publica`, `pagina-produtos`.
+- As dependências são escritas pelo ID: "depende de `catalogo/migration-produtos`".
+- A spec continua com o número no arquivo, só para a ordem. Na conversa e no ROADMAP, ela é chamada pelo nome.
+- Specs até a 005 mantêm os IDs `NNN-Tnn` e os arquivos `tarefa-NN.md`. O nome por módulo vale a partir da 006.
+
+### 2.3 Tamanho da tarefa
+
+Uma tarefa:
+
+- entrega algo verificável sozinho: um teste, uma rota, uma tela;
+- cabe numa revisão que você realmente lê, de 15 a 30 minutos;
+- toca um módulo ou uma camada, ou é uma fatia vertical fina.
+
+Trabalho mecânico e repetitivo (mover arquivos, trocar imports) vai numa tarefa só, mesmo que mexa em muitos arquivos. Trabalho com decisão ou risco (migration, preço, segurança, tenant) fica separado.
+
+### 2.4 O arquivo da tarefa
+
+**O plano técnico de uma tarefa é o arquivo dela.** O Opus planeja quando quebra a spec em tarefas, e você aprova esse plano no PR de docs da spec. Por isso, na etapa 3, uma tarefa já escrita só é conferida, não replanejada.
+
+Todo arquivo de tarefa tem: objetivo, arquivos com caminho, código ou contrato já escrito quando houver, módulo de referência, critérios de aceite escritos como teste, fora do escopo, dependências e modelo recomendado. Se o executor precisa perguntar ou inventar estrutura, a tarefa estava aberta demais: volta para o Opus.
 
 ## 3. Os quatro portões
 
 Nada passa deles sem a sua palavra explícita:
 
 1. **Começar uma tarefa** (fim da etapa 2).
-2. **Aprovar o plano** (etapa 3): o PR de docs de uma spec, ou o plano de uma tarefa que não tinha `tarefa-NN.md` ou que precisou mudar.
+2. **Aprovar o plano** (etapa 3): o PR de docs de uma spec, ou o plano de uma tarefa que não tinha arquivo ou que precisou mudar.
 3. **Push e PR** (etapa 6).
 4. **Merge**: sempre seu, nunca automático.
 
@@ -67,9 +103,9 @@ E ler o "Onde estamos" do `ROADMAP.md`. Se o repositório e o ROADMAP divergirem
 
 ### Etapa 3 — Plano
 
-- **Tarefa já escrita:** conferir o `tarefa-NN.md` contra a `main` atual (caminhos, imports, o que entrou depois). Responder "vale como está" ou listar os ajustes.
-- **Tarefa sem `tarefa-NN.md`, ou que precisou mudar:** o Opus escreve o plano com objetivo, estratégia, arquivos, etapas, testes, critérios de aceite, riscos e as decisões de arquitetura que ele respeita.
-- **Spec nova:** o Opus quebra em tarefas num PR de docs.
+- **Tarefa já escrita:** conferir o arquivo da tarefa contra a `main` atual (caminhos, imports, o que entrou depois). Responder "vale como está" ou listar os ajustes.
+- **Tarefa sem arquivo, ou que precisou mudar:** o Opus escreve o plano com objetivo, estratégia, arquivos, etapas, testes, critérios de aceite, riscos e as decisões de arquitetura que ele respeita.
+- **Spec nova:** o Opus quebra em tarefas com nome (seção 2.2) num PR de docs. A spec traz a seção "Como funciona", que você valida (seção 2.1).
 - Nada de implementação antes da aprovação. **← Portão 2**
 
 ### Etapa 4 — Execução
@@ -77,7 +113,7 @@ E ler o "Onde estamos" do `ROADMAP.md`. Se o repositório e o ROADMAP divergirem
 A condutora recomenda o modelo e entrega o prompt. Você abre a sessão executora:
 
 ```
-Execute a tarefa docs/specs/NNN/tarefa-NN.md. Siga o README de docs/specs/NNN. Um PR só.
+Execute a tarefa docs/specs/NNN/<modulo>-<nome>.md. Siga o README de docs/specs/NNN. Um PR só.
 ```
 
 A executora:
@@ -139,9 +175,9 @@ A próxima tarefa nunca aparece como se já estivesse autorizada. Quando houver 
 
 | Item | Padrão |
 |---|---|
-| Branch de tarefa | `feat/NNN-tNN-assunto` (ex.: `feat/003-t02-store-core-format-menu`) |
+| Branch de tarefa | `feat/<modulo>-<nome>` (ex.: `feat/carrinho-persistencia-24h`). Até a 005: `feat/NNN-tNN-assunto` |
 | Branch de docs | `docs/assunto` |
-| Commit | `tipo(escopo): descrição (NNN/Tnn)`; tipos `feat`, `fix`, `test`, `docs`, `chore` |
+| Commit | `tipo(modulo): descrição (<modulo>/<nome>)`; tipos `feat`, `fix`, `test`, `docs`, `chore`. Até a 005: `tipo(NNN): descrição (Tnn)` |
 | PR | Um por tarefa, contra a `main`, merge commit |
 | Base | Sempre a `main` atualizada; nunca a branch de outra tarefa |
 
