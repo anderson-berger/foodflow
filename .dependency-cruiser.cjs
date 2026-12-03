@@ -58,6 +58,24 @@ module.exports = {
       },
     },
     {
+      name: 'opening-hours-no-deps',
+      comment:
+        'O opening-hours é função pura: nada de fora do próprio pacote (os testes do pacote ficam de fora).',
+      severity: 'error',
+      from: {
+        path: '^packages/opening-hours/',
+        pathNot: '^packages/opening-hours/test/|\\.test\\.ts$',
+      },
+      to: { pathNot: '^packages/opening-hours/' },
+    },
+    {
+      name: 'pix-no-deps',
+      comment: 'O pix é função pura e roda no navegador: não importa nada de fora do pacote.',
+      severity: 'error',
+      from: { path: '^packages/pix/', pathNot: '^packages/pix/test/|\\.test\\.ts$' },
+      to: { pathNot: '^packages/pix/' },
+    },
+    {
       name: 'api-client-only-contracts-zod',
       comment:
         'O api-client roda no navegador: só contracts e zod (os testes do pacote ficam de fora).',

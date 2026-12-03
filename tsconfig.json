@@ -4,6 +4,8 @@
     { "path": "packages/contracts" },
     { "path": "packages/pizza-pricing" },
     { "path": "packages/product-pricing" },
+    { "path": "packages/opening-hours" },
+    { "path": "packages/pix" },
     { "path": "packages/db" },
     { "path": "packages/api-client" },
     { "path": "packages/store-core" },
