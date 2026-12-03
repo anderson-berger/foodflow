@@ -3,7 +3,7 @@ import { ROLE_PERMISSIONS, ROLES, Unit, type Permission } from '@foodflow/contra
 import { describe, expect, it, vi } from 'vitest';
 import { authApp, errorCode } from '../../../platform/auth/__tests__/helpers.js';
 import { registeredRoutes } from '../../../platform/http/route.js';
-import { signInMember, tenantWithUnit } from './fixtures.js';
+import { OPERATION_SUFFIXES, signInMember, tenantWithUnit } from './fixtures.js';
 
 // Cada login roda o scrypt de verdade, que é lento de propósito.
 vi.setConfig({ testTimeout: 30_000 });
@@ -62,6 +62,7 @@ describe('Z2. matriz papel × endpoint', () => {
     authApp();
     const registered = registeredRoutes
       .filter((r) => r.path.startsWith('/staff/units'))
+      .filter((r) => !OPERATION_SUFFIXES.some((suffix) => r.path.endsWith(suffix)))
       .map((r) => `${r.method.toUpperCase()} ${r.path}`);
     expect(ENDPOINTS.map((e) => `${e.method} ${e.path}`).sort()).toEqual(registered.sort());
   });

@@ -10,6 +10,8 @@
     { "path": "../../packages/api-client" },
     { "path": "../../packages/contracts" },
     { "path": "../../packages/db" },
+    { "path": "../../packages/opening-hours" },
+    { "path": "../../packages/pix" },
     { "path": "../../packages/pizza-pricing" },
     { "path": "../../packages/product-pricing" }
   ]
