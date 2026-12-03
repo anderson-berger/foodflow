@@ -134,6 +134,16 @@ Detalhe em [`specs/005-funcionamento-loja.md`](specs/005-funcionamento-loja.md),
 | 96 | Pedido mínimo único por unidade, sobre o subtotal sem a taxa, para entrega e retirada (03/12/2026) | Travada | — |
 | 97 | "Copia e cola" do Pix (BR Code estático com valor) como função pura em `packages/pix`; a chave não sai no catálogo público (03/12/2026) | Travada | — |
 
+## Spec 006 — Pedido (estudo)
+
+Detalhe em [`specs/006/estudo.md`](specs/006/estudo.md), seção 6. Decididas pelo usuário no estudo, em 03/12/2026.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 99 | Pedido com um `status` do fluxo (`pending`, `accepted`, `preparing`, `ready`, `out_for_delivery`, `completed`, `rejected`, `cancelled`) e um `payment_status` separado (`pending`, `paid`); o status de produção volta com o KDS. Ajusta a 14 (03/12/2026) | Travada | — |
+| 100 | Cancelamento automático do pedido não atendido é configuração da unidade: desligado ou um prazo em minutos (03/12/2026) | Travada | — |
+| 101 | O restaurante pode cancelar um pedido já aceito, com motivo obrigatório (03/12/2026) | Travada | — |
+
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |
