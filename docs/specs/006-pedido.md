@@ -89,7 +89,7 @@ Fechar o Marco 1: um cliente finaliza o pedido na loja, o restaurante recebe no 
 | P11 | **Total** = subtotal + taxa. Diferente de `expectedTotalCents`: `422 order_total_changed` (decisão 103), com `details.totalCents` |
 | P12 | **Cliente:** nome de 2 a 80 caracteres; telefone com 10 ou 11 dígitos depois de tirar o que não é número (o check de `units.phone`). Observação do pedido até 280 |
 | P13 | **Pix:** com a forma `pix`, o pedido grava o `pixPayload` com o total e o `txid` `PED<número>` (até 25 caracteres, só letras e números) |
-| P14 | **Idempotência:** `idempotencyKey` (UUID) único por tenant. A mesma chave devolve o pedido já gravado, com `200`, sem conferir mais nada e sem cobrar o limite. Duas chamadas simultâneas com a mesma chave gravam um pedido só |
+| P14 | **Idempotência:** `idempotencyKey` (UUID) único por tenant, enviado com o `trackingToken` que a loja gera (decisão 114). A mesma chave com o mesmo token devolve o pedido já gravado, com `200`, sem conferir mais nada e sem cobrar o limite; com outro token, `403`. Duas chamadas simultâneas com a mesma chave gravam um pedido só |
 
 ### 6.2 Status
 
@@ -185,7 +185,7 @@ Ordem:
 3. **Limite:** cobra, antes de validar, as chaves `order_ip:<ip>` (20 por hora) e `order_phone:<sha256(tenantId|telefone)>` (10 por hora) no `auth_throttle`. O IP segue a regra da 000 (7.4), inclusive o `/64` do IPv6.
 4. **Fuso** do restaurante, lido antes de abrir a transação (como o `setUnitPaused`).
 5. **Transação:** advisory lock `unit-operation:<unitId>`, `for update` na unidade, `now()` do banco, P3 a P12 (P2 com o cardápio lido no `tx`), contador, `pixPayload`, inserção do pedido e dos itens, `order.created` no outbox e, com prazo, `order.auto_cancel_due` agendado para `auto_cancel_at`.
-6. Gera o token, grava o hash, devolve `201 { number, trackingToken }`.
+6. Grava o hash do `trackingToken` que a loja gerou (decisão 114) e devolve `201 { number, trackingToken }`.
 
 **Módulos tocados:** `pizza-catalog` e `product-catalog` exportam, pelo `index.ts`, a leitura do catálogo público **a partir de um `tx`** (hoje ela abre a própria transação). `units` exporta uma função que, dado o `tx`, toma as travas e devolve o estado, as configurações, os bairros ativos e o nome e telefone da unidade. O `outbox.append` ganha o parâmetro opcional `notBefore`.
 
