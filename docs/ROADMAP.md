@@ -7,7 +7,7 @@
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68, decisões 99 a 113). Próximo: escrever os arquivos das três tarefas sem dependência (`pedidos/migration`, `pedidos/contratos`, `carrinho/entrada-no-item`).
+**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68, decisões 99 a 113). Liberadas: `pedidos/migration`, `pedidos/contratos` e `carrinho/entrada-no-item`, que podem correr em paralelo.
 
 Risco à vista: a **H1** está assumida, não respondida. Se vier "depende", a decisão entre integrar e trocar de piloto é tomada antes do Marco 2 (`produto-v1.md`, H1).
 
@@ -127,9 +127,9 @@ Duas fatias: 006a (pedido gravado, do carrinho à página do pedido) e 006b (ope
 
 | Ordem | Tarefa | Módulo | Depende de | Modelo | Revisão Opus | Status |
 |---|---|---|---|---|---|---|
-| 1 | `pedidos/migration` | pedidos | — | Sonnet | ✔ | Bloqueada (falta o arquivo da tarefa) |
-| 2 | `pedidos/contratos` | pedidos | — | Sonnet | | Bloqueada (falta o arquivo da tarefa) |
-| 3 | `carrinho/entrada-no-item` | carrinho | — | Haiku | | Bloqueada (falta o arquivo da tarefa) |
+| 1 | [`pedidos/migration`](specs/006/pedidos-migration.md) | pedidos | — | Sonnet | ✔ | **Liberada** |
+| 2 | [`pedidos/contratos`](specs/006/pedidos-contratos.md) | pedidos | — | Sonnet | | **Liberada** |
+| 3 | [`carrinho/entrada-no-item`](specs/006/carrinho-entrada-no-item.md) | carrinho | — | Haiku | | **Liberada** |
 | 4 | `pedidos/api-checkout` | pedidos | 1, 2 | Sonnet | ✔ | Bloqueada |
 | 5 | `loja/checkout` | loja | 3, 4 | Sonnet | | Bloqueada |
 | 6 | `pedidos/acompanhamento` | pedidos | 5 | Sonnet | | Bloqueada |
