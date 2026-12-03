@@ -44,6 +44,13 @@ entrada-no-item ────────────┘                         
 - Depois da `pedidos/api-checkout`, a linha da loja (5, 6) e a do painel (7, 8) podem correr juntas: uma mexe no `store-core` e na loja; a outra, no admin.
 - Só uma tarefa por vez roda o e2e: as portas são as mesmas.
 
+## Ajustes em relação ao plano aprovado
+
+1. **`pedidos/migration`: uma linha na API** (03/12/2026, durante a execução). A coluna `unit_settings.auto_cancel_minutes` entra nos tipos gerados, e o `SettingsValues` (`units.operation.repository.ts`), derivado deles, passou a exigi-la, o que quebrou o typecheck. Ela entrou no `Omit` do `SettingsValues`: o `PUT /settings` não toca a coluna até a `pedidos/cancelamento-automatico`, e a linha nova nasce com nulo (desligado, decisão 100). A tarefa dizia "nenhum código de API muda"; a migration não mudou.
+2. **`carrinho/entrada-no-item`: dois testes da loja** (03/12/2026, durante a execução). `apps/loja/src/__tests__/StorePage.test.ts` e `StorePage.operation.test.ts` chamavam o `cart.add` com a assinatura antiga e ficaram fora da lista "Testes que mudam". Eles passaram a enviar a entrada; nenhuma asserção mudou.
+
+Nas próximas tarefas, a condutora roda `db:types` e `typecheck` ao validar uma migration, e procura em `apps/*` as chamadas de uma assinatura que muda.
+
 ## Riscos
 
 | Risco | Onde | Como a tarefa trata |

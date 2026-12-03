@@ -90,6 +90,59 @@ export interface OptionItems {
   version: Generated<number>;
 }
 
+export interface OrderItems {
+  createdAt: Generated<Timestamp>;
+  id: string;
+  input: Json;
+  kind: string;
+  name: string;
+  notes: string | null;
+  orderId: string;
+  position: number;
+  quantity: number;
+  quote: Json;
+  sizeName: string | null;
+  tenantId: string;
+  totalCents: number;
+  unitPriceCents: number;
+}
+
+export interface Orders {
+  acceptedAt: Timestamp | null;
+  addressDetails: string | null;
+  addressLine: string | null;
+  autoCancelAt: Timestamp | null;
+  changeForCents: number | null;
+  channel: Generated<string>;
+  createdAt: Generated<Timestamp>;
+  customerName: string;
+  customerPhone: string;
+  deliveryFeeCents: Generated<number>;
+  finishedAt: Timestamp | null;
+  fulfillment: string;
+  id: string;
+  idempotencyKey: string;
+  minutesMax: number;
+  minutesMin: number;
+  neighborhoodId: string | null;
+  neighborhoodName: string | null;
+  notes: string | null;
+  number: number;
+  paidAt: Timestamp | null;
+  paymentMethod: string;
+  paymentStatus: Generated<string>;
+  pixPayload: string | null;
+  status: Generated<string>;
+  statusReason: string | null;
+  subtotalCents: number;
+  tenantId: string;
+  totalCents: number;
+  trackingTokenHash: Buffer;
+  unitId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
 export interface OutboxEvents {
   aggregateId: string;
   aggregateType: string;
@@ -302,6 +355,12 @@ export interface UnitNeighborhoods {
   version: Generated<number>;
 }
 
+export interface UnitOrderCounters {
+  lastNumber: Generated<number>;
+  tenantId: string;
+  unitId: string;
+}
+
 export interface Units {
   addressLine: string | null;
   createdAt: Generated<Timestamp>;
@@ -316,6 +375,7 @@ export interface Units {
 }
 
 export interface UnitSettings {
+  autoCancelMinutes: number | null;
   createdAt: Generated<Timestamp>;
   deliveryFeeCents: number | null;
   deliveryMinutesMax: number | null;
@@ -358,6 +418,8 @@ export interface DB {
   optionGroups: OptionGroups;
   optionItemPrices: OptionItemPrices;
   optionItems: OptionItems;
+  orderItems: OrderItems;
+  orders: Orders;
   outboxEvents: OutboxEvents;
   pizzaFlavors: PizzaFlavors;
   pizzaSettings: PizzaSettings;
@@ -376,6 +438,7 @@ export interface DB {
   tenantMemberships: TenantMemberships;
   tenants: Tenants;
   unitNeighborhoods: UnitNeighborhoods;
+  unitOrderCounters: UnitOrderCounters;
   units: Units;
   unitSettings: UnitSettings;
   unitShifts: UnitShifts;

@@ -161,6 +161,116 @@ ALTER TABLE ONLY public.option_items FORCE ROW LEVEL SECURITY;
 
 
 --
+-- Name: order_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.order_items (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    order_id uuid NOT NULL,
+    "position" integer NOT NULL,
+    kind text NOT NULL,
+    quantity integer NOT NULL,
+    name text NOT NULL,
+    size_name text,
+    unit_price_cents integer NOT NULL,
+    total_cents integer NOT NULL,
+    notes text,
+    input jsonb NOT NULL,
+    quote jsonb NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT order_items_input_check CHECK ((jsonb_typeof(input) = 'object'::text)),
+    CONSTRAINT order_items_kind_check CHECK ((kind = ANY (ARRAY['pizza'::text, 'product'::text]))),
+    CONSTRAINT order_items_name_check CHECK (((length(name) >= 1) AND (length(name) <= 300))),
+    CONSTRAINT order_items_notes_check CHECK ((length(notes) <= 140)),
+    CONSTRAINT order_items_position_check CHECK ((("position" >= 0) AND ("position" <= 29))),
+    CONSTRAINT order_items_quantity_check CHECK (((quantity >= 1) AND (quantity <= 50))),
+    CONSTRAINT order_items_quote_check CHECK ((jsonb_typeof(quote) = 'object'::text)),
+    CONSTRAINT order_items_size_check CHECK (((kind = 'pizza'::text) = (size_name IS NOT NULL))),
+    CONSTRAINT order_items_size_name_check CHECK (((length(size_name) >= 1) AND (length(size_name) <= 80))),
+    CONSTRAINT order_items_total_cents_check CHECK ((total_cents >= 0)),
+    CONSTRAINT order_items_total_check CHECK ((total_cents = (unit_price_cents * quantity))),
+    CONSTRAINT order_items_unit_price_cents_check CHECK ((unit_price_cents >= 0))
+);
+
+ALTER TABLE ONLY public.order_items FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: orders; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.orders (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    unit_id uuid NOT NULL,
+    number integer NOT NULL,
+    channel text DEFAULT 'storefront'::text NOT NULL,
+    status text DEFAULT 'pending'::text NOT NULL,
+    payment_status text DEFAULT 'pending'::text NOT NULL,
+    fulfillment text NOT NULL,
+    payment_method text NOT NULL,
+    change_for_cents integer,
+    customer_name text NOT NULL,
+    customer_phone text NOT NULL,
+    neighborhood_id uuid,
+    neighborhood_name text,
+    address_line text,
+    address_details text,
+    notes text,
+    subtotal_cents integer NOT NULL,
+    delivery_fee_cents integer DEFAULT 0 NOT NULL,
+    total_cents integer NOT NULL,
+    minutes_min integer NOT NULL,
+    minutes_max integer NOT NULL,
+    pix_payload text,
+    status_reason text,
+    auto_cancel_at timestamp with time zone,
+    accepted_at timestamp with time zone,
+    finished_at timestamp with time zone,
+    paid_at timestamp with time zone,
+    tracking_token_hash bytea NOT NULL,
+    idempotency_key uuid NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT orders_accepted_check CHECK (((status = ANY (ARRAY['pending'::text, 'rejected'::text, 'cancelled'::text])) OR (accepted_at IS NOT NULL))),
+    CONSTRAINT orders_address_details_check CHECK ((length(address_details) <= 200)),
+    CONSTRAINT orders_address_line_check CHECK (((length(address_line) >= 5) AND (length(address_line) <= 200))),
+    CONSTRAINT orders_change_check CHECK (((change_for_cents IS NULL) OR ((payment_method = 'cash'::text) AND (change_for_cents >= total_cents)))),
+    CONSTRAINT orders_change_for_cents_check CHECK (((change_for_cents >= 0) AND (change_for_cents <= 10000000))),
+    CONSTRAINT orders_channel_check CHECK ((channel = ANY (ARRAY['storefront'::text, 'pos'::text, 'whatsapp'::text, 'ifood'::text]))),
+    CONSTRAINT orders_customer_name_check CHECK (((length(customer_name) >= 2) AND (length(customer_name) <= 80))),
+    CONSTRAINT orders_customer_phone_check CHECK ((customer_phone ~ '^\d{10,11}$'::text)),
+    CONSTRAINT orders_delivery_address_check CHECK (((fulfillment = 'pickup'::text) OR (address_line IS NOT NULL))),
+    CONSTRAINT orders_delivery_fee_cents_check CHECK (((delivery_fee_cents >= 0) AND (delivery_fee_cents <= 100000))),
+    CONSTRAINT orders_finished_check CHECK (((status = ANY (ARRAY['completed'::text, 'rejected'::text, 'cancelled'::text])) = (finished_at IS NOT NULL))),
+    CONSTRAINT orders_fulfillment_check CHECK ((fulfillment = ANY (ARRAY['delivery'::text, 'pickup'::text]))),
+    CONSTRAINT orders_minutes_check CHECK ((minutes_min <= minutes_max)),
+    CONSTRAINT orders_minutes_max_check CHECK (((minutes_max >= 1) AND (minutes_max <= 300))),
+    CONSTRAINT orders_minutes_min_check CHECK (((minutes_min >= 1) AND (minutes_min <= 300))),
+    CONSTRAINT orders_neighborhood_check CHECK (((neighborhood_id IS NULL) = (neighborhood_name IS NULL))),
+    CONSTRAINT orders_neighborhood_name_check CHECK (((length(neighborhood_name) >= 1) AND (length(neighborhood_name) <= 60))),
+    CONSTRAINT orders_notes_check CHECK ((length(notes) <= 280)),
+    CONSTRAINT orders_number_check CHECK ((number >= 1)),
+    CONSTRAINT orders_paid_check CHECK (((payment_status = 'paid'::text) = (paid_at IS NOT NULL))),
+    CONSTRAINT orders_payment_method_check CHECK ((payment_method = ANY (ARRAY['cash'::text, 'pix'::text, 'credit'::text, 'debit'::text, 'meal_voucher'::text]))),
+    CONSTRAINT orders_payment_status_check CHECK ((payment_status = ANY (ARRAY['pending'::text, 'paid'::text]))),
+    CONSTRAINT orders_pickup_check CHECK (((fulfillment = 'delivery'::text) OR ((address_line IS NULL) AND (address_details IS NULL) AND (neighborhood_id IS NULL) AND (neighborhood_name IS NULL) AND (delivery_fee_cents = 0)))),
+    CONSTRAINT orders_pix_check CHECK (((payment_method = 'pix'::text) = (pix_payload IS NOT NULL))),
+    CONSTRAINT orders_pix_payload_check CHECK (((length(pix_payload) >= 1) AND (length(pix_payload) <= 512))),
+    CONSTRAINT orders_reason_check CHECK (((status <> ALL (ARRAY['rejected'::text, 'cancelled'::text])) OR (status_reason IS NOT NULL))),
+    CONSTRAINT orders_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text, 'preparing'::text, 'ready'::text, 'out_for_delivery'::text, 'completed'::text, 'rejected'::text, 'cancelled'::text]))),
+    CONSTRAINT orders_status_reason_check CHECK (((length(status_reason) >= 3) AND (length(status_reason) <= 200))),
+    CONSTRAINT orders_subtotal_cents_check CHECK ((subtotal_cents >= 0)),
+    CONSTRAINT orders_total_check CHECK ((total_cents = (subtotal_cents + delivery_fee_cents))),
+    CONSTRAINT orders_tracking_token_hash_check CHECK ((length(tracking_token_hash) = 32))
+);
+
+ALTER TABLE ONLY public.orders FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: outbox_events; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -528,6 +638,20 @@ ALTER TABLE ONLY public.unit_neighborhoods FORCE ROW LEVEL SECURITY;
 
 
 --
+-- Name: unit_order_counters; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.unit_order_counters (
+    tenant_id uuid NOT NULL,
+    unit_id uuid NOT NULL,
+    last_number integer DEFAULT 0 NOT NULL,
+    CONSTRAINT unit_order_counters_last_number_check CHECK ((last_number >= 0))
+);
+
+ALTER TABLE ONLY public.unit_order_counters FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: unit_settings; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -554,6 +678,8 @@ CREATE TABLE public.unit_settings (
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    auto_cancel_minutes integer,
+    CONSTRAINT unit_settings_auto_cancel_minutes_check CHECK (((auto_cancel_minutes >= 5) AND (auto_cancel_minutes <= 60))),
     CONSTRAINT unit_settings_check CHECK (((delivery_mode <> 'fixed'::text) OR (delivery_fee_cents IS NOT NULL))),
     CONSTRAINT unit_settings_check1 CHECK (((delivery_minutes_min IS NULL) OR (delivery_minutes_max IS NULL) OR (delivery_minutes_min <= delivery_minutes_max))),
     CONSTRAINT unit_settings_check2 CHECK (((pickup_minutes_min IS NULL) OR (pickup_minutes_max IS NULL) OR (pickup_minutes_min <= pickup_minutes_max))),
@@ -695,6 +821,70 @@ ALTER TABLE ONLY public.option_items
 
 ALTER TABLE ONLY public.option_items
     ADD CONSTRAINT option_items_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: order_items order_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: order_items order_items_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: order_items order_items_tenant_id_order_id_position_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_tenant_id_order_id_position_key UNIQUE (tenant_id, order_id, "position");
+
+
+--
+-- Name: orders orders_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: orders orders_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: orders orders_tenant_id_idempotency_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_tenant_id_idempotency_key_key UNIQUE (tenant_id, idempotency_key);
+
+
+--
+-- Name: orders orders_tenant_id_unit_id_number_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_tenant_id_unit_id_number_key UNIQUE (tenant_id, unit_id, number);
+
+
+--
+-- Name: orders orders_tracking_token_hash_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_tracking_token_hash_key UNIQUE (tracking_token_hash);
 
 
 --
@@ -946,6 +1136,14 @@ ALTER TABLE ONLY public.unit_neighborhoods
 
 
 --
+-- Name: unit_order_counters unit_order_counters_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unit_order_counters
+    ADD CONSTRAINT unit_order_counters_pkey PRIMARY KEY (tenant_id, unit_id);
+
+
+--
 -- Name: unit_settings unit_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -997,6 +1195,20 @@ CREATE INDEX option_item_prices_size_idx ON public.option_item_prices USING btre
 --
 
 CREATE INDEX option_items_group_idx ON public.option_items USING btree (tenant_id, group_id);
+
+
+--
+-- Name: orders_customer_phone_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX orders_customer_phone_idx ON public.orders USING btree (tenant_id, customer_phone);
+
+
+--
+-- Name: orders_unit_updated_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX orders_unit_updated_idx ON public.orders USING btree (tenant_id, unit_id, updated_at);
 
 
 --
@@ -1131,6 +1343,30 @@ ALTER TABLE ONLY public.option_items
 
 ALTER TABLE ONLY public.option_items
     ADD CONSTRAINT option_items_tenant_id_group_id_fkey FOREIGN KEY (tenant_id, group_id) REFERENCES public.option_groups(tenant_id, id);
+
+
+--
+-- Name: order_items order_items_tenant_id_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.order_items
+    ADD CONSTRAINT order_items_tenant_id_order_id_fkey FOREIGN KEY (tenant_id, order_id) REFERENCES public.orders(tenant_id, id);
+
+
+--
+-- Name: orders orders_tenant_id_neighborhood_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_tenant_id_neighborhood_id_fkey FOREIGN KEY (tenant_id, neighborhood_id) REFERENCES public.unit_neighborhoods(tenant_id, id);
+
+
+--
+-- Name: orders orders_tenant_id_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_tenant_id_unit_id_fkey FOREIGN KEY (tenant_id, unit_id) REFERENCES public.units(tenant_id, id);
 
 
 --
@@ -1326,6 +1562,14 @@ ALTER TABLE ONLY public.unit_neighborhoods
 
 
 --
+-- Name: unit_order_counters unit_order_counters_tenant_id_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unit_order_counters
+    ADD CONSTRAINT unit_order_counters_tenant_id_unit_id_fkey FOREIGN KEY (tenant_id, unit_id) REFERENCES public.units(tenant_id, id);
+
+
+--
 -- Name: unit_settings unit_settings_tenant_id_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1378,6 +1622,18 @@ ALTER TABLE public.option_item_prices ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.option_items ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: order_items; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: orders; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: tenant_memberships own_memberships_read; Type: POLICY; Schema: public; Owner: -
@@ -1488,6 +1744,20 @@ CREATE POLICY tenant_isolation ON public.option_items USING ((tenant_id = public
 
 
 --
+-- Name: order_items tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.order_items USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: orders tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.orders USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
 -- Name: pizza_flavors tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -1579,6 +1849,13 @@ CREATE POLICY tenant_isolation ON public.unit_neighborhoods USING ((tenant_id = 
 
 
 --
+-- Name: unit_order_counters tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.unit_order_counters USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
 -- Name: unit_settings tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -1610,6 +1887,12 @@ ALTER TABLE public.tenant_memberships ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.unit_neighborhoods ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: unit_order_counters; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.unit_order_counters ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: unit_settings; Type: ROW SECURITY; Schema: public; Owner: -
@@ -1645,4 +1928,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261201000002'),
     ('20261210000001'),
     ('20261220000001'),
-    ('20261230000001');
+    ('20261230000001'),
+    ('20261231000001');
