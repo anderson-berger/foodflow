@@ -4,6 +4,7 @@ import { createTenant, createUnitRaw } from '../../../../test/factories.js';
 import { createTestApp } from '../../../../test/http.js';
 import { errorCode, suspendTenant } from '../../../platform/auth/__tests__/helpers.js';
 import { tenantDomainsRepo } from '../../../platform/db/global-repos/tenant-domains.repo.js';
+import { openAllWeek } from './fixtures.js';
 import { withTenant } from '../../../platform/db/with-tenant.js';
 
 async function store(...unitNames: string[]) {
@@ -15,6 +16,27 @@ async function store(...unitNames: string[]) {
   return { tenant, host, unitIds };
 }
 
+// Unidade sem turno e sem configuração (O14): fechada, entrega desligada, nada ligado.
+const NO_OPERATION = {
+  delivery: { mode: 'off', feeCents: null, neighborhoods: [], minutes: null },
+  pickup: { enabled: false, minutes: null },
+  minOrderCents: 0,
+  payments: { cash: false, pix: false, credit: false, debit: false, mealVoucher: false },
+};
+const CLOSED = {
+  isOpen: false,
+  status: { open: false, paused: false, closesAt: null, opensAt: null },
+  week: [],
+  ...NO_OPERATION,
+};
+// Aberta pelo turno de 24 h: o fim do turno depende do relógio do banco.
+const OPEN = {
+  isOpen: true,
+  status: { open: true, paused: false, closesAt: expect.any(String) as string, opensAt: null },
+  week: expect.any(Array) as unknown[],
+  ...NO_OPERATION,
+};
+
 // Sem cookie e sem Origin: é o que um visitante manda.
 const getStore = (host: string) =>
   createTestApp().app.request(`/api/public/stores/by-host/${host}`);
@@ -22,11 +44,12 @@ const getStore = (host: string) =>
 describe('U6. loja pelo host', () => {
   it('host conhecido → nome da loja e só as unidades daquele tenant, por nome', async () => {
     const { tenant, host, unitIds } = await store('Centro', 'Aeroporto');
+    await openAllWeek(tenant.id, unitIds[0]!);
     await store('De outra loja');
     await withTenant({ tenantId: tenant.id, accountId: null }, (tx) =>
       tx
         .updateTable('units')
-        .set({ phone: '11987654321', addressLine: 'Rua A, 1', isOpen: true })
+        .set({ phone: '11987654321', addressLine: 'Rua A, 1' })
         .where('id', '=', unitIds[0]!)
         .execute(),
     );
@@ -37,13 +60,13 @@ describe('U6. loja pelo host', () => {
     await expect(res.json()).resolves.toEqual({
       storeName: tenant.name,
       units: [
-        { id: unitIds[1], name: 'Aeroporto', phone: null, addressLine: null, isOpen: false },
+        { id: unitIds[1], name: 'Aeroporto', phone: null, addressLine: null, ...CLOSED },
         {
           id: unitIds[0],
           name: 'Centro',
           phone: '11987654321',
           addressLine: 'Rua A, 1',
-          isOpen: true,
+          ...OPEN,
         },
       ],
     });
@@ -57,10 +80,16 @@ describe('U6. loja pelo host', () => {
     expect(Object.keys(raw).sort()).toEqual(['storeName', 'units']);
     expect(Object.keys(raw.units[0]!).sort()).toEqual([
       'addressLine',
+      'delivery',
       'id',
       'isOpen',
+      'minOrderCents',
       'name',
+      'payments',
       'phone',
+      'pickup',
+      'status',
+      'week',
     ]);
   });
 

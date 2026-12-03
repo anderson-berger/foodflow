@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createTenant, createUnitRaw } from '../../../../test/factories.js';
 import { captureLogger } from '../../../../test/http.js';
-import { eventsOf, signInMember } from '../../../modules/units/__tests__/fixtures.js';
+import { eventsOf, openAllWeek, signInMember } from '../../../modules/units/__tests__/fixtures.js';
 import { authApp, throttleRow } from '../../auth/__tests__/helpers.js';
 import { getDb } from '../../db/kysely.js';
 import { newId } from '../../ids.js';
@@ -25,12 +25,13 @@ describe('O6. o disparo falha', () => {
     });
     const tenantId = (await createTenant()).id;
     const unitId = await createUnitRaw(tenantId, 'Matriz');
+    await openAllWeek(tenantId, unitId);
     const cookie = await signInMember(app, tenantId, 'owner');
 
-    const res = await app.request(`/staff/units/${unitId}/open`, { method: 'POST', cookie });
+    const res = await app.request(`/staff/units/${unitId}/close`, { method: 'POST', cookie });
 
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toMatchObject({ isOpen: true });
+    await expect(res.json()).resolves.toMatchObject({ isOpen: false });
     expect(requests.lines().filter((line) => line.level === 50)).toMatchObject([
       { msg: 'falha ao disparar o worker', requestId: res.headers.get('x-request-id') },
     ]);

@@ -1,5 +1,6 @@
 // Contratos do módulo Unidades (spec 000, 10.2).
 import { z } from 'zod';
+import { OpeningStatus, PublicUnitOperation } from './operation.js';
 import { inputVersion } from './version.js';
 
 const phone = z
@@ -19,7 +20,9 @@ export const Unit = z.object({
   name: z.string(),
   phone: z.string().nullable(),
   addressLine: z.string().nullable(),
-  isOpen: z.boolean(),
+  isOpen: z.boolean(), // sempre igual a status.open; a coluna is_open não é mais lida
+  status: OpeningStatus,
+  pausedUntil: z.iso.datetime().nullable(),
   version: z.number().int().positive(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -47,6 +50,10 @@ export const UnitIdParams = z.object({ unitId: z.uuid() });
 
 export const PublicStore = z.object({
   storeName: z.string(),
-  units: z.array(Unit.pick({ id: true, name: true, phone: true, addressLine: true, isOpen: true })),
+  units: z.array(
+    Unit.pick({ id: true, name: true, phone: true, addressLine: true, isOpen: true }).extend(
+      PublicUnitOperation.shape,
+    ),
+  ),
 });
 export type PublicStore = z.infer<typeof PublicStore>;

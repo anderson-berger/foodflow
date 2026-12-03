@@ -8,7 +8,7 @@ import {
   fakeClock,
   fakeWorkerTrigger,
 } from '../../../../test/http.js';
-import { signInMember } from '../../../modules/units/__tests__/fixtures.js';
+import { openAllWeek, signInMember } from '../../../modules/units/__tests__/fixtures.js';
 import { authApp } from '../../auth/__tests__/helpers.js';
 import { withTenant } from '../../db/with-tenant.js';
 import { newId } from '../../ids.js';
@@ -31,13 +31,14 @@ const appendIn = (tenantId: string, then: () => Promise<void> = () => Promise.re
   });
 
 describe('O5. disparo uma vez, depois do commit', () => {
-  it('abrir a unidade dispara uma vez; ler e abrir de novo não disparam', async () => {
+  it('pausar a unidade dispara uma vez; ler e pausar de novo não disparam', async () => {
     const workerTrigger = fakeWorkerTrigger();
     const app = authApp({ workerTrigger });
     const tenantId = (await createTenant()).id;
     const unitId = await createUnitRaw(tenantId, 'Matriz');
+    await openAllWeek(tenantId, unitId);
     const cookie = await signInMember(app, tenantId, 'owner');
-    const open = () => app.request(`/staff/units/${unitId}/open`, { method: 'POST', cookie });
+    const open = () => app.request(`/staff/units/${unitId}/close`, { method: 'POST', cookie });
 
     expect((await app.request(`/staff/units/${unitId}`, { cookie })).status).toBe(200);
     expect(workerTrigger.calls).toBe(0);
@@ -45,7 +46,7 @@ describe('O5. disparo uma vez, depois do commit', () => {
     expect((await open()).status).toBe(200);
     expect(workerTrigger.calls).toBe(1);
 
-    // Já aberta: não há evento novo.
+    // Já pausada: não há evento novo.
     expect((await open()).status).toBe(200);
     expect(workerTrigger.calls).toBe(1);
   });

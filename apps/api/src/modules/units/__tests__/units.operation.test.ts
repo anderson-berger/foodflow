@@ -56,6 +56,7 @@ describe('O14. unidade nova', () => {
     expect(res.status).toBe(200);
     const body = await operation();
     expect(body).toEqual({
+      status: { open: false, paused: false, closesAt: null, opensAt: null },
       shifts: [],
       settings: {
         deliveryMode: 'off',
@@ -346,13 +347,13 @@ describe('P1 a P3', () => {
     expect((await operation()).neighborhoods.map((n) => n.id)).toEqual([c.id, a.id, b.id]);
   });
 
-  it('P3. o 301º bairro → 422 catalog_limit_reached', async () => {
+  it('P3. o 201º bairro → 422 catalog_limit_reached', async () => {
     const { tenantId, unitId, send } = await setup();
     await withTenant({ tenantId, accountId: null }, (tx) =>
       tx
         .insertInto('unitNeighborhoods')
         .values(
-          Array.from({ length: 300 }, (_, i) => ({
+          Array.from({ length: 200 }, (_, i) => ({
             id: newId(),
             tenantId,
             unitId,

@@ -1,13 +1,13 @@
 # FoodFlow — Roadmap até a v1
 
 > Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no `tarefa-NN.md` dela; aqui fica só a ordem, a dependência e o status.
-> Atualizado em: 03/12/2026, depois da 005-T01, T02 e T03 entrarem na `main` (PRs #59 e #61).
+> Atualizado em: 03/12/2026, depois da 005-T04 entrar na `main` (PR #62).
 
 **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · spec **005** (funcionamento da loja) · 005-T04 em revisão.
+**Marco 1 — O pedido funciona** · spec **005** (funcionamento da loja) · 005-T05 em revisão.
 
 Bloqueio à vista: a **H1** (Marco 0) precisa de resposta antes da spec 006.
 
@@ -114,8 +114,8 @@ Três fatias: 005a (modelo, horário e Pix puros, API), 005b (admin) e 005c (loj
 | 005-T01 | Migration: fuso do restaurante, pausa, turnos, configurações e bairros | — | Sonnet | ✔ | **Concluída (PR #59)** |
 | 005-T02 | Pacote `opening-hours` | — | Sonnet | ✔ | **Concluída (PR #61)** |
 | 005-T03 | Pacote `pix` | — | Sonnet | ✔ | **Concluída (PR #61)** |
-| 005-T04 | API do admin: turnos, configurações, bairros, prévia do Pix; seed | T01, T02, T03 | Sonnet | ✔ | **Em revisão** |
-| 005-T05 | Estado de "aberta" (pausar e retomar), loja pública, esgotado no fuso | T04 | Sonnet | ✔ | Bloqueada |
+| 005-T04 | API do admin: turnos, configurações, bairros, prévia do Pix; seed | T01, T02, T03 | Sonnet | ✔ | **Concluída (PR #62)** |
+| 005-T05 | Estado de "aberta" (pausar e retomar), loja pública, esgotado no fuso | T04 | Sonnet | ✔ | **Em revisão** |
 | 005-T06 | Admin: Horários, Entrega, Pagamento, Pausar | T05 | Sonnet | | Bloqueada |
 | 005-T07 | Loja: estado, condições, aviso de fechada; e2e E6; aceite da 005 | T05 | Sonnet | ✔ | Bloqueada |
 

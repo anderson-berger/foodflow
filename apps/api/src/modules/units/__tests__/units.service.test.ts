@@ -8,7 +8,7 @@ import { outbox } from '../../../platform/outbox/append.js';
 import { outboxPending } from '../../../platform/outbox/trigger.js';
 import { unitStatusChanged } from '../units.events.js';
 import { closeUnit, createUnit, listUnits, openUnit, updateUnit } from '../units.service.js';
-import { eventsOf, ownerContext, unitRow } from './fixtures.js';
+import { eventsOf, openAllWeek, ownerContext, unitRow } from './fixtures.js';
 
 const newUnit = (name = 'Matriz') => CreateUnitInput.parse({ name });
 
@@ -22,6 +22,8 @@ describe('U1. criar', () => {
       phone: null,
       addressLine: null,
       isOpen: false,
+      status: { open: false, paused: false, closesAt: null, opensAt: null },
+      pausedUntil: null,
       version: 1,
     });
     await expect(unitRow(ctx.tenantId, unit.id)).resolves.toMatchObject({
@@ -90,10 +92,11 @@ describe('U3. version', () => {
   });
 });
 
-describe('U4. abrir e fechar', () => {
+describe('U4. pausar e retomar', () => {
   it('só gera evento quando o estado muda', async () => {
     const ctx = await ownerContext();
     const unitId = await createUnitRaw(ctx.tenantId);
+    await openAllWeek(ctx.tenantId, unitId);
     const now = ctx.clock.now();
     const event = (isOpen: boolean) => ({
       tenantId: ctx.tenantId,
@@ -107,36 +110,39 @@ describe('U4. abrir e fechar', () => {
       nextAttemptAt: now,
     });
 
-    await expect(openUnit(ctx, unitId)).resolves.toMatchObject({ isOpen: true });
-    await expect(openUnit(ctx, unitId)).resolves.toMatchObject({ isOpen: true });
-    await expect(eventsOf(unitId)).resolves.toMatchObject([event(true)]);
+    await expect(closeUnit(ctx, unitId)).resolves.toMatchObject({ isOpen: false });
+    await expect(closeUnit(ctx, unitId)).resolves.toMatchObject({ isOpen: false });
+    await expect(eventsOf(unitId)).resolves.toMatchObject([event(false)]);
 
-    await expect(closeUnit(ctx, unitId)).resolves.toMatchObject({ isOpen: false });
-    await expect(closeUnit(ctx, unitId)).resolves.toMatchObject({ isOpen: false });
-    await expect(eventsOf(unitId)).resolves.toMatchObject([event(true), event(false)]);
+    await expect(openUnit(ctx, unitId)).resolves.toMatchObject({ isOpen: true });
+    await expect(openUnit(ctx, unitId)).resolves.toMatchObject({ isOpen: true });
+    await expect(eventsOf(unitId)).resolves.toMatchObject([event(false), event(true)]);
   });
 
   it('marca a requisição só quando gravou evento', async () => {
     const ctx = await ownerContext();
     const unitId = await createUnitRaw(ctx.tenantId);
+    await openAllWeek(ctx.tenantId, unitId);
     const pendingAfter = async (run: () => Promise<unknown>) => {
       const store = { pending: false };
       await outboxPending.run(store, run);
       return store.pending;
     };
 
-    await expect(pendingAfter(() => openUnit(ctx, unitId))).resolves.toBe(true);
-    await expect(pendingAfter(() => openUnit(ctx, unitId))).resolves.toBe(false);
+    await expect(pendingAfter(() => closeUnit(ctx, unitId))).resolves.toBe(true);
+    await expect(pendingAfter(() => closeUnit(ctx, unitId))).resolves.toBe(false);
   });
 });
 
-describe('U7. abrir e fechar não mudam o version', () => {
+describe('U7. pausar e retomar não mudam o version', () => {
   it('um update com a version lida antes do open passa', async () => {
     const ctx = await ownerContext();
     const { id, version } = await createUnit(ctx, newUnit());
+    await openAllWeek(ctx.tenantId, id);
 
-    await expect(openUnit(ctx, id)).resolves.toMatchObject({ version });
     await expect(closeUnit(ctx, id)).resolves.toMatchObject({ version });
+    await expect(openUnit(ctx, id)).resolves.toMatchObject({ version });
+    await closeUnit(ctx, id);
     await openUnit(ctx, id);
 
     await expect(updateUnit(ctx, id, { version, name: 'Nova' })).resolves.toMatchObject({

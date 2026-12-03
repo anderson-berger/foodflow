@@ -66,11 +66,17 @@ export const unitsRepo = {
       .executeTakeFirst();
   },
 
-  /** Muda só is_open e updated_at: abrir e fechar não mexem no version (10.3). */
-  setOpen(tx: TenantTx, id: string, isOpen: boolean): Promise<UnitRow> {
+  /** O relógio do estado é o do banco, o mesmo do esgotado (spec 005, D3). */
+  async dbNow(tx: TenantTx): Promise<Date> {
+    const { rows } = await sql<{ now: Date }>`select now() as now`.execute(tx);
+    return rows[0]!.now;
+  },
+
+  /** Muda só paused_until e updated_at: pausar e retomar não mexem no version (10.3). */
+  setPausedUntil(tx: TenantTx, id: string, pausedUntil: Date | null): Promise<UnitRow> {
     return tx
       .updateTable('units')
-      .set({ isOpen, updatedAt: sql<Date>`now()` })
+      .set({ pausedUntil, updatedAt: sql<Date>`now()` })
       .where('tenantId', '=', tx.tenantId)
       .where('id', '=', id)
       .returningAll()

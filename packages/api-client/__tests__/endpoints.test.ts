@@ -38,6 +38,8 @@ const unit: Unit = {
   phone: null,
   addressLine: null,
   isOpen: false,
+  status: { open: false, paused: false, closesAt: null, opensAt: null },
+  pausedUntil: null,
   version: 1,
   createdAt: '2026-01-01T12:00:00.000Z',
   updatedAt: '2026-01-01T12:00:00.000Z',
@@ -57,7 +59,21 @@ const meResult: MeResult = {
 };
 const store: PublicStore = {
   storeName: 'Forno Alto',
-  units: [{ id: ID, name: 'Matriz', phone: null, addressLine: null, isOpen: true }],
+  units: [
+    {
+      id: ID,
+      name: 'Matriz',
+      phone: null,
+      addressLine: null,
+      isOpen: true,
+      status: { open: true, paused: false, closesAt: null, opensAt: null },
+      week: [],
+      delivery: { mode: 'off', feeCents: null, neighborhoods: [], minutes: null },
+      pickup: { enabled: false, minutes: null },
+      minOrderCents: 0,
+      payments: { cash: false, pix: false, credit: false, debit: false, mealVoucher: false },
+    },
+  ],
 };
 const catalog: PublicPizzaCatalog = {
   settings: { pricingRule: 'highest', fractionOptionPricing: 'full', allowMixedCategories: true },
