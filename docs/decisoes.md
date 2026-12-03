@@ -121,6 +121,19 @@ Detalhe em [`specs/004-catalogo-geral.md`](specs/004-catalogo-geral.md), seção
 | 90 | Destaque manual em produto e sabor; "mais pedidos" automático depois da spec 006 (02/12/2026) | Travada | — |
 | 91 | Carrinho com itens `pizza` e `product` na mesma chave `ff.cart.v1`; item salvo sem `kind` é pizza (02/12/2026) | Travada | — |
 
+## Spec 005 — Funcionamento da loja (v1)
+
+Detalhe em [`specs/005-funcionamento-loja.md`](specs/005-funcionamento-loja.md), seção 2. Aprovadas com a spec, em 03/12/2026.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 92 | Funcionamento por unidade: horário, pausa, entrega, bairros, retirada, pedido mínimo, tempo estimado e pagamento; a escolha de unidade pelo cliente é da 006 (03/12/2026) | Travada | — |
+| 93 | Aberta = dentro do horário e sem pausa; abrir/fechar do admin vira pausar/retomar, e a pausa vale até retomar ou até o fim do turno; `units.is_open` deixa de ser lida (03/12/2026) | Travada | — |
+| 94 | Fuso do restaurante (`tenants.time_zone`, lista fechada de fusos brasileiros, padrão São Paulo), usado no horário e no esgotado; ajusta a 88 (03/12/2026) | Travada | — |
+| 95 | Bairros em lista fechada por unidade, com taxa; fora da lista não entrega; CEP e raio depois (03/12/2026) | Travada | — |
+| 96 | Pedido mínimo único por unidade, sobre o subtotal sem a taxa, para entrega e retirada (03/12/2026) | Travada | — |
+| 97 | "Copia e cola" do Pix (BR Code estático com valor) como função pura em `packages/pix`; a chave não sai no catálogo público (03/12/2026) | Travada | — |
+
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |
