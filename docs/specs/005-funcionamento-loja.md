@@ -63,7 +63,7 @@ Aprovadas com a v1, em 03/12/2026: estão no `decisoes.md` como **Travada**.
 | D4 | **Pausa:** `paused_until` recebe o fim do turno atual. Pausar fora de um turno é `422 unit_not_in_shift`. Retomar grava `null`. Passado o `paused_until`, a pausa acaba sozinha |
 | D5 | **Próxima abertura:** o início do próximo turno depois do instante, procurando até 7 dias. Sem turno, `null`. Pausada, a próxima abertura é o fim da pausa, se o turno continuar depois dele |
 | D6 | **Entrega:** modo `fixed` exige `delivery_fee_cents` (0–100.000). Modo `neighborhoods` exige pelo menos um bairro ativo. Modo `off` exige a retirada ligada. A unidade precisa aceitar pelo menos um dos dois (`422 no_fulfillment_mode`) |
-| D7 | **Bairros:** nome de 1 a 60, taxa de 0 a 100.000, nome único por unidade (sem acento e sem caixa), até 300 por unidade, ordenados por `sort`. Nunca são apagados, só desativados (molde da decisão 61) |
+| D7 | **Bairros:** nome de 1 a 60, taxa de 0 a 100.000, nome único por unidade (sem acento e sem caixa), até 200 por unidade (o limite do reordenar), ordenados por `sort`. Nunca são apagados, só desativados (molde da decisão 61) |
 | D8 | **Pedido mínimo:** 0 a 1.000.000 centavos. 0 = sem mínimo |
 | D9 | **Tempo estimado:** mínimo e máximo de 1 a 300 minutos, mínimo ≤ máximo. Um par para entrega e outro para retirada. Obrigatório para o modo que está ligado |
 | D10 | **Pagamento:** dinheiro, Pix, crédito, débito e vale-refeição, cada um ligado ou desligado. Pelo menos um ligado (`422 no_payment_method`) |
