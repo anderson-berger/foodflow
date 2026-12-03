@@ -3,7 +3,7 @@ import { ROLE_PERMISSIONS, ROLES, Unit, type Permission } from '@foodflow/contra
 import { describe, expect, it, vi } from 'vitest';
 import { authApp, errorCode } from '../../../platform/auth/__tests__/helpers.js';
 import { registeredRoutes } from '../../../platform/http/route.js';
-import { OPERATION_SUFFIXES, signInMember, tenantWithUnit } from './fixtures.js';
+import { OPERATION_SUFFIXES, openAllWeek, signInMember, tenantWithUnit } from './fixtures.js';
 
 // Cada login roda o scrypt de verdade, que é lento de propósito.
 vi.setConfig({ testTimeout: 30_000 });
@@ -70,6 +70,8 @@ describe('Z2. matriz papel × endpoint', () => {
   it.each(ROLES)('%s', async (role) => {
     const app = authApp();
     const { tenantId, unitId } = await tenantWithUnit();
+    // Em turno, para o close (pausar) ter o que fazer: o que se confere aqui é a permissão.
+    await openAllWeek(tenantId, unitId);
     // No escopo da unidade: aqui o que decide é só a permissão.
     const cookie = await signInMember(app, tenantId, role, role === 'owner' ? [] : [unitId]);
 
@@ -106,6 +108,8 @@ describe('respostas', () => {
       phone: '11987654321',
       addressLine: null,
       isOpen: false,
+      status: { open: false, paused: false, closesAt: null, opensAt: null },
+      pausedUntil: null,
       version: 1,
     });
   });

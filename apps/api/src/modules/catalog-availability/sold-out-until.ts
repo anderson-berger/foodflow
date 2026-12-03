@@ -1,16 +1,14 @@
-// Até quando vale um esgotado (spec 004, D8). Função pura: o instante vem do banco.
+// Até quando vale um esgotado (spec 004, D8). Função pura: o instante vem do banco e o fuso, do restaurante.
 import type { SoldOutMode } from '@foodflow/contracts';
 
-/** Fuso fixo até a spec 005 trazer o da loja (decisão 88). */
-const ZONE = 'America/Sao_Paulo';
 const RESET_HOUR = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Quantos minutos o relógio local está à frente do UTC naquele instante (negativo no Brasil). */
-function offsetMinutes(at: Date): number {
+function offsetMinutes(at: Date, timeZone: string): number {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-US', {
-      timeZone: ZONE,
+      timeZone,
       hourCycle: 'h23',
       year: 'numeric',
       month: '2-digit',
@@ -34,9 +32,9 @@ function offsetMinutes(at: Date): number {
 }
 
 /** next_day: as próximas 05:00 locais estritamente depois de now. manual: null (até reativar). */
-export function soldOutUntil(now: Date, mode: SoldOutMode): Date | null {
+export function soldOutUntil(now: Date, mode: SoldOutMode, timeZone: string): Date | null {
   if (mode === 'manual') return null;
-  const offset = offsetMinutes(now) * 60_000;
+  const offset = offsetMinutes(now, timeZone) * 60_000;
   const local = new Date(now.getTime() + offset); // o relógio local, lido como se fosse UTC
   let reset =
     Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), RESET_HOUR) - offset;

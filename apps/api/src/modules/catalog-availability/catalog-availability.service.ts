@@ -6,6 +6,7 @@ import {
   type PutCatalogSettingsInput,
   type SetAvailabilityInput,
 } from '@foodflow/contracts';
+import { tenantTimeZone } from '../../platform/db/global-repos/tenant-time-zone.js';
 import { withTenant } from '../../platform/db/with-tenant.js';
 import { AppError } from '../../platform/http/errors.js';
 import type { ServiceContext } from '../../platform/http/service-context.js';
@@ -30,14 +31,15 @@ const TARGETS = {
 const modeOf = (row: repo.CatalogSettingsRow | undefined): SoldOutMode =>
   row ? SoldOutMode.parse(row.soldOutMode) : 'next_day';
 
-export function setAvailability(
+export async function setAvailability(
   ctx: ServiceContext,
   { target, id, soldOut }: SetAvailabilityInput,
 ): Promise<AvailabilityResult> {
+  const timeZone = await tenantTimeZone(ctx.tenantId);
   return withTenant(ctx, async (tx) => {
     const now = await repo.dbNow(tx);
     const mode = modeOf(await repo.findCatalogSettings(tx));
-    const until = soldOut ? soldOutUntil(now, mode) : null;
+    const until = soldOut ? soldOutUntil(now, mode, timeZone) : null;
     const { write, notFound } = TARGETS[target];
     if (!(await write(tx, id, soldOut, until))) throw new AppError(notFound);
     return { target, id, soldOut, until: until?.toISOString() ?? null };

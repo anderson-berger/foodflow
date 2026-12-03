@@ -11,13 +11,15 @@ import type {
   UnitSettings,
   UpdateNeighborhoodInput,
 } from '@foodflow/contracts';
-import { shiftsError } from '@foodflow/opening-hours';
+import { openingState, shiftsError } from '@foodflow/opening-hours';
 import { normalizePixKey, pixPayload } from '@foodflow/pix';
 import { inUnitScope } from '../../platform/authz/unit-scope.js';
+import { tenantTimeZone } from '../../platform/db/global-repos/tenant-time-zone.js';
 import { withTenant, type TenantTx } from '../../platform/db/with-tenant.js';
 import { AppError } from '../../platform/http/errors.js';
 import type { ServiceContext } from '../../platform/http/service-context.js';
 import { newId } from '../../platform/ids.js';
+import { toOpeningStatus } from './units.mapper.js';
 import { lockUnitOperation } from './units.operation.lock.js';
 import {
   toNeighborhood,
@@ -26,9 +28,10 @@ import {
   toUnitSettings,
 } from './units.operation.mapper.js';
 import * as repo from './units.operation.repository.js';
+import { unitsRepo } from './units.repository.js';
 
-/** Por unidade, contando os inativos (D7). A trava, pega antes, impede duas criações juntas. */
-const NEIGHBORHOOD_LIMIT = 300;
+/** Por unidade, contando os inativos (D7): o ReorderInput da 004 aceita até 200 ids. A trava, pega antes, impede duas criações juntas. */
+const NEIGHBORHOOD_LIMIT = 200;
 
 /** Fora do escopo ou de outro tenant: 404, antes de qualquer leitura (spec 000, seção 8). */
 async function assertUnit(ctx: ServiceContext, tx: TenantTx, unitId: string): Promise<void> {
@@ -52,12 +55,22 @@ function assertNameFree(rows: repo.NeighborhoodRow[], name: string, exceptId?: s
   }
 }
 
-export function getUnitOperation(ctx: ServiceContext, unitId: string): Promise<UnitOperation> {
-  if (!inUnitScope(ctx, unitId)) return Promise.reject(new AppError('not_found'));
+export async function getUnitOperation(
+  ctx: ServiceContext,
+  unitId: string,
+): Promise<UnitOperation> {
+  if (!inUnitScope(ctx, unitId)) throw new AppError('not_found');
+  const timeZone = await tenantTimeZone(ctx.tenantId);
   return withTenant(ctx, async (tx) => {
     await assertUnit(ctx, tx, unitId);
+    const unit = await unitsRepo.findById(tx, unitId);
+    const shifts = await repo.listShifts(tx, unitId);
+    const now = await unitsRepo.dbNow(tx);
     return {
-      shifts: (await repo.listShifts(tx, unitId)).map(toShift),
+      status: toOpeningStatus(
+        openingState(shifts.map(toShift), timeZone, now, unit?.pausedUntil ?? null),
+      ),
+      shifts: shifts.map(toShift),
       settings: toUnitSettings(await repo.findSettings(tx, unitId)),
       neighborhoods: (await repo.listNeighborhoods(tx, unitId)).map(toNeighborhood),
     };

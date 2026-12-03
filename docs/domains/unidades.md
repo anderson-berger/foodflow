@@ -1,14 +1,24 @@
 # Domínio: unidades
 
-O que existe **hoje** no código: o cadastro de unidades (spec 000) e o funcionamento gravado de cada unidade (spec 005, T01 a T04). O comportamento pedido está na [spec 005](../specs/005-funcionamento-loja.md), e as decisões, no [`decisoes.md`](../decisoes.md) (92 a 97).
+O que existe **hoje** no código: o cadastro de unidades (spec 000) e o funcionamento gravado de cada unidade (spec 005, T01 a T05). O comportamento pedido está na [spec 005](../specs/005-funcionamento-loja.md), e as decisões, no [`decisoes.md`](../decisoes.md) (92 a 97).
 
-**O estado de "aberta" ainda é o da spec 000.** O `isOpen`, o `open` e o `close` continuam gravando e lendo a coluna `units.is_open`. Eles passam a ser "pausar e retomar", calculados pelo horário, na T05. Até lá, o horário gravado aqui não muda se a loja está aberta.
+## O estado de "aberta"
+
+A unidade está aberta **pelo horário e sem pausa** (D3). A conta é o `openingState` do `opening-hours`, com os turnos da unidade, o `tenants.time_zone` e o `paused_until`.
+
+- **A coluna `units.is_open` não é mais lida nem escrita** (decisão 93). Ela fica no banco, com o default, até uma migration futura. O `isOpen` da API é sempre igual a `status.open`.
+- **Sem turno, a unidade está sempre fechada** (D2). Uma unidade nova nasce assim.
+- **O relógio é o do banco** (`select now()` na transação), nunca o `ctx.clock`. O fuso é o do restaurante: o service lê o `tenants.time_zone` (tabela global, em `tenantTimeZone`) **antes** de abrir a transação do tenant.
+- **`POST /close` pausa:** grava `paused_until` com o fim do turno atual. Fora de turno, `422 unit_not_in_shift`. Já pausada, devolve a unidade sem gravar.
+- **`POST /open` retoma:** grava `paused_until = null`. Sem pausa, devolve a unidade sem gravar. Passado o `paused_until`, a pausa acaba sozinha.
+- O evento `unit.status_changed` sai só quando o estado muda, com `{ unitId, isOpen, changedBy }` e o `isOpen` já depois da mudança. Pausar e retomar não mexem no `version`.
+- O `Unit` do admin traz `status` (`open`, `paused`, `closesAt`, `opensAt`) e `pausedUntil`. O `GET /operation` traz o mesmo `status`.
 
 ## Conceitos
 
 | Termo | No código | O que é |
 |---|---|---|
-| Unidade | `units` | Um ponto de venda do tenant: nome, telefone, endereço. `is_open` é o botão atual de abrir e fechar. `paused_until` existe, mas ninguém grava nem lê ainda |
+| Unidade | `units` | Um ponto de venda do tenant: nome, telefone, endereço. `paused_until` guarda a pausa até o fim do turno; a coluna `is_open` não é mais usada |
 | Turno | `unit_shifts` | Um intervalo de abertura num dia da semana (0 = domingo), em minutos do dia. `closes_at` menor que `opens_at` vira o dia; igual é 24 h. Até 3 por dia (D1) |
 | Configurações | `unit_settings` | Uma linha por unidade: modo de entrega, taxa fixa, retirada, pedido mínimo, tempos, os 5 pagamentos e a chave Pix. Sem linha, a unidade não vende (entrega e retirada desligadas, nenhum pagamento, `version: 0`) |
 | Bairro | `unit_neighborhoods` | Nome, taxa e ordem, por unidade. Nunca se apaga, só se desativa (D7) |
@@ -29,10 +39,10 @@ Todas sob `/staff/units/:unitId`. Ler pede `units.read`; gravar, `units.update`.
 
 | Rota | O que faz |
 |---|---|
-| `GET /operation` | Turnos, configurações e bairros (inativos inclusive) |
+| `GET /operation` | O `status`, os turnos, as configurações e os bairros (inativos inclusive) |
 | `PUT /shifts` | Troca a semana inteira. A D1 do `opening-hours` falha com `422 shifts_invalid` e o motivo em `details` |
 | `PUT /settings` | `version` 0 cria; senão tem de bater (`409`). Depois: D6 (`no_fulfillment_mode`), D10 (`no_payment_method`) e D11 (`pix_key_invalid`). A chave Pix é gravada normalizada |
-| `POST /neighborhoods`, `PATCH /neighborhoods/:id`, `PUT /neighborhoods/order` | Nome único sem acento e sem caixa, até 300 por unidade. Desativar o último bairro ativo no modo `neighborhoods` falha. A ordem não sobe o `version` |
+| `POST /neighborhoods`, `PATCH /neighborhoods/:id`, `PUT /neighborhoods/order` | Nome único sem acento e sem caixa, até 200 por unidade (o limite do reordenar). Desativar o último bairro ativo no modo `neighborhoods` falha. A ordem não sobe o `version` |
 | `POST /pix-preview` | O "copia e cola" de um valor, com a chave gravada |
 
 ## Trava
@@ -42,3 +52,17 @@ Toda gravação de turno, configuração ou bairro toma, no começo, um advisory
 ## Seed
 
 `DEMO_OPERATION` tem o funcionamento da seção 12 da spec: o forno-alto abre 24 h, entrega por bairro (Centro, Jardim e Vila Nova), retirada e os 5 pagamentos, com uma chave Pix de teste; o nonna-verde abre de terça a domingo, das 18:00 às 23:30, com taxa fixa. O `seedUnitOperation` só grava em unidade sem `unit_settings`.
+
+## O que a loja pública recebe
+
+`GET /api/public/stores/by-host/:host` (cache de 10 s) devolve, por unidade, o `PublicUnitOperation` (D12), definido em [`operation.ts`](../../packages/contracts/src/operation.ts) e usado pelo `PublicStore` em `units.ts`:
+
+- `status` (o mesmo do admin) e `week` (os turnos);
+- `delivery`: o modo, a taxa só no modo `fixed`, os bairros **ativos** (por `sort`, `name`) só no modo `neighborhoods`, e os tempos (`null` com a entrega desligada);
+- `pickup` (ligada ou não, com os tempos), `minOrderCents` e `payments` (cinco booleanos).
+
+**A chave Pix nunca sai:** nem o tipo, nem o nome do recebedor, nem a cidade. A loja só sabe **quais** formas de pagamento estão ligadas. Unidade sem `unit_settings` sai com entrega `off`, retirada desligada, mínimo 0 e nenhum pagamento.
+
+## Esgotado no fuso do restaurante
+
+O `soldOutUntil(now, mode, timeZone)` do `next_day` volta às 05:00 **do fuso do restaurante** (em Manaus, 09:00Z). O `setAvailability` lê o `tenants.time_zone` da mesma forma que o estado.

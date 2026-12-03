@@ -11,7 +11,7 @@ async function visitStore(browser: Browser, slug: string): Promise<Page> {
   return page;
 }
 
-test('E1: criar e abrir uma unidade no admin e vê-la na loja', async ({ page, browser }) => {
+test('E1: criar uma unidade no admin e vê-la na loja', async ({ page, browser }) => {
   await test.step('o dono de forno-alto entra no admin', async () => {
     await page.goto('/');
     await page.getByLabel('E-mail').fill('dono@forno-alto.test');
@@ -27,22 +27,13 @@ test('E1: criar e abrir uma unidade no admin e vê-la na loja', async ({ page, b
     await expect(page.getByRole('heading', { name: 'Unidades' })).toBeVisible();
   });
 
-  await test.step('liga "Aberta"', async () => {
-    const toggle = page.getByRole('listitem').filter({ hasText: 'Centro' }).getByRole('switch');
-    await expect(toggle).not.toBeChecked();
-    await toggle.click();
-    // Fica desabilitado durante a chamada; se ela falhar, volta a desligado.
-    await expect(toggle).toBeEnabled();
-    await expect(toggle).toBeChecked();
-  });
-
-  await test.step('a loja forno-alto mostra "Centro · Aberta agora"', async () => {
+  await test.step('a loja forno-alto mostra "Centro · Fechada"', async () => {
     const store = await visitStore(browser, 'forno-alto');
     await expect(store.getByRole('heading', { name: 'Forno Alto' })).toBeVisible();
     const centro = store
       .getByRole('listitem')
       .filter({ has: store.getByRole('heading', { name: 'Centro', exact: true }) });
-    await expect(centro).toContainText('Aberta agora');
+    await expect(centro).toContainText('Fechada');
     await store.context().close();
   });
 

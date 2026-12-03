@@ -2,8 +2,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { testConfig } from '../../../../test/http.js';
 import { closeDb, initDb } from '../../../platform/db/kysely.js';
-import { createUnit, openUnit, updateUnit } from '../units.service.js';
-import { eventsOf, ownerContext, unitRow } from './fixtures.js';
+import { closeUnit, createUnit, updateUnit } from '../units.service.js';
+import { eventsOf, openAllWeek, ownerContext, unitRow } from './fixtures.js';
 
 const PARALLEL = 5;
 // Uma rodada só pode passar por sorte sem a trava; várias, não.
@@ -17,19 +17,20 @@ beforeAll(async () => {
 async function newUnit() {
   const ctx = await ownerContext();
   const { id } = await createUnit(ctx, { name: 'Matriz', phone: null, addressLine: null });
+  await openAllWeek(ctx.tenantId, id);
   return { ctx, unitId: id };
 }
 
 const inParallel = <T>(run: () => Promise<T>) => Array.from({ length: PARALLEL }, run);
 
-describe('abrir ao mesmo tempo', () => {
-  it('gera um único evento (trava de linha no setOpen)', async () => {
+describe('pausar ao mesmo tempo', () => {
+  it('gera um único evento (trava de linha no setUnitPaused)', async () => {
     for (let round = 0; round < ROUNDS; round++) {
       const { ctx, unitId } = await newUnit();
 
-      const results = await Promise.all(inParallel(() => openUnit(ctx, unitId)));
+      const results = await Promise.all(inParallel(() => closeUnit(ctx, unitId)));
 
-      expect(results.map((unit) => unit.isOpen)).toEqual(Array(PARALLEL).fill(true));
+      expect(results.map((unit) => unit.isOpen)).toEqual(Array(PARALLEL).fill(false));
       await expect(eventsOf(unitId)).resolves.toHaveLength(1);
     }
   });

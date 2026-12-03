@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { soldOutUntil } from '../sold-out-until.js';
 
-const until = (now: string) => soldOutUntil(new Date(now), 'next_day')?.toISOString();
+const until = (now: string) =>
+  soldOutUntil(new Date(now), 'next_day', 'America/Sao_Paulo')?.toISOString();
 
 describe('soldOutUntil', () => {
   it('B1: 23:00 vira as 05:00 do dia seguinte', () => {
@@ -22,6 +23,8 @@ describe('soldOutUntil', () => {
   });
 
   it('B4a: no modo manual não há fim', () => {
-    expect(soldOutUntil(new Date('2026-12-03T02:00:00Z'), 'manual')).toBeNull();
+    expect(
+      soldOutUntil(new Date('2026-12-03T02:00:00Z'), 'manual', 'America/Sao_Paulo'),
+    ).toBeNull();
   });
 });

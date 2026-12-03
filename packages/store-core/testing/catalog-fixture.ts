@@ -180,5 +180,19 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
 
 export const FORNO_ALTO_STORE: PublicStore = {
   storeName: 'Forno Alto',
-  units: [{ id: uuid(91), name: 'Matriz', phone: null, addressLine: null, isOpen: true }],
+  units: [
+    {
+      id: uuid(91),
+      name: 'Matriz',
+      phone: null,
+      addressLine: null,
+      isOpen: true,
+      status: { open: true, paused: false, closesAt: null, opensAt: null },
+      week: [],
+      delivery: { mode: 'off', feeCents: null, neighborhoods: [], minutes: null },
+      pickup: { enabled: false, minutes: null },
+      minOrderCents: 0,
+      payments: { cash: false, pix: false, credit: false, debit: false, mealVoucher: false },
+    },
+  ],
 };

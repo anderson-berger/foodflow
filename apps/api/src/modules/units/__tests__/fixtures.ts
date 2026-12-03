@@ -11,6 +11,7 @@ import { fakeClock } from '../../../../test/http.js';
 import { authApp, createLogin } from '../../../platform/auth/__tests__/helpers.js';
 import { getDb } from '../../../platform/db/kysely.js';
 import { withTenant } from '../../../platform/db/with-tenant.js';
+import { newId } from '../../../platform/ids.js';
 import type { ServiceContext } from '../../../platform/http/service-context.js';
 
 type Role = ServiceContext['role'];
@@ -59,6 +60,25 @@ export async function signInMember(
 export async function tenantWithUnit(name = 'Matriz') {
   const tenantId = (await createTenant()).id;
   return { tenantId, unitId: await createUnitRaw(tenantId, name) };
+}
+
+/** Um turno de 24 h (opens_at = closes_at = 0) nos 7 dias: a unidade fica aberta pelo horário. */
+export async function openAllWeek(tenantId: string, unitId: string): Promise<void> {
+  await withTenant({ tenantId, accountId: null }, (tx) =>
+    tx
+      .insertInto('unitShifts')
+      .values(
+        [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+          id: newId(),
+          tenantId,
+          unitId,
+          weekday,
+          opensAt: 0,
+          closesAt: 0,
+        })),
+      )
+      .execute(),
+  );
 }
 
 export const unitRow = (tenantId: string, unitId: string) =>

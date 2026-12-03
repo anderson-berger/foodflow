@@ -4,7 +4,7 @@ import { createUnitRaw } from '../../../../test/factories.js';
 import { authApp, errorCode } from '../../../platform/auth/__tests__/helpers.js';
 import { registeredRoutes } from '../../../platform/http/route.js';
 import { newId } from '../../../platform/ids.js';
-import { eventsOf, signInMember, tenantWithUnit, unitRow } from './fixtures.js';
+import { eventsOf, openAllWeek, signInMember, tenantWithUnit, unitRow } from './fixtures.js';
 
 // Cada login roda o scrypt de verdade, que é lento de propósito.
 vi.setConfig({ testTimeout: 30_000 });
@@ -74,15 +74,16 @@ it('a tabela cobre todo endpoint com :unitId', () => {
 });
 
 describe('U5. outro tenant', () => {
-  // Uma unidade aberta, para o close também ter o que mudar se passasse.
+  // Uma unidade pausada, para o open também ter o que mudar se passasse.
   it.each([false, true])(
-    'o dono de B recebe 404 em tudo, e a unidade de A (aberta: %s) não muda',
-    async (isOpen) => {
+    'o dono de B recebe 404 em tudo, e a unidade de A (pausada: %s) não muda',
+    async (paused) => {
       const app = authApp();
       const a = await tenantWithUnit();
-      if (isOpen) {
+      await openAllWeek(a.tenantId, a.unitId);
+      if (paused) {
         const ownerA = await signInMember(app, a.tenantId, 'owner');
-        await call(app, ownerA, BY_ID[2], a.unitId);
+        await call(app, ownerA, BY_ID[3], a.unitId);
       }
       const b = await tenantWithUnit('Unidade de B');
       const cookie = await signInMember(app, b.tenantId, 'owner');

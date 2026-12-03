@@ -99,7 +99,17 @@ export const UpdateNeighborhoodInput = z
   .refine(hasChanges, NOTHING_TO_CHANGE);
 export type UpdateNeighborhoodInput = z.infer<typeof UpdateNeighborhoodInput>;
 
+/** O estado calculado (spec 005, D3 e D5), com o relógio do banco e o fuso do restaurante. */
+export const OpeningStatus = z.object({
+  open: z.boolean(),
+  paused: z.boolean(),
+  closesAt: z.iso.datetime().nullable(), // aberta: quando fecha
+  opensAt: z.iso.datetime().nullable(), // fechada: quando abre; null sem turno
+});
+export type OpeningStatus = z.infer<typeof OpeningStatus>;
+
 export const UnitOperation = z.object({
+  status: OpeningStatus,
   shifts: z.array(Shift), // por (weekday, opensAt)
   settings: UnitSettings,
   neighborhoods: z.array(Neighborhood), // por (sort, name), inativos inclusive
@@ -112,3 +122,22 @@ export const PixPreviewResult = z.object({ payload: z.string() });
 export type PixPreviewResult = z.infer<typeof PixPreviewResult>;
 
 export const NeighborhoodIdParams = z.object({ unitId: z.uuid(), neighborhoodId: z.uuid() });
+
+const PublicMinutes = z.object({ min: z.number().int(), max: z.number().int() });
+/** O que a loja recebe do funcionamento (D12). Nunca a chave Pix: só quais pagamentos estão ligados. */
+export const PublicUnitOperation = z.object({
+  status: OpeningStatus,
+  week: z.array(Shift),
+  delivery: z.object({
+    mode: DeliveryMode,
+    feeCents: z.number().int().nullable(), // só no fixed
+    neighborhoods: z.array(
+      z.object({ id: z.uuid(), name: z.string(), feeCents: z.number().int() }),
+    ), // só os ativos, no neighborhoods
+    minutes: PublicMinutes.nullable(),
+  }),
+  pickup: z.object({ enabled: z.boolean(), minutes: PublicMinutes.nullable() }),
+  minOrderCents: z.number().int(),
+  payments: Payments,
+});
+export type PublicUnitOperation = z.infer<typeof PublicUnitOperation>;
