@@ -1,0 +1,370 @@
+// Funcionamento da unidade pela API (spec 005, 13.3; tarefa 005/T04: O1 a O6, O12, O14, P1 a P3).
+import { UnitOperation, type PutUnitSettingsInput } from '@foodflow/contracts';
+import { crc16, pixPayload } from '@foodflow/pix';
+import { describe, expect, it, vi } from 'vitest';
+import { authApp, errorCode } from '../../../platform/auth/__tests__/helpers.js';
+import { withTenant } from '../../../platform/db/with-tenant.js';
+import { newId } from '../../../platform/ids.js';
+import { signInMember, tenantWithUnit } from './fixtures.js';
+
+// Cada login roda o scrypt de verdade, que é lento de propósito.
+vi.setConfig({ testTimeout: 30_000 });
+
+const KEY = '123e4567-e12b-12d1-a456-426655440000';
+
+const settings = (overrides: Partial<PutUnitSettingsInput> = {}): PutUnitSettingsInput => ({
+  version: 0,
+  deliveryMode: 'fixed',
+  deliveryFeeCents: 500,
+  pickupEnabled: false,
+  minOrderCents: 0,
+  deliveryMinutes: { min: 40, max: 60 },
+  pickupMinutes: null,
+  payments: { cash: true, pix: false, credit: false, debit: false, mealVoucher: false },
+  pix: null,
+  ...overrides,
+});
+
+const PIX: NonNullable<PutUnitSettingsInput['pix']> = {
+  keyType: 'random',
+  key: KEY,
+  merchantName: 'Forno Alto',
+  merchantCity: 'Sao Paulo',
+};
+
+async function setup() {
+  const app = authApp();
+  const { tenantId, unitId } = await tenantWithUnit();
+  const cookie = await signInMember(app, tenantId, 'owner');
+  const base = `/staff/units/${unitId}`;
+  const send = (method: 'GET' | 'POST' | 'PUT' | 'PATCH', path: string, body?: unknown) =>
+    app.request(`${base}${path}`, { method, cookie, ...(body === undefined ? {} : { body }) });
+  const operation = async () => UnitOperation.parse(await (await send('GET', '/operation')).json());
+  const addNeighborhood = async (name: string, active = true) => {
+    const res = await send('POST', '/neighborhoods', { name, feeCents: 300 });
+    const created = (await res.json()) as { id: string; version: number };
+    if (!active) await send('PATCH', `/neighborhoods/${created.id}`, { version: 1, active: false });
+    return created;
+  };
+  return { tenantId, unitId, send, operation, addNeighborhood };
+}
+
+describe('O14. unidade nova', () => {
+  it('GET /operation: sem turnos, version 0, entrega off, nada ligado, sem bairros', async () => {
+    const { send, operation } = await setup();
+    const res = await send('GET', '/operation');
+    expect(res.status).toBe(200);
+    const body = await operation();
+    expect(body).toEqual({
+      shifts: [],
+      settings: {
+        deliveryMode: 'off',
+        deliveryFeeCents: null,
+        pickupEnabled: false,
+        minOrderCents: 0,
+        deliveryMinutes: null,
+        pickupMinutes: null,
+        payments: { cash: false, pix: false, credit: false, debit: false, mealVoucher: false },
+        pix: null,
+        version: 0,
+        createdAt: null,
+        updatedAt: null,
+      },
+      neighborhoods: [],
+    });
+  });
+});
+
+describe('O1. turnos', () => {
+  it('sexta 18–22 e sexta 21–23 → 422 shifts_invalid com overlap', async () => {
+    const { send } = await setup();
+    const res = await send('PUT', '/shifts', {
+      shifts: [
+        { weekday: 5, opensAt: 1080, closesAt: 1320 },
+        { weekday: 5, opensAt: 1260, closesAt: 1380 },
+      ],
+    });
+    expect(res.status).toBe(422);
+    const body = (await res.json()) as { error: { code: string; details: unknown } };
+    expect(body.error.code).toBe('shifts_invalid');
+    expect(body.error.details).toEqual([{ path: 'shifts', issue: 'overlap' }]);
+  });
+
+  it('O1b. almoço e jantar → 200 com os dois; depois [] → 200 com nenhum', async () => {
+    const { send, operation } = await setup();
+    const lunch = { weekday: 1, opensAt: 660, closesAt: 840 };
+    const dinner = { weekday: 1, opensAt: 1080, closesAt: 1380 };
+
+    const first = await send('PUT', '/shifts', { shifts: [dinner, lunch] });
+    expect(first.status).toBe(200);
+    expect(await first.json()).toEqual([lunch, dinner]);
+    expect((await operation()).shifts).toEqual([lunch, dinner]);
+
+    const second = await send('PUT', '/shifts', { shifts: [] });
+    expect(second.status).toBe(200);
+    expect(await second.json()).toEqual([]);
+    expect((await operation()).shifts).toEqual([]);
+  });
+});
+
+describe('O2. modo de atendimento', () => {
+  it('off e retirada desligada → 422 no_fulfillment_mode', async () => {
+    const { send } = await setup();
+    const res = await send(
+      'PUT',
+      '/settings',
+      settings({ deliveryMode: 'off', deliveryFeeCents: null, deliveryMinutes: null }),
+    );
+    expect(res.status).toBe(422);
+    expect(await errorCode(res)).toBe('no_fulfillment_mode');
+  });
+
+  it('O2b. modo neighborhoods sem bairro ativo → 422 no_fulfillment_mode', async () => {
+    const { send, addNeighborhood } = await setup();
+    const body = settings({ deliveryMode: 'neighborhoods', deliveryFeeCents: null });
+    const none = await send('PUT', '/settings', body);
+    expect(none.status).toBe(422);
+    expect(await errorCode(none)).toBe('no_fulfillment_mode');
+
+    await addNeighborhood('Centro', false);
+    const inactive = await send('PUT', '/settings', body);
+    expect(inactive.status).toBe(422);
+    expect(await errorCode(inactive)).toBe('no_fulfillment_mode');
+  });
+
+  it('O2c. fixed sem taxa e off com taxa → 400', async () => {
+    const { send } = await setup();
+    const fixedNoFee = await send('PUT', '/settings', settings({ deliveryFeeCents: null }));
+    expect(fixedNoFee.status).toBe(400);
+    const offWithFee = await send(
+      'PUT',
+      '/settings',
+      settings({ deliveryMode: 'off', deliveryFeeCents: 500, pickupEnabled: true }),
+    );
+    expect(offWithFee.status).toBe(400);
+  });
+});
+
+describe('O3. Pix', () => {
+  it('ligado com pix null e com CPF 123.456.789-00 → 422 pix_key_invalid', async () => {
+    const { send } = await setup();
+    const payments = { cash: false, pix: true, credit: false, debit: false, mealVoucher: false };
+
+    const noKey = await send('PUT', '/settings', settings({ payments, pix: null }));
+    expect(noKey.status).toBe(422);
+    expect(await errorCode(noKey)).toBe('pix_key_invalid');
+
+    const badCpf = await send(
+      'PUT',
+      '/settings',
+      settings({
+        payments,
+        pix: { keyType: 'cpf', key: '123.456.789-00', merchantName: 'Loja', merchantCity: 'Rio' },
+      }),
+    );
+    expect(badCpf.status).toBe(422);
+    expect(await errorCode(badCpf)).toBe('pix_key_invalid');
+  });
+
+  it('O3b. telefone (11) 98765-4321 → 200, chave gravada +5511987654321', async () => {
+    const { send, operation } = await setup();
+    const res = await send(
+      'PUT',
+      '/settings',
+      settings({
+        payments: { cash: false, pix: true, credit: false, debit: false, mealVoucher: false },
+        pix: {
+          keyType: 'phone',
+          key: '(11) 98765-4321',
+          merchantName: 'Loja',
+          merchantCity: 'Rio',
+        },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect((await operation()).settings.pix?.key).toBe('+5511987654321');
+  });
+
+  it('sem o Pix ligado, o pix preenchido é gravado', async () => {
+    const { send, operation } = await setup();
+    const res = await send('PUT', '/settings', settings({ pix: { ...PIX, keyType: 'random' } }));
+    expect(res.status).toBe(200);
+    expect((await operation()).settings.pix).toEqual(PIX);
+  });
+});
+
+describe('O4. pagamento', () => {
+  it('os 5 desligados → 422 no_payment_method', async () => {
+    const { send } = await setup();
+    const res = await send(
+      'PUT',
+      '/settings',
+      settings({
+        payments: { cash: false, pix: false, credit: false, debit: false, mealVoucher: false },
+      }),
+    );
+    expect(res.status).toBe(422);
+    expect(await errorCode(res)).toBe('no_payment_method');
+  });
+});
+
+describe('O5. nome de bairro', () => {
+  it('"Jardim" e depois "jardím" → 422 neighborhood_duplicated', async () => {
+    const { send } = await setup();
+    expect((await send('POST', '/neighborhoods', { name: 'Jardim', feeCents: 300 })).status).toBe(
+      201,
+    );
+    const res = await send('POST', '/neighborhoods', { name: 'jardím', feeCents: 300 });
+    expect(res.status).toBe(422);
+    expect(await errorCode(res)).toBe('neighborhood_duplicated');
+  });
+
+  it('um "Centro" inativo e depois "centro" → 422, e o PATCH de nome repetido também', async () => {
+    const { send, addNeighborhood } = await setup();
+    await addNeighborhood('Centro', false);
+    const res = await send('POST', '/neighborhoods', { name: 'centro', feeCents: 300 });
+    expect(res.status).toBe(422);
+    expect(await errorCode(res)).toBe('neighborhood_duplicated');
+
+    const other = await addNeighborhood('Vila');
+    const patch = await send('PATCH', `/neighborhoods/${other.id}`, { version: 1, name: 'CENTRO' });
+    expect(patch.status).toBe(422);
+    expect(await errorCode(patch)).toBe('neighborhood_duplicated');
+  });
+
+  it('o bairro nasce ativo, no fim da lista', async () => {
+    const { send, operation } = await setup();
+    await send('POST', '/neighborhoods', { name: 'B', feeCents: 100 });
+    const res = await send('POST', '/neighborhoods', { name: 'A', feeCents: 200 });
+    expect(res.status).toBe(201);
+    const names = (await operation()).neighborhoods.map((n) => [n.name, n.sort, n.active]);
+    expect(names).toEqual([
+      ['B', 0, true],
+      ['A', 1, true],
+    ]);
+  });
+});
+
+describe('O6. último bairro ativo', () => {
+  it('no modo neighborhoods, desativar → 422 no_fulfillment_mode', async () => {
+    const { send, addNeighborhood } = await setup();
+    const centro = await addNeighborhood('Centro');
+    const put = await send(
+      'PUT',
+      '/settings',
+      settings({ deliveryMode: 'neighborhoods', deliveryFeeCents: null }),
+    );
+    expect(put.status).toBe(200);
+
+    const res = await send('PATCH', `/neighborhoods/${centro.id}`, { version: 1, active: false });
+    expect(res.status).toBe(422);
+    expect(await errorCode(res)).toBe('no_fulfillment_mode');
+  });
+
+  it('no modo fixed, desativar é aceito', async () => {
+    const { send, addNeighborhood } = await setup();
+    const centro = await addNeighborhood('Centro');
+    expect((await send('PUT', '/settings', settings())).status).toBe(200);
+
+    const res = await send('PATCH', `/neighborhoods/${centro.id}`, { version: 1, active: false });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ active: false, version: 2 });
+  });
+});
+
+describe('O12. prévia do Pix', () => {
+  it('com a chave gravada: o payload é o do pixPayload e o CRC confere', async () => {
+    const { send } = await setup();
+    const payments = { cash: true, pix: true, credit: false, debit: false, mealVoucher: false };
+    expect((await send('PUT', '/settings', settings({ payments, pix: PIX }))).status).toBe(200);
+
+    const res = await send('POST', '/pix-preview', { amountCents: 100 });
+    expect(res.status).toBe(200);
+    const { payload } = (await res.json()) as { payload: string };
+    expect(payload).toBe(
+      pixPayload({
+        key: KEY,
+        merchantName: 'Forno Alto',
+        merchantCity: 'Sao Paulo',
+        amountCents: 100,
+      }),
+    );
+    expect(payload.slice(-4)).toBe(crc16(payload.slice(0, -4)));
+    expect(payload).toContain('54041.00');
+  });
+
+  it('O12b. sem Pix gravado → 422 pix_not_configured', async () => {
+    const { send } = await setup();
+    const none = await send('POST', '/pix-preview', { amountCents: 100 });
+    expect(none.status).toBe(422);
+    expect(await errorCode(none)).toBe('pix_not_configured');
+
+    // Com configurações, mas sem a chave.
+    await send('PUT', '/settings', settings());
+    const noKey = await send('POST', '/pix-preview', { amountCents: 100 });
+    expect(await errorCode(noKey)).toBe('pix_not_configured');
+  });
+});
+
+describe('P1 a P3', () => {
+  it('P1. PUT /settings com version 0 duas vezes → a segunda dá 409', async () => {
+    const { send } = await setup();
+    const first = await send('PUT', '/settings', settings());
+    expect(first.status).toBe(200);
+    expect(await first.json()).toMatchObject({ version: 1 });
+    const second = await send('PUT', '/settings', settings());
+    expect(second.status).toBe(409);
+    expect(await errorCode(second)).toBe('version_conflict');
+
+    // Com a versão certa, grava e sobe.
+    const third = await send('PUT', '/settings', settings({ version: 1, minOrderCents: 2000 }));
+    expect(await third.json()).toMatchObject({ version: 2, minOrderCents: 2000 });
+    const stale = await send('PUT', '/settings', settings({ version: 1 }));
+    expect(stale.status).toBe(409);
+  });
+
+  it('P2. reordenar com um a menos → 422 order_mismatch; certo → sort = posição e version igual', async () => {
+    const { send, addNeighborhood, operation } = await setup();
+    const a = await addNeighborhood('A');
+    const b = await addNeighborhood('B');
+    const c = await addNeighborhood('C');
+
+    const short = await send('PUT', '/neighborhoods/order', { ids: [c.id, b.id] });
+    expect(short.status).toBe(422);
+    expect(await errorCode(short)).toBe('order_mismatch');
+    const foreign = await send('PUT', '/neighborhoods/order', { ids: [c.id, b.id, newId()] });
+    expect(await errorCode(foreign)).toBe('order_mismatch');
+
+    const ok = await send('PUT', '/neighborhoods/order', { ids: [c.id, a.id, b.id] });
+    expect(ok.status).toBe(200);
+    const list = (await ok.json()) as { id: string; sort: number; version: number }[];
+    expect(list.map((n) => [n.id, n.sort, n.version])).toEqual([
+      [c.id, 0, 1],
+      [a.id, 1, 1],
+      [b.id, 2, 1],
+    ]);
+    expect((await operation()).neighborhoods.map((n) => n.id)).toEqual([c.id, a.id, b.id]);
+  });
+
+  it('P3. o 301º bairro → 422 catalog_limit_reached', async () => {
+    const { tenantId, unitId, send } = await setup();
+    await withTenant({ tenantId, accountId: null }, (tx) =>
+      tx
+        .insertInto('unitNeighborhoods')
+        .values(
+          Array.from({ length: 300 }, (_, i) => ({
+            id: newId(),
+            tenantId,
+            unitId,
+            name: `Bairro ${i}`,
+            feeCents: 100,
+            sort: i,
+          })),
+        )
+        .execute(),
+    );
+    const res = await send('POST', '/neighborhoods', { name: 'Um a mais', feeCents: 100 });
+    expect(res.status).toBe(422);
+    expect(await errorCode(res)).toBe('catalog_limit_reached');
+  });
+});

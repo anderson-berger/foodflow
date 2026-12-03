@@ -73,3 +73,14 @@ export const eventsOf = (unitId: string): Promise<Selectable<DB['outboxEvents']>
     .where('aggregateId', '=', unitId)
     .orderBy('id')
     .execute();
+
+/** As rotas do funcionamento (spec 005) têm a própria matriz, em units.operation.routes.test.ts. */
+export const OPERATION_SUFFIXES = [
+  '/operation',
+  '/shifts',
+  '/settings',
+  '/neighborhoods',
+  '/neighborhoods/:neighborhoodId',
+  '/neighborhoods/order',
+  '/pix-preview',
+];

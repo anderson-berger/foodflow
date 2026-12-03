@@ -9,18 +9,45 @@ import { eventsOf, signInMember, tenantWithUnit, unitRow } from './fixtures.js';
 // Cada login roda o scrypt de verdade, que é lento de propósito.
 vi.setConfig({ testTimeout: 30_000 });
 
+const SETTINGS = {
+  version: 0,
+  deliveryMode: 'off',
+  deliveryFeeCents: null,
+  pickupEnabled: true,
+  minOrderCents: 0,
+  deliveryMinutes: null,
+  pickupMinutes: { min: 20, max: 30 },
+  payments: { cash: true, pix: false, credit: false, debit: false, mealVoucher: false },
+  pix: null,
+};
+
 /** Todo endpoint com :unitId. Rota nova sem entrada aqui faz o primeiro teste falhar. */
 const BY_ID = [
   { method: 'GET', path: '/staff/units/:unitId' },
   { method: 'PATCH', path: '/staff/units/:unitId', body: { version: 1, name: 'Invadida' } },
   { method: 'POST', path: '/staff/units/:unitId/open' },
   { method: 'POST', path: '/staff/units/:unitId/close' },
+  { method: 'GET', path: '/staff/units/:unitId/operation' },
+  { method: 'PUT', path: '/staff/units/:unitId/shifts', body: { shifts: [] } },
+  { method: 'PUT', path: '/staff/units/:unitId/settings', body: SETTINGS },
+  {
+    method: 'POST',
+    path: '/staff/units/:unitId/neighborhoods',
+    body: { name: 'Centro', feeCents: 300 },
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/units/:unitId/neighborhoods/:neighborhoodId',
+    body: { version: 1, name: 'Invadido' },
+  },
+  { method: 'PUT', path: '/staff/units/:unitId/neighborhoods/order', body: { ids: [newId()] } },
+  { method: 'POST', path: '/staff/units/:unitId/pix-preview', body: { amountCents: 100 } },
 ] as const;
 
 type App = ReturnType<typeof authApp>;
 
 const call = (app: App, cookie: string, endpoint: (typeof BY_ID)[number], unitId: string) =>
-  app.request(endpoint.path.replace(':unitId', unitId), {
+  app.request(endpoint.path.replace(':unitId', unitId).replace(':neighborhoodId', newId()), {
     method: endpoint.method,
     cookie,
     ...('body' in endpoint ? { body: endpoint.body } : {}),
@@ -97,9 +124,12 @@ describe('Z3. escopo de unidade no mesmo tenant', () => {
     return { tenantId, inScope, outOfScope: await createUnitRaw(tenantId, 'U2') };
   }
 
-  // O atendente não tem units.update (receberia 403 no PATCH): o gerente cobre esse endpoint.
+  // O atendente não tem units.update (receberia 403 nas gravações): o gerente cobre esses endpoints.
+  const ATTENDANT_ENDPOINTS = BY_ID.filter(
+    (e) => e.method === 'GET' || /\/(open|close)$/.test(e.path),
+  );
   it.each([
-    ['attendant', BY_ID.filter((e) => e.method !== 'PATCH')],
+    ['attendant', ATTENDANT_ENDPOINTS],
     ['manager', [...BY_ID]],
   ] as const)('%s com escopo em U1 recebe 404 em U2 e não a vê', async (role, endpoints) => {
     const app = authApp();

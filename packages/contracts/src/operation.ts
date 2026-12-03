@@ -1,0 +1,114 @@
+// Funcionamento da unidade no admin (spec 005, seção 8): turnos, configurações, bairros e Pix.
+import { z } from 'zod';
+import { inputVersion, inputVersionOrNew } from './version.js';
+
+const text = (max: number) => z.string().trim().min(1).max(max);
+const timestamps = { createdAt: z.iso.datetime(), updatedAt: z.iso.datetime() };
+const hasChanges = (input: object) => Object.keys(input).length > 1;
+const NOTHING_TO_CHANGE = { message: 'Nada para alterar' };
+
+const minute = z.number().int().min(0).max(1439);
+export const Shift = z.object({
+  weekday: z.number().int().min(0).max(6),
+  opensAt: minute,
+  closesAt: minute,
+});
+export type Shift = z.infer<typeof Shift>;
+
+export const PutUnitShiftsInput = z.object({ shifts: z.array(Shift).max(21) });
+export type PutUnitShiftsInput = z.infer<typeof PutUnitShiftsInput>;
+
+const cents = (max: number) => z.number().int().min(0).max(max);
+const Minutes = z
+  .object({ min: z.number().int().min(1).max(300), max: z.number().int().min(1).max(300) })
+  .refine((m) => m.min <= m.max, { message: 'O mínimo passa do máximo', path: ['min'] });
+export const DeliveryMode = z.enum(['fixed', 'neighborhoods', 'off']);
+export type DeliveryMode = z.infer<typeof DeliveryMode>;
+export const PixKeyType = z.enum(['cpf', 'cnpj', 'email', 'phone', 'random']);
+export type PixKeyType = z.infer<typeof PixKeyType>;
+const Payments = z.object({
+  cash: z.boolean(),
+  pix: z.boolean(),
+  credit: z.boolean(),
+  debit: z.boolean(),
+  mealVoucher: z.boolean(),
+});
+const PixConfig = z.object({
+  keyType: PixKeyType,
+  key: z.string().trim().min(1).max(77),
+  merchantName: text(25),
+  merchantCity: text(15),
+});
+
+const SettingsFields = z.object({
+  deliveryMode: DeliveryMode,
+  deliveryFeeCents: cents(100_000).nullable(),
+  pickupEnabled: z.boolean(),
+  minOrderCents: cents(1_000_000),
+  deliveryMinutes: Minutes.nullable(),
+  pickupMinutes: Minutes.nullable(),
+  payments: Payments,
+  pix: PixConfig.nullable(),
+});
+
+/** version 0 = sem linha: entrega e retirada desligadas, nenhum pagamento, datas null. */
+export const UnitSettings = SettingsFields.extend({
+  version: z.number().int().min(0),
+  createdAt: z.iso.datetime().nullable(),
+  updatedAt: z.iso.datetime().nullable(),
+});
+export type UnitSettings = z.infer<typeof UnitSettings>;
+
+/** As regras de forma vão no Zod (400); as que dependem do banco ou da spec com 422, no service. */
+export const PutUnitSettingsInput = SettingsFields.extend({ version: inputVersionOrNew })
+  .refine((s) => (s.deliveryMode === 'fixed') === (s.deliveryFeeCents !== null), {
+    message: 'Taxa fixa só com o modo fixo',
+    path: ['deliveryFeeCents'],
+  })
+  .refine((s) => s.deliveryMode === 'off' || s.deliveryMinutes !== null, {
+    message: 'Informe o tempo de entrega',
+    path: ['deliveryMinutes'],
+  })
+  .refine((s) => !s.pickupEnabled || s.pickupMinutes !== null, {
+    message: 'Informe o tempo de retirada',
+    path: ['pickupMinutes'],
+  });
+export type PutUnitSettingsInput = z.infer<typeof PutUnitSettingsInput>;
+
+export const Neighborhood = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  feeCents: z.number().int(),
+  sort: z.number().int(),
+  active: z.boolean(),
+  version: z.number().int().positive(),
+  ...timestamps,
+});
+export type Neighborhood = z.infer<typeof Neighborhood>;
+
+export const CreateNeighborhoodInput = z.object({ name: text(60), feeCents: cents(100_000) });
+export type CreateNeighborhoodInput = z.infer<typeof CreateNeighborhoodInput>;
+
+export const UpdateNeighborhoodInput = z
+  .object({
+    version: inputVersion,
+    name: text(60).optional(),
+    feeCents: cents(100_000).optional(),
+    active: z.boolean().optional(),
+  })
+  .refine(hasChanges, NOTHING_TO_CHANGE);
+export type UpdateNeighborhoodInput = z.infer<typeof UpdateNeighborhoodInput>;
+
+export const UnitOperation = z.object({
+  shifts: z.array(Shift), // por (weekday, opensAt)
+  settings: UnitSettings,
+  neighborhoods: z.array(Neighborhood), // por (sort, name), inativos inclusive
+});
+export type UnitOperation = z.infer<typeof UnitOperation>;
+
+export const PixPreviewInput = z.object({ amountCents: z.number().int().min(1).max(1_000_000) });
+export type PixPreviewInput = z.infer<typeof PixPreviewInput>;
+export const PixPreviewResult = z.object({ payload: z.string() });
+export type PixPreviewResult = z.infer<typeof PixPreviewResult>;
+
+export const NeighborhoodIdParams = z.object({ unitId: z.uuid(), neighborhoodId: z.uuid() });

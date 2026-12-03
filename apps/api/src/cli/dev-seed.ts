@@ -5,10 +5,12 @@
 // nonna-verde  dono@nonna-verde.test
 // nos dois     socio@foodflow.test (gerente)
 //
-// Os dois recebem o cardápio de demonstração (spec 001, 7.1) e os produtos (spec 004, 12).
+// Os dois recebem o cardápio de demonstração (spec 001, 7.1), os produtos (spec 004, 12)
+// e o funcionamento da unidade (spec 005, 12).
 // O nonna-verde cobra a média das frações; o forno-alto usa os padrões.
 import { DEMO_PIZZA_SEED, seedPizzaCatalog } from '../modules/pizza-catalog/index.js';
 import { DEMO_PRODUCT_SEED, seedProductCatalog } from '../modules/product-catalog/index.js';
+import { DEMO_OPERATION, seedUnitOperation } from '../modules/units/index.js';
 import { password } from '../platform/auth/password.js';
 import { accountsRepo } from '../platform/db/global-repos/accounts.repo.js';
 import { tenantsRepo } from '../platform/db/global-repos/tenants.repo.js';
@@ -44,6 +46,7 @@ const TENANTS = [
     ] satisfies Member[],
     pizza: DEMO_PIZZA_SEED,
     products: DEMO_PRODUCT_SEED,
+    operation: DEMO_OPERATION['forno-alto'],
   },
   {
     slug: 'nonna-verde',
@@ -52,6 +55,7 @@ const TENANTS = [
     members: [SHARED],
     pizza: { ...DEMO_PIZZA_SEED, settings: { pricingRule: 'average' as const } },
     products: DEMO_PRODUCT_SEED,
+    operation: DEMO_OPERATION['nonna-verde'],
   },
 ];
 
@@ -78,8 +82,8 @@ async function seedTenant(seed: (typeof TENANTS)[number], storeBaseDomain: strin
     members.push({ ...member, accountId: await findOrCreateAccount(member) });
   }
 
+  const unitId = newId();
   await withTenant({ tenantId, accountId: null }, async (tx) => {
-    const unitId = newId();
     // Insert direto: o módulo Unidades só existe na T08.
     await tx.insertInto('units').values({ id: unitId, tenantId, name: seed.unit }).execute();
     for (const { accountId, role } of members) {
@@ -97,26 +101,36 @@ async function seedTenant(seed: (typeof TENANTS)[number], storeBaseDomain: strin
   await withTenant({ tenantId, accountId: null }, async (tx) => {
     await seedPizzaCatalog(tx, seed.pizza);
     await seedProductCatalog(tx, seed.products);
+    await seedUnitOperation(tx, unitId, seed.operation);
   });
 }
 
-/** Banco antigo: grava os produtos nos tenants que existem e ainda não têm categoria. */
-async function seedMissingProducts(): Promise<boolean> {
+/** Banco antigo: grava o que falta (produtos e funcionamento) nos tenants que já existem. */
+async function seedMissing(): Promise<boolean> {
   let wrote = false;
   for (const seed of TENANTS) {
     const tenant = await tenantsRepo.findBySlug(seed.slug);
     if (!tenant) continue;
-    const seeded = await withTenant({ tenantId: tenant.id, accountId: null }, (tx) =>
-      seedProductCatalog(tx, seed.products),
-    );
+    const seeded = await withTenant({ tenantId: tenant.id, accountId: null }, async (tx) => {
+      const products = await seedProductCatalog(tx, seed.products);
+      const unit = await tx
+        .selectFrom('units')
+        .select('id')
+        .where('tenantId', '=', tenant.id)
+        .orderBy('createdAt')
+        .orderBy('id')
+        .executeTakeFirst();
+      const operation = unit ? await seedUnitOperation(tx, unit.id, seed.operation) : false;
+      return products || operation;
+    });
     wrote ||= seeded;
   }
   return wrote;
 }
 
-export type DevSeedResult = 'created' | 'products' | 'nothing';
+export type DevSeedResult = 'created' | 'missing' | 'nothing';
 
-/** Se o forno-alto já existir, só grava os produtos que faltam. */
+/** Se o forno-alto já existir, só grava o que falta (produtos e funcionamento). */
 export async function runDevSeed(
   env: Pick<CliEnv, 'appEnv' | 'storeBaseDomain'>,
 ): Promise<DevSeedResult> {
@@ -124,7 +138,7 @@ export async function runDevSeed(
     throw new Error(`O dev:seed só roda com APP_ENV local ou test (atual: ${env.appEnv}).`);
   }
   if (await tenantsRepo.findBySlug('forno-alto')) {
-    return (await seedMissingProducts()) ? 'products' : 'nothing';
+    return (await seedMissing()) ? 'missing' : 'nothing';
   }
   for (const seed of TENANTS) await seedTenant(seed, env.storeBaseDomain);
   return 'created';
@@ -138,7 +152,7 @@ export async function devSeed(env: Pick<CliEnv, 'appEnv' | 'storeBaseDomain'>): 
 await runIfMain(import.meta.url, async (env) => {
   const messages = {
     created: 'Dados de desenvolvimento criados.',
-    products: 'O forno-alto já existe: só os produtos que faltavam foram gravados.',
+    missing: 'O forno-alto já existe: só o que faltava foi gravado.',
     nothing: 'O forno-alto já existe: nada a fazer.',
   };
   process.stdout.write(`${messages[await runDevSeed(env)]}\n`);

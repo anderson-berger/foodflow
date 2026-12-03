@@ -11,6 +11,8 @@
     "@aws-sdk/client-lambda": "^3.1179.0",
     "@foodflow/contracts": "*",
     "@foodflow/db": "*",
+    "@foodflow/opening-hours": "*",
+    "@foodflow/pix": "*",
     "@foodflow/pizza-pricing": "*",
     "@foodflow/product-pricing": "*",
     "@hono/node-server": "^2.1.11",

@@ -4,6 +4,7 @@ export * from './authz.js';
 export * from './brand.js';
 export * from './catalog.js';
 export * from './errors.js';
+export * from './operation.js';
 export * from './pizza.js';
 export * from './product.js';
 export * from './public.js';

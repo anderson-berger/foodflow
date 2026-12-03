@@ -9,7 +9,11 @@ import {
   registerProductCatalogPublicRoutes,
   registerProductCatalogRoutes,
 } from './modules/product-catalog/index.js';
-import { registerUnitsPublicRoutes, registerUnitsRoutes } from './modules/units/index.js';
+import {
+  registerUnitOperationRoutes,
+  registerUnitsPublicRoutes,
+  registerUnitsRoutes,
+} from './modules/units/index.js';
 import { registerAuthRoutes } from './platform/auth/auth.routes.js';
 import type { Clock } from './platform/clock.js';
 import type { AppConfig } from './platform/config.js';
@@ -60,6 +64,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
 
   registerAuthRoutes(app);
   registerUnitsRoutes(app);
+  registerUnitOperationRoutes(app);
   registerPizzaCatalogRoutes(app);
   registerProductCatalogRoutes(app);
   registerCatalogAvailabilityRoutes(app);
