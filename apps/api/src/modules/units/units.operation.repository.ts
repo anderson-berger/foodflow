@@ -55,9 +55,11 @@ export async function replaceShifts(
 
 // ── Configurações ──────────────────────────────────────────────────
 
+// A coluna autoCancelMinutes é da tarefa pedidos/cancelamento-automatico: até lá,
+// o PUT /settings não a toca, e a linha nova nasce com nulo (desligado, decisão 100).
 export type SettingsValues = Omit<
   Selectable<DB['unitSettings']>,
-  'tenantId' | 'unitId' | 'version' | 'createdAt' | 'updatedAt'
+  'tenantId' | 'unitId' | 'version' | 'createdAt' | 'updatedAt' | 'autoCancelMinutes'
 >;
 
 export function findSettings(tx: TenantTx, unitId: string): Promise<SettingsRow | undefined> {
