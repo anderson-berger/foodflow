@@ -9,7 +9,7 @@ import type { ProductBuilder } from './useProductBuilder.js';
 
 const MESSAGES = {
   'price-changed': 'Os preços foram atualizados. Confira o total.',
-  'catalog-changed': 'O cardápio mudou. Revise sua pizza.',
+  'catalog-changed': 'O cardápio mudou. Revise o produto.',
   failed: 'Não foi possível adicionar. Tente de novo.',
 };
 

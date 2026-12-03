@@ -16,6 +16,7 @@ export interface FlavorFormValues {
   tierId: string | null;
   /** null: sem cor (decisão 63). O input de cor não tem estado vazio. */
   color: string | null;
+  featured: boolean;
   sort: number;
 }
 
@@ -34,11 +35,12 @@ export function toFlavorForm(
       category: 'savory',
       tierId: catalog?.tiers[0]?.id ?? null,
       color: null,
+      featured: false,
       sort: Math.max(0, ...(catalog?.flavors.map((other) => other.sort) ?? [])) + 10,
     };
   }
-  const { name, description, category, tierId, color, sort } = flavor;
-  return { name, description, category, tierId, color, sort };
+  const { name, description, category, tierId, color, featured, sort } = flavor;
+  return { name, description, category, tierId, color, featured, sort };
 }
 
 const trimmed = (values: FlavorFormValues) => ({

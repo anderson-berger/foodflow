@@ -110,7 +110,7 @@ describe('useAddProduct', () => {
 
     expect(builder.variantId.value).toBe(ID.coke2l);
     expect(cart.count).toBe(0);
-    expect(addProduct.message.value).toBe('O cardápio mudou. Revise sua pizza.');
+    expect(addProduct.message.value).toBe('O cardápio mudou. Revise o produto.');
   });
 
   it('S6b: falha de rede: avisa, mantém a escolha e não adiciona', async () => {

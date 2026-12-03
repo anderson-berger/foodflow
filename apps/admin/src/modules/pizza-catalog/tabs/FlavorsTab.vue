@@ -86,7 +86,10 @@ async function submit() {
           <span class="flavor-dot" :style="{ background: flavor.color ?? undefined }" />
         </q-item-section>
         <q-item-section>
-          <q-item-label>{{ flavor.name }}</q-item-label>
+          <q-item-label>
+            {{ flavor.name }}
+            <q-badge v-if="flavor.featured" color="amber-8" class="q-ml-sm" label="Destaque" />
+          </q-item-label>
           <q-item-label caption>{{ tierName }}</q-item-label>
           <q-item-label v-if="flavor.description" caption lines="1">
             {{ flavor.description }}
@@ -171,6 +174,7 @@ async function submit() {
             <q-btn v-else flat dense label="Escolher cor" @click="form.color = PICKER_START" />
             <span v-if="errors.color" class="text-negative">{{ errors.color }}</span>
           </div>
+          <q-toggle v-model="form.featured" label="Destaque" />
           <q-input
             v-model.number="form.sort"
             label="Ordem"

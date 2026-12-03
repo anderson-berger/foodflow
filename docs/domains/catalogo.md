@@ -47,7 +47,7 @@ O catálogo que a função recebe só tem o que está ativo. O que não está ne
 - **Esgotado:** sabor e opção têm `sold_out` e `sold_out_until`. Está esgotado quem tem `sold_out` e `until` nulo ou no futuro, pelo relógio do banco (`now()`), não pelo `ctx.clock`. O catálogo público traz `soldOut` (booleano); o do admin traz `availability: { soldOut, until }`, com `until` só enquanto vale.
 - **Cotação:** o `quotePizza` recusa o sabor esgotado (`flavor_sold_out`, passo 5b) e a opção esgotada (`option_sold_out`, passo 9b). Sabor ou opção inexistente e opção repetida vêm antes.
 - **Respostas de gravação** de sabor e opção são relidas com o esgotado efetivo.
-- A gravação do esgotado (rota, modos e permissão) é da T06b, descrita abaixo; a loja e o admin passam a usar esses campos nas T07, T08 e T10.
+- A gravação do esgotado (rota, modos e permissão) é da T06b, descrita abaixo. A tela do balcão, que esgota sabores e opções, e o modo do esgotado estão em [`produtos.md`](produtos.md#disponibilidade-no-admin-t10). O interruptor "Destaque" do sabor fica na aba Sabores (abaixo).
 
 ## Esgotado: gravação, modos e permissão (T06b)
 
@@ -139,7 +139,7 @@ Uma página, `/cardapio/pizzas`, com a aba na URL (`?aba=`). Sem `catalog.manage
 |---|---|
 | Tamanhos | [`SizesTab.vue`](../../apps/admin/src/modules/pizza-catalog/tabs/SizesTab.vue) |
 | Faixas e preços (matriz) | [`TiersTab.vue`](../../apps/admin/src/modules/pizza-catalog/tabs/TiersTab.vue) |
-| Sabores, com a cor | [`FlavorsTab.vue`](../../apps/admin/src/modules/pizza-catalog/tabs/FlavorsTab.vue) |
+| Sabores, com a cor e o destaque | [`FlavorsTab.vue`](../../apps/admin/src/modules/pizza-catalog/tabs/FlavorsTab.vue) |
 | Bordas e adicionais | [`OptionsTab.vue`](../../apps/admin/src/modules/pizza-catalog/tabs/OptionsTab.vue) |
 | Regras | [`RulesTab.vue`](../../apps/admin/src/modules/pizza-catalog/tabs/RulesTab.vue) |
 
