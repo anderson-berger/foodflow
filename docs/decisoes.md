@@ -172,6 +172,7 @@ Propostas pela spec 006 ([`specs/006-pedido.md`](specs/006-pedido.md), seção 3
 | 81 | A loja do piloto é o Standard com a identidade dele (cores, fonte, logo, fotos e capa), não um app Custom; o `store-core` e a `deriveTheme` deixam o Custom pronto para depois (02/12/2026) | Travada | — |
 | 82 | O nome do produto continua FoodFlow por enquanto; o nome e os domínios visíveis ficam num lugar só, para trocar por configuração. Identificadores internos (pacotes, papéis do banco) não mudam (02/12/2026) | Travada | — |
 | 83 | Fidelidade por cashback na v1: saldo por telefone, sem saque, usado como desconto; usar o saldo exige confirmar o telefone por código (OTP só nesse momento) (02/12/2026) | Proposta | — |
+| 113 | A H1 é assumida como "não depende": o piloto não precisa que o pedido caia no Consumer. Sem contato com o cliente ainda, o plano segue o caminho de menor resistência, e a H1 deixa de travar a spec 006. Se a resposta vier "depende", o Marco 1 segue e a escolha entre integrar e trocar de piloto é feita antes do Marco 2 (`produto-v1.md`, H1) (03/12/2026) | Travada | — |
 
 ## Forma de trabalho
 

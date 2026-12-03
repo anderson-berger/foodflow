@@ -133,7 +133,7 @@ Feito abrindo a loja dele no MenuDino num navegador, como um cliente qualquer.
 
 | # | Tema | O que vale para a v1 | Situação |
 |---|---|---|---|
-| H1 | **Integração com o Consumer** | O piloto não depende do pedido cair direto no caixa. **Se depender, a troca obriga alguém a redigitar o pedido, e isso pode inviabilizar a venda** | **Em aberto, e agora mais provável que dependa** (6.1, "Catálogo"). Perguntar ao dono |
+| H1 | **Integração com o Consumer** | O piloto não depende do pedido cair direto no caixa. **Se depender, a troca obriga alguém a redigitar o pedido, e isso pode inviabilizar a venda** | **Assumida como "não depende"** (decisão 113, 03/12/2026): ainda sem contato com o piloto, o plano segue o caminho de menor resistência. Risco: o MenuDino é da mesma empresa do Consumer, então a ligação entre os dois é de fábrica. Se vier "depende", ver o plano abaixo |
 | H2 | Pagamento | Dinheiro com troco, cartão na entrega e Pix. No Pix, a loja mostra a chave **e o código "copia e cola" com o valor do pedido** (Pix estático, sem gateway), e o cliente manda o comprovante. O atendente marca como pago no painel | Confirmado pelo usuário: hoje a loja só informa a chave, e o cliente manda o comprovante. O "copia e cola" com o valor é a nossa melhoria |
 | H3 | Cupons | Percentual ou valor fixo, com pedido mínimo, validade, limite de usos e o primeiro pedido opcional | A funcionalidade existe no MenuDino, mas nenhum cupom está cadastrado. Fica na v1 porque é uma das dores relatadas |
 | H4 | Entrega | O restaurante escolhe: **taxa fixa** ou **taxa por bairro**. E a retirada no balcão | Decidido pelo usuário. Hoje a taxa varia de R$ 3 a R$ 18 |
@@ -144,7 +144,12 @@ Feito abrindo a loja dele no MenuDino num navegador, como um cliente qualquer.
 | H9 | Volume | Cerca de 100 pizzas por noite no fim de semana. O painel precisa aguentar dezenas de pedidos abertos ao mesmo tempo sem confundir o atendente | Estimativa do usuário |
 | H10 | **Fidelidade (cashback)** | Um percentual de cada pedido concluído vira saldo do cliente, que não se saca e só serve de desconto numa próxima compra. O saldo fica ligado ao telefone; **para usar o saldo, o cliente confirma o telefone com um código** (o OTP da decisão 17, só nesse momento). Sem isso, quem digitasse o telefone de outra pessoa gastaria o saldo dela | Confirmado pelo usuário que o piloto usa. Entra na v1 por paridade |
 
-**Mensagem sugerida ao dono** (resolve H1, H5 e H8): "Quando chega pedido do MenuDino, ele cai direto no sistema do caixa ou alguém digita? Imprime comanda? Tira nota?"
+**Mensagem sugerida ao dono** (resolve H1, H5 e H8): "Quando chega pedido do MenuDino, ele cai direto no Consumer ou alguém digita? Se cai, vocês usam ele para quê: imprimir a comanda, fechar o caixa, controlar entregador, tirar nota, baixar estoque? Imprime comanda? Tira nota?"
+
+**Se a H1 vier "depende"** (plano de 03/12/2026, decidido antes do Marco 2; o Marco 1 não muda):
+
+- **Só comanda e conferência do caixa:** dependência fraca. A comanda (006) e o relatório do dia (010, que pode subir no roadmap) cobrem.
+- **Caixa, entregador, nota ou estoque:** dependência real. Primeiro, perguntar à Consumer se ela aceita pedidos de terceiros (API própria ou Open Delivery); se aceitar, uma spec de integração antes do Marco 2, com o evento `order.created` enviando o pedido e o `externalId` no catálogo. Se não houver integração viável, trocar o piloto, não o produto. Construir caixa, nota e entregador (PDV) fica fora da v1.
 
 ## 7. Fora da v1
 
@@ -179,7 +184,7 @@ A implantação é feita por nós, pelo admin da plataforma. Depois dela, o rest
 
 **Em aberto:**
 
-1. **H1 (Consumer).** É a única resposta que pode mudar o produto inteiro, e o levantamento indica que o cardápio dele vem do Consumer. Precisa vir antes da spec 006.
+1. **H1 (Consumer).** É a única resposta que pode mudar o produto inteiro. Assumida como "não depende" até haver contato com o piloto (decisão 113); o plano para o "depende" está na seção 6.2.
 2. **H5 e H8:** impressão e nota fiscal.
 3. **Domínio:** o stage pode subir num domínio provisório; o prod precisa do definitivo.
 

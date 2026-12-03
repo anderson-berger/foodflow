@@ -1,6 +1,6 @@
 # Spec 006 — Pedido
 
-> Épico: Operação · Versão: v0 (03/12/2026) · Status: **rascunho para revisão; aprovação espera a H1**
+> Épico: Operação · Versão: v0 (03/12/2026) · Status: **rascunho para revisão** (H1 assumida, decisão 113)
 > Gabarito: Spec 000 (Unidades), 004 e 005. Tudo que esta spec não diz segue a 000. **Se divergirem, vale a 000**, exceto nas decisões da seção 3.
 > Entrada: [`006/estudo.md`](006/estudo.md). Roteiro: [`ROADMAP.md`](../ROADMAP.md), Marco 1, item 4. Escopo do produto: [`produto-v1.md`](../produto-v1.md), seção 4 (passos 3 a 7), 5.1 ("Checkout", "Acompanhamento"), 5.2 ("Painel de pedidos"), H2, H5, H7 e H9.
 > Duas fatias: **006a** (pedido gravado: do carrinho à página do pedido) e **006b** (operação: painel, alarme, comanda e cancelamento automático). Tarefas em [`006/README.md`](006/README.md).
@@ -347,7 +347,7 @@ Nenhum pedido no `dev:seed`. O forno-alto segue sempre aberto (005), com o cance
 
 ## 15. Fora do escopo
 
-- Integração com o Consumer: depende da H1 (seção 16).
+- Integração com o Consumer: fora, pela decisão 113 (seção 16).
 - Cupom, frete grátis e cashback: specs 008 e 011. O pedido não tem `discount_cents` até lá.
 - Cliente cancelar ou editar o pedido pela loja; o restaurante editar itens de um pedido.
 - Pedido agendado (005, seção 15).
@@ -359,6 +359,6 @@ Nenhum pedido no `dev:seed`. O forno-alto segue sempre aberto (005), com o cance
 
 ## 16. Em aberto
 
-- **H1 (Consumer):** se o pedido precisa cair no sistema do caixa, esta spec continua valendo e ganha uma spec de integração antes do Marco 2. A aprovação espera a resposta.
+- **H1 (Consumer):** assumida como "não depende" (decisão 113), sem contato com o piloto ainda. Se a resposta vier "depende", esta spec continua valendo, e a escolha entre integrar e trocar de piloto é feita antes do Marco 2 (`produto-v1.md`, H1).
 - **H5 (impressão):** se o piloto não imprime, a tarefa `pedidos/comanda` sai do Marco 1.
 - **Limites da decisão 104** (20 por IP e 10 por telefone, por hora): conferir com o volume do piloto (H9) antes do stage.
