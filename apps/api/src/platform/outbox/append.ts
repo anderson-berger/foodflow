@@ -14,8 +14,16 @@ export interface OutboxEvent {
 }
 
 export const outbox = {
-  /** Grava na mesma transação do fato, com o tenant dela (decisão 15). */
-  async append(tx: TenantTx, event: OutboxEvent, clock: Clock): Promise<void> {
+  /**
+   * Grava na mesma transação do fato, com o tenant dela (decisão 15).
+   * `notBefore` adia o processamento (cancelamento automático, decisão 112).
+   */
+  async append(
+    tx: TenantTx,
+    event: OutboxEvent,
+    clock: Clock,
+    options: { notBefore?: Date } = {},
+  ): Promise<void> {
     const now = clock.now();
     await tx
       .insertInto('outboxEvents')
@@ -28,7 +36,7 @@ export const outbox = {
         payload: event.payload,
         // Pelo relógio injetado, e não pelo default: o worker compara estas colunas com ele (6.3).
         occurredAt: now,
-        nextAttemptAt: now,
+        nextAttemptAt: options.notBefore ?? now,
         lastError: null,
         processedAt: null,
       })

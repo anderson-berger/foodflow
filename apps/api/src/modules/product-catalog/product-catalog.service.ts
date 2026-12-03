@@ -45,10 +45,14 @@ import * as repo from './product-catalog.repository.js';
 const toErrorDetails = (details?: Record<string, unknown>): ErrorDetail[] | undefined =>
   details && Object.entries(details).map(([path, value]) => ({ path, issue: String(value) }));
 
+/** O catálogo público lido no tx de quem chama (o pedido, spec 006, P2). */
+export async function loadPublicProductCatalog(tx: TenantTx): Promise<PublicProductCatalog> {
+  return toPublicProductCatalog(await repo.loadVisibleCatalog(tx));
+}
+
 export async function getPublicProductCatalog(host: string): Promise<PublicProductCatalog> {
   const { tenantId } = await resolvePublicTenant(host);
-  const rows = await withTenant({ tenantId, accountId: null }, repo.loadVisibleCatalog);
-  return toPublicProductCatalog(rows);
+  return withTenant({ tenantId, accountId: null }, loadPublicProductCatalog);
 }
 
 /** Não grava nada (decisão 60). O cálculo roda fora da transação, com o catálogo já lido. */

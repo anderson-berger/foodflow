@@ -21,10 +21,11 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | 1 | 006a | `pedidos/migration` | pedidos | `orders`, `order_items`, `unit_order_counters`, `unit_settings.auto_cancel_minutes`, com testes de constraint e RLS | — | Sonnet | ✔ | Seção 7 |
 | 2 | 006a | `pedidos/contratos` | pedidos | `orders.ts` (entradas, saídas, `nextStatuses`), permissões e erros novos | — | Sonnet | | S1 (teste puro), seção 8 |
 | 3 | 006a | `carrinho/entrada-no-item` | carrinho | O item guarda o `input`; chave `ff.cart.v2` | — | Haiku | | K1, K2 |
-| 4 | 006a | `pedidos/api-checkout` | pedidos | `POST` do pedido, `storeOriginGuard`, limite, idempotência, travas, contador, Pix, eventos; ADR-002 | 1, 2 | Sonnet | ✔ | C1–C15 |
-| 5 | 006a | `loja/checkout` | loja | `store-core/checkout` e a página `/checkout` | 3, 4 | Sonnet | | L1–L5 |
+| 4a | 006a | `pedidos/base-do-checkout` | pedidos | Limite com chaves livres, `storeOriginGuard` e ADR-002, `outbox.append` com `notBefore`, catálogos lidos no `tx`, `orderingConditions` nas unidades | 1, 2 | Sonnet | ✔ | B1–B15 |
+| 4b | 006a | `pedidos/api-checkout` | pedidos | `POST` do pedido: idempotência, limite, travas, contador, Pix, retrato e eventos; token da loja (decisão 114) | 4a | Sonnet | ✔ | C1–C18 |
+| 5 | 006a | `loja/checkout` | loja | `store-core/checkout` e a página `/checkout` | 3, 4b | Sonnet | | L1–L5 |
 | 6 | 006a | `pedidos/acompanhamento` | pedidos | `GET` público, página `/pedido/:token`, pedidos do aparelho | 5 | Sonnet | | T1–T3 |
-| 7 | 006b | `pedidos/api-painel` | pedidos | Lista com cursor, detalhe, status e pagamento | 4 | Sonnet | ✔ | B1–B8 |
+| 7 | 006b | `pedidos/api-painel` | pedidos | Lista com cursor, detalhe, status e pagamento | 4b | Sonnet | ✔ | B1–B8 |
 | 8 | 006b | `admin/painel-pedidos` | admin | Página `/pedidos`, colunas, detalhe, ações, alarme, notificação, "Iniciar turno" | 7 | Sonnet | | M1, M2 |
 | 9 | 006b | `pedidos/cancelamento-automatico` | pedidos | Campo na configuração (API e aba Entrega), handler do outbox, contagem no cartão | 8 | Sonnet | ✔ | N1–N3 |
 | 10 | 006b | `pedidos/comanda` | pedidos | Página da comanda de 80 mm, "Imprimir ao aceitar", guia do Chrome | 8, **H5** | Sonnet | | M3 |
@@ -34,7 +35,7 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 
 ```
 migration ─┐
-contratos ─┴─ api-checkout ─┬─ loja/checkout ─ acompanhamento ─────────────┐
+contratos ─┴─ base-do-checkout ─ api-checkout ─┬─ loja/checkout ─ acompanhamento ─────────────┐
 entrada-no-item ────────────┘                                              │
                             └─ api-painel ─ painel-pedidos ─┬─ cancelamento-automatico ─┼─ aceite
                                                             └─ comanda (H5) ────────────┘
@@ -48,6 +49,9 @@ entrada-no-item ────────────┘                         
 
 1. **`pedidos/migration`: uma linha na API** (03/12/2026, durante a execução). A coluna `unit_settings.auto_cancel_minutes` entra nos tipos gerados, e o `SettingsValues` (`units.operation.repository.ts`), derivado deles, passou a exigi-la, o que quebrou o typecheck. Ela entrou no `Omit` do `SettingsValues`: o `PUT /settings` não toca a coluna até a `pedidos/cancelamento-automatico`, e a linha nova nasce com nulo (desligado, decisão 100). A tarefa dizia "nenhum código de API muda"; a migration não mudou.
 2. **`carrinho/entrada-no-item`: dois testes da loja** (03/12/2026, durante a execução). `apps/loja/src/__tests__/StorePage.test.ts` e `StorePage.operation.test.ts` chamavam o `cart.add` com a assinatura antiga e ficaram fora da lista "Testes que mudam". Eles passaram a enviar a entrada; nenhuma asserção mudou.
+
+3. **`pedidos/api-checkout` dividida em duas** (03/12/2026, antes de começar). Com a rota, o middleware, o limite, as exportações de três módulos, o outbox e 15 critérios com dois testes de concorrência, ela passava muito de 30 minutos de revisão. A **`pedidos/base-do-checkout`** prepara, fora do módulo de pedidos, o que o checkout usa; a **`pedidos/api-checkout`** monta o pedido. As dependências das tarefas seguintes não mudam: elas esperam a `pedidos/api-checkout`.
+4. **Token de acompanhamento gerado pela loja** (decisão 114, 03/12/2026, ao escrever a `pedidos/api-checkout`). Com só o hash no banco (decisão 107), um pedido repetido pela idempotência não teria como devolver o token. A loja gera o token junto com a `idempotencyKey`, e o `PlaceOrderInput` ganha o campo `trackingToken`.
 
 Nas próximas tarefas, a condutora roda `db:types` e `typecheck` ao validar uma migration, e procura em `apps/*` as chamadas de uma assinatura que muda.
 

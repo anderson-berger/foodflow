@@ -188,3 +188,31 @@ describe('limpeza', () => {
     await expect(throttleRow(recent)).resolves.toBeDefined();
   });
 });
+
+describe('reserveCharges (pedidos/base-do-checkout: B1, B2)', () => {
+  const now = new Date('2026-01-01T12:00:00Z');
+  const charge = (key: string, limit: number) => ({ key, limit, windowSeconds: 3600 });
+
+  it('B1. uma chave no limite → 429, e a outra não é cobrada', async () => {
+    const full = `test:${newId()}`;
+    const other = `test:${newId()}`;
+    await throttle.reserveCharges([charge(full, 1)], now);
+
+    await expect(
+      throttle.reserveCharges([charge(full, 1), charge(other, 5)], now),
+    ).rejects.toMatchObject({ code: 'too_many_attempts' });
+
+    expect((await throttleRow(full))?.failures).toBe(1);
+    expect(await throttleRow(other)).toBeUndefined();
+  });
+
+  it('B2. duas chaves abaixo do limite → as duas cobradas uma vez', async () => {
+    const a = `test:${newId()}`;
+    const b = `test:${newId()}`;
+
+    await throttle.reserveCharges([charge(a, 5), charge(b, 5)], now);
+
+    expect((await throttleRow(a))?.failures).toBe(1);
+    expect((await throttleRow(b))?.failures).toBe(1);
+  });
+});

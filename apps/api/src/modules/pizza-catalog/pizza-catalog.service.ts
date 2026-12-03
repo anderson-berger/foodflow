@@ -49,10 +49,14 @@ import * as repo from './pizza-catalog.repository.js';
 const toErrorDetails = (details?: Record<string, unknown>): ErrorDetail[] | undefined =>
   details && Object.entries(details).map(([path, value]) => ({ path, issue: String(value) }));
 
+/** O catálogo público lido no tx de quem chama (o pedido, spec 006, P2). */
+export async function loadPublicPizzaCatalog(tx: TenantTx): Promise<PublicPizzaCatalog> {
+  return toPublicCatalog(await repo.loadActiveCatalog(tx));
+}
+
 export async function getPublicCatalog(host: string): Promise<PublicPizzaCatalog> {
   const { tenantId } = await resolvePublicTenant(host);
-  const rows = await withTenant({ tenantId, accountId: null }, repo.loadActiveCatalog);
-  return toPublicCatalog(rows);
+  return withTenant({ tenantId, accountId: null }, loadPublicPizzaCatalog);
 }
 
 /** Não grava nada (decisão 60). O cálculo roda fora da transação, com o catálogo já lido. */
