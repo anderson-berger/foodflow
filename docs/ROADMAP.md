@@ -1,13 +1,13 @@
 # FoodFlow — Roadmap até a v1
 
 > Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no `tarefa-NN.md` dela; aqui fica só a ordem, a dependência e o status.
-> Atualizado em: 03/12/2026, depois da 004-T07 entrar na `main` (PR #55).
+> Atualizado em: 03/12/2026, depois da 004 inteira entrar na `main` (PRs #45 a #57).
 
 **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · spec **004** (catálogo geral) · 004-T08 e 004-T10 em revisão.
+**Marco 1 — O pedido funciona** · 003a e 004 concluídas · spec **005** (funcionamento da loja) aprovada; T01, T02 e T03 liberam com o merge do PR da spec.
 
 Bloqueio à vista: a **H1** (Marco 0) precisa de resposta antes da spec 006.
 
@@ -66,8 +66,8 @@ Corre junto com o Marco 1. Nenhuma linha de código espera por ele, exceto onde 
 | Ordem | Spec | Entrega | Status |
 |---|---|---|---|
 | 1 | **003a** — Núcleo da loja (`store-core`) | Regras do montador e do carrinho fora do app; carrinho persistente; nome do produto num lugar só | **Concluída** (tarefas abaixo) |
-| 2 | **004** — Catálogo geral | Categorias, produtos simples, variações, adicionais, ordem e "esgotado hoje", no admin e na loja | **Especificada** ([spec](specs/004-catalogo-geral.md)) · tarefas abaixo |
-| 3 | **005** — Funcionamento da loja | Horários, pausar a loja, taxa fixa ou por bairro, retirada, pedido mínimo, tempo estimado, formas de pagamento e chave Pix | Não especificada |
+| 2 | **004** — Catálogo geral | Categorias, produtos simples, variações, adicionais, ordem e "esgotado hoje", no admin e na loja | **Concluída** ([spec](specs/004-catalogo-geral.md)) · tarefas abaixo |
+| 3 | **005** — Funcionamento da loja | Horários, pausar a loja, taxa fixa ou por bairro, retirada, pedido mínimo, tempo estimado, formas de pagamento e chave Pix | **Especificada** ([spec](specs/005-funcionamento-loja.md)) · tarefas abaixo |
 | 4 | **006** — Pedido | Checkout, pedido com snapshot, painel com alarme, aceitar e recusar, status, comanda de 80 mm, acompanhamento por link. Deve virar mais de uma fatia | Não especificada · **espera a H1** |
 
 ### 003a — Núcleo da loja · tarefas em [`specs/003/README.md`](specs/003/README.md)
@@ -99,11 +99,27 @@ Quatro fatias: 004a (modelo, preço e API de produtos), 004b (esgotado e destaqu
 | 004-T06a | Esgotado e destaque na pizza: contratos, catálogos e `quotePizza` | T05 | Sonnet | ✔ | **Concluída (PR #52)** |
 | 004-T06b | Módulo `catalog-availability`: esgotar, modo e permissão nova | T06a | Sonnet | ✔ | **Concluída (PR #54)** |
 | 004-T07 | `store-core`: carrinho misto, produtos, esgotado no montador e destaques | T06b | Sonnet | ✔ | **Concluída (PR #55)** |
-| 004-T08 | Loja: destaques, categorias, diálogo do produto, selos e o e2e E5 | T07 | Sonnet | | **Em revisão** |
+| 004-T08 | Loja: destaques, categorias, diálogo do produto, selos e o e2e E5 | T07 | Sonnet | | **Concluída (PR #56)** |
 | 004-T09 | Admin: página de produtos | T05 | Sonnet | | **Concluída (PR #53)** |
-| 004-T10 | Admin: disponibilidade, modo do esgotado, destaque do sabor e o aceite da 004 | T06b, T09 | Sonnet | ✔ | Bloqueada |
+| 004-T10 | Admin: disponibilidade, modo do esgotado, destaque do sabor e o aceite da 004 | T06b, T09 | Sonnet | ✔ feita | **Concluída (PR #57)** |
 
 **A 004 termina quando:** os critérios da seção 14 da spec passam, o e2e do montador passa sem mudança e o roteiro manual (14.4) foi seguido.
+
+### 005 — Funcionamento da loja · tarefas em [`specs/005/README.md`](specs/005/README.md)
+
+Três fatias: 005a (modelo, horário e Pix puros, API), 005b (admin) e 005c (loja). Cada tarefa é liberada quando as dependências estão na `main` **e** o `tarefa-NN.md` dela está escrito.
+
+| ID | Tarefa | Depende de | Modelo | Revisão Opus | Status |
+|---|---|---|---|---|---|
+| 005-T01 | Migration: fuso do restaurante, pausa, turnos, configurações e bairros | — | Sonnet | ✔ | Bloqueada (PR da spec) |
+| 005-T02 | Pacote `opening-hours` | — | Sonnet | ✔ | Bloqueada (PR da spec) |
+| 005-T03 | Pacote `pix` | — | Sonnet | ✔ | Bloqueada (PR da spec) |
+| 005-T04 | API do admin: turnos, configurações, bairros, prévia do Pix, pausar; esgotado no fuso do restaurante | T01, T02, T03 | Sonnet | ✔ | Bloqueada |
+| 005-T05 | API pública, seed e doc do domínio | T04 | Sonnet | | Bloqueada |
+| 005-T06 | Admin: Horários, Entrega, Pagamento, Pausar | T04 | Sonnet | | Bloqueada |
+| 005-T07 | Loja: estado, condições, aviso de fechada; e2e E6; aceite da 005 | T05 | Sonnet | ✔ | Bloqueada |
+
+**A 005 termina quando:** os critérios da seção 13 da spec passam e o roteiro manual (13.5) foi seguido.
 
 ## Marco 2 — A loja vende
 
