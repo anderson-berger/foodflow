@@ -44,7 +44,7 @@ export function useAddToCart(builder: PizzaBuilder) {
       const quote = await api.quotePizza(location.hostname, input);
       if (local.ok && quote.unitPriceCents === local.quote.unitPriceCents) {
         // O que vai para o carrinho é o quote do servidor, nunca o local.
-        cart.add(sizeName, quote);
+        cart.add(sizeName, input, quote);
         return 'added';
       }
       await reloadAndPrune();

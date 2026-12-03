@@ -75,8 +75,15 @@ describe('useAddToCart', () => {
     expect(await sending).toBe('added');
     expect(addToCart.status.value).toBe('idle');
     expect(addToCart.message.value).toBeNull();
+    // K2: o item guarda a mesma entrada que foi enviada à cotação.
     expect(cart.items).toEqual([
-      { id: expect.any(String) as string, kind: 'pizza', sizeName: 'Média', quote },
+      {
+        id: expect.any(String) as string,
+        kind: 'pizza',
+        sizeName: 'Média',
+        input: builder.input.value,
+        quote,
+      },
     ]);
     expect(urls()).toEqual(['pizza/quote']);
     const [, init] = fetch.mock.calls[0]!;

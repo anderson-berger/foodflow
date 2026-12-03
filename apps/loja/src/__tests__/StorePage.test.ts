@@ -220,14 +220,15 @@ describe('cardápio', () => {
 
 describe('carrinho', () => {
   function addItem() {
-    const result = quotePizza(DEMO_CATALOG, {
+    const input = {
       sizeId: SIZE.media,
       fractions: [{ position: 0, flavorId: FLAVOR.calabresa }],
       options: [{ itemId: ITEM.semBorda }],
       quantity: 1,
-    });
+    };
+    const result = quotePizza(DEMO_CATALOG, input);
     if (!result.ok) throw new Error(result.error);
-    useCartStore().add('Média', result.quote);
+    useCartStore().add('Média', input, result.quote);
   }
 
   const bar = () => all('footer button');

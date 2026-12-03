@@ -4,13 +4,17 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useCartStore } from '../src/index.js';
 import { DEMO_CATALOG, FLAVOR, ITEM, SIZE } from '../testing/index.js';
 
-function quoteOf(flavorId: string) {
-  const result = quotePizza(DEMO_CATALOG, {
+function inputOf(flavorId: string) {
+  return {
     sizeId: SIZE.media,
     fractions: [{ position: 0, flavorId }],
     options: [{ itemId: ITEM.semBorda }],
     quantity: 1,
-  });
+  };
+}
+
+function quoteOf(flavorId: string) {
+  const result = quotePizza(DEMO_CATALOG, inputOf(flavorId));
   if (!result.ok) throw new Error(result.error);
   return result.quote;
 }
@@ -22,8 +26,8 @@ describe('carrinho', () => {
     const cart = useCartStore();
     expect([cart.count, cart.totalCents]).toEqual([0, 0]);
 
-    cart.add('Média', quoteOf(FLAVOR.calabresa));
-    cart.add('Média', quoteOf(FLAVOR.quatroQueijos));
+    cart.add('Média', inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
+    cart.add('Média', inputOf(FLAVOR.quatroQueijos), quoteOf(FLAVOR.quatroQueijos));
 
     expect(cart.count).toBe(2);
     expect(cart.totalCents).toBe(4990 + 5790);
@@ -32,8 +36,8 @@ describe('carrinho', () => {
 
   it('remove só o item escolhido', () => {
     const cart = useCartStore();
-    cart.add('Média', quoteOf(FLAVOR.calabresa));
-    cart.add('Média', quoteOf(FLAVOR.quatroQueijos));
+    cart.add('Média', inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
+    cart.add('Média', inputOf(FLAVOR.quatroQueijos), quoteOf(FLAVOR.quatroQueijos));
 
     cart.remove(cart.items[0]!.id);
 

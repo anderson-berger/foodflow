@@ -1,21 +1,25 @@
 // O carrinho salvo no aparelho (tarefa 003/T05). Nada aqui lança: sem localStorage, o
 // carrinho continua só em memória.
-import { PizzaQuote, ProductQuote } from '@foodflow/contracts';
+import { PizzaItemInput, PizzaQuote, ProductItemInput, ProductQuote } from '@foodflow/contracts';
 import { z } from 'zod';
 
-export const CART_STORAGE_KEY = 'ff.cart.v1';
+export const CART_STORAGE_KEY = 'ff.cart.v2';
+// Chaves de formatos antigos: apagadas sempre, sem migrar (spec 006, decisão 102).
+export const LEGACY_CART_KEYS = ['ff.cart.v1'] as const;
 export const CART_TTL_MS = 24 * 60 * 60 * 1000;
 
-// Um item sem kind é pizza: o formato da 003-T05 (spec 004, decisão 91).
+// Sem default de kind: o item sem kind era do formato da 003-T05, só existe na chave v1.
 const PizzaItem = z.object({
   id: z.string().min(1),
-  kind: z.literal('pizza').default('pizza'),
+  kind: z.literal('pizza'),
   sizeName: z.string(),
+  input: PizzaItemInput,
   quote: PizzaQuote,
 });
 const ProductItem = z.object({
   id: z.string().min(1),
   kind: z.literal('product'),
+  input: ProductItemInput,
   quote: ProductQuote,
 });
 const SavedCart = z.object({
@@ -32,9 +36,9 @@ function storage(): Storage | null {
   }
 }
 
-function forget() {
+function forget(key: string = CART_STORAGE_KEY) {
   try {
-    storage()?.removeItem(CART_STORAGE_KEY);
+    storage()?.removeItem(key);
   } catch {
     // Sem acesso: não há o que apagar.
   }
@@ -42,6 +46,7 @@ function forget() {
 
 /** Os itens salvos, ou [] se não houver, não prestar ou estiver vencido (e aí apaga). */
 export function loadCart(now = Date.now()): SavedItem[] {
+  for (const key of LEGACY_CART_KEYS) forget(key);
   let raw: string | null;
   try {
     raw = storage()?.getItem(CART_STORAGE_KEY) ?? null;
