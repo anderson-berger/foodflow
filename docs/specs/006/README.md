@@ -12,7 +12,7 @@ npm run format:check && npm run lint && npm run typecheck && npm run depcruise &
 
 Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm run e2e`.
 
-**Os arquivos das tarefas (`<modulo>-<nome>.md`) são escritos depois da aprovação desta página**, cada um na branch da tarefa anterior (decisão 98).
+**Os arquivos das tarefas (`<modulo>-<nome>.md`)** são escritos depois da aprovação desta página. Os três sem dependência foram juntos, num PR de docs: [`pedidos-migration.md`](pedidos-migration.md), [`pedidos-contratos.md`](pedidos-contratos.md) e [`carrinho-entrada-no-item.md`](carrinho-entrada-no-item.md). Os demais vão na branch da tarefa anterior (decisão 98).
 
 ## Plano
 
