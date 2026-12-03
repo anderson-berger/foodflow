@@ -497,10 +497,101 @@ CREATE TABLE public.tenants (
     status text DEFAULT 'active'::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    time_zone text DEFAULT 'America/Sao_Paulo'::text NOT NULL,
     CONSTRAINT tenants_name_check CHECK (((length(name) >= 2) AND (length(name) <= 80))),
     CONSTRAINT tenants_slug_check CHECK ((slug ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$'::text)),
-    CONSTRAINT tenants_status_check CHECK ((status = ANY (ARRAY['active'::text, 'suspended'::text])))
+    CONSTRAINT tenants_status_check CHECK ((status = ANY (ARRAY['active'::text, 'suspended'::text]))),
+    CONSTRAINT tenants_time_zone_check CHECK ((time_zone = ANY (ARRAY['America/Sao_Paulo'::text, 'America/Manaus'::text, 'America/Cuiaba'::text, 'America/Campo_Grande'::text, 'America/Porto_Velho'::text, 'America/Boa_Vista'::text, 'America/Rio_Branco'::text, 'America/Belem'::text, 'America/Fortaleza'::text, 'America/Recife'::text, 'America/Maceio'::text, 'America/Bahia'::text, 'America/Araguaina'::text, 'America/Noronha'::text])))
 );
+
+
+--
+-- Name: unit_neighborhoods; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.unit_neighborhoods (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    unit_id uuid NOT NULL,
+    name text NOT NULL,
+    fee_cents integer NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT unit_neighborhoods_fee_cents_check CHECK (((fee_cents >= 0) AND (fee_cents <= 100000))),
+    CONSTRAINT unit_neighborhoods_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60)))
+);
+
+ALTER TABLE ONLY public.unit_neighborhoods FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: unit_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.unit_settings (
+    tenant_id uuid NOT NULL,
+    unit_id uuid NOT NULL,
+    delivery_mode text DEFAULT 'off'::text NOT NULL,
+    delivery_fee_cents integer,
+    pickup_enabled boolean DEFAULT false NOT NULL,
+    min_order_cents integer DEFAULT 0 NOT NULL,
+    delivery_minutes_min integer,
+    delivery_minutes_max integer,
+    pickup_minutes_min integer,
+    pickup_minutes_max integer,
+    pay_cash boolean DEFAULT false NOT NULL,
+    pay_pix boolean DEFAULT false NOT NULL,
+    pay_credit boolean DEFAULT false NOT NULL,
+    pay_debit boolean DEFAULT false NOT NULL,
+    pay_meal_voucher boolean DEFAULT false NOT NULL,
+    pix_key_type text,
+    pix_key text,
+    pix_merchant_name text,
+    pix_merchant_city text,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT unit_settings_check CHECK (((delivery_mode <> 'fixed'::text) OR (delivery_fee_cents IS NOT NULL))),
+    CONSTRAINT unit_settings_check1 CHECK (((delivery_minutes_min IS NULL) OR (delivery_minutes_max IS NULL) OR (delivery_minutes_min <= delivery_minutes_max))),
+    CONSTRAINT unit_settings_check2 CHECK (((pickup_minutes_min IS NULL) OR (pickup_minutes_max IS NULL) OR (pickup_minutes_min <= pickup_minutes_max))),
+    CONSTRAINT unit_settings_check3 CHECK (((NOT pay_pix) OR ((pix_key_type IS NOT NULL) AND (pix_key IS NOT NULL) AND (pix_merchant_name IS NOT NULL) AND (pix_merchant_city IS NOT NULL)))),
+    CONSTRAINT unit_settings_delivery_fee_cents_check CHECK (((delivery_fee_cents >= 0) AND (delivery_fee_cents <= 100000))),
+    CONSTRAINT unit_settings_delivery_minutes_max_check CHECK (((delivery_minutes_max >= 1) AND (delivery_minutes_max <= 300))),
+    CONSTRAINT unit_settings_delivery_minutes_min_check CHECK (((delivery_minutes_min >= 1) AND (delivery_minutes_min <= 300))),
+    CONSTRAINT unit_settings_delivery_mode_check CHECK ((delivery_mode = ANY (ARRAY['fixed'::text, 'neighborhoods'::text, 'off'::text]))),
+    CONSTRAINT unit_settings_min_order_cents_check CHECK (((min_order_cents >= 0) AND (min_order_cents <= 1000000))),
+    CONSTRAINT unit_settings_pickup_minutes_max_check CHECK (((pickup_minutes_max >= 1) AND (pickup_minutes_max <= 300))),
+    CONSTRAINT unit_settings_pickup_minutes_min_check CHECK (((pickup_minutes_min >= 1) AND (pickup_minutes_min <= 300))),
+    CONSTRAINT unit_settings_pix_key_check CHECK (((length(pix_key) >= 1) AND (length(pix_key) <= 77))),
+    CONSTRAINT unit_settings_pix_key_type_check CHECK ((pix_key_type = ANY (ARRAY['cpf'::text, 'cnpj'::text, 'email'::text, 'phone'::text, 'random'::text]))),
+    CONSTRAINT unit_settings_pix_merchant_city_check CHECK (((length(pix_merchant_city) >= 1) AND (length(pix_merchant_city) <= 15))),
+    CONSTRAINT unit_settings_pix_merchant_name_check CHECK (((length(pix_merchant_name) >= 1) AND (length(pix_merchant_name) <= 25)))
+);
+
+ALTER TABLE ONLY public.unit_settings FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: unit_shifts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.unit_shifts (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    unit_id uuid NOT NULL,
+    weekday integer NOT NULL,
+    opens_at integer NOT NULL,
+    closes_at integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT unit_shifts_closes_at_check CHECK (((closes_at >= 0) AND (closes_at <= 1439))),
+    CONSTRAINT unit_shifts_opens_at_check CHECK (((opens_at >= 0) AND (opens_at <= 1439))),
+    CONSTRAINT unit_shifts_weekday_check CHECK (((weekday >= 0) AND (weekday <= 6)))
+);
+
+ALTER TABLE ONLY public.unit_shifts FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -517,6 +608,7 @@ CREATE TABLE public.units (
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    paused_until timestamp with time zone,
     CONSTRAINT units_address_line_check CHECK ((length(address_line) <= 200)),
     CONSTRAINT units_name_check CHECK (((length(name) >= 2) AND (length(name) <= 80))),
     CONSTRAINT units_phone_check CHECK ((phone ~ '^\d{10,11}$'::text))
@@ -838,6 +930,46 @@ ALTER TABLE ONLY public.tenants
 
 
 --
+-- Name: unit_neighborhoods unit_neighborhoods_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unit_neighborhoods
+    ADD CONSTRAINT unit_neighborhoods_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: unit_neighborhoods unit_neighborhoods_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unit_neighborhoods
+    ADD CONSTRAINT unit_neighborhoods_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: unit_settings unit_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unit_settings
+    ADD CONSTRAINT unit_settings_pkey PRIMARY KEY (tenant_id, unit_id);
+
+
+--
+-- Name: unit_shifts unit_shifts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unit_shifts
+    ADD CONSTRAINT unit_shifts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: unit_shifts unit_shifts_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unit_shifts
+    ADD CONSTRAINT unit_shifts_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
 -- Name: units units_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -921,6 +1053,20 @@ CREATE INDEX products_category_idx ON public.products USING btree (tenant_id, ca
 --
 
 CREATE INDEX sessions_account_idx ON public.sessions USING btree (account_id);
+
+
+--
+-- Name: unit_neighborhoods_unit_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX unit_neighborhoods_unit_idx ON public.unit_neighborhoods USING btree (tenant_id, unit_id);
+
+
+--
+-- Name: unit_shifts_unit_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX unit_shifts_unit_idx ON public.unit_shifts USING btree (tenant_id, unit_id);
 
 
 --
@@ -1172,6 +1318,30 @@ ALTER TABLE ONLY public.tenant_memberships
 
 
 --
+-- Name: unit_neighborhoods unit_neighborhoods_tenant_id_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unit_neighborhoods
+    ADD CONSTRAINT unit_neighborhoods_tenant_id_unit_id_fkey FOREIGN KEY (tenant_id, unit_id) REFERENCES public.units(tenant_id, id);
+
+
+--
+-- Name: unit_settings unit_settings_tenant_id_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unit_settings
+    ADD CONSTRAINT unit_settings_tenant_id_unit_id_fkey FOREIGN KEY (tenant_id, unit_id) REFERENCES public.units(tenant_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: unit_shifts unit_shifts_tenant_id_unit_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.unit_shifts
+    ADD CONSTRAINT unit_shifts_tenant_id_unit_id_fkey FOREIGN KEY (tenant_id, unit_id) REFERENCES public.units(tenant_id, id) ON DELETE CASCADE;
+
+
+--
 -- Name: units units_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1402,6 +1572,27 @@ CREATE POLICY tenant_isolation ON public.tenant_memberships USING ((tenant_id = 
 
 
 --
+-- Name: unit_neighborhoods tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.unit_neighborhoods USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: unit_settings tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.unit_settings USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: unit_shifts tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.unit_shifts USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
 -- Name: units tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -1413,6 +1604,24 @@ CREATE POLICY tenant_isolation ON public.units USING ((tenant_id = public.app_cu
 --
 
 ALTER TABLE public.tenant_memberships ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: unit_neighborhoods; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.unit_neighborhoods ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: unit_settings; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.unit_settings ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: unit_shifts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.unit_shifts ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: units; Type: ROW SECURITY; Schema: public; Owner: -
@@ -1435,4 +1644,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261201000001'),
     ('20261201000002'),
     ('20261210000001'),
-    ('20261220000001');
+    ('20261220000001'),
+    ('20261230000001');

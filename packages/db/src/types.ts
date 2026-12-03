@@ -285,7 +285,21 @@ export interface Tenants {
   name: string;
   slug: string;
   status: Generated<string>;
+  timeZone: Generated<string>;
   updatedAt: Generated<Timestamp>;
+}
+
+export interface UnitNeighborhoods {
+  active: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  feeCents: number;
+  id: string;
+  name: string;
+  sort: Generated<number>;
+  tenantId: string;
+  unitId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
 }
 
 export interface Units {
@@ -294,10 +308,46 @@ export interface Units {
   id: string;
   isOpen: Generated<boolean>;
   name: string;
+  pausedUntil: Timestamp | null;
   phone: string | null;
   tenantId: string;
   updatedAt: Generated<Timestamp>;
   version: Generated<number>;
+}
+
+export interface UnitSettings {
+  createdAt: Generated<Timestamp>;
+  deliveryFeeCents: number | null;
+  deliveryMinutesMax: number | null;
+  deliveryMinutesMin: number | null;
+  deliveryMode: Generated<string>;
+  minOrderCents: Generated<number>;
+  payCash: Generated<boolean>;
+  payCredit: Generated<boolean>;
+  payDebit: Generated<boolean>;
+  payMealVoucher: Generated<boolean>;
+  payPix: Generated<boolean>;
+  pickupEnabled: Generated<boolean>;
+  pickupMinutesMax: number | null;
+  pickupMinutesMin: number | null;
+  pixKey: string | null;
+  pixKeyType: string | null;
+  pixMerchantCity: string | null;
+  pixMerchantName: string | null;
+  tenantId: string;
+  unitId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface UnitShifts {
+  closesAt: number;
+  createdAt: Generated<Timestamp>;
+  id: string;
+  opensAt: number;
+  tenantId: string;
+  unitId: string;
+  weekday: number;
 }
 
 export interface DB {
@@ -325,5 +375,8 @@ export interface DB {
   tenantDomains: TenantDomains;
   tenantMemberships: TenantMemberships;
   tenants: Tenants;
+  unitNeighborhoods: UnitNeighborhoods;
   units: Units;
+  unitSettings: UnitSettings;
+  unitShifts: UnitShifts;
 }

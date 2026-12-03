@@ -21,22 +21,26 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | T01 | 005a | Migration: `tenants.time_zone`, `units.paused_until`, `unit_shifts`, `unit_settings` e `unit_neighborhoods`, com testes de constraint e RLS | — | Sonnet | ✔ | Seção 6 |
 | T02 | 005a | Pacote `opening-hours` (aberta agora, fim do turno, próxima abertura, D1) | — | Sonnet | ✔ | H1–H11 |
 | T03 | 005a | Pacote `pix` (normalizar a chave, montar o "copia e cola" com CRC) | — | Sonnet | ✔ | X1–X4 |
-| T04 | 005a | API do admin: turnos, configurações, bairros, prévia do Pix, pausar e retomar; esgotado no fuso do restaurante | T01, T02, T03 | Sonnet | ✔ | O1–O9, O12, O13, O15 |
-| T05 | 005a | API pública (`PublicStore` com status, entrega, pagamentos), seed e `docs/domains/unidades.md` | T04 | Sonnet | | O10, O11, O14, seção 12 |
-| T06 | 005b | Admin: abas Horários, Entrega e Pagamento; Pausar e Retomar na lista | T04 | Sonnet | | M1–M3 |
+| T04 | 005a | API do admin: turnos, configurações, bairros e prévia do Pix; seed | T01, T02, T03 | Sonnet | ✔ | O1–O6, O9 (leitura), O12, O14 (admin), O15, seção 12 |
+| T05 | 005a | Estado de "aberta": abrir/fechar vira pausar/retomar, `isOpen` e `status` calculados, `PublicStore` com status, entrega e pagamentos, esgotado no fuso do restaurante | T04 | Sonnet | ✔ | O7–O11, O13, O14 (público) |
+| T06 | 005b | Admin: abas Horários, Entrega e Pagamento; Pausar e Retomar na lista | T05 | Sonnet | | M1–M3 |
 | T07 | 005c | `store-core` e loja: estado no cabeçalho, barra de condições, aviso de fechada, diálogo de horários; e2e E6; aceite da 005 | T05 | Sonnet | ✔ | L1–L4, E6, 13.5 |
 
 ## Ordem e paralelismo
 
 ```
 T01 ─┐
-T02 ─┼─ T04 ─┬─ T05 ─ T07
-T03 ─┘       └─ T06
+T02 ─┼─ T04 ─ T05 ─┬─ T07
+T03 ─┘             └─ T06
 ```
 
 - **T01, T02 e T03** não dependem de nada e não mexem nos mesmos arquivos: podem correr juntas.
-- **T05 e T06** podem correr juntas depois da T04. A T05 mexe na API pública e no seed; a T06, só no admin e no `api-client`.
+- **T06 e T07** podem correr juntas depois da T05. A T06 mexe só no admin e no `api-client`; a T07, no `store-core` e na loja.
 - Só uma tarefa por vez roda o e2e: as portas 3000 e 9002 são uma só.
+
+## Ajustes em relação ao plano aprovado
+
+1. **T04 e T05 redistribuídas** (03/12/2026, antes de começar). Trocar o abrir/fechar por pausar/retomar (decisão 93) muda testes de Unidades da spec 000, o evento `unit.status_changed`, o botão do admin e o `isOpen` da loja. Junto com as rotas de configuração, a T04 passaria muito de 10 minutos de revisão. A **T04** fica com as rotas de configuração e o seed, sem tocar no estado. A **T05** fica com todo o estado de "aberta" (O7–O11, O13), a loja pública e o esgotado no fuso. A T06 passa a depender da T05.
 
 ## Riscos
 
