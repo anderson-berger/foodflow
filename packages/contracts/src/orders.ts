@@ -69,6 +69,8 @@ const FulfillmentInput = z.discriminatedUnion('type', [
 
 export const PlaceOrderInput = z.object({
   idempotencyKey: z.uuid(),
+  /** Gerado pela loja junto com a chave (decisão 114): a repetição devolve o mesmo token. */
+  trackingToken: TrackingToken,
   unitId: z.uuid(),
   customer: z.object({ name: text(2, 80), phone: CustomerPhone }),
   fulfillment: FulfillmentInput,

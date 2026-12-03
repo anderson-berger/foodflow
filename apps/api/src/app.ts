@@ -1,6 +1,7 @@
 // Ponto único de montagem da aplicação (spec 000, 6.4).
 import { Hono } from 'hono';
 import { registerCatalogAvailabilityRoutes } from './modules/catalog-availability/index.js';
+import { registerOrdersPublicRoutes } from './modules/orders/index.js';
 import {
   registerPizzaCatalogPublicRoutes,
   registerPizzaCatalogRoutes,
@@ -24,6 +25,7 @@ import { originGuard } from './platform/http/middlewares/origin-guard.js';
 import { originSecret } from './platform/http/middlewares/origin-secret.js';
 import { requestId } from './platform/http/middlewares/request-id.js';
 import { session } from './platform/http/middlewares/session.js';
+import { storeOriginGuard } from './platform/http/middlewares/store-origin-guard.js';
 import { tenantContext } from './platform/http/middlewares/tenant-context.js';
 import { route } from './platform/http/route.js';
 import { createLogger, type Logger } from './platform/log.js';
@@ -57,6 +59,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.use('/auth/tenant', originGuard, session);
   app.use('/auth/me', originGuard, session);
   app.use('/staff/*', originGuard, session, tenantContext);
+  app.use('/public/stores/by-host/:host/orders', noStore, storeOriginGuard);
   app.onError(onError);
   app.notFound(notFound);
 
@@ -71,6 +74,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   registerUnitsPublicRoutes(app);
   registerPizzaCatalogPublicRoutes(app);
   registerProductCatalogPublicRoutes(app);
+  registerOrdersPublicRoutes(app);
 
   return app;
 }

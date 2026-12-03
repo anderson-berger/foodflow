@@ -82,13 +82,14 @@ O dono alcança todas as unidades; os demais, só as de `membership_units`. Recu
 |---|---|---|
 | `/api/health` | qualquer um | só os middlewares gerais |
 | `/api/public/*` | visitante | só os middlewares gerais |
+| `/api/public/stores/by-host/:host/orders` | visitante (o pedido) | `no-store` e `storeOriginGuard` (o `Origin` tem de ser o `:host`; `Content-Type` JSON) |
 | `/api/auth/*` | login e sessão | origem e, em parte das rotas, sessão |
 | `/api/staff/*` | equipe | origem, sessão e empresa ativa |
 
 - Toda rota é registrada por `apps/api/src/platform/http/route.ts`, que exige `permission` ou `public`, valida a entrada com Zod e checa a permissão **antes** de validar. Um teste reprova rota fora desse caminho.
 - O mesmo arquivo recusa com `400` um body com byte nulo, que o Postgres não guarda. O `version` de uma edição usa o `inputVersion` de `packages/contracts/src/version.ts`, que tem o teto do `integer`.
 - Erros têm um formato só, com os códigos de `packages/contracts/src/errors.ts`.
-- `/api/staff/*` e `/api/auth/*` respondem com `no-store`. As leituras públicas, quando dão certo, com `max-age=10`. A área pública tem um `POST`, o cálculo da pizza, que não grava nada (decisão 60).
+- `/api/staff/*` e `/api/auth/*` respondem com `no-store`. As leituras públicas, quando dão certo, com `max-age=10`. A área pública tem dois `POST`: o cálculo da pizza, que não grava nada (decisão 60), e o pedido, que grava, sempre com `no-store` (decisão 104, ADR-002). O pedido tem o `storeOriginGuard`, o limite de 20 por hora por IP e 10 por hora por telefone, e a idempotência: a mesma `idempotencyKey` com o mesmo token devolve o pedido (`200`), com outro token, `403`.
 - Os logs são JSON, com o id da requisição. Campos de senha, token e cookie são ocultados.
 - A configuração é validada na partida (`apps/api/src/platform/config.ts`). Em `stage` e `prod`, `ORIGIN_SECRET` é obrigatório.
 

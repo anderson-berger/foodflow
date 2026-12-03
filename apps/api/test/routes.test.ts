@@ -13,6 +13,7 @@ const MIDDLEWARE_PATHS = [
   '/api/auth/logout',
   '/api/auth/me',
   '/api/auth/tenant',
+  '/api/public/stores/by-host/:host/orders',
   '/api/staff/*',
 ];
 
