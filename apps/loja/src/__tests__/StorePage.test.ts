@@ -4,9 +4,11 @@ import { quotePizza } from '@foodflow/pizza-pricing';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StorePage from '../pages/StorePage.vue';
-import { useCartStore } from '@foodflow/store-core';
+import { statusText, useCartStore } from '@foodflow/store-core';
 import { DEMO_CATALOG, FLAVOR, ITEM, SIZE } from '@foodflow/store-core/testing';
 import { all, apiError, fakeApi, get, json, mountPage, settle, text } from './helpers';
+
+const CLOSES_AT = '2026-12-03T23:30:00.000Z';
 
 const store: PublicStore = {
   storeName: 'Forno Alto',
@@ -17,7 +19,7 @@ const store: PublicStore = {
       phone: '11987654321',
       addressLine: 'Rua A, 1',
       isOpen: true,
-      status: { open: true, paused: false, closesAt: null, opensAt: null },
+      status: { open: true, paused: false, closesAt: CLOSES_AT, opensAt: null },
       week: [],
       delivery: { mode: 'off', feeCents: null, neighborhoods: [], minutes: null },
       pickup: { enabled: false, minutes: null },
@@ -140,11 +142,16 @@ describe('loja encontrada', () => {
 });
 
 describe('cabeçalho', () => {
-  it('mostra a sigla, e "Aberta agora" se alguma unidade está aberta', async () => {
+  it('mostra a sigla, e o estado da unidade aberta ("Aberta · fecha às …")', async () => {
     await openStore();
 
+    const open = statusText(
+      { open: true, paused: false, closesAt: CLOSES_AT, opensAt: null },
+      new Date(),
+    );
+    expect(open).toMatch(/^Aberta · fecha às \d{2}:\d{2}$/);
     expect(text(get('header [aria-hidden="true"]'))).toBe('FA');
-    expect(text(get('header'))).toContain('Aberta agora');
+    expect(text(get('header'))).toContain(open);
   });
 
   it.each([
@@ -157,7 +164,11 @@ describe('cabeçalho', () => {
   });
 
   it('sem unidade aberta, mostra "Fechada"', async () => {
-    const closed = store.units.map((unit) => ({ ...unit, isOpen: false }));
+    const closed = store.units.map((unit) => ({
+      ...unit,
+      isOpen: false,
+      status: { ...unit.status, open: false, closesAt: null },
+    }));
     await openStore({ store: () => json({ ...store, units: closed }) });
 
     expect(text(get('header'))).toContain('Fechada');

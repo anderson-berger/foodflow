@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// O topo da página da loja: sigla, nome e se há unidade aberta (spec 001, 001c, item 1).
+// O topo da página da loja: sigla, nome e o estado da unidade principal (spec 001, 001c, item 1).
 import { computed } from 'vue';
 
-const props = defineProps<{ storeName: string; isOpen: boolean }>();
+const props = defineProps<{ storeName: string; isOpen: boolean; statusText: string }>();
 
 /** As iniciais das duas primeiras palavras: "Forno Alto" → "FA". */
 const initials = computed(() =>
@@ -23,7 +23,7 @@ const initials = computed(() =>
     <div class="header__text">
       <h1 class="header__name">{{ storeName }}</h1>
       <span :class="['header__status', isOpen ? 'header__status--open' : '']">
-        {{ isOpen ? 'Aberta agora' : 'Fechada' }}
+        {{ statusText }}
       </span>
     </div>
   </header>

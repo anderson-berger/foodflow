@@ -11,6 +11,8 @@ export {
   type GroupCost,
   type PizzaBuilder,
 } from './pizza-builder/usePizzaBuilder.js';
+export { deliverySummary, paymentNames, weekRows, type WeekRow } from './operation/conditions.js';
+export { primaryUnit, statusText } from './operation/status-text.js';
 export { useStorefrontStore, type StorefrontStatus } from './storefront/storefront.js';
 export { useAddProduct, type AddProduct } from './product/useAddProduct.js';
 export { useProductBuilder, type ProductBuilder } from './product/useProductBuilder.js';

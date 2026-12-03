@@ -115,6 +115,14 @@ Spec 004. Precisa da loja com produtos (o `dev:seed` grava Refrigerantes e Sobre
 
 **Depois do ensaio:** desligue o esgotado da Calabresa, volte o modo para **Às 05:00 do dia seguinte** e, se quiser repetir o passo 14, desative o X-Bacon.
 
+### Funcionamento da loja
+
+17. **Um bairro no Nonna Verde** (logado como `dono@nonna-verde.test`): no admin, abra a unidade e a aba **Entrega**. Cadastre primeiro um bairro com taxa (a linha de criar da tabela de bairros), depois mude o modo para **Por bairro** e toque em **Salvar**. A ordem importa: sem bairro ativo, a API recusa o modo por bairro. Na loja do Nonna Verde, a barra de condições passa a mostrar **Entrega a partir de** essa taxa.
+18. **Pausar e retomar** (logado como `dono@forno-alto.test`): na lista de unidades, **pause** a unidade. Espere até 1 minuto (a loja recarrega sozinha) e confira o cabeçalho **Pausada · volta às …** e o aviso de loja fechada. **Retome** a unidade e confira que volta a **Aberta**.
+19. **Prévia do Pix:** na aba **Pagamento** da unidade, ligue o Pix com a **chave real** do restaurante (a do seed é de teste e não recebe pagamento), salve, toque em **Gerar prévia de R$ 1,00**, copie o "copia e cola" e pague no app do banco. Confira que o valor e o nome do recebedor estão certos.
+
+**Depois do ensaio:** retome a unidade pausada e, se não quiser o bairro, desative-o.
+
 ## 3. O que ainda não existe
 
 Para responder sem improvisar:

@@ -56,5 +56,14 @@ export const useStorefrontStore = defineStore('storefront', () => {
     products.value = await api.getProductCatalog(host());
   }
 
-  return { store, catalog, products, status, load, reloadCatalog, reloadProducts };
+  /** Só a loja (o estado de aberta muda sozinho). Se falhar, mantém o que já tem. */
+  async function reloadStore() {
+    try {
+      store.value = await api.getStoreByHost(host());
+    } catch {
+      // A próxima recarga tenta de novo.
+    }
+  }
+
+  return { store, catalog, products, status, load, reloadCatalog, reloadProducts, reloadStore };
 });
