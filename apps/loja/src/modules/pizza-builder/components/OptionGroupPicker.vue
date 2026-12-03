@@ -4,6 +4,7 @@ import type { PublicPizzaCatalog } from '@foodflow/contracts';
 import { QCheckbox, QRadio } from 'quasar';
 import { computed } from 'vue';
 import { formatCents, type PizzaBuilder } from '@foodflow/store-core';
+import SoldOutBadge from '../../../components/SoldOutBadge.vue';
 import FractionChooser from './FractionChooser.vue';
 
 const props = defineProps<{
@@ -32,6 +33,7 @@ const rows = computed(() =>
     return {
       id: item.id,
       name: item.name,
+      soldOut: item.soldOut,
       price: cents ? `+ ${formatCents(cents)}` : null,
       chosen: props.builder.options.value.has(item.id),
       positions: props.builder.options.value.get(item.id) ?? null,
@@ -65,14 +67,15 @@ function clear() {
           class="option__control"
           v-bind="
             single
-              ? { modelValue: chosenIds[0] ?? '', val: row.id }
-              : { modelValue: row.chosen, disable: isFull && !row.chosen }
+              ? { modelValue: chosenIds[0] ?? '', val: row.id, disable: row.soldOut }
+              : { modelValue: row.chosen, disable: row.soldOut || (isFull && !row.chosen) }
           "
           @update:model-value="builder.toggleOption(row.id)"
         >
           <span class="option__name">{{ row.name }}</span>
           {{ ' ' }}
           <span v-if="row.price" class="option__price">{{ row.price }}</span>
+          <SoldOutBadge v-if="row.soldOut" />
         </component>
         <FractionChooser
           v-if="row.chosen && group.allowPerFraction && flavorNames.length > 1"

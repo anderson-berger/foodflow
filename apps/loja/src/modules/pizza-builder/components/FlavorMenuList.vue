@@ -3,6 +3,8 @@
 // (spec 001, 001c, item 1).
 import type { PizzaCategory, PublicPizzaCatalog } from '@foodflow/contracts';
 import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
+import SoldOutBadge from '../../../components/SoldOutBadge.vue';
 import { flavorColor } from '../colors';
 import { formatCents, fromPriceCents, tierBadge } from '@foodflow/store-core';
 
@@ -22,6 +24,7 @@ const sections = computed(() => {
       category: flavor.category,
       name: flavor.name,
       description: flavor.description,
+      soldOut: flavor.soldOut,
       color: flavorColor(flavor, index),
       badge: tierBadge(props.catalog, flavor),
       price: fromCents === null ? null : `a partir de ${formatCents(fromCents)}`,
@@ -40,19 +43,28 @@ const sections = computed(() => {
     <h2 class="menu__title">{{ section.title }}</h2>
     <ul class="menu__list">
       <li v-for="flavor in section.flavors" :key="flavor.id">
-        <router-link class="flavor" :to="{ path: '/montar', query: { sabor: flavor.id } }">
+        <component
+          :is="flavor.soldOut ? 'div' : RouterLink"
+          class="flavor"
+          v-bind="
+            flavor.soldOut
+              ? { 'aria-disabled': 'true' }
+              : { to: { path: '/montar', query: { sabor: flavor.id } } }
+          "
+        >
           <span class="flavor__dot" :style="{ background: flavor.color }" />
           <span class="flavor__text">
             <span class="flavor__heading">
               <h3 class="flavor__name">{{ flavor.name }}</h3>
               <span v-if="flavor.badge" class="flavor__badge">{{ flavor.badge }}</span>
+              <SoldOutBadge v-if="flavor.soldOut" />
             </span>
             <span v-if="flavor.description" class="flavor__description">
               {{ flavor.description }}
             </span>
             <span v-if="flavor.price" class="flavor__price">{{ flavor.price }}</span>
           </span>
-        </router-link>
+        </component>
       </li>
     </ul>
   </section>
@@ -82,6 +94,10 @@ const sections = computed(() => {
   background: var(--ff-color-surface);
   color: inherit;
   text-decoration: none;
+}
+
+.flavor[aria-disabled='true'] {
+  opacity: 0.7;
 }
 
 .flavor__dot {

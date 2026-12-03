@@ -24,6 +24,9 @@
   --ff-color-open-text: #14572a;
   --ff-color-closed-background: #ece8e6;
   --ff-color-closed-text: #554c47;
+  /* O selo "Esgotado hoje". */
+  --ff-color-soldout-background: #fde8e8;
+  --ff-color-soldout-text: #8a1c1c;
 
   /* Cores dos sabores sem cor no cadastro (decisão 63). */
   --ff-flavor-fallback-1: #2563eb;

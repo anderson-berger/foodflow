@@ -2,6 +2,7 @@
 // Os sabores em Salgadas e Doces, com o contador por sabor (spec 001, 001c, item 3).
 import type { PizzaCategory, PublicPizzaCatalog } from '@foodflow/contracts';
 import { computed, shallowRef } from 'vue';
+import SoldOutBadge from '../../../components/SoldOutBadge.vue';
 import { flavorColor } from '../colors';
 import { formatCents, tierBadge, type PizzaBuilder } from '@foodflow/store-core';
 
@@ -39,6 +40,7 @@ const rows = computed(() => {
         category: flavor.category,
         name: flavor.name,
         description: flavor.description,
+        soldOut: flavor.soldOut,
         color: flavorColor(flavor, index),
         badge: tierBadge(props.catalog, flavor),
         price: price ? formatCents(price.priceCents) : null,
@@ -87,6 +89,7 @@ const rows = computed(() => {
           <div class="flavor__heading">
             <h3 class="flavor__name">{{ row.name }}</h3>
             <span v-if="row.badge" class="flavor__badge">{{ row.badge }}</span>
+            <SoldOutBadge v-if="row.soldOut" />
           </div>
           <p v-if="row.description" class="flavor__description">{{ row.description }}</p>
           <p v-if="row.price" class="flavor__price">{{ row.price }}</p>
@@ -101,6 +104,7 @@ const rows = computed(() => {
             icon="check"
             :aria-label="`Escolher ${row.name}`"
             :aria-pressed="row.count > 0"
+            :disable="row.soldOut"
             @click="builder.addFlavor(row.id)"
           />
           <template v-else>
@@ -121,7 +125,7 @@ const rows = computed(() => {
               color="primary"
               icon="add"
               :aria-label="`Adicionar ${row.name}`"
-              :disable="builder.isFull.value"
+              :disable="builder.isFull.value || row.soldOut"
               @click="builder.addFlavor(row.id)"
             />
           </template>
