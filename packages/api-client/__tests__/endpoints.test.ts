@@ -17,7 +17,10 @@ import type {
   StaffPizzaCatalog,
   PizzaItemInput,
   PizzaQuote,
+  ProductItemInput,
+  ProductQuote,
   PublicPizzaCatalog,
+  PublicProductCatalog,
   PublicStore,
   Unit,
 } from '@foodflow/contracts';
@@ -77,6 +80,50 @@ const pizzaItem: PizzaItemInput = {
   fractions: [{ position: 0, flavorId: ID }],
   options: [],
   quantity: 1,
+};
+const productItem: ProductItemInput = {
+  productId: ID,
+  variantId: ID,
+  options: [{ itemId: ID }],
+  quantity: 1,
+};
+const productQuote: ProductQuote = {
+  productId: ID,
+  productName: 'X-Bacon',
+  variantId: ID,
+  variantName: null,
+  options: [{ itemId: ID, name: 'Ovo', groupId: ID, priceCents: 300 }],
+  unitPriceCents: 3500,
+  totalCents: 3500,
+  summary: 'X-Bacon + Ovo',
+};
+const publicProductCatalog: PublicProductCatalog = {
+  categories: [
+    {
+      id: ID,
+      name: 'Lanches',
+      products: [
+        {
+          id: ID,
+          name: 'X-Bacon',
+          description: '',
+          featured: false,
+          soldOut: false,
+          variants: [{ id: ID, name: 'Único', priceCents: 3200, soldOut: false }],
+          optionGroupIds: [ID],
+        },
+      ],
+    },
+  ],
+  optionGroups: [
+    {
+      id: ID,
+      name: 'Adicionais',
+      minSelect: 0,
+      maxSelect: 2,
+      items: [{ id: ID, name: 'Ovo', priceCents: 300, soldOut: false }],
+    },
+  ],
 };
 const quote: PizzaQuote = {
   pricingRule: 'highest',
@@ -337,6 +384,25 @@ const ENDPOINTS: Endpoint[] = [
     response: () => json(quote),
     result: quote,
     error: [422, 'flavor_not_found'],
+  },
+  {
+    name: 'getProductCatalog',
+    call: (api) => api.getProductCatalog('forno-alto.loja.localhost'),
+    method: 'GET',
+    url: '/api/public/stores/by-host/forno-alto.loja.localhost/products/catalog',
+    response: () => json(publicProductCatalog),
+    result: publicProductCatalog,
+    error: [404, 'not_found'],
+  },
+  {
+    name: 'quoteProduct',
+    call: (api) => api.quoteProduct('forno-alto.loja.localhost', productItem),
+    method: 'POST',
+    url: '/api/public/stores/by-host/forno-alto.loja.localhost/products/quote',
+    sent: productItem,
+    response: () => json(productQuote),
+    result: productQuote,
+    error: [422, 'variant_sold_out'],
   },
   {
     name: 'getStaffPizzaCatalog',
@@ -665,6 +731,8 @@ describe('endpoints', () => {
     ['getStoreByHost', (api, host) => api.getStoreByHost(host)],
     ['getPizzaCatalog', (api, host) => api.getPizzaCatalog(host)],
     ['quotePizza', (api, host) => api.quotePizza(host, pizzaItem)],
+    ['getProductCatalog', (api, host) => api.getProductCatalog(host)],
+    ['quoteProduct', (api, host) => api.quoteProduct(host, productItem)],
   ])('%s codifica o host na URL', async (_name, call) => {
     const { api, calls } = clientReturning(() => apiError(404, 'not_found'));
 

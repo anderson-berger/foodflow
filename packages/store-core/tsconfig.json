@@ -12,6 +12,7 @@
   "references": [
     { "path": "../contracts" },
     { "path": "../api-client" },
-    { "path": "../pizza-pricing" }
+    { "path": "../pizza-pricing" },
+    { "path": "../product-pricing" }
   ]
 }

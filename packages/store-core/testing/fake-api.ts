@@ -18,6 +18,11 @@ export function fakeApi(fakeRoutes: FakeRoutes) {
   const fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>((url) => {
     const match = Object.entries(fakeRoutes).find(([end]) => url.endsWith(end));
     if (match) return Promise.resolve(match[1]());
+    // O storefront também busca os produtos. Os testes que não os conhecem (a maioria, que
+    // vem da 003) continuam valendo com um catálogo vazio, em vez de reprovar.
+    if (url.endsWith('/products/catalog')) {
+      return Promise.resolve(json({ categories: [], optionGroups: [] }));
+    }
     unknown.push(url);
     return Promise.reject(new Error(`fakeApi: sem rota para ${url}`));
   });

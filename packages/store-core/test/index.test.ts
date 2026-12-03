@@ -5,13 +5,18 @@ describe('entrada pública do store-core', () => {
   it('expõe só o que a loja usa', () => {
     expect(Object.keys(core).sort()).toEqual(
       [
+        'featuredItems',
         'formatCents',
         'fromPriceCents',
+        'isOrderable',
+        'productFromPriceCents',
         'maxFlavorsOf',
         'tierBadge',
+        'useAddProduct',
         'useAddToCart',
         'useCartStore',
         'usePizzaBuilder',
+        'useProductBuilder',
         'useStorefrontStore',
       ].sort(),
     );

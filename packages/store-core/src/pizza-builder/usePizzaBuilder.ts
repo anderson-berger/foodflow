@@ -34,8 +34,10 @@ function withRequiredDefaults(
   const result = new Map(options);
   for (const group of catalog.optionGroups) {
     if (group.minSelect !== 1 || group.items.some((item) => result.has(item.id))) continue;
-    const free = group.items.find((item) =>
-      item.prices.some((price) => price.sizeId === sizeId && price.priceCents === 0),
+    const free = group.items.find(
+      (item) =>
+        !item.soldOut &&
+        item.prices.some((price) => price.sizeId === sizeId && price.priceCents === 0),
     );
     if (free) result.set(free.id, null);
   }
@@ -49,7 +51,10 @@ export function usePizzaBuilder(catalog: Ref<PublicPizzaCatalog>, initialFlavorI
   const initialSizeId = defaultSize(catalog.value)?.id ?? '';
   const sizeId = shallowRef(initialSizeId);
   const fractions = shallowRef<string[]>(
-    catalog.value.flavors.some((flavor) => flavor.id === initialFlavorId) ? [initialFlavorId!] : [],
+    // Um sabor esgotado do ?sabor= não entra (spec 004, D9).
+    catalog.value.flavors.some((flavor) => flavor.id === initialFlavorId && !flavor.soldOut)
+      ? [initialFlavorId!]
+      : [],
   );
   const options = shallowRef<Options>(
     withRequiredDefaults(catalog.value, initialSizeId, new Map()),
@@ -69,7 +74,14 @@ export function usePizzaBuilder(catalog: Ref<PublicPizzaCatalog>, initialFlavorI
     options.value = wholePizzaOnly(options.value);
   }
 
+  /** Falso se o sabor não existe ou está esgotado (spec 004, D9). */
+  function canAddFlavor(flavorId: string): boolean {
+    const flavor = catalog.value.flavors.find((candidate) => candidate.id === flavorId);
+    return flavor !== undefined && !flavor.soldOut;
+  }
+
   function addFlavor(flavorId: string) {
+    if (!canAddFlavor(flavorId)) return;
     if (maxFlavors.value === 1) setFractions([flavorId]);
     else if (!isFull.value) setFractions([...fractions.value, flavorId]);
   }
@@ -128,6 +140,8 @@ export function usePizzaBuilder(catalog: Ref<PublicPizzaCatalog>, initialFlavorI
       if (group.minSelect === 1 && chosen.length === 1) return;
       next.delete(itemId);
     } else {
+      // Uma opção esgotada não liga; desligar sempre pode.
+      if (group.items.find((item) => item.id === itemId)?.soldOut) return;
       if (group.maxSelect === 1) chosen.forEach((item) => next.delete(item.id));
       else if (chosen.length >= group.maxSelect) return;
       next.set(itemId, null);
@@ -176,13 +190,20 @@ export function usePizzaBuilder(catalog: Ref<PublicPizzaCatalog>, initialFlavorI
     const target = size.value ?? defaultSize(catalog.value);
     sizeId.value = target?.id ?? '';
 
-    const flavorIds = new Set(catalog.value.flavors.map((flavor) => flavor.id));
+    const flavorIds = new Set(
+      catalog.value.flavors.filter((flavor) => !flavor.soldOut).map((flavor) => flavor.id),
+    );
     // O corte cobre o tamanho trocado, ou alterado, que aceita menos sabores.
     setFractions(
       fractions.value.filter((id) => flavorIds.has(id)).slice(0, target?.maxFlavors ?? 0),
     );
 
-    const kept = new Map([...options.value].filter(([itemId]) => groupOf(itemId)));
+    const kept = new Map(
+      [...options.value].filter(
+        ([itemId]) =>
+          !groupOf(itemId)?.items.find((item) => item.id === itemId)?.soldOut && groupOf(itemId),
+      ),
+    );
     options.value = withRequiredDefaults(catalog.value, sizeId.value, kept);
   }
 
@@ -195,6 +216,7 @@ export function usePizzaBuilder(catalog: Ref<PublicPizzaCatalog>, initialFlavorI
     isFull,
     countOf,
     addFlavor,
+    canAddFlavor,
     removeFlavor,
     lockedCategory,
     requestSize,

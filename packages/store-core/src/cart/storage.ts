@@ -1,14 +1,26 @@
 // O carrinho salvo no aparelho (tarefa 003/T05). Nada aqui lança: sem localStorage, o
 // carrinho continua só em memória.
-import { PizzaQuote } from '@foodflow/contracts';
+import { PizzaQuote, ProductQuote } from '@foodflow/contracts';
 import { z } from 'zod';
 
 export const CART_STORAGE_KEY = 'ff.cart.v1';
 export const CART_TTL_MS = 24 * 60 * 60 * 1000;
 
+// Um item sem kind é pizza: o formato da 003-T05 (spec 004, decisão 91).
+const PizzaItem = z.object({
+  id: z.string().min(1),
+  kind: z.literal('pizza').default('pizza'),
+  sizeName: z.string(),
+  quote: PizzaQuote,
+});
+const ProductItem = z.object({
+  id: z.string().min(1),
+  kind: z.literal('product'),
+  quote: ProductQuote,
+});
 const SavedCart = z.object({
   savedAt: z.number().int().nonnegative(),
-  items: z.array(z.object({ id: z.string().min(1), sizeName: z.string(), quote: PizzaQuote })),
+  items: z.array(z.union([ProductItem, PizzaItem])),
 });
 export type SavedItem = z.infer<typeof SavedCart>['items'][number];
 
