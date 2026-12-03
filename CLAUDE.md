@@ -7,6 +7,7 @@ SaaS multi-tenant de delivery para restaurantes; a v1 substitui o MenuDino numa 
 1. **Confira o estado real**, não o que uma conversa anterior disse: `git fetch origin --prune`, `git log --oneline -5 origin/main`, `git status --short`, `git branch --show-current`.
 2. Leia o "Onde estamos" de `docs/ROADMAP.md`. Se ele e o repositório divergirem, vale o repositório: diga a divergência primeiro.
 3. Siga o protocolo de `docs/DEVELOPMENT_WORKFLOW.md`.
+4. **Economize contexto** (seção 8 do workflow): uma tarefa por sessão, `/clear` no fim, teto de ~150 mil tokens, e documento grande lido só no trecho que importa (`grep -n` e depois `sed -n`).
 
 ## Onde está cada coisa
 

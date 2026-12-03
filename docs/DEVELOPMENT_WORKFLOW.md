@@ -191,9 +191,17 @@ A próxima tarefa nunca aparece como se já estivesse autorizada. Quando houver 
 6. Não mudar escopo em silêncio.
 7. Não declarar pronto sem conferir os critérios de aceite.
 8. Não repetir análise já documentada.
-9. Toda sessão começa pelo estado real (etapa 0).
+9. Toda sessão começa pelo estado real (etapa 0), e cada sessão cuida de uma tarefa só (seção 8).
 10. Explicar as decisões técnicas de modo que você acompanhe e aprenda.
 
-## 8. Specs no Claude web
+## 8. Economia de contexto
+
+A cada resposta, o modelo relê a conversa inteira. Uma sessão longa custa cada vez mais por passo: a maior delas, com 680 mil tokens de contexto, gastou sozinha 30% de tudo o que o projeto gastou até 03/12/2026 (decisão 115).
+
+1. **Uma tarefa, uma sessão.** No fim da tarefa, ou de uma conversa de planejamento, `/clear` ou sessão nova. A etapa 0 reconstrói o estado pelo repositório, então nada se perde.
+2. **Teto de cerca de 150 mil tokens de contexto.** Passou disso, `/compact` ou sessão nova. Quem conduz avisa quando a sessão chegar perto.
+3. **Ler só o trecho necessário.** Nada de `cat` em documento grande (`ROADMAP.md`, `decisoes.md`, `produto-v1.md`, specs): procurar com `grep -n` e ler a seção com `sed -n` ou com o Read por faixa de linhas. O mesmo vale para `git diff` e `git log`: `--stat` primeiro, depois só o arquivo que importa.
+
+## 9. Specs no Claude web
 
 Épicos e specs grandes podem nascer numa conversa no Project FoodFlow do Claude web. O entregável sempre vira arquivo no repositório (decisão 26): a spec em `docs/specs/`, a ADR em `docs/decisions/` e a linha no `decisoes.md`. O repositório é a fonte da verdade; o Project guarda só o resumo.
