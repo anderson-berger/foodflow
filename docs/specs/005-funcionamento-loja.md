@@ -57,7 +57,7 @@ Aprovadas com a v1, em 03/12/2026: estão no `decisoes.md` como **Travada**.
 
 | # | Regra |
 |---|---|
-| D1 | **Turnos:** de 0 a 3 por dia da semana (0 = domingo). `opens_at` e `closes_at` em minutos do dia (0–1439, de minuto em minuto). `closes_at = opens_at` é proibido. `closes_at < opens_at` é um turno que vira o dia e termina no dia seguinte. Turnos do mesmo dia não se sobrepõem, contando a parte que passa da meia-noite sobre os turnos do dia seguinte. Para 24 horas, use 00:00–23:59 |
+| D1 | **Turnos:** de 0 a 3 por dia da semana (0 = domingo). `opens_at` e `closes_at` em minutos do dia (0–1439). `closes_at < opens_at` é um turno que vira o dia e termina no dia seguinte. **`closes_at = opens_at` é um turno de 24 horas.** Os turnos não se sobrepõem, contando a parte que passa da meia-noite sobre o dia seguinte (de sábado para domingo também) |
 | D2 | **Sem nenhum turno, a unidade está sempre fechada.** Uma unidade nova nasce assim |
 | D3 | **Aberta agora** (no fuso do restaurante, com o `now()` do banco): existe um turno que contém o instante, e a unidade não está pausada (D4). O fim do turno é exclusivo: 23:30 já está fechado |
 | D4 | **Pausa:** `paused_until` recebe o fim do turno atual. Pausar fora de um turno é `422 unit_not_in_shift`. Retomar grava `null`. Passado o `paused_until`, a pausa acaba sozinha |
@@ -78,7 +78,7 @@ Uma migration, no molde das de catálogo (RLS forçado, FK composta, `version` n
 |---|---|
 | `tenants.time_zone` | `text not null default 'America/Sao_Paulo'`, com check na lista: `America/Sao_Paulo`, `America/Manaus`, `America/Cuiaba`, `America/Campo_Grande`, `America/Porto_Velho`, `America/Boa_Vista`, `America/Rio_Branco`, `America/Belem`, `America/Fortaleza`, `America/Recife`, `America/Maceio`, `America/Bahia`, `America/Araguaina`, `America/Noronha` |
 | `units.paused_until` | `timestamptz`, nulo = sem pausa |
-| `unit_shifts` | `unit_id`, `weekday` (0–6), `opens_at` e `closes_at` (0–1439), check `opens_at <> closes_at`. A D1 completa é do service. Sem `version`: a semana é gravada inteira de uma vez |
+| `unit_shifts` | `unit_id`, `weekday` (0–6), `opens_at` e `closes_at` (0–1439), sem check entre os dois (igual = 24 h). A D1 completa é do service. Sem `version`: a semana é gravada inteira de uma vez |
 | `unit_settings` | PK `(tenant_id, unit_id)`. `delivery_mode`, `delivery_fee_cents`, `pickup_enabled`, `min_order_cents`, `delivery_minutes_min/max`, `pickup_minutes_min/max`, os 5 booleanos de pagamento, `pix_key_type`, `pix_key`, `pix_merchant_name`, `pix_merchant_city` e `version`. Sem linha: entrega desligada, retirada desligada e nenhum pagamento (a unidade não vende) |
 | `unit_neighborhoods` | `unit_id`, `name`, `fee_cents`, `active`, `sort`, `version`. Índice único em `(tenant_id, unit_id, lower(unaccent(name)))`. Se o `unaccent` não estiver disponível, a unicidade fica só no service; a T01 decide e relata |
 
@@ -111,7 +111,8 @@ O fuso é tratado com `Intl.DateTimeFormat`, como o `soldOutUntil` da 004, e tem
 export type PixKeyType = 'cpf' | 'cnpj' | 'email' | 'phone' | 'random';
 export function normalizePixKey(type: PixKeyType, key: string): string | null;   // null = inválida
 export function pixPayload(input: {
-  keyType: PixKeyType; key: string; merchantName: string; merchantCity: string;
+  key: string;                        // já normalizada
+  merchantName: string; merchantCity: string;
   amountCents?: number; txid?: string;   // sem valor, o campo 54 não sai; txid padrão '***'
 }): string;   // EMV com CRC16-CCITT
 ```
@@ -206,7 +207,7 @@ As regras das telas ficam em `.ts` testáveis (`shifts-form.ts` e `delivery-form
 
 | Tenant | Turnos | Entrega | Pagamento |
 |---|---|---|---|
-| forno-alto | Todos os dias, 00:00–23:59 (a demonstração fica sempre aberta) | Por bairro: Centro R$ 3,00, Jardim R$ 6,00, Vila Nova R$ 9,00. Retirada ligada. Mínimo R$ 20,00. Entrega 45–70 min, retirada 20–30 min | Os 5 ligados. Pix com chave aleatória de teste |
+| forno-alto | Todos os dias, 24 h (`00:00`–`00:00`): a demonstração fica sempre aberta | Por bairro: Centro R$ 3,00, Jardim R$ 6,00, Vila Nova R$ 9,00. Retirada ligada. Mínimo R$ 20,00. Entrega 45–70 min, retirada 20–30 min | Os 5 ligados. Pix com chave aleatória de teste |
 | nonna-verde | Terça a domingo, 18:00–23:30 (a demonstração mostra "fechada" fora disso) | Taxa fixa R$ 7,00, retirada desligada, sem mínimo, 40–60 min | Dinheiro, crédito e débito |
 
 O seed só grava em unidade sem `unit_settings`, como a 004 fez com os produtos.
@@ -228,6 +229,7 @@ O seed só grava em unidade sem `unit_settings`, como a 004 fez com os produtos.
 | H9 | `currentShiftEnd` fora de turno | `null` |
 | H10 | Fuso `America/Manaus` (UTC−4) | Os mesmos casos, deslocados uma hora em relação a São Paulo |
 | H11 | Almoço 11:00–14:00 e jantar 18:00–23:00, às 15:00 | Fechada, abre às 18:00 do mesmo dia |
+| H12 | Turno de 24 h (abre = fecha) todos os dias, às 23:59 | Aberta. Os 7 turnos não se sobrepõem |
 
 ### 13.2 Pix (T03)
 
