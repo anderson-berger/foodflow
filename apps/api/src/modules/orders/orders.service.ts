@@ -50,12 +50,18 @@ interface PlaceOrderContext {
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
-const IDEMPOTENCY_CONSTRAINT = 'orders_tenant_id_idempotency_key_key';
+const TOKEN_CONSTRAINT = 'orders_tracking_token_hash_key';
+/** O check de order_items.name. */
+const ITEM_NAME_MAX = 300;
 
-function isIdempotencyViolation(error: unknown): boolean {
+/** O mesmo token com outra chave: o hash é único no banco. */
+function isTokenReuse(error: unknown): boolean {
   const pg = error as { code?: string; constraint?: string } | null;
-  return pg?.code === '23505' && pg.constraint === IDEMPOTENCY_CONSTRAINT;
+  return pg?.code === '23505' && pg.constraint === TOKEN_CONSTRAINT;
 }
+
+/** Corta por caractere, não por unidade UTF-16. O resumo inteiro fica no `quote`. */
+const itemName = (summary: string): string => Array.from(summary).slice(0, ITEM_NAME_MAX).join('');
 
 /** P14: a mesma chave com o mesmo token devolve o pedido; com outro token, 403. */
 async function findRepeat(
@@ -118,7 +124,7 @@ async function priceItems(
         position: index,
         kind: item.kind,
         quantity: item.input.quantity,
-        name: quote.summary,
+        name: itemName(quote.summary),
         sizeName,
         unitPriceCents: quote.unitPriceCents,
         totalCents: quote.totalCents,
@@ -254,29 +260,29 @@ export async function placeOrder(
   const repeat = await findRepeat(tenantId, input);
   if (repeat) return { result: repeat, created: false };
 
-  await throttle.reserveCharges(
-    [
-      { key: `order_ip:${ip}`, ...ORDER_LIMITS.ip },
-      // A chave nunca leva o telefone em claro.
-      {
-        key: `order_phone:${sha256(`${tenantId}|${input.customer.phone}`)}`,
-        ...ORDER_LIMITS.phone,
-      },
-    ],
-    clock.now(),
-  );
-
-  const timeZone = await tenantTimeZone(tenantId);
   try {
+    await throttle.reserveCharges(
+      [
+        { key: `order_ip:${ip}`, ...ORDER_LIMITS.ip },
+        // A chave nunca leva o telefone em claro.
+        {
+          key: `order_phone:${sha256(`${tenantId}|${input.customer.phone}`)}`,
+          ...ORDER_LIMITS.phone,
+        },
+      ],
+      clock.now(),
+    );
+    const timeZone = await tenantTimeZone(tenantId);
     return await withTenant({ tenantId, accountId: null }, (tx) =>
       placeInTx(tx, input, timeZone, clock),
     );
   } catch (error) {
-    // Duas chamadas simultâneas com a mesma chave: a que perdeu devolve o pedido da outra.
-    // O número que ela gastou sumiu com o rollback.
-    if (!isIdempotencyViolation(error)) throw error;
+    // P14: o primeiro envio pode ter gravado enquanto este corria. Qualquer recusa daqui
+    // (limite, loja fechada, total, chave repetida) relê a chave antes de responder.
+    // O número que esta chamada gastou sumiu com o rollback.
     const repeated = await findRepeat(tenantId, input);
-    if (!repeated) throw error;
-    return { result: repeated, created: false };
+    if (repeated) return { result: repeated, created: false };
+    if (isTokenReuse(error)) throw new AppError('forbidden');
+    throw error;
   }
 }

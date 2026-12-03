@@ -583,3 +583,87 @@ describe('C18. no-store', () => {
     }
   });
 });
+
+describe('C19. resumo longo do item', () => {
+  it('o nome é cortado em 300 caracteres; o quote guarda o resumo inteiro', async () => {
+    const store = await orderStore();
+    const pudim = store.products.categories
+      .flatMap((category) => category.products)
+      .find((product) => product.name === 'Pudim')!;
+    const ids = Array.from({ length: 6 }, () => newUuid());
+    await inTenant(store.tenant.id, async (tx) => {
+      const group = await tx
+        .selectFrom('productOptionGroups')
+        .select(['id', 'tenantId'])
+        .where('name', '=', 'Calda extra')
+        .executeTakeFirstOrThrow();
+      await tx.updateTable('productOptionGroups').set({ maxSelect: 6 }).execute();
+      await tx
+        .insertInto('productOptionItems')
+        .values(
+          ids.map((id, index) => ({
+            id,
+            tenantId: group.tenantId,
+            groupId: group.id,
+            name: `${index}${'x'.repeat(59)}`,
+            priceCents: 100,
+          })),
+        )
+        .execute();
+    });
+    const item = {
+      kind: 'product',
+      input: {
+        productId: pudim.id,
+        variantId: pudim.variants[0]!.id,
+        options: ids.map((itemId) => ({ itemId })),
+        quantity: 2,
+      },
+    };
+
+    const res = await postOrder(store.host, await readyOrder(store, { items: [item] }));
+
+    expect(res.status).toBe(201);
+    const [row] = await inTenant(store.tenant.id, (tx) =>
+      tx.selectFrom('orderItems').selectAll().execute(),
+    );
+    const { summary } = row!.quote as { summary: string };
+    expect(summary.length).toBeGreaterThan(300);
+    expect(row!.name).toBe(summary.slice(0, 300));
+  });
+});
+
+describe('C20. mesmo token com chave nova', () => {
+  it('403, e grava um pedido só', async () => {
+    const store = await orderStore();
+    const body = await readyOrder(store);
+    await postOrder(store.host, body);
+
+    const res = await postOrder(store.host, { ...body, idempotencyKey: newUuid() });
+
+    expect(await errorOf(res)).toMatchObject({ status: 403, code: 'forbidden' });
+    await expect(ordersOf(store.tenant.id)).resolves.toHaveLength(1);
+  });
+});
+
+describe('C21. texto que o banco recusa', () => {
+  it('nome de um emoji, endereço de três e observação quebrada → 400', async () => {
+    const store = await orderStore();
+    const delivery = {
+      type: 'delivery',
+      neighborhoodId: neighborhoodId(store, 'Jardim'),
+      addressLine: '😀😀😀',
+    };
+    const cola = colaItem(store);
+    const broken = [
+      { customer: { name: '😀', phone: '11987654321' } },
+      { fulfillment: delivery },
+      { items: [{ ...cola, input: { ...cola.input, notes: '\ud800' } }] },
+    ];
+
+    for (const over of broken) {
+      const res = await postOrder(store.host, validOrder(store, over));
+      expect(res.status).toBe(400);
+    }
+  });
+});

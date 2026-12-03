@@ -15,6 +15,7 @@ import {
   readyOrder,
   validOrder,
   type OrderStore,
+  type PostOptions,
 } from './fixtures.js';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -38,6 +39,7 @@ async function orderWaitingFor(
   body: unknown,
   work: (trx: Transaction<DB>) => Promise<void>,
   end: 'commit' | 'rollback',
+  options: PostOptions = {},
 ): Promise<Response> {
   let release!: () => void;
   const released = new Promise<void>((resolve) => (release = resolve));
@@ -58,7 +60,7 @@ async function orderWaitingFor(
     });
   await isReady;
 
-  const posting = postOrder(store.host, body);
+  const posting = postOrder(store.host, body, options);
   let settled = false;
   void posting.then(() => (settled = true));
   await sleep(200);
@@ -172,5 +174,67 @@ describe('C8. mesma idempotencyKey ao mesmo tempo', () => {
     }
     await expect(ordersOf(store.tenant.id)).resolves.toHaveLength(1);
     await expect(eventsOfType(store.tenant.id, 'order.created')).resolves.toHaveLength(1);
+  });
+});
+
+/**
+ * A repetição que chega antes de o primeiro envio terminar. O pedido já existe com outra
+ * chave; a transação de teste troca a chave para a do reenvio e só confirma depois que o
+ * reenvio passou da primeira leitura e está esperando.
+ */
+async function firstSendUnderAnotherKey(store: OrderStore) {
+  const body = await readyOrder(store);
+  expect((await postOrder(store.host, body)).status).toBe(201);
+  const retry = { ...body, idempotencyKey: crypto.randomUUID() };
+  const publishKey = (trx: Transaction<DB>) =>
+    sql`update orders set idempotency_key = ${retry.idempotencyKey}
+        where idempotency_key = ${body.idempotencyKey}`.execute(trx);
+  return { retry, publishKey };
+}
+
+describe('C22. repetição enquanto o primeiro envio ainda não terminou', () => {
+  it('a loja fecha no meio: o reenvio devolve o pedido, não store_closed', async () => {
+    const store = await orderStore();
+    const { retry, publishKey } = await firstSendUnderAnotherKey(store);
+
+    const res = await orderWaitingFor(
+      store,
+      retry,
+      async (trx) => {
+        await sql`select id from units where id = ${store.unitId} for update`.execute(trx);
+        await sql`update units set paused_until = now() + interval '1 hour'
+                  where id = ${store.unitId}`.execute(trx);
+        await publishKey(trx);
+      },
+      'commit',
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ number: 1, trackingToken: retry.trackingToken });
+    await expect(ordersOf(store.tenant.id)).resolves.toHaveLength(1);
+  });
+
+  it('o limite estoura no meio: o reenvio devolve o pedido, não 429', async () => {
+    const store = await orderStore();
+    const { retry, publishKey } = await firstSendUnderAnotherKey(store);
+    const ip = '192.0.2.44';
+    await postOrder(store.host, validOrder(store, { expectedTotalCents: 1 }), { ip });
+
+    const res = await orderWaitingFor(
+      store,
+      retry,
+      async (trx) => {
+        await sql`update auth_throttle set failures = 20 where key = ${`order_ip:${ip}`}`.execute(
+          trx,
+        );
+        await publishKey(trx);
+      },
+      'commit',
+      { ip },
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ number: 1 });
+    await expect(ordersOf(store.tenant.id)).resolves.toHaveLength(1);
   });
 });

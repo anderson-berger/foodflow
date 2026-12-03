@@ -26,6 +26,7 @@ O `PlaceOrderResult` não muda: o servidor devolve o mesmo token que recebeu.
 
 ```
 packages/contracts/src/orders.ts                         trackingToken no PlaceOrderInput
+packages/contracts/src/{pizza,product,well-formed}.ts    a observação do item recusa Unicode quebrado
 packages/contracts/test/orders.test.ts                   muda (ver "Testes que mudam")
 apps/api/src/modules/orders/index.ts                     novo
 apps/api/src/modules/orders/orders.public.routes.ts      novo
@@ -57,11 +58,11 @@ Na rota: `app.use('/public/stores/by-host/:host/orders', storeOriginGuard)` no `
    7. **P10:** `changeForCents` menor que o total → `422 change_too_small`.
    8. **Número (decisão 106):** `insert into unit_order_counters (tenant_id, unit_id, last_number) values (…, 1) on conflict (tenant_id, unit_id) do update set last_number = unit_order_counters.last_number + 1 returning last_number`.
    9. **P13:** com Pix, `pixPayload({ key, merchantName, merchantCity, amountCents: total, txid: 'PED' + number })`.
-   10. Insere o pedido (`minutes_min/max` do modo escolhido; `auto_cancel_at = now + autoCancelMinutes`, quando houver; `tracking_token_hash = hashToken(trackingToken)`) e os itens: `position` na ordem do corpo, `name` = `quote.summary`, `size_name` = o nome do tamanho no catálogo (pizza), `unit_price_cents`, `total_cents`, `notes` = `input.notes`, `input` e `quote` como jsonb.
+   10. Insere o pedido (`minutes_min/max` do modo escolhido; `auto_cancel_at = now + autoCancelMinutes`, quando houver; `tracking_token_hash = hashToken(trackingToken)`) e os itens: `position` na ordem do corpo, `name` = `quote.summary` cortado em 300 caracteres (o inteiro fica no `quote`), `size_name` = o nome do tamanho no catálogo (pizza), `unit_price_cents`, `total_cents`, `notes` = `input.notes`, `input` e `quote` como jsonb.
    11. `order.created` no outbox, com `{ orderId, unitId, number }`. Com prazo, `order.auto_cancel_due` com `{ orderId }` e `notBefore: auto_cancel_at`. Sem handler ainda: o `createHandlers` não muda, e o worker marca o evento como processado (`handlers.get(type) ?? []`, em `worker-loop.ts`). O handler do `order.auto_cancel_due` é da `pedidos/cancelamento-automatico`; até lá, o evento sai sem efeito.
 6. `201 { number, trackingToken }`.
 
-**Unique da `idempotencyKey` violada na inserção** (duas chamadas simultâneas, P14): pegue o erro `23505` dessa constraint, refaça o passo 2 numa transação nova e devolva o resultado dele. O contador já subiu na transação desfeita, então o número pulado não existe: é aceito.
+**Erro nos passos 3 a 5** (P14): o primeiro envio pode ter gravado enquanto a repetição corria. Antes de responder qualquer erro (limite, loja fechada, total, `23505` da chave), refaça o passo 2 numa transação nova e, se achar o pedido, devolva `200`. Sem pedido, o `23505` de `orders_tracking_token_hash_key` (mesmo token com chave nova) vira `403 forbidden`. O contador sobe dentro da transação desfeita, então não sobra número pulado. Resta uma janela aceita: a repetição recusada antes do commit do primeiro envio recebe o erro.
 
 **Log:** a rota registra só `orderId`, `unitId` e `number`. Telefone, nome, endereço e token nunca vão para o log, nem para o payload dos eventos.
 
@@ -89,6 +90,10 @@ Em `apps/api/src/modules/orders/__tests__/`: um `fixtures.ts` (tenant com o seed
 | C16 | Mesma `idempotencyKey` com outro token | `403`, sem revelar o pedido |
 | C17 | Prazo de 15 min ligado na unidade | `auto_cancel_at` = `created_at` + 15 min, e um `order.auto_cancel_due` com `next_attempt_at` igual |
 | C18 | Resposta de sucesso e de erro | `cache-control: no-store` nas duas |
+| C19 | Produto cujo resumo passa de 300 caracteres | `201`; `name` cortado, `quote.summary` inteiro |
+| C20 | Mesmo token com `idempotencyKey` nova | `403`, um pedido só |
+| C21 | Nome de um emoji · endereço de três · observação de item com Unicode quebrado | `400` |
+| C22 | **Concorrência:** repetição antes do commit do primeiro envio, recusada por loja fechada ou por limite | `200` com o pedido gravado |
 
 **C12, em detalhe** (determinístico, sem depender de sorte; é o teste que a spec 002, 5.1, exige):
 
