@@ -1,0 +1,58 @@
+# Spec 006 — tarefas
+
+Fonte da verdade: [`../006-pedido.md`](../006-pedido.md) (v0). **Se uma tarefa e a spec divergirem, vale a spec.** O status de cada tarefa fica no [`ROADMAP.md`](../../ROADMAP.md). Estudo que originou a spec: [`estudo.md`](estudo.md).
+
+Regra para quem executa: uma tarefa por sessão, um PR. Leia a tarefa inteira e depois só as seções da spec que ela cita. Se precisar inventar estrutura, pare e pergunte. Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserção, pare e relate.
+
+Antes de cada commit, rode na raiz:
+
+```
+npm run format:check && npm run lint && npm run typecheck && npm run depcruise && npm test
+```
+
+Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm run e2e`.
+
+**Os arquivos das tarefas (`<modulo>-<nome>.md`) são escritos depois da aprovação desta página**, cada um na branch da tarefa anterior (decisão 98).
+
+## Plano
+
+| Ordem | Fatia | Tarefa (ID) | Módulo | Entrega | Depende de | Modelo | Revisão Opus | Critérios |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 006a | `pedidos/migration` | pedidos | `orders`, `order_items`, `unit_order_counters`, `unit_settings.auto_cancel_minutes`, com testes de constraint e RLS | — | Sonnet | ✔ | Seção 7 |
+| 2 | 006a | `pedidos/contratos` | pedidos | `orders.ts` (entradas, saídas, `nextStatuses`), permissões e erros novos | — | Sonnet | | S1 (teste puro), seção 8 |
+| 3 | 006a | `carrinho/entrada-no-item` | carrinho | O item guarda o `input`; chave `ff.cart.v2` | — | Haiku | | K1, K2 |
+| 4 | 006a | `pedidos/api-checkout` | pedidos | `POST` do pedido, `storeOriginGuard`, limite, idempotência, travas, contador, Pix, eventos; ADR-002 | 1, 2 | Sonnet | ✔ | C1–C15 |
+| 5 | 006a | `loja/checkout` | loja | `store-core/checkout` e a página `/checkout` | 3, 4 | Sonnet | | L1–L5 |
+| 6 | 006a | `pedidos/acompanhamento` | pedidos | `GET` público, página `/pedido/:token`, pedidos do aparelho | 5 | Sonnet | | T1–T3 |
+| 7 | 006b | `pedidos/api-painel` | pedidos | Lista com cursor, detalhe, status e pagamento | 4 | Sonnet | ✔ | B1–B8 |
+| 8 | 006b | `admin/painel-pedidos` | admin | Página `/pedidos`, colunas, detalhe, ações, alarme, notificação, "Iniciar turno" | 7 | Sonnet | | M1, M2 |
+| 9 | 006b | `pedidos/cancelamento-automatico` | pedidos | Campo na configuração (API e aba Entrega), handler do outbox, contagem no cartão | 8 | Sonnet | ✔ | N1–N3 |
+| 10 | 006b | `pedidos/comanda` | pedidos | Página da comanda de 80 mm, "Imprimir ao aceitar", guia do Chrome | 8, **H5** | Sonnet | | M3 |
+| 11 | 006b | `pedidos/aceite` | pedidos | E2E E7, `docs/domains/pedidos.md`, roteiro no guia de demonstração, aceite da 006 | 6, 9, 10 | Sonnet | ✔ | E7, 14.5 |
+
+## Ordem e paralelismo
+
+```
+migration ─┐
+contratos ─┴─ api-checkout ─┬─ loja/checkout ─ acompanhamento ─────────────┐
+entrada-no-item ────────────┘                                              │
+                            └─ api-painel ─ painel-pedidos ─┬─ cancelamento-automatico ─┼─ aceite
+                                                            └─ comanda (H5) ────────────┘
+```
+
+- `pedidos/migration`, `pedidos/contratos` e `carrinho/entrada-no-item` não dependem de nada e não mexem nos mesmos arquivos: podem correr juntas.
+- Depois da `pedidos/api-checkout`, a linha da loja (5, 6) e a do painel (7, 8) podem correr juntas: uma mexe no `store-core` e na loja; a outra, no admin.
+- Só uma tarefa por vez roda o e2e: as portas são as mesmas.
+
+## Riscos
+
+| Risco | Onde | Como a tarefa trata |
+|---|---|---|
+| Pedido aceito com a loja fechada (corrida com a pausa) | `api-checkout` | Travas da decisão 105 e o teste de concorrência C12 |
+| Número repetido sob carga | `api-checkout` | Contador na transação e o teste C13 |
+| Cardápio lido fora da transação do pedido | `api-checkout` | Leitura pelo `tx`, exportada pelo `index.ts` dos módulos de catálogo |
+| Robô ou clique duplo gravando pedidos | `api-checkout` | Origem, limite e idempotência (decisão 104), testes C8–C10 |
+| Painel perde um pedido na consulta incremental | `api-painel` | Sobreposição de 30 s (decisão 108) e o teste B2 |
+| Navegador não toca o alarme | `painel-pedidos` | "Iniciar turno" libera o áudio; o roteiro manual confere no celular e no PC do balcão |
+| Sessão expira durante o turno | `painel-pedidos` | `401` para o alarme e mostra o aviso |
+| Dados pessoais em log ou no link | `api-checkout`, `acompanhamento` | C15, T1 e o hash do token |
