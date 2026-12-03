@@ -38,6 +38,13 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'opening-hours',
+          root: 'packages/opening-hours',
+          include: ['test/**/*.test.ts'],
+        },
+      },
+      {
+        test: {
           name: 'api-client',
           root: 'packages/api-client',
           include: ['__tests__/**/*.test.ts'],
