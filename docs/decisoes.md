@@ -144,21 +144,21 @@ Detalhe em [`specs/006/estudo.md`](specs/006/estudo.md), seção 6. Decididas pe
 | 100 | Cancelamento automático do pedido não atendido é configuração da unidade: desligado ou um prazo em minutos (03/12/2026) | Travada | — |
 | 101 | O restaurante pode cancelar um pedido já aceito, com motivo obrigatório (03/12/2026) | Travada | — |
 
-Propostas pela spec 006 ([`specs/006-pedido.md`](specs/006-pedido.md), seção 3.2), em 03/12/2026. Viram **Travada** com a aprovação da spec.
+Propostas pela spec 006 ([`specs/006-pedido.md`](specs/006-pedido.md), seção 3.2), em 03/12/2026, e aprovadas com ela (merge do PR #68).
 
 | # | Decisão | Status | ADR |
 |---|---|---|---|
-| 102 | O item do carrinho guarda a entrada junto com a cotação, na chave `ff.cart.v2`; o `ff.cart.v1` é apagado sem migrar. Ajusta a 91 (03/12/2026) | Proposta | — |
-| 103 | A loja envia o total que mostrou; total diferente no servidor é `422 order_total_changed`, sem gravar (03/12/2026) | Proposta | — |
-| 104 | `POST` público que grava: `Origin` igual ao endereço da loja, limite por IP e por telefone, chave de idempotência. Fecha a pendência da 60 (03/12/2026) | Proposta | ADR-002 (`pedidos/api-checkout`) |
-| 105 | Loja aberta conferida na transação do pedido, depois do advisory lock da unidade e do `for update` nela; cumpre a 002 (5.1) (03/12/2026) | Proposta | — |
-| 106 | Número do pedido sequencial por unidade, por contador travado na transação (03/12/2026) | Proposta | — |
-| 107 | Acompanhamento por token aleatório, só o hash no banco; a página não mostra telefone, endereço nem sobrenome (03/12/2026) | Proposta | — |
-| 108 | Painel por consulta a cada 4 s, com cursor e sobreposição de 30 s. Ajusta a 20 (03/12/2026) | Proposta | — |
-| 109 | Sem tabela de clientes na 006: nome e telefone normalizado no pedido; a 010 cria os clientes (03/12/2026) | Proposta | — |
-| 110 | O pedido vai para a unidade que a loja mostra; com mais de uma aberta, o checkout mostra um seletor (03/12/2026) | Proposta | — |
-| 111 | Comanda pelo navegador, CSS de 80 mm e `window.print()`; impressão sem diálogo pela configuração do Chrome (03/12/2026) | Proposta | — |
-| 112 | Cancelamento automático por evento do outbox agendado para `auto_cancel_at`, com handler idempotente (03/12/2026) | Proposta | — |
+| 102 | O item do carrinho guarda a entrada junto com a cotação, na chave `ff.cart.v2`; o `ff.cart.v1` é apagado sem migrar. Ajusta a 91 (03/12/2026) | Travada | — |
+| 103 | A loja envia o total que mostrou; total diferente no servidor é `422 order_total_changed`, sem gravar (03/12/2026) | Travada | — |
+| 104 | `POST` público que grava: `Origin` igual ao endereço da loja, limite por IP e por telefone, chave de idempotência. Fecha a pendência da 60 (03/12/2026) | Travada | ADR-002 (`pedidos/api-checkout`) |
+| 105 | Loja aberta conferida na transação do pedido, depois do advisory lock da unidade e do `for update` nela; cumpre a 002 (5.1) (03/12/2026) | Travada | — |
+| 106 | Número do pedido sequencial por unidade, por contador travado na transação (03/12/2026) | Travada | — |
+| 107 | Acompanhamento por token aleatório, só o hash no banco; a página não mostra telefone, endereço nem sobrenome (03/12/2026) | Travada | — |
+| 108 | Painel por consulta a cada 4 s, com cursor e sobreposição de 30 s. Ajusta a 20 (03/12/2026) | Travada | — |
+| 109 | Sem tabela de clientes na 006: nome e telefone normalizado no pedido; a 010 cria os clientes (03/12/2026) | Travada | — |
+| 110 | O pedido vai para a unidade que a loja mostra; com mais de uma aberta, o checkout mostra um seletor (03/12/2026) | Travada | — |
+| 111 | Comanda pelo navegador, CSS de 80 mm e `window.print()`; impressão sem diálogo pela configuração do Chrome (03/12/2026) | Travada | — |
+| 112 | Cancelamento automático por evento do outbox agendado para `auto_cancel_at`, com handler idempotente (03/12/2026) | Travada | — |
 
 ## Ordem de trabalho
 

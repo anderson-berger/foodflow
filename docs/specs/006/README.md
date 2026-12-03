@@ -1,6 +1,6 @@
 # Spec 006 — tarefas
 
-Fonte da verdade: [`../006-pedido.md`](../006-pedido.md) (v0). **Se uma tarefa e a spec divergirem, vale a spec.** O status de cada tarefa fica no [`ROADMAP.md`](../../ROADMAP.md). Estudo que originou a spec: [`estudo.md`](estudo.md).
+Fonte da verdade: [`../006-pedido.md`](../006-pedido.md) (v1). **Se uma tarefa e a spec divergirem, vale a spec.** O status de cada tarefa fica no [`ROADMAP.md`](../../ROADMAP.md). Estudo que originou a spec: [`estudo.md`](estudo.md).
 
 Regra para quem executa: uma tarefa por sessão, um PR. Leia a tarefa inteira e depois só as seções da spec que ela cita. Se precisar inventar estrutura, pare e pergunte. Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserção, pare e relate.
 

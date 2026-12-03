@@ -7,7 +7,7 @@
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · próximo: spec **006** (pedido). Estudo feito e spec em rascunho ([`specs/006-pedido.md`](specs/006-pedido.md), decisões 102 a 112 propostas). A H1 foi assumida como "não depende" (decisão 113) e não trava mais a 006.
+**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68, decisões 99 a 113). Próximo: escrever os arquivos das três tarefas sem dependência (`pedidos/migration`, `pedidos/contratos`, `carrinho/entrada-no-item`).
 
 Risco à vista: a **H1** está assumida, não respondida. Se vier "depende", a decisão entre integrar e trocar de piloto é tomada antes do Marco 2 (`produto-v1.md`, H1).
 
@@ -68,7 +68,7 @@ Corre junto com o Marco 1. Nenhuma linha de código espera por ele, exceto onde 
 | 1 | **003a** — Núcleo da loja (`store-core`) | Regras do montador e do carrinho fora do app; carrinho persistente; nome do produto num lugar só | **Concluída** (tarefas abaixo) |
 | 2 | **004** — Catálogo geral | Categorias, produtos simples, variações, adicionais, ordem e "esgotado hoje", no admin e na loja | **Concluída** ([spec](specs/004-catalogo-geral.md)) · tarefas abaixo |
 | 3 | **005** — Funcionamento da loja | Horários, pausar a loja, taxa fixa ou por bairro, retirada, pedido mínimo, tempo estimado, formas de pagamento e chave Pix | **Concluída** ([spec](specs/005-funcionamento-loja.md)) · tarefas abaixo |
-| 4 | **006** — Pedido | Checkout, pedido com snapshot, painel com alarme, aceitar e recusar, status, comanda de 80 mm, acompanhamento por link. Deve virar mais de uma fatia | Spec em rascunho ([spec](specs/006-pedido.md), [tarefas](specs/006/README.md)) · em revisão |
+| 4 | **006** — Pedido | Checkout, pedido com snapshot, painel com alarme, aceitar e recusar, status, comanda de 80 mm, acompanhamento por link. Deve virar mais de uma fatia | **Aprovada** ([spec](specs/006-pedido.md)) · tarefas abaixo |
 
 ### 003a — Núcleo da loja · tarefas em [`specs/003/README.md`](specs/003/README.md)
 
@@ -120,6 +120,26 @@ Três fatias: 005a (modelo, horário e Pix puros, API), 005b (admin) e 005c (loj
 | 005-T07 | Loja: estado, condições, aviso de fechada; e2e E6; aceite da 005 | T05 | Sonnet | ✔ | **Concluída (PR #65)** |
 
 **A 005 termina quando:** os critérios da seção 13 da spec passam e o roteiro manual (13.5) foi seguido.
+
+### 006 — Pedido · tarefas em [`specs/006/README.md`](specs/006/README.md)
+
+Duas fatias: 006a (pedido gravado, do carrinho à página do pedido) e 006b (operação: painel, alarme, cancelamento automático e comanda). Uma tarefa é liberada quando as dependências estão na `main` **e** o arquivo dela está escrito.
+
+| Ordem | Tarefa | Módulo | Depende de | Modelo | Revisão Opus | Status |
+|---|---|---|---|---|---|---|
+| 1 | `pedidos/migration` | pedidos | — | Sonnet | ✔ | Bloqueada (falta o arquivo da tarefa) |
+| 2 | `pedidos/contratos` | pedidos | — | Sonnet | | Bloqueada (falta o arquivo da tarefa) |
+| 3 | `carrinho/entrada-no-item` | carrinho | — | Haiku | | Bloqueada (falta o arquivo da tarefa) |
+| 4 | `pedidos/api-checkout` | pedidos | 1, 2 | Sonnet | ✔ | Bloqueada |
+| 5 | `loja/checkout` | loja | 3, 4 | Sonnet | | Bloqueada |
+| 6 | `pedidos/acompanhamento` | pedidos | 5 | Sonnet | | Bloqueada |
+| 7 | `pedidos/api-painel` | pedidos | 4 | Sonnet | ✔ | Bloqueada |
+| 8 | `admin/painel-pedidos` | admin | 7 | Sonnet | | Bloqueada |
+| 9 | `pedidos/cancelamento-automatico` | pedidos | 8 | Sonnet | ✔ | Bloqueada |
+| 10 | `pedidos/comanda` | pedidos | 8, H5 | Sonnet | | Bloqueada |
+| 11 | `pedidos/aceite` | pedidos | 6, 9, 10 | Sonnet | ✔ | Bloqueada |
+
+**A 006 termina quando:** os critérios da seção 14 da spec passam e o roteiro manual (14.5) foi seguido.
 
 ## Marco 2 — A loja vende
 

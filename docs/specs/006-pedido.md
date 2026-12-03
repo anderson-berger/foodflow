@@ -1,6 +1,6 @@
 # Spec 006 — Pedido
 
-> Épico: Operação · Versão: v0 (03/12/2026) · Status: **rascunho para revisão** (H1 assumida, decisão 113)
+> Épico: Operação · Versão: v1 (03/12/2026) · Status: **aprovada** (PR #68; H1 assumida pela decisão 113)
 > Gabarito: Spec 000 (Unidades), 004 e 005. Tudo que esta spec não diz segue a 000. **Se divergirem, vale a 000**, exceto nas decisões da seção 3.
 > Entrada: [`006/estudo.md`](006/estudo.md). Roteiro: [`ROADMAP.md`](../ROADMAP.md), Marco 1, item 4. Escopo do produto: [`produto-v1.md`](../produto-v1.md), seção 4 (passos 3 a 7), 5.1 ("Checkout", "Acompanhamento"), 5.2 ("Painel de pedidos"), H2, H5, H7 e H9.
 > Duas fatias: **006a** (pedido gravado: do carrinho à página do pedido) e **006b** (operação: painel, alarme, comanda e cancelamento automático). Tarefas em [`006/README.md`](006/README.md).
@@ -30,7 +30,7 @@ Fechar o Marco 1: um cliente finaliza o pedido na loja, o restaurante recebe no 
 | 100 | Cancelamento automático do pedido não atendido é configuração da unidade: desligado ou um prazo em minutos |
 | 101 | O restaurante pode cancelar um pedido já aceito, com motivo obrigatório |
 
-### 3.2 Propostas desta spec
+### 3.2 Aprovadas com esta spec
 
 | # | Proposta | Por quê, em uma linha |
 |---|---|---|
