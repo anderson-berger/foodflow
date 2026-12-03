@@ -114,9 +114,9 @@ Três fatias: 005a (modelo, horário e Pix puros, API), 005b (admin) e 005c (loj
 | 005-T01 | Migration: fuso do restaurante, pausa, turnos, configurações e bairros | — | Sonnet | ✔ | Bloqueada (PR da spec) |
 | 005-T02 | Pacote `opening-hours` | — | Sonnet | ✔ | Bloqueada (PR da spec) |
 | 005-T03 | Pacote `pix` | — | Sonnet | ✔ | Bloqueada (PR da spec) |
-| 005-T04 | API do admin: turnos, configurações, bairros, prévia do Pix, pausar; esgotado no fuso do restaurante | T01, T02, T03 | Sonnet | ✔ | Bloqueada |
-| 005-T05 | API pública, seed e doc do domínio | T04 | Sonnet | | Bloqueada |
-| 005-T06 | Admin: Horários, Entrega, Pagamento, Pausar | T04 | Sonnet | | Bloqueada |
+| 005-T04 | API do admin: turnos, configurações, bairros, prévia do Pix; seed | T01, T02, T03 | Sonnet | ✔ | Bloqueada |
+| 005-T05 | Estado de "aberta" (pausar e retomar), loja pública, esgotado no fuso | T04 | Sonnet | ✔ | Bloqueada |
+| 005-T06 | Admin: Horários, Entrega, Pagamento, Pausar | T05 | Sonnet | | Bloqueada |
 | 005-T07 | Loja: estado, condições, aviso de fechada; e2e E6; aceite da 005 | T05 | Sonnet | ✔ | Bloqueada |
 
 **A 005 termina quando:** os critérios da seção 13 da spec passam e o roteiro manual (13.5) foi seguido.
