@@ -5,6 +5,11 @@ describe('entrada pública do store-core', () => {
   it('expõe só o que a loja usa', () => {
     expect(Object.keys(core).sort()).toEqual(
       [
+        'deliverySummary',
+        'paymentNames',
+        'primaryUnit',
+        'statusText',
+        'weekRows',
         'featuredItems',
         'formatCents',
         'fromPriceCents',

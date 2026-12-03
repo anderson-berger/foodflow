@@ -1,6 +1,6 @@
 # Spec 005 — Funcionamento da loja
 
-> Épico: Operação · Versão: v1 (03/12/2026) · Status: **aprovada** (03/12/2026)
+> Épico: Operação · Versão: v1 (03/12/2026) · Status: **aprovada; 005a a 005c entregues** (03/12/2026)
 > Gabarito: Spec 000 (Unidades) e Spec 004. Tudo que esta spec não diz segue a 000. **Se divergirem, vale a 000**, exceto nas decisões novas da seção 2.
 > Roteiro: [`ROADMAP.md`](../ROADMAP.md), Marco 1, item 3. Escopo do produto: [`produto-v1.md`](../produto-v1.md), 5.1 ("Funcionamento"), 5.2 ("Entrega", "Horários", "Pagamento", "Dados da loja"), H2 e H4.
 > Três fatias: **005a** (modelo, horário e Pix puros, API), **005b** (admin), **005c** (loja). Tarefas em [`005/README.md`](005/README.md).

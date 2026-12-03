@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, shallowRef } from 'vue';
+import { computed, onMounted, onUnmounted, shallowRef } from 'vue';
+import ClosedBanner from '../modules/store/components/ClosedBanner.vue';
+import ConditionsBar from '../modules/store/components/ConditionsBar.vue';
+import HoursDialog from '../modules/store/components/HoursDialog.vue';
 import BuilderBanner from '../modules/pizza-builder/components/BuilderBanner.vue';
 import CartBar from '../modules/pizza-builder/components/CartBar.vue';
 import FlavorMenuList from '../modules/pizza-builder/components/FlavorMenuList.vue';
@@ -7,12 +10,24 @@ import StoreHeader from '../modules/pizza-builder/components/StoreHeader.vue';
 import FeaturedList from '../modules/products/components/FeaturedList.vue';
 import ProductDialog from '../modules/products/components/ProductDialog.vue';
 import ProductSection from '../modules/products/components/ProductSection.vue';
-import { featuredItems, maxFlavorsOf, useStorefrontStore } from '@foodflow/store-core';
+import {
+  deliverySummary,
+  featuredItems,
+  maxFlavorsOf,
+  primaryUnit,
+  statusText,
+  useStorefrontStore,
+} from '@foodflow/store-core';
 import StoreNotFoundPage from './StoreNotFoundPage.vue';
 
 const storefront = useStorefrontStore();
 
-const isOpen = computed(() => storefront.store?.units.some((unit) => unit.isOpen) ?? false);
+const main = computed(() => (storefront.store ? primaryUnit(storefront.store) : null));
+const isOpen = computed(() => main.value?.status.open ?? false);
+const headerText = computed(() =>
+  main.value ? statusText(main.value.status, new Date()) : 'Fechada',
+);
+const hoursOpen = shallowRef(false);
 const featured = computed(() => featuredItems(storefront.catalog, storefront.products));
 /** O produto aberto no diálogo; null com o diálogo fechado. */
 const openProductId = shallowRef<string | null>(null);
@@ -22,7 +37,14 @@ const maxFlavors = computed(() => (storefront.catalog ? maxFlavorsOf(storefront.
 /** 10 ou 11 dígitos: (11) 3333-4444 ou (11) 98765-4321. */
 const formatPhone = (phone: string) => phone.replace(/^(\d{2})(\d+)(\d{4})$/, '($1) $2-$3');
 
-onMounted(storefront.load);
+// O estado de aberta vem da API: a página só relê a loja de tempos em tempos.
+const RELOAD_MS = 60_000;
+let timer: ReturnType<typeof setInterval> | undefined;
+onMounted(() => {
+  void storefront.load();
+  timer = setInterval(() => void storefront.reloadStore(), RELOAD_MS);
+});
+onUnmounted(() => clearInterval(timer));
 </script>
 
 <template>
@@ -43,7 +65,16 @@ onMounted(storefront.load);
         v-else-if="storefront.status === 'ready' && storefront.store && storefront.catalog"
         class="store"
       >
-        <StoreHeader :store-name="storefront.store.storeName" :is-open="isOpen" />
+        <StoreHeader
+          :store-name="storefront.store.storeName"
+          :is-open="isOpen"
+          :status-text="headerText"
+        />
+        <template v-if="main">
+          <ConditionsBar :parts="deliverySummary(main)" @details="hoursOpen = true" />
+          <ClosedBanner v-if="!main.status.open" />
+          <HoursDialog v-model="hoursOpen" :unit="main" />
+        </template>
         <div class="q-pa-md">
           <FeaturedList
             v-if="storefront.products && featured.length > 0"

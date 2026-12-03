@@ -76,3 +76,13 @@ Em `apps/admin/src/modules/units/`. As regras ficam em `.ts` testável; as telas
 - **Horários** (`shifts-form.ts`): uma linha por dia, até 3 turnos, "vira o dia" e "24 horas", "Copiar para todos os dias" e um "Salvar semana" (`PUT /shifts`). Hora inválida, mais de 3 turnos e sobreposição são barrados antes da API.
 - **Entrega** e **Pagamento** (`settings-form.ts`): um formulário só, gravado junto com o "Salvar" de qualquer das duas abas (`PUT /settings`). O que o modo desligado não usa vai como `null` (taxa fora do modo fixo, tempos do que está desligado, Pix com o Pix desligado). Os bairros têm Salvar por linha, setas e uma linha para criar; só a criação, a edição e a ordem chamam a API de bairros.
 - **Prévia do Pix:** "Gerar prévia de R$ 1,00" chama `POST /pix-preview` e mostra o "copia e cola" num campo só leitura, com "Copiar". Usa a chave **gravada**: salve antes de gerar. Sem QR code.
+
+## A loja
+
+A página da loja ([`StorePage.vue`](../../apps/loja/src/pages/StorePage.vue)) mostra a **unidade principal** (`primaryUnit`): a primeira aberta ou, sem nenhuma, a primeira. A escolha entre unidades é da spec 006 (decisão 92). Os textos são funções puras do `store-core` (`operation/status-text.ts` e `operation/conditions.ts`), com a hora local do navegador:
+
+- **Cabeçalho:** `statusText`: "Aberta · fecha às 23:30", "Pausada · volta às 21:10", "Fechada · abre hoje às 18:00" (ou "amanhã", ou o dia da semana) e "Fechada" sem turno.
+- **Barra de condições:** `deliverySummary`: entrega (fixa ou "a partir de" o menor bairro), tempo, pedido mínimo (só se maior que 0) e "Retirada no balcão". O botão "Horários e pagamento" abre o diálogo com `weekRows` (7 dias a partir de hoje; "vira o dia", "24 horas" ou "Fechado") e `paymentNames`.
+- **Loja fechada:** um aviso com `role="status"`. O cardápio, o montador e o carrinho continuam funcionando; o bloqueio do pedido é da 006.
+- **Recarga:** o estado vem da API. Enquanto a página está montada, o `reloadStore()` relê a loja a cada 60 s; se falhar, mantém a loja atual.
+- A lista "Nossas unidades" segue com "Aberta agora"/"Fechada" por unidade.
