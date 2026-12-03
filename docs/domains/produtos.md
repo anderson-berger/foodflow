@@ -1,6 +1,6 @@
 # Domínio: catálogo de produtos
 
-O que existe **hoje** no código: a leitura pública dos produtos, a cotação, o seed e o admin de categorias, produtos, variações, grupos, opções e ligação (spec 004, fatia 004a, até a T05). O comportamento pedido está na [spec 004](../specs/004-catalogo-geral.md), e as decisões, no [`decisoes.md`](../decisoes.md) (85 a 91). Pizza: [`catalogo.md`](catalogo.md).
+O que existe **hoje** no código: a leitura pública dos produtos, a cotação, o seed, o esgotado, o store-core e as telas da loja, e o admin (spec 004, T01 a T10). O comportamento pedido está na [spec 004](../specs/004-catalogo-geral.md), e as decisões, no [`decisoes.md`](../decisoes.md) (85 a 91). Pizza: [`catalogo.md`](catalogo.md).
 
 ## Conceitos
 
@@ -22,7 +22,10 @@ O catálogo é do tenant, não da unidade. As tabelas têm RLS e estão na [migr
 |---|---|
 | Contratos | [`product.ts`](../../packages/contracts/src/product.ts) |
 | Cálculo do preço | [`packages/product-pricing`](../../packages/product-pricing/src/quote.ts) |
-| API | [`modules/product-catalog`](../../apps/api/src/modules/product-catalog/index.ts) |
+| API | [`modules/product-catalog`](../../apps/api/src/modules/product-catalog/index.ts) e [`modules/catalog-availability`](../../apps/api/src/modules/catalog-availability/index.ts) |
+| Cliente HTTP | [`products-staff.ts`](../../packages/api-client/src/products-staff.ts) e [`catalog-staff.ts`](../../packages/api-client/src/catalog-staff.ts) |
+| Loja (regras) | [`packages/store-core`](../../packages/store-core/src/product/useAddProduct.ts) |
+| Admin | [`product-catalog`](../../apps/admin/src/modules/product-catalog/useProductCatalog.ts) e [`catalog-availability`](../../apps/admin/src/modules/catalog-availability/useAvailability.ts) |
 
 ## Visível (D1)
 
@@ -110,7 +113,28 @@ Todas as rotas abaixo pedem `catalog.manage`. As respostas de `ProductOptionGrou
 - **Produtos:** um bloco por categoria, com o preço (a variação mais barata, "a partir de" se houver mais de uma), os selos e as setas. O `ProductDialog` cria (com as variações) e edita em três seções: dados, variações e adicionais do produto (`setProductOptionGroups` com a lista inteira).
 - **Adicionais:** um cartão por grupo, com as opções dentro e uma linha para criar. O `groupChanges` manda `minSelect` e `maxSelect` juntos.
 - **Regras sem tela:** `reorder.ts`, `product-form.ts`, `variant-form.ts` e `group-form.ts`. O preço é texto ("6,50"), convertido pelo `parseReais` da pizza.
-- **Fora daqui:** esgotado e disponibilidade (T10), fotos (spec 007).
+- **Fora daqui:** fotos (spec 007). O esgotado tem tela própria, descrita abaixo.
+
+## Loja: store-core (T07)
+
+Regras sem tela, em [`packages/store-core`](../../packages/store-core/src/index.ts), usadas pelas telas da loja (seção abaixo):
+
+- `useProductBuilder`: escolhe a variação (a primeira disponível) e as opções, respeitando mínimo e máximo de cada grupo.
+- `useAddProduct`: cota o produto no servidor antes de pôr no carrinho. Mesmo preço: `added`. Preço diferente: `price-changed`, recarrega e não adiciona. Esgotado ou fora do cardápio (`422`): `catalog-changed`, recarrega e a escolha é revista. A mensagem do `catalog-changed` é "O cardápio mudou. Revise o produto."; a do `useAddToCart` da pizza continua falando em pizza.
+- Carrinho misto: cada item tem `kind` (`pizza` ou `product`). Um `ff.cart.v1` sem `kind` (formato da 003-T05) é lido como pizza.
+- `featuredItems`: sabores em destaque antes dos produtos, na ordem do cardápio, só os visíveis.
+- `isOrderable` e `productFromPriceCents`: vêm do `product-pricing`.
+
+## Disponibilidade no admin (T10)
+
+`/cardapio/disponibilidade` ([`AvailabilityPage.vue`](../../apps/admin/src/modules/catalog-availability/pages/AvailabilityPage.vue)), com `catalog.read`. Item "Disponibilidade" no menu lateral, depois de "Produtos". É a tela do balcão: ocupa a largura toda no celular.
+
+- **Linhas:** [`availability.ts`](../../apps/admin/src/modules/catalog-availability/availability.ts) junta o catálogo de pizza e o de produtos, só com itens ativos (grupo inativo leva as opções junto). Seções, nesta ordem: Sabores de pizza; Bordas e adicionais da pizza; uma por categoria ativa (o produto e, logo depois, as variações dele); Adicionais de produto. Seção sem linha não aparece.
+- **Rótulo:** esgotado com `until` mostra "Volta às HH:MM" (hora em `America/Sao_Paulo`); sem `until`, "Até reativar".
+- **Busca:** sem caixa e sem acento, no nome e no item pai (o produto da variação, o grupo da opção).
+- **Estado:** `useAvailability` carrega em paralelo o catálogo de pizza, o de produtos e as configurações. `toggle(row)` chama o `setAvailability` com `soldOut` invertido e recarrega. `setMode(mode)` grava o modo com o `version` atual. `version_conflict` recarrega e mostra a mensagem de conflito.
+- **Permissões:** o interruptor "Esgotado" pede `catalog.toggle_availability` (owner, manager, attendant e kitchen). O seletor "Esgotado volta" (`next_day` ou `manual`) pede `catalog.manage` (owner e manager); sem ele, o modo aparece como texto.
+- **Destaque do sabor:** a aba Sabores da pizza tem o interruptor "Destaque" no diálogo e o selo na lista ([`catalogo.md`](catalogo.md#esgotado-e-destaque)).
 
 ## Loja (T08)
 
@@ -143,3 +167,5 @@ Em [`__tests__`](../../apps/api/src/modules/product-catalog/__tests__/), com a `
 | `product-catalog.groups.test.ts` | Grupos, opções, D5 e ligação (A14, A19, A20, G1 a G7, L1 a L4) |
 | `product-catalog.concurrency.test.ts` | A trava sob concorrência (K1, K2) |
 | `product-catalog.staff-isolation.test.ts` | Dois tenants no admin (A21, I1, I2) |
+
+O esgotado tem testes no módulo `catalog-availability` (B1 a B10). As telas do admin são conferidas à mão; as regras testáveis estão em [`availability.test.ts`](../../apps/admin/src/__tests__/availability.test.ts) e [`product-catalog.test.ts`](../../apps/admin/src/__tests__/product-catalog.test.ts) (M1 a M6, M15 a M19).

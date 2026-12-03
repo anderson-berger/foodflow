@@ -98,6 +98,23 @@ Siga a ordem. Os valores abaixo são os do seed.
 
 **Depois de cada ensaio e da demonstração:** volte a Especial na Média para **57,90**. Os valores deste roteiro dependem dela.
 
+### Produtos e esgotado (Forno Alto)
+
+Spec 004. Precisa da loja com produtos (o `dev:seed` grava Refrigerantes e Sobremesas) e da tela de produtos da loja (T08).
+
+14. **Cadastrar um lanche** (logado como `dono@forno-alto.test`):
+    - No admin, abra **Produtos**, aba **Categorias**, e crie a categoria **Lanches**.
+    - Na aba **Adicionais**, crie o grupo **Extras** (mínimo 0, máximo 2) com a opção **Bacon extra** (R$ 4,00).
+    - Na aba **Produtos**, toque em **Novo produto**: categoria **Lanches**, nome **X-Bacon**, duas variações (**Simples** R$ 24,00 e **Duplo** R$ 32,00) e o grupo **Extras** ligado. Salve.
+    - Espere uns 10 segundos e recarregue a loja do Forno Alto: **Lanches** e o **X-Bacon** aparecem, com as duas variações e o adicional.
+15. **Esgotar um sabor** (logado como `atendente@forno-alto.test`):
+    - No admin, abra **Disponibilidade** e busque **calabresa**. Ligue **Esgotado**: a linha mostra **Volta às 05:00**.
+    - Espere uns 10 segundos e recarregue a loja: a Calabresa tem o selo de esgotado na lista e no montador, e não pode ser escolhida.
+    - Desligue o **Esgotado** e confira que ela volta.
+16. **O modo do esgotado** (logado como `dono@forno-alto.test`): em **Disponibilidade**, o seletor **Esgotado volta** tem **Às 05:00 do dia seguinte** e **Só quando alguém reativar**. Com a segunda opção, o rótulo da linha esgotada passa a ser **Até reativar**. O atendente e a cozinha só leem o modo, sem o seletor.
+
+**Depois do ensaio:** desligue o esgotado da Calabresa, volte o modo para **Às 05:00 do dia seguinte** e, se quiser repetir o passo 14, desative o X-Bacon.
+
 ## 3. O que ainda não existe
 
 Para responder sem improvisar:
@@ -108,7 +125,7 @@ Para responder sem improvisar:
 | "Tem foto do sabor?" | Ainda não. Cada sabor tem nome, descrição e uma cor, que aparece no desenho da pizza. |
 | "A loja terá as minhas cores e a minha marca?" | Ainda não. As duas lojas usam o mesmo tema; o visual por loja é uma etapa à parte. |
 | "O cliente já consegue pedir e pagar?" | Ainda não há checkout nem pagamento. O carrinho para antes disso. |
-| "E as bebidas?" | Já aparecem na loja, em categorias, e vão para o carrinho junto com a pizza. Ainda não há pedido nem pagamento. |
+| "E as bebidas?" | Já existem: bebidas, sobremesas e lanches são produtos, com variações e adicionais, e vão para o carrinho junto com a pizza. Ainda sem foto, sem pedido e sem pagamento. |
 
 A demonstração roda neste computador: ainda não há um endereço na internet para o cliente acessar.
 

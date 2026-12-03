@@ -23,6 +23,7 @@ describe('toFlavorForm', () => {
       category: 'savory',
       tierId: null,
       color: null,
+      featured: false,
       sort: 10,
     });
   });
@@ -41,6 +42,7 @@ describe('toFlavorForm', () => {
       category: 'sweet',
       tierId: 'tier-especial',
       color: null,
+      featured: false,
       sort: 20,
     });
   });
@@ -56,6 +58,7 @@ describe('toCreateFlavor', () => {
       category: 'savory',
       tierId: 'tier-tradicional',
       color: null,
+      featured: false,
       sort: 30,
     });
   });

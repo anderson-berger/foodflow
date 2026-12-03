@@ -1,5 +1,7 @@
 // Cada função: um sucesso e um erro, com fetch falso.
 import type {
+  AvailabilityResult,
+  CatalogSettings,
   LoginResult,
   MeResult,
   OptionGroup,
@@ -189,6 +191,18 @@ const staffCatalog: StaffPizzaCatalog = {
 };
 
 const availability = { soldOut: false, until: null };
+const availabilityResult: AvailabilityResult = {
+  target: 'product',
+  id: ID,
+  soldOut: true,
+  until: '2026-12-04T08:00:00.000Z',
+};
+const catalogSettings: CatalogSettings = {
+  soldOutMode: 'next_day',
+  version: 1,
+  createdAt: '2026-01-01T12:00:00.000Z',
+  updatedAt: '2026-01-01T12:00:00.000Z',
+};
 const productCategory: ProductCategory = {
   id: ID,
   name: 'Lanches',
@@ -717,6 +731,35 @@ const ENDPOINTS: Endpoint[] = [
     response: () => json([productOptionItem]),
     result: [productOptionItem],
     error: [422, 'order_mismatch'],
+  },
+  {
+    name: 'setAvailability',
+    call: (api) => api.setAvailability({ target: 'product', id: ID, soldOut: true }),
+    method: 'PUT',
+    url: '/api/staff/catalog/availability',
+    sent: { target: 'product', id: ID, soldOut: true },
+    response: () => json(availabilityResult),
+    result: availabilityResult,
+    error: [403, 'forbidden'],
+  },
+  {
+    name: 'getCatalogSettings',
+    call: (api) => api.getCatalogSettings(),
+    method: 'GET',
+    url: '/api/staff/catalog/settings',
+    response: () => json(catalogSettings),
+    result: catalogSettings,
+    error: [403, 'forbidden'],
+  },
+  {
+    name: 'putCatalogSettings',
+    call: (api) => api.putCatalogSettings({ version: 1, soldOutMode: 'manual' }),
+    method: 'PUT',
+    url: '/api/staff/catalog/settings',
+    sent: { version: 1, soldOutMode: 'manual' },
+    response: () => json(catalogSettings),
+    result: catalogSettings,
+    error: [409, 'version_conflict'],
   },
 ];
 

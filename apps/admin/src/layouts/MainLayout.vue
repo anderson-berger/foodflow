@@ -47,6 +47,10 @@ async function logout() {
           <q-item-section avatar><q-icon name="fastfood" /></q-item-section>
           <q-item-section>Produtos</q-item-section>
         </q-item>
+        <q-item v-if="session.can('catalog.read')" clickable to="/cardapio/disponibilidade">
+          <q-item-section avatar><q-icon name="event_busy" /></q-item-section>
+          <q-item-section>Disponibilidade</q-item-section>
+        </q-item>
       </q-list>
     </q-drawer>
 

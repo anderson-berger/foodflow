@@ -145,7 +145,7 @@ describe('adicionar', () => {
     await click(addButton());
 
     await vi.waitFor(() => {
-      expect(text(get('[role="alert"]'))).toBe('O cardápio mudou. Revise sua pizza.');
+      expect(text(get('[role="alert"]'))).toBe('O cardápio mudou. Revise o produto.');
     });
     expect(text(dialog())).toContain('Coca-Cola');
     expect(all('footer')).toHaveLength(0);

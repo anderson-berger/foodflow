@@ -1,6 +1,6 @@
 # Spec 004 — Catálogo geral
 
-> Épico: Catálogo · Versão: v1 (02/12/2026) · Status: **aprovada** (02/12/2026)
+> Épico: Catálogo · Versão: v1 (02/12/2026) · Status: **aprovada; 004a a 004d entregues** (02/12/2026)
 > Gabarito: Spec 000 e Spec 001. Tudo que esta spec não diz segue a 001 (catálogo de pizza) e a 000. **Se divergirem, vale a 000**, exceto nas decisões novas da seção 2.
 > Roteiro: [`ROADMAP.md`](../ROADMAP.md), Marco 1, item 2. Escopo do produto: [`produto-v1.md`](../produto-v1.md), 5.1 ("Cardápio", "Produtos simples") e 5.2 ("Cardápio geral").
 > Quatro fatias, cada uma com aceite próprio: **004a** (modelo, preço e API de produtos), **004b** (esgotado e destaque), **004c** (loja), **004d** (admin). Tarefas em [`004/README.md`](004/README.md).
