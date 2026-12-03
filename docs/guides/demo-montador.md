@@ -94,6 +94,7 @@ Siga a ordem. Os valores abaixo são os do seed.
     - Espere uns 10 segundos (a loja guarda o cardápio por esse tempo) e toque em **Adicionar** na loja. A loja avisa **"Os preços foram atualizados. Confira o total."** e mostra R$ 59,90. O cliente nunca paga um preço que a loja não cobra mais.
     - Toque em **Adicionar** de novo: agora entra no carrinho.
 12. **O admin não deixa a loja quebrada:** na aba **Tamanhos**, ligue o **Ativo** da **Família**. O admin recusa e lista o que falta: o preço da Família em cada faixa e em cada borda e adicional. Sem isso, a loja ofereceria um tamanho sem preço.
+13. **Um produto no carrinho:** na aba do Forno Alto, em **Refrigerantes**, toque em **Coca-Cola** e escolha **2 L**. O total do botão é **R$ 14,00**. Toque em **Adicionar**: o diálogo fecha e a barra mostra 1 item. Monte **Calabresa** e **Margherita** na Média (R$ 49,90) e adicione: a barra passa a mostrar **2** itens e **R$ 63,90**. Um item que o admin marcar como esgotado aparece com o selo **Esgotado hoje** e não abre.
 
 **Depois de cada ensaio e da demonstração:** volte a Especial na Média para **57,90**. Os valores deste roteiro dependem dela.
 
@@ -107,7 +108,7 @@ Para responder sem improvisar:
 | "Tem foto do sabor?" | Ainda não. Cada sabor tem nome, descrição e uma cor, que aparece no desenho da pizza. |
 | "A loja terá as minhas cores e a minha marca?" | Ainda não. As duas lojas usam o mesmo tema; o visual por loja é uma etapa à parte. |
 | "O cliente já consegue pedir e pagar?" | Ainda não há checkout nem pagamento. O carrinho para antes disso. |
-| "E as bebidas?" | Por enquanto, só pizza. |
+| "E as bebidas?" | Já aparecem na loja, em categorias, e vão para o carrinho junto com a pizza. Ainda não há pedido nem pagamento. |
 
 A demonstração roda neste computador: ainda não há um endereço na internet para o cliente acessar.
 

@@ -1,15 +1,21 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, shallowRef } from 'vue';
 import BuilderBanner from '../modules/pizza-builder/components/BuilderBanner.vue';
 import CartBar from '../modules/pizza-builder/components/CartBar.vue';
 import FlavorMenuList from '../modules/pizza-builder/components/FlavorMenuList.vue';
 import StoreHeader from '../modules/pizza-builder/components/StoreHeader.vue';
-import { maxFlavorsOf, useStorefrontStore } from '@foodflow/store-core';
+import FeaturedList from '../modules/products/components/FeaturedList.vue';
+import ProductDialog from '../modules/products/components/ProductDialog.vue';
+import ProductSection from '../modules/products/components/ProductSection.vue';
+import { featuredItems, maxFlavorsOf, useStorefrontStore } from '@foodflow/store-core';
 import StoreNotFoundPage from './StoreNotFoundPage.vue';
 
 const storefront = useStorefrontStore();
 
 const isOpen = computed(() => storefront.store?.units.some((unit) => unit.isOpen) ?? false);
+const featured = computed(() => featuredItems(storefront.catalog, storefront.products));
+/** O produto aberto no diálogo; null com o diálogo fechado. */
+const openProductId = shallowRef<string | null>(null);
 /** Zero sem tamanho ativo: aí nem o banner nem o cardápio de pizzas aparecem. */
 const maxFlavors = computed(() => (storefront.catalog ? maxFlavorsOf(storefront.catalog) : 0));
 
@@ -39,9 +45,24 @@ onMounted(storefront.load);
       >
         <StoreHeader :store-name="storefront.store.storeName" :is-open="isOpen" />
         <div class="q-pa-md">
+          <FeaturedList
+            v-if="storefront.products && featured.length > 0"
+            :items="featured"
+            :products="storefront.products"
+            @open="openProductId = $event"
+          />
           <template v-if="maxFlavors > 0">
             <BuilderBanner :max-flavors="maxFlavors" />
             <FlavorMenuList :catalog="storefront.catalog" />
+          </template>
+          <template v-if="storefront.products">
+            <ProductSection
+              v-for="category in storefront.products.categories"
+              :key="category.id"
+              :catalog="storefront.products"
+              :category="category"
+              @open="openProductId = $event"
+            />
           </template>
 
           <h2 class="store__title">Nossas unidades</h2>
@@ -61,6 +82,7 @@ onMounted(storefront.load);
             </li>
           </ul>
         </div>
+        <ProductDialog :product-id="openProductId" @close="openProductId = null" />
       </q-page>
 
       <!-- idle e loading -->

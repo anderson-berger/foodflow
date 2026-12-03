@@ -112,6 +112,16 @@ Todas as rotas abaixo pedem `catalog.manage`. As respostas de `ProductOptionGrou
 - **Regras sem tela:** `reorder.ts`, `product-form.ts`, `variant-form.ts` e `group-form.ts`. O preço é texto ("6,50"), convertido pelo `parseReais` da pizza.
 - **Fora daqui:** esgotado e disponibilidade (T10), fotos (spec 007).
 
+## Loja (T08)
+
+A página `/` mostra, nesta ordem: **Destaques** (só se houver), as pizzas, uma seção por categoria de produto e as unidades. Toda regra vem do `store-core`; as telas só ligam botões a ele.
+
+- **Destaques:** [`FeaturedList`](../../apps/loja/src/modules/products/components/FeaturedList.vue) usa o `featuredItems`. Um sabor leva a `/montar?sabor=<id>`; um produto abre o diálogo.
+- **Categorias:** [`ProductSection`](../../apps/loja/src/modules/products/components/ProductSection.vue) e [`ProductCard`](../../apps/loja/src/modules/products/components/ProductCard.vue). O cartão mostra "a partir de R$ x" com mais de uma variação disponível, "R$ x" com uma só e nenhum preço sem variação disponível.
+- **Esgotado (D6):** o [`SoldOutBadge`](../../apps/loja/src/components/SoldOutBadge.vue) ("Esgotado hoje") aparece no produto não pedível (o cartão fica `disabled`), no sabor (vira bloco com `aria-disabled`, sem link), nas variações e opções do diálogo e no montador (botão e opção desabilitados).
+- **Diálogo:** [`ProductDialog`](../../apps/loja/src/modules/products/components/ProductDialog.vue) cria o `useProductBuilder` e o `useAddProduct` num `effectScope`, parado ao fechar. Variações em `radiogroup` "Tamanho" só quando há mais de uma. Grupos em rádio (máximo 1) ou checkbox. O "Adicionar" mostra o total e fecha o diálogo no desfecho `added`.
+- **Mensagens:** o `useAddProduct` reusa as do montador, e a de `catalog-changed` diz "O cardápio mudou. Revise sua pizza." também num produto.
+
 ## Seed
 
 `seedProductCatalog(tx, seed)` grava o `DEMO_PRODUCT_SEED` (spec 004, 12): Refrigerantes (Coca-Cola em destaque e Guaraná, com lata e 2 L) e Sobremesas (Pudim, com a Calda extra). A ordem no seed é a ordem de exibição. Grupo desconhecido no seed é erro de programação. O tenant que já tem alguma categoria não é alterado, e a função devolve `false`.
