@@ -150,7 +150,7 @@ Propostas pela spec 006 ([`specs/006-pedido.md`](specs/006-pedido.md), seção 3
 |---|---|---|---|
 | 102 | O item do carrinho guarda a entrada junto com a cotação, na chave `ff.cart.v2`; o `ff.cart.v1` é apagado sem migrar. Ajusta a 91 (03/12/2026) | Travada | — |
 | 103 | A loja envia o total que mostrou; total diferente no servidor é `422 order_total_changed`, sem gravar (03/12/2026) | Travada | — |
-| 104 | `POST` público que grava: `Origin` igual ao endereço da loja, limite por IP e por telefone, chave de idempotência. Fecha a pendência da 60 (03/12/2026) | Travada | ADR-002 (`pedidos/api-checkout`) |
+| 104 | `POST` público que grava: `Origin` igual ao endereço da loja, limite por IP e por telefone, chave de idempotência. Fecha a pendência da 60 (03/12/2026) | Travada | [ADR-002](decisions/ADR-002-post-publico-que-grava.md) |
 | 105 | Loja aberta conferida na transação do pedido, depois do advisory lock da unidade e do `for update` nela; cumpre a 002 (5.1) (03/12/2026) | Travada | — |
 | 106 | Número do pedido sequencial por unidade, por contador travado na transação (03/12/2026) | Travada | — |
 | 107 | Acompanhamento por token aleatório, só o hash no banco; a página não mostra telefone, endereço nem sobrenome (03/12/2026) | Travada | — |

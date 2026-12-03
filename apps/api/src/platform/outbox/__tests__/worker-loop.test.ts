@@ -289,3 +289,37 @@ describe('prazo da execução', () => {
     expect(statuses.sort()).toEqual(['pending', 'processed', 'processed']);
   });
 });
+
+describe('B6. notBefore (pedidos/base-do-checkout)', () => {
+  it('o worker só processa o evento depois da hora marcada', async () => {
+    const clock = workerClock();
+    const tenantId = (await createTenant()).id;
+    const aggregateId = newId();
+    const notBefore = after(clock.current, 10 * 60_000);
+    await withTenant({ tenantId, accountId: null }, (tx) =>
+      outbox.append(
+        tx,
+        { type: 'test.event', aggregateType: 'unit', aggregateId, payload: {} },
+        clock,
+        { notBefore },
+      ),
+    );
+    const { id } = await getDb()
+      .selectFrom('outboxEvents')
+      .select('id')
+      .where('aggregateId', '=', aggregateId)
+      .executeTakeFirstOrThrow();
+    await expect(eventRow(id)).resolves.toMatchObject({
+      occurredAt: clock.current,
+      nextAttemptAt: notBefore,
+    });
+
+    clock.current = after(clock.current, 5 * 60_000);
+    await runWorker(workerDeps(clock, succeed).deps);
+    await expect(eventRow(id)).resolves.toMatchObject({ status: 'pending' });
+
+    clock.current = after(clock.current, 5 * 60_000);
+    await runWorker(workerDeps(clock, succeed).deps);
+    await expect(eventRow(id)).resolves.toMatchObject({ status: 'processed' });
+  });
+});

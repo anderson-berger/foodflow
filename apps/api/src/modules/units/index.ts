@@ -8,3 +8,4 @@ export {
 export { registerUnitsPublicRoutes } from './units.public.routes.js';
 export { registerUnitsRoutes } from './units.routes.js';
 export type { UnitStatusChanged } from './units.events.js';
+export { orderingConditions, type OrderingConditions } from './units.ordering.js';

@@ -11,3 +11,4 @@ export {
   setProductSoldOut,
   setVariantSoldOut,
 } from './product-catalog.repository.js';
+export { loadPublicProductCatalog } from './product-catalog.service.js';
