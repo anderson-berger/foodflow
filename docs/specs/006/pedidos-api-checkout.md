@@ -2,7 +2,7 @@
 
 > Spec [006](../006-pedido.md): seções 6.1 (P1–P14), 9.1 e 14.1 (C1–C15); decisões 103 a 107, 109, 110 e 112 · Depende de: `pedidos/base-do-checkout` · Modelo: Sonnet · **Revisão Opus: sim**
 > Branch: `feat/pedidos-api-checkout` · Commit: `feat(pedidos): checkout grava o pedido (pedidos/api-checkout)`
-> Segunda metade da `pedidos/api-checkout` do plano aprovado (README da 006, "Ajustes", item 3). O arquivo é escrito de novo, conferido contra a `main`, quando a `pedidos/base-do-checkout` entrar.
+> Segunda metade da `pedidos/api-checkout` do plano aprovado (README da 006, "Ajustes", item 3). Conferido contra a `main` em `868b459`, depois do merge da `pedidos/base-do-checkout` (PR #74).
 
 ## Objetivo
 
@@ -33,6 +33,7 @@ apps/api/src/modules/orders/orders.service.ts            novo: placeOrder
 apps/api/src/modules/orders/orders.repository.ts         novo
 apps/api/src/modules/orders/orders.events.ts             novo: order.created, order.auto_cancel_due
 apps/api/src/app.ts                                      storeOriginGuard e o registro das rotas
+docs/domains/platform.md                                 a área pública ganha o POST que grava
 apps/api/src/modules/orders/__tests__/…                  novos
 ```
 
@@ -100,9 +101,13 @@ Em `apps/api/src/modules/orders/__tests__/`: um `fixtures.ts` (tenant com o seed
 | Arquivo | Mudança |
 |---|---|
 | `packages/contracts/test/orders.test.ts` | O corpo base ganha `trackingToken` válido (`'A'.repeat(43)`); nenhuma asserção muda |
-| `apps/api/test/routes.test.ts` e a matriz `require-permission.test.ts` | Só se listarem as rotas públicas por nome: a rota nova entra. Se outro teste precisar mudar, pare e relate |
+| `apps/api/test/routes.test.ts` | `MIDDLEWARE_PATHS` ganha `'/api/public/stores/by-host/:host/orders'` (o `storeOriginGuard`). Se outro teste precisar mudar, pare e relate |
 
 Antes de começar, rode `grep -rn "PlaceOrderInput" apps packages e2e` para confirmar que não há outra chamada.
+
+## Doc
+
+No `docs/domains/platform.md`, seção "API": a frase sobre a área pública passa a dizer que ela tem dois `POST`, o cálculo da pizza (não grava, decisão 60) e o pedido (grava, com o `storeOriginGuard`, o limite e a idempotência da ADR-002). A tabela de prefixos ganha a linha do `storeOriginGuard`. O `docs/domains/pedidos.md` é da `pedidos/aceite`.
 
 ## Fora do escopo
 
