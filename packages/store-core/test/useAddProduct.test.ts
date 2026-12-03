@@ -79,7 +79,10 @@ describe('useAddProduct', () => {
     expect(await sending).toBe('added');
     expect(addProduct.status.value).toBe('idle');
     expect(addProduct.message.value).toBeNull();
-    expect(cart.items).toEqual([{ id: expect.any(String) as string, kind: 'product', quote }]);
+    // K2: o item guarda a mesma entrada que foi enviada à cotação.
+    expect(cart.items).toEqual([
+      { id: expect.any(String) as string, kind: 'product', input: builder.input.value, quote },
+    ]);
     expect(urls()).toEqual(['products/quote']);
     const [, init] = fetch.mock.calls[0]!;
     expect(init?.method).toBe('POST');

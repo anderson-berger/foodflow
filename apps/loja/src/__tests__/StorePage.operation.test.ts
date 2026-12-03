@@ -139,14 +139,15 @@ describe('L3. loja fechada', () => {
 
   it('fechada, uma pizza entra no carrinho', async () => {
     await openStore(storeWith({ status: status({}) }));
-    const result = quotePizza(DEMO_CATALOG, {
+    const input = {
       sizeId: SIZE.media,
       fractions: [{ position: 0, flavorId: FLAVOR.calabresa }],
       options: [{ itemId: ITEM.semBorda }],
       quantity: 1,
-    });
+    };
+    const result = quotePizza(DEMO_CATALOG, input);
     if (!result.ok) throw new Error(result.error);
-    useCartStore().add('Média', result.quote);
+    useCartStore().add('Média', input, result.quote);
     await settle();
 
     expect(text(get('footer button'))).toContain('Ver carrinho');

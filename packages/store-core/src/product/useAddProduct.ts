@@ -42,7 +42,7 @@ export function useAddProduct(builder: ProductBuilder) {
       const quote = await api.quoteProduct(location.hostname, input);
       if (local.ok && quote.unitPriceCents === local.quote.unitPriceCents) {
         // O que vai para o carrinho é o quote do servidor, nunca o local.
-        cart.addProduct(quote);
+        cart.addProduct(input, quote);
         return 'added';
       }
       await reloadAndPrune();
