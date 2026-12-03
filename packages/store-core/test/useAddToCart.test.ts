@@ -75,7 +75,9 @@ describe('useAddToCart', () => {
     expect(await sending).toBe('added');
     expect(addToCart.status.value).toBe('idle');
     expect(addToCart.message.value).toBeNull();
-    expect(cart.items.map((item) => [item.sizeName, item.quote])).toEqual([['Média', quote]]);
+    expect(cart.items).toEqual([
+      { id: expect.any(String) as string, kind: 'pizza', sizeName: 'Média', quote },
+    ]);
     expect(urls()).toEqual(['pizza/quote']);
     const [, init] = fetch.mock.calls[0]!;
     expect(init?.method).toBe('POST');

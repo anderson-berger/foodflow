@@ -82,6 +82,7 @@ describe('endereço da loja', () => {
     expect(fetch.mock.calls.map(([url]) => url).sort()).toEqual([
       '/api/public/stores/by-host/forno-alto.loja.localhost',
       '/api/public/stores/by-host/forno-alto.loja.localhost/pizza/catalog',
+      '/api/public/stores/by-host/forno-alto.loja.localhost/products/catalog',
     ]);
   });
 });
@@ -277,7 +278,7 @@ describe('erros', () => {
     get('button').click();
     await settle();
 
-    expect(fetch).toHaveBeenCalledTimes(4);
+    expect(fetch).toHaveBeenCalledTimes(6);
     expect(text(get('h1'))).toBe('Forno Alto');
   });
 });

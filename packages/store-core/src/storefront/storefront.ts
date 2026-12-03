@@ -1,6 +1,6 @@
 // Loja e cardápio, carregados uma vez e usados por todas as telas.
 import { ApiError, createApiClient } from '@foodflow/api-client';
-import type { PublicPizzaCatalog, PublicStore } from '@foodflow/contracts';
+import type { PublicPizzaCatalog, PublicProductCatalog, PublicStore } from '@foodflow/contracts';
 import { defineStore } from 'pinia';
 import { shallowRef } from 'vue';
 
@@ -10,6 +10,7 @@ export const useStorefrontStore = defineStore('storefront', () => {
   const api = createApiClient();
   const store = shallowRef<PublicStore | null>(null);
   const catalog = shallowRef<PublicPizzaCatalog | null>(null);
+  const products = shallowRef<PublicProductCatalog | null>(null);
   const status = shallowRef<StorefrontStatus>('idle');
 
   // hostname, e nunca host: o endereço da loja é gravado sem porta (spec 000, 10.7).
@@ -22,11 +23,17 @@ export const useStorefrontStore = defineStore('storefront', () => {
     const results = await Promise.allSettled([
       api.getStoreByHost(host()),
       api.getPizzaCatalog(host()),
+      api.getProductCatalog(host()),
     ]);
-    const [storeResult, catalogResult] = results;
-    if (storeResult.status === 'fulfilled' && catalogResult.status === 'fulfilled') {
+    const [storeResult, catalogResult, productsResult] = results;
+    if (
+      storeResult.status === 'fulfilled' &&
+      catalogResult.status === 'fulfilled' &&
+      productsResult.status === 'fulfilled'
+    ) {
       store.value = storeResult.value;
       catalog.value = catalogResult.value;
+      products.value = productsResult.value;
       status.value = 'ready';
       return;
     }
@@ -44,5 +51,10 @@ export const useStorefrontStore = defineStore('storefront', () => {
     catalog.value = await api.getPizzaCatalog(host());
   }
 
-  return { store, catalog, status, load, reloadCatalog };
+  /** Só os produtos, como o reloadCatalog. */
+  async function reloadProducts() {
+    products.value = await api.getProductCatalog(host());
+  }
+
+  return { store, catalog, products, status, load, reloadCatalog, reloadProducts };
 });

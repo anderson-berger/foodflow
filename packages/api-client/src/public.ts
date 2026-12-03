@@ -1,9 +1,12 @@
 // /api/public/* (spec 000, 10.3; spec 001, 6.1).
 import {
   PizzaQuote,
+  ProductQuote,
   PublicPizzaCatalog,
+  PublicProductCatalog,
   PublicStore,
   type PizzaItemInput,
+  type ProductItemInput,
 } from '@foodflow/contracts';
 import type { Request } from './http.js';
 
@@ -19,5 +22,11 @@ export function publicApi(request: Request) {
 
     quotePizza: (host: string, input: PizzaItemInput) =>
       request(`${storePath(host)}/pizza/quote`, PizzaQuote, { method: 'POST', body: input }),
+
+    getProductCatalog: (host: string) =>
+      request(`${storePath(host)}/products/catalog`, PublicProductCatalog),
+
+    quoteProduct: (host: string, input: ProductItemInput) =>
+      request(`${storePath(host)}/products/quote`, ProductQuote, { method: 'POST', body: input }),
   };
 }

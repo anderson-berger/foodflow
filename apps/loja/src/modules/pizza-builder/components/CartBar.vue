@@ -32,7 +32,7 @@ function remove(id: string) {
           <li v-for="item in cart.items" :key="item.id" class="cart__item">
             <div class="cart__text">
               <p class="cart__summary">{{ item.quote.summary }}</p>
-              <p class="cart__size">{{ item.sizeName }}</p>
+              <p v-if="item.kind === 'pizza'" class="cart__size">{{ item.sizeName }}</p>
             </div>
             <div class="cart__side">
               <span>{{ formatCents(item.quote.totalCents) }}</span>

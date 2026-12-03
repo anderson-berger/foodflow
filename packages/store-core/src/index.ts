@@ -2,6 +2,7 @@
 // importa daqui e só daqui; nenhum .vue e nenhum CSS entram neste pacote.
 export { useCartStore, type CartItem } from './cart/cart.js';
 export { formatCents } from './format.js';
+export { featuredItems, type FeaturedItem } from './menu/featured.js';
 export { fromPriceCents, maxFlavorsOf, tierBadge } from './pizza-builder/menu.js';
 export { useAddToCart, type AddOutcome, type AddToCart } from './pizza-builder/useAddToCart.js';
 export {
@@ -11,3 +12,7 @@ export {
   type PizzaBuilder,
 } from './pizza-builder/usePizzaBuilder.js';
 export { useStorefrontStore, type StorefrontStatus } from './storefront/storefront.js';
+export { useAddProduct, type AddProduct } from './product/useAddProduct.js';
+export { useProductBuilder, type ProductBuilder } from './product/useProductBuilder.js';
+// O fromPriceCents da pizza já usa esse nome.
+export { fromPriceCents as productFromPriceCents, isOrderable } from '@foodflow/product-pricing';
