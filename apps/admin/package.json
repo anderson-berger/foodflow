@@ -12,6 +12,7 @@
   "dependencies": {
     "@foodflow/api-client": "*",
     "@foodflow/contracts": "*",
+    "@foodflow/opening-hours": "*",
     "@foodflow/pizza-pricing": "*",
     "@quasar/extras": "^2.1.0",
     "pinia": "^4.1.0",

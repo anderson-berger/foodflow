@@ -9,7 +9,7 @@ export function useUnits() {
   const units = ref<Unit[]>([]);
   const loading = ref(false);
   const error = ref<string | null>(null);
-  /** Unidades com o interruptor em andamento. */
+  /** Unidades com pausar ou retomar em andamento. */
   const toggling = reactive(new Set<string>());
 
   const replace = (unit: Unit) => {
@@ -28,14 +28,15 @@ export function useUnits() {
     }
   }
 
-  /** O interruptor muda na hora e volta ao estado anterior se a chamada falhar. */
-  async function setOpen(unit: Unit, isOpen: boolean) {
+  /** O botão muda o estado na hora e volta ao anterior se a chamada falhar. */
+  async function change(unit: Unit, pausing: boolean) {
     if (toggling.has(unit.id)) return;
     toggling.add(unit.id);
     error.value = null;
-    replace({ ...unit, isOpen });
+    const status = { ...unit.status, open: !pausing, paused: pausing };
+    replace({ ...unit, isOpen: !pausing, status });
     try {
-      replace(await (isOpen ? api.openUnit(unit.id) : api.closeUnit(unit.id)));
+      replace(await (pausing ? api.closeUnit(unit.id) : api.openUnit(unit.id)));
     } catch (err) {
       replace(unit);
       error.value = errorMessage(err);
@@ -44,7 +45,12 @@ export function useUnits() {
     }
   }
 
-  return { units, loading, error, toggling, load, setOpen };
+  /** `POST /close`: pausa até o fim do turno. */
+  const pause = (unit: Unit) => change(unit, true);
+  /** `POST /open`: tira a pausa. */
+  const resume = (unit: Unit) => change(unit, false);
+
+  return { units, loading, error, toggling, load, pause, resume };
 }
 
 export const CONFLICT_MESSAGE = 'Outra pessoa alterou esta unidade. Os dados foram recarregados.';

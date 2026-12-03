@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { onMounted } from 'vue';
 import { useSessionStore } from '../../../stores/session';
+import { unitStatusText } from '../unit-status';
 import { useUnits } from '../useUnits';
 
 const session = useSessionStore();
-const { units, loading, error, toggling, load, setOpen } = useUnits();
+const { units, loading, error, toggling, load, pause, resume } = useUnits();
+const now = new Date();
 
 onMounted(() => (session.can('units.read') ? load() : undefined));
 </script>
@@ -44,17 +46,31 @@ onMounted(() => (session.can('units.read') ? load() : undefined));
             <q-item-label caption>{{ unit.addressLine ?? 'Sem endereço' }}</q-item-label>
           </q-item-section>
           <q-item-section side>
-            <q-toggle
-              v-if="session.can('units.toggle_open')"
-              :model-value="unit.isOpen"
-              :label="unit.isOpen ? 'Aberta' : 'Fechada'"
-              :aria-label="`${unit.name}: ${unit.isOpen ? 'Aberta' : 'Fechada'}`"
-              :disable="toggling.has(unit.id)"
-              @update:model-value="(isOpen: boolean) => setOpen(unit, isOpen)"
-            />
-            <q-badge v-else :color="unit.isOpen ? 'positive' : 'grey'">
-              {{ unit.isOpen ? 'Aberta' : 'Fechada' }}
-            </q-badge>
+            <div class="row items-center q-gutter-sm">
+              <q-badge :color="unit.status.open ? 'positive' : 'grey'" :data-status="unit.id">
+                {{ unitStatusText(unit.status, now) }}
+              </q-badge>
+              <template v-if="session.can('units.toggle_open')">
+                <q-btn
+                  v-if="unit.status.open"
+                  outline
+                  size="sm"
+                  label="Pausar"
+                  :aria-label="`Pausar ${unit.name}`"
+                  :disable="toggling.has(unit.id)"
+                  @click="pause(unit)"
+                />
+                <q-btn
+                  v-else-if="unit.status.paused"
+                  outline
+                  size="sm"
+                  label="Retomar"
+                  :aria-label="`Retomar ${unit.name}`"
+                  :disable="toggling.has(unit.id)"
+                  @click="resume(unit)"
+                />
+              </template>
+            </div>
           </q-item-section>
           <q-item-section v-if="session.can('units.update')" side>
             <q-btn
