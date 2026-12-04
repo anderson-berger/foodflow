@@ -30,3 +30,40 @@ export function orderAutoCancelDue(orderId: string): OrderAutoCancelDue {
     payload: { orderId },
   };
 }
+
+export interface OrderStatusChanged extends OutboxEvent {
+  type: 'order.status_changed';
+  aggregateType: 'order';
+  payload: { orderId: string; unitId: string; number: number; from: string; to: string };
+}
+
+export interface OrderPaymentChanged extends OutboxEvent {
+  type: 'order.payment_changed';
+  aggregateType: 'order';
+  payload: { orderId: string; unitId: string; number: number; paid: boolean };
+}
+
+export function orderStatusChanged(
+  order: { id: string; unitId: string; number: number },
+  from: string,
+  to: string,
+): OrderStatusChanged {
+  return {
+    type: 'order.status_changed',
+    aggregateType: 'order',
+    aggregateId: order.id,
+    payload: { orderId: order.id, unitId: order.unitId, number: order.number, from, to },
+  };
+}
+
+export function orderPaymentChanged(
+  order: { id: string; unitId: string; number: number },
+  paid: boolean,
+): OrderPaymentChanged {
+  return {
+    type: 'order.payment_changed',
+    aggregateType: 'order',
+    aggregateId: order.id,
+    payload: { orderId: order.id, unitId: order.unitId, number: order.number, paid },
+  };
+}

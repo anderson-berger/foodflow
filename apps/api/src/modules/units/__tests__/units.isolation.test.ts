@@ -42,6 +42,7 @@ const BY_ID = [
   },
   { method: 'PUT', path: '/staff/units/:unitId/neighborhoods/order', body: { ids: [newId()] } },
   { method: 'POST', path: '/staff/units/:unitId/pix-preview', body: { amountCents: 100 } },
+  { method: 'GET', path: '/staff/units/:unitId/orders' },
 ] as const;
 
 type App = ReturnType<typeof authApp>;

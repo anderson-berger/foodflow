@@ -63,6 +63,8 @@ describe('Z2. matriz papel × endpoint', () => {
     const registered = registeredRoutes
       .filter((r) => r.path.startsWith('/staff/units'))
       .filter((r) => !OPERATION_SUFFIXES.some((suffix) => r.path.endsWith(suffix)))
+      // As rotas de pedidos são do módulo de pedidos, cobertas pela matriz B6.
+      .filter((r) => !r.path.endsWith('/orders'))
       .map((r) => `${r.method.toUpperCase()} ${r.path}`);
     expect(ENDPOINTS.map((e) => `${e.method} ${e.path}`).sort()).toEqual(registered.sort());
   });
