@@ -1,13 +1,13 @@
 # FoodFlow — Roadmap até a v1
 
 > Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no arquivo da tarefa; aqui fica só a ordem, a dependência e o status.
-> Atualizado em: 04/12/2026, depois da `pedidos/acompanhamento` e da `pedidos/api-painel` entrarem na `main` (PRs #77 a #79).
+> Atualizado em: 04/12/2026, com a `admin/painel-pedidos` escrita e dividida em três.
 
 **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). A 006a está concluída: do carrinho à página do pedido (PRs #71 a #76 e #78, com a correção #79). Da 006b, a `pedidos/api-painel` está concluída (PR #77). Próxima: `admin/painel-pedidos`, que tem a dependência na `main` e espera o arquivo da tarefa.
+**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). A 006a está concluída: do carrinho à página do pedido (PRs #71 a #76 e #78, com a correção #79). Da 006b, a `pedidos/api-painel` está concluída (PR #77). Próxima: `admin/painel-pedidos`, liberada. Ela foi dividida em três (painel, ações e alarme; ajuste 8 do [README da 006](specs/006/README.md)).
 
 Risco à vista: a **H1** está assumida, não respondida. Se vier "depende", a decisão entre integrar e trocar de piloto é tomada antes do Marco 2 (`produto-v1.md`, H1).
 
@@ -135,10 +135,12 @@ Duas fatias: 006a (pedido gravado, do carrinho à página do pedido) e 006b (ope
 | 5 | [`loja/checkout`](specs/006/loja-checkout.md) | loja | 3, 4b | Sonnet | | **Concluída (PR #76)** |
 | 6 | [`pedidos/acompanhamento`](specs/006/pedidos-acompanhamento.md) | pedidos | 5 | Sonnet | | **Concluída (PR #78)** |
 | 7 | [`pedidos/api-painel`](specs/006/pedidos-api-painel.md) | pedidos | 4b | Sonnet | ✔ | **Concluída (PR #77)** |
-| 8 | `admin/painel-pedidos` | admin | 7 | Sonnet | | Bloqueada (falta o arquivo da tarefa) |
-| 9 | `pedidos/cancelamento-automatico` | pedidos | 8 | Sonnet | ✔ | Bloqueada |
-| 10 | `pedidos/comanda` | pedidos | 8, H5 | Sonnet | | Bloqueada |
-| 11 | `pedidos/aceite` | pedidos | 6, 9, 10 | Sonnet | ✔ | Bloqueada |
+| 8a | [`admin/painel-pedidos`](specs/006/admin-painel-pedidos.md) | admin | 7 | Sonnet | | Liberada |
+| 8b | `admin/acoes-pedido` | admin | 8a | Sonnet | | Bloqueada |
+| 8c | `admin/alarme-pedidos` | admin | 8b | Sonnet | | Bloqueada |
+| 9 | `pedidos/cancelamento-automatico` | pedidos | 8a | Sonnet | ✔ | Bloqueada |
+| 10 | `pedidos/comanda` | pedidos | 8b, H5 | Sonnet | | Bloqueada |
+| 11 | `pedidos/aceite` | pedidos | 6, 8c, 9, 10 | Sonnet | ✔ | Bloqueada |
 
 **A 006 termina quando:** os critérios da seção 14 da spec passam e o roteiro manual (14.5) foi seguido.
 
