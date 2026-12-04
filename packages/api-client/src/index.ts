@@ -2,6 +2,7 @@
 import { authApi } from './auth.js';
 import { catalogStaffApi } from './catalog-staff.js';
 import { createRequest, type Fetch } from './http.js';
+import { ordersStaffApi } from './orders-staff.js';
 import { pizzaStaffApi } from './pizza-staff.js';
 import { productsStaffApi } from './products-staff.js';
 import { publicApi } from './public.js';
@@ -42,6 +43,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
     ...pizzaStaffApi(request),
     ...productsStaffApi(request),
     ...catalogStaffApi(request),
+    ...ordersStaffApi(request),
   };
 }
 

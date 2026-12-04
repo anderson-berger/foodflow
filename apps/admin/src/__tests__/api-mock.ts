@@ -54,6 +54,10 @@ const names = [
   'setAvailability',
   'getCatalogSettings',
   'putCatalogSettings',
+  'listStaffOrders',
+  'getStaffOrder',
+  'setOrderStatus',
+  'setOrderPayment',
 ] as const satisfies readonly (keyof ApiClient)[];
 
 export const api = Object.fromEntries(names.map((name) => [name, vi.fn()])) as Record<

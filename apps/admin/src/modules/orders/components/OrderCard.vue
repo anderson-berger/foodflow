@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import { formatCents } from '../../pizza-catalog/money';
+import type { OrderCardView } from '../order-board';
+
+defineProps<{ view: OrderCardView }>();
+</script>
+
+<template>
+  <q-card flat bordered class="q-mb-sm">
+    <q-card-section class="q-pa-sm">
+      <div class="row items-baseline justify-between">
+        <span class="text-h5 text-weight-bold">#{{ view.number }}</span>
+        <span class="text-caption text-grey-8">há {{ view.minutes }} min</span>
+      </div>
+      <div>{{ view.firstName }} · {{ view.place }}</div>
+      <div class="row items-center justify-between">
+        <span class="text-weight-medium">{{ formatCents(view.totalCents) }}</span>
+        <span class="text-caption">{{ view.payment }}</span>
+      </div>
+      <q-badge v-if="view.pixPending" color="orange" class="q-mt-xs">Pix pendente</q-badge>
+    </q-card-section>
+  </q-card>
+</template>

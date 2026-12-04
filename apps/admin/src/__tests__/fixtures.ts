@@ -4,6 +4,7 @@ import {
   type MeResult,
   type PizzaSize,
   type Role,
+  type StaffOrder,
   type StaffPizzaCatalog,
   type StaffProductCatalog,
   type Unit,
@@ -341,5 +342,43 @@ export function staffProductCatalog(): StaffProductCatalog {
         ]),
       },
     ],
+  };
+}
+
+let orderSeq = 0;
+
+/** Um pedido do painel; o id e o número mudam a cada chamada. */
+export function staffOrder(overrides: Partial<StaffOrder> = {}): StaffOrder {
+  orderSeq += 1;
+  return {
+    id: `00000000-0000-4000-8000-${String(orderSeq).padStart(12, '0')}`,
+    unitId: 'unit-1',
+    number: orderSeq,
+    version: 1,
+    status: 'pending',
+    paymentStatus: 'pending',
+    fulfillment: 'pickup',
+    neighborhoodName: null,
+    customer: { name: 'Maria Souza', phone: '11987654321' },
+    addressLine: null,
+    addressDetails: null,
+    notes: null,
+    items: [],
+    subtotalCents: 4990,
+    deliveryFeeCents: 0,
+    totalCents: 4990,
+    paymentMethod: 'cash',
+    changeForCents: null,
+    pixPayload: null,
+    minutes: { min: 20, max: 30 },
+    statusReason: null,
+    createdAt: '2026-12-04T12:00:00.000Z',
+    acceptedAt: null,
+    autoCancelAt: null,
+    finishedAt: null,
+    paidAt: null,
+    updatedAt: '2026-12-04T12:00:00.000Z',
+    unit: { name: 'Matriz', phone: null },
+    ...overrides,
   };
 }

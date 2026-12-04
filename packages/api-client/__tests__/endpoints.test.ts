@@ -24,6 +24,7 @@ import type {
   ProductQuote,
   PutUnitSettingsInput,
   PublicOrder,
+  StaffOrder,
   PublicPizzaCatalog,
   PublicProductCatalog,
   PublicStore,
@@ -172,6 +173,22 @@ const publicOrder: PublicOrder = {
   acceptedAt: null,
   unit: { name: 'Matriz', phone: null },
 };
+const staffOrder: StaffOrder = {
+  ...publicOrder,
+  id: ID,
+  unitId: ID,
+  version: 1,
+  customer: { name: 'Maria Souza', phone: '11987654321' },
+  addressLine: null,
+  addressDetails: null,
+  notes: null,
+  items: [],
+  autoCancelAt: null,
+  finishedAt: null,
+  paidAt: null,
+  updatedAt: '2026-01-01T12:00:00.000Z',
+};
+const staffOrderList = { orders: [staffOrder], cursor: '2026-01-01T12:00:04.000Z' };
 const productItem: ProductItemInput = {
   productId: ID,
   variantId: ID,
@@ -599,6 +616,44 @@ const ENDPOINTS: Endpoint[] = [
     error: [404, 'not_found'],
   },
   {
+    name: 'listStaffOrders',
+    call: (api) => api.listStaffOrders(ID),
+    method: 'GET',
+    url: `/api/staff/units/${ID}/orders`,
+    response: () => json(staffOrderList),
+    result: staffOrderList,
+    error: [403, 'forbidden'],
+  },
+  {
+    name: 'getStaffOrder',
+    call: (api) => api.getStaffOrder(ID),
+    method: 'GET',
+    url: `/api/staff/orders/${ID}`,
+    response: () => json(staffOrder),
+    result: staffOrder,
+    error: [404, 'not_found'],
+  },
+  {
+    name: 'setOrderStatus',
+    call: (api) => api.setOrderStatus(ID, { version: 1, to: 'accepted' }),
+    method: 'POST',
+    url: `/api/staff/orders/${ID}/status`,
+    sent: { version: 1, to: 'accepted' },
+    response: () => json(staffOrder),
+    result: staffOrder,
+    error: [409, 'version_conflict'],
+  },
+  {
+    name: 'setOrderPayment',
+    call: (api) => api.setOrderPayment(ID, { version: 1, paid: true }),
+    method: 'POST',
+    url: `/api/staff/orders/${ID}/payment`,
+    sent: { version: 1, paid: true },
+    response: () => json(staffOrder),
+    result: staffOrder,
+    error: [409, 'version_conflict'],
+  },
+  {
     name: 'getStaffPizzaCatalog',
     call: (api) => api.getStaffPizzaCatalog(),
     method: 'GET',
@@ -964,6 +1019,18 @@ describe('endpoints', () => {
     await expect(call(api, 'a/b?c')).rejects.toThrow();
 
     expect(calls[0]!.url).toContain('/by-host/a%2Fb%3Fc');
+  });
+
+  it('listStaffOrders com updatedSince manda o cursor na query', async () => {
+    const { api, calls } = clientReturning(() => json(staffOrderList));
+
+    await expect(api.listStaffOrders(ID, '2026-01-01T12:00:00.000Z')).resolves.toEqual(
+      staffOrderList,
+    );
+
+    expect(calls[0]!.url).toBe(
+      `/api/staff/units/${ID}/orders?updatedSince=2026-01-01T12%3A00%3A00.000Z`,
+    );
   });
 
   describe.each(ENDPOINTS)('$name', (endpoint) => {
