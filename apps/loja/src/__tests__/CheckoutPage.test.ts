@@ -1,4 +1,4 @@
-// A página /checkout e a confirmação do pedido, montadas pelas rotas da loja. Só o fetch é
+// A página /checkout, montadas pelas rotas da loja. Só o fetch é
 // falso: o api-client e o store-core são os de verdade.
 import { ERRORS, type PublicStore } from '@foodflow/contracts';
 import { quotePizza } from '@foodflow/pizza-pricing';
@@ -13,6 +13,26 @@ import { all, apiError, fakeApi, get, json, mountPage, settle, text } from './he
 const STORE_PATH = '/by-host/forno-alto.loja.localhost';
 const NEIGHBORHOOD = '00000000-0000-7000-8000-000000000501';
 const TOKEN = 'A'.repeat(43);
+
+const trackedOrder = (number: number) => ({
+  number,
+  status: 'pending',
+  paymentStatus: 'pending',
+  fulfillment: 'pickup',
+  neighborhoodName: null,
+  items: [{ name: 'Calabresa', sizeName: 'Média', quantity: 1, totalCents: 4990 }],
+  subtotalCents: 4990,
+  deliveryFeeCents: 0,
+  totalCents: 4990,
+  paymentMethod: 'pix',
+  changeForCents: null,
+  pixPayload: null,
+  minutes: { min: 20, max: 30 },
+  statusReason: null,
+  createdAt: '2026-01-01T12:00:00.000Z',
+  acceptedAt: null,
+  unit: { name: 'Matriz', phone: null },
+});
 
 type Unit = PublicStore['units'][number];
 const baseUnit = (): Unit => structuredClone(FORNO_ALTO_STORE.units[0]!);
@@ -44,15 +64,17 @@ function addPizza(flavorId: string = FLAVOR.calabresa) {
 interface Routes {
   units?: Unit[];
   orders?: () => Response | Promise<Response>;
+  track?: () => Response | Promise<Response>;
   quote?: () => Response | Promise<Response>;
 }
 
 /** Abre o app na rota dada, com o carrinho que já estiver salvo. */
-async function open(path: string, { units = [pickupUnit()], orders, quote }: Routes = {}) {
+async function open(path: string, { units = [pickupUnit()], orders, track, quote }: Routes = {}) {
   const fetch = fakeApi({
     [STORE_PATH]: () => json({ storeName: 'Forno Alto', units }),
     '/pizza/catalog': () => json(DEMO_CATALOG),
     ...(orders ? { '/orders': orders } : {}),
+    ...(track ? { '/orders/track': track } : {}),
     ...(quote ? { '/pizza/quote': quote } : {}),
   });
   const mounted = await mountPage(AppRoot, { path });
@@ -228,12 +250,15 @@ describe('fazer o pedido', () => {
     addPizza();
     const { router } = await open('/checkout', {
       orders: () => json({ number: 12, trackingToken: TOKEN }, 201),
+      track: () => json(trackedOrder(12)),
     });
     await fillCustomer();
     await tap();
+    await settle();
 
-    expect(router.currentRoute.value.path).toBe(`/pedido/${TOKEN}`);
-    expect(text(get('h1'))).toBe('Pedido #12 recebido');
+    expect(router.currentRoute.value.path).toBe('/pedido');
+    expect(router.currentRoute.value.hash).toBe(`#${TOKEN}`);
+    expect(text(get('h1'))).toBe('Pedido #12');
     expect(JSON.parse(localStorage.getItem('ff.orders.v1')!)).toMatchObject([
       { token: TOKEN, number: 12 },
     ]);
@@ -243,15 +268,12 @@ describe('fazer o pedido', () => {
     expect(localStorage.getItem('ff.cart.v2')).toBeNull();
   });
 
-  it('/pedido/:token de um token que não está no aparelho volta para a loja', async () => {
-    const { router } = await open(`/pedido/${TOKEN}`);
-
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'));
-  });
-
   it('L10: reabrir o checkout preenche os campos; "Não sou eu" limpa e apaga a chave', async () => {
     addPizza();
-    await open('/checkout', { orders: () => json({ number: 1, trackingToken: TOKEN }, 201) });
+    await open('/checkout', {
+      orders: () => json({ number: 1, trackingToken: TOKEN }, 201),
+      track: () => json(trackedOrder(1)),
+    });
     await fillCustomer();
     await tap();
     app?.unmount();
@@ -288,6 +310,7 @@ describe('erros do envio', () => {
           ? apiError(422, 'order_total_changed')
           : json({ number: 5, trackingToken: TOKEN }, 201),
       quote: () => json(raised),
+      track: () => json(trackedOrder(5)),
     });
     await fillCustomer();
     await tap();
@@ -303,7 +326,8 @@ describe('erros do envio', () => {
 
     expect(posts()).toHaveLength(2);
     expect(posts()[1]!.expectedTotalCents).toBe(raised.totalCents);
-    expect(text(get('h1'))).toBe('Pedido #5 recebido');
+    await settle();
+    expect(text(get('h1'))).toBe('Pedido #5');
   });
 
   it('L7: erro no item 0 marca só ele, e "Remover" tira só ele', async () => {

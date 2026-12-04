@@ -23,6 +23,7 @@ import type {
   ProductItemInput,
   ProductQuote,
   PutUnitSettingsInput,
+  PublicOrder,
   PublicPizzaCatalog,
   PublicProductCatalog,
   PublicStore,
@@ -152,6 +153,25 @@ const placeOrderInput = {
   expectedTotalCents: 4990,
 };
 const placeOrderResult = { number: 7, trackingToken: 'A'.repeat(43) };
+const publicOrder: PublicOrder = {
+  number: 7,
+  status: 'pending',
+  paymentStatus: 'pending',
+  fulfillment: 'pickup',
+  neighborhoodName: null,
+  items: [{ name: 'Calabresa', sizeName: 'Média', quantity: 1, totalCents: 4990 }],
+  subtotalCents: 4990,
+  deliveryFeeCents: 0,
+  totalCents: 4990,
+  paymentMethod: 'pix',
+  changeForCents: null,
+  pixPayload: null,
+  minutes: { min: 20, max: 30 },
+  statusReason: null,
+  createdAt: '2026-01-01T12:00:00.000Z',
+  acceptedAt: null,
+  unit: { name: 'Matriz', phone: null },
+};
 const productItem: ProductItemInput = {
   productId: ID,
   variantId: ID,
@@ -335,6 +355,8 @@ interface Endpoint {
   url: string;
   /** O corpo enviado; ausente no GET. */
   sent?: unknown;
+  /** Header extra, além do content-type. */
+  header?: Record<string, string>;
   response: () => Response;
   result: unknown;
   error: [status: number, code: string];
@@ -565,6 +587,16 @@ const ENDPOINTS: Endpoint[] = [
     response: () => json(placeOrderResult, 201),
     result: placeOrderResult,
     error: [422, 'store_closed'],
+  },
+  {
+    name: 'getPublicOrder',
+    call: (api) => api.getPublicOrder('forno-alto.loja.localhost', 'A'.repeat(43)),
+    method: 'GET',
+    url: '/api/public/stores/by-host/forno-alto.loja.localhost/orders/track',
+    header: { 'x-order-token': 'A'.repeat(43) },
+    response: () => json(publicOrder),
+    result: publicOrder,
+    error: [404, 'not_found'],
   },
   {
     name: 'getStaffPizzaCatalog',
@@ -925,6 +957,7 @@ describe('endpoints', () => {
     ['getProductCatalog', (api, host) => api.getProductCatalog(host)],
     ['quoteProduct', (api, host) => api.quoteProduct(host, productItem)],
     ['placeOrder', (api, host) => api.placeOrder(host, placeOrderInput)],
+    ['getPublicOrder', (api, host) => api.getPublicOrder(host, 'A'.repeat(43))],
   ])('%s codifica o host na URL', async (_name, call) => {
     const { api, calls } = clientReturning(() => apiError(404, 'not_found'));
 
@@ -946,9 +979,11 @@ describe('endpoints', () => {
         method: endpoint.method,
         credentials: 'same-origin',
         ...(endpoint.sent === undefined
-          ? {}
+          ? endpoint.header
+            ? { headers: endpoint.header }
+            : {}
           : {
-              headers: { 'content-type': 'application/json' },
+              headers: { 'content-type': 'application/json', ...endpoint.header },
               body: JSON.stringify(endpoint.sent),
             }),
       });

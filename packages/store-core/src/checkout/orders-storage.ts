@@ -46,3 +46,15 @@ export function addOrder(order: SavedOrder) {
 
 export const findOrder = (token: string): SavedOrder | undefined =>
   loadOrders().find((order) => order.token === token);
+
+/** Tira o pedido do aparelho (o servidor não o conhece mais). */
+export function forgetOrder(token: string) {
+  try {
+    storage()?.setItem(
+      ORDERS_STORAGE_KEY,
+      JSON.stringify(loadOrders().filter((saved) => saved.token !== token)),
+    );
+  } catch {
+    // Acesso negado: o atalho some na próxima leitura bem-sucedida.
+  }
+}
