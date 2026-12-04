@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { ErrorCode } from './errors.js';
 import { Availability } from './product.js';
 import { inputVersion, inputVersionOrNew } from './version.js';
+import { isWellFormed } from './well-formed.js';
 
 const cents = z.number().int().min(0);
 const position = z.number().int().min(0).max(3);
@@ -38,7 +39,7 @@ export const PizzaItemInput = z.object({
   fractions: z.array(PizzaFractionInput).max(4), // vazio passa no Zod e vira 422 no_flavors (5.2)
   options: z.array(PizzaOptionInput).max(20).default([]),
   quantity: z.number().int().min(1).max(50),
-  notes: z.string().trim().max(140).optional(),
+  notes: z.string().trim().max(140).refine(isWellFormed).optional(),
 });
 export type PizzaItemInput = z.infer<typeof PizzaItemInput>;
 

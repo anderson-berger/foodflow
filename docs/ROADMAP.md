@@ -7,7 +7,7 @@
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). Concluídas: `pedidos/migration`, `pedidos/contratos` e `carrinho/entrada-no-item` (PRs #71 a #73). Liberada: `pedidos/base-do-checkout`, a primeira metade da `pedidos/api-checkout`, que foi dividida (README da 006, "Ajustes").
+**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). Concluídas: `pedidos/migration`, `pedidos/contratos`, `carrinho/entrada-no-item` e `pedidos/base-do-checkout` (PRs #71 a #74). Liberada: `pedidos/api-checkout`.
 
 Risco à vista: a **H1** está assumida, não respondida. Se vier "depende", a decisão entre integrar e trocar de piloto é tomada antes do Marco 2 (`produto-v1.md`, H1).
 
@@ -130,8 +130,8 @@ Duas fatias: 006a (pedido gravado, do carrinho à página do pedido) e 006b (ope
 | 1 | [`pedidos/migration`](specs/006/pedidos-migration.md) | pedidos | — | Sonnet | ✔ | **Concluída (PR #71)** |
 | 2 | [`pedidos/contratos`](specs/006/pedidos-contratos.md) | pedidos | — | Sonnet | | **Concluída (PR #72)** |
 | 3 | [`carrinho/entrada-no-item`](specs/006/carrinho-entrada-no-item.md) | carrinho | — | Haiku | | **Concluída (PR #73)** |
-| 4a | [`pedidos/base-do-checkout`](specs/006/pedidos-base-do-checkout.md) | pedidos | 1, 2 | Sonnet | ✔ | **Liberada** |
-| 4b | `pedidos/api-checkout` | pedidos | 4a | Sonnet | ✔ | Bloqueada |
+| 4a | [`pedidos/base-do-checkout`](specs/006/pedidos-base-do-checkout.md) | pedidos | 1, 2 | Sonnet | ✔ | **Concluída (PR #74)** |
+| 4b | [`pedidos/api-checkout`](specs/006/pedidos-api-checkout.md) | pedidos | 4a | Sonnet | ✔ | **Liberada** |
 | 5 | `loja/checkout` | loja | 3, 4b | Sonnet | | Bloqueada |
 | 6 | `pedidos/acompanhamento` | pedidos | 5 | Sonnet | | Bloqueada |
 | 7 | `pedidos/api-painel` | pedidos | 4b | Sonnet | ✔ | Bloqueada |

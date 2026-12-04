@@ -19,6 +19,7 @@ const ID = '01a227dd-5ac1-7f50-8e7d-ff8cacfb1150';
 const item = { kind: 'product', input: { productId: ID, variantId: ID, quantity: 1 } };
 const order = {
   idempotencyKey: ID,
+  trackingToken: 'A'.repeat(43),
   unitId: ID,
   customer: { name: 'Maria', phone: '11987654321' },
   fulfillment: { type: 'pickup' },
@@ -153,5 +154,20 @@ describe('erros do pedido', () => {
       'order_transition_invalid',
     ] as const;
     for (const code of codes) expect(ERRORS[code].status).toBe(422);
+  });
+});
+
+describe('PlaceOrderInput: o que o banco recusaria', () => {
+  it('o mínimo conta caracteres, como o length() do Postgres', () => {
+    expect(parse({ customer: { name: '😀', phone: '11987654321' } }).success).toBe(false);
+    expect(parse({ customer: { name: '😀😀', phone: '11987654321' } }).success).toBe(true);
+    expect(parse({ fulfillment: { ...delivery, addressLine: '😀😀😀' } }).success).toBe(false);
+  });
+
+  it('recusa Unicode quebrado na observação do item', () => {
+    const broken = { ...item, input: { ...item.input, notes: 'sem cebola \ud800' } };
+    const ok = { ...item, input: { ...item.input, notes: 'sem cebola 😀' } };
+    expect(parse({ items: [broken] }).success).toBe(false);
+    expect(parse({ items: [ok] }).success).toBe(true);
   });
 });

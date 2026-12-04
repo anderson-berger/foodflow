@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import type { ErrorCode } from './errors.js';
 import { inputVersion } from './version.js';
+import { isWellFormed } from './well-formed.js';
 
 const cents = z.number().int().min(0);
 
@@ -16,7 +17,7 @@ export const ProductItemInput = z.object({
     .max(20)
     .default([]),
   quantity: z.number().int().min(1).max(50), // a loja envia 1 nesta spec (seção 16)
-  notes: z.string().trim().max(140).optional(),
+  notes: z.string().trim().max(140).refine(isWellFormed).optional(),
 });
 export type ProductItemInput = z.infer<typeof ProductItemInput>;
 
