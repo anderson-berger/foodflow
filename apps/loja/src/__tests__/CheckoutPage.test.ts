@@ -255,11 +255,12 @@ describe('fazer o pedido', () => {
     });
     await fillCustomer();
     await tap();
-    await settle();
+    // A rota /pedido carrega a página sob demanda (import dinâmico). Em máquina lenta,
+    // isso passa de poucas voltas do event loop: espera a navegação, não um número fixo.
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/pedido'));
+    await vi.waitFor(() => expect(text(get('h1'))).toBe('Pedido #12'));
 
-    expect(router.currentRoute.value.path).toBe('/pedido');
     expect(router.currentRoute.value.hash).toBe(`#${TOKEN}`);
-    expect(text(get('h1'))).toBe('Pedido #12');
     expect(JSON.parse(localStorage.getItem('ff.orders.v1')!)).toMatchObject([
       { token: TOKEN, number: 12 },
     ]);
