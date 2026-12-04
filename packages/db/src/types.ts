@@ -167,6 +167,7 @@ export interface PizzaFlavors {
   featured: Generated<boolean>;
   id: string;
   name: string;
+  photoKey: string | null;
   soldOut: Generated<boolean>;
   soldOutUntil: Timestamp | null;
   sort: Generated<number>;
@@ -274,6 +275,7 @@ export interface Products {
   featured: Generated<boolean>;
   id: string;
   name: string;
+  photoKey: string | null;
   soldOut: Generated<boolean>;
   soldOutUntil: Timestamp | null;
   sort: Generated<number>;
@@ -313,6 +315,19 @@ export interface Sessions {
   revokedAt: Timestamp | null;
   tokenHash: Buffer;
   userAgent: string | null;
+}
+
+export interface TenantAppearance {
+  background: Generated<string>;
+  coverKey: string | null;
+  createdAt: Generated<Timestamp>;
+  font: Generated<string>;
+  logoKey: string | null;
+  primaryColor: Generated<string>;
+  radius: Generated<string>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
 }
 
 export interface TenantDomains {
@@ -434,6 +449,7 @@ export interface DB {
   productVariants: ProductVariants;
   schemaMigrations: SchemaMigrations;
   sessions: Sessions;
+  tenantAppearance: TenantAppearance;
   tenantDomains: TenantDomains;
   tenantMemberships: TenantMemberships;
   tenants: Tenants;

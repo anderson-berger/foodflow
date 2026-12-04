@@ -311,10 +311,12 @@ CREATE TABLE public.pizza_flavors (
     featured boolean DEFAULT false NOT NULL,
     sold_out boolean DEFAULT false NOT NULL,
     sold_out_until timestamp with time zone,
+    photo_key text,
     CONSTRAINT pizza_flavors_category_check CHECK ((category = ANY (ARRAY['savory'::text, 'sweet'::text]))),
     CONSTRAINT pizza_flavors_color_check CHECK ((color ~ '^#[0-9a-f]{6}$'::text)),
     CONSTRAINT pizza_flavors_description_check CHECK ((length(description) <= 300)),
     CONSTRAINT pizza_flavors_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
+    CONSTRAINT pizza_flavors_photo_key_check CHECK ((photo_key ~ '^t/[0-9a-f-]{36}/photo/[0-9a-f-]{36}\.(webp|jpg)$'::text)),
     CONSTRAINT pizza_flavors_sold_out_check CHECK ((sold_out OR (sold_out_until IS NULL)))
 );
 
@@ -526,9 +528,11 @@ CREATE TABLE public.products (
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    photo_key text,
     CONSTRAINT products_check CHECK ((sold_out OR (sold_out_until IS NULL))),
     CONSTRAINT products_description_check CHECK ((length(description) <= 300)),
-    CONSTRAINT products_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60)))
+    CONSTRAINT products_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
+    CONSTRAINT products_photo_key_check CHECK ((photo_key ~ '^t/[0-9a-f-]{36}/photo/[0-9a-f-]{36}\.(webp|jpg)$'::text))
 );
 
 ALTER TABLE ONLY public.products FORCE ROW LEVEL SECURITY;
@@ -561,6 +565,32 @@ CREATE TABLE public.sessions (
     revoked_at timestamp with time zone,
     CONSTRAINT sessions_app_check CHECK ((app = ANY (ARRAY['admin'::text, 'kds'::text])))
 );
+
+
+--
+-- Name: tenant_appearance; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.tenant_appearance (
+    tenant_id uuid NOT NULL,
+    primary_color text DEFAULT 'manjericao'::text NOT NULL,
+    background text DEFAULT 'farinha'::text NOT NULL,
+    font text DEFAULT 'bricolage-grotesque'::text NOT NULL,
+    radius text DEFAULT 'arredondado'::text NOT NULL,
+    logo_key text,
+    cover_key text,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT tenant_appearance_background_check CHECK ((background = ANY (ARRAY['farinha'::text, 'neutro'::text, 'creme'::text]))),
+    CONSTRAINT tenant_appearance_cover_key_check CHECK ((cover_key ~ '^t/[0-9a-f-]{36}/cover/[0-9a-f-]{36}\.(webp|jpg)$'::text)),
+    CONSTRAINT tenant_appearance_font_check CHECK ((font = ANY (ARRAY['bricolage-grotesque'::text, 'dm-sans'::text, 'fraunces'::text, 'nunito'::text, 'outfit'::text, 'lora'::text, 'playfair-display'::text]))),
+    CONSTRAINT tenant_appearance_logo_key_check CHECK ((logo_key ~ '^t/[0-9a-f-]{36}/logo/[0-9a-f-]{36}\.(webp|jpg)$'::text)),
+    CONSTRAINT tenant_appearance_primary_color_check CHECK ((primary_color = ANY (ARRAY['manjericao'::text, 'anil'::text, 'vinho'::text, 'paprica-escura'::text, 'grafite'::text, 'petroleo'::text, 'berinjela'::text, 'oliva'::text, 'mostarda-escura'::text]))),
+    CONSTRAINT tenant_appearance_radius_check CHECK ((radius = ANY (ARRAY['reto'::text, 'suave'::text, 'arredondado'::text])))
+);
+
+ALTER TABLE ONLY public.tenant_appearance FORCE ROW LEVEL SECURITY;
 
 
 --
@@ -1072,6 +1102,14 @@ ALTER TABLE ONLY public.sessions
 
 
 --
+-- Name: tenant_appearance tenant_appearance_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tenant_appearance
+    ADD CONSTRAINT tenant_appearance_pkey PRIMARY KEY (tenant_id);
+
+
+--
 -- Name: tenant_domains tenant_domains_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1530,6 +1568,14 @@ ALTER TABLE ONLY public.sessions
 
 
 --
+-- Name: tenant_appearance tenant_appearance_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tenant_appearance
+    ADD CONSTRAINT tenant_appearance_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
 -- Name: tenant_domains tenant_domains_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1709,6 +1755,12 @@ ALTER TABLE public.product_variants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: tenant_appearance; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.tenant_appearance ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: catalog_settings tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -1835,6 +1887,13 @@ CREATE POLICY tenant_isolation ON public.products USING ((tenant_id = public.app
 
 
 --
+-- Name: tenant_appearance tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.tenant_appearance USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
 -- Name: tenant_memberships tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -1929,4 +1988,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261210000001'),
     ('20261220000001'),
     ('20261230000001'),
-    ('20261231000001');
+    ('20261231000001'),
+    ('20270101000001');
