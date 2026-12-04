@@ -1,9 +1,9 @@
 # Spec 007 — Aparência
 
-> Épico: Loja · Versão: rascunho (04/12/2026) · Status: **em validação**: "Como funciona" validado pelo usuário (04/12/2026); faltam as decisões da seção 3.2
+> Épico: Loja · Versão: rascunho (04/12/2026) · Status: **aprovada** ("Como funciona" e decisões 117 a 123 em 04/12/2026) · ADR: [ADR-003](../decisions/ADR-003-armazenamento-de-imagens.md)
 > Gabarito: Spec 000 (Unidades), 004 e 006. Tudo que esta spec não diz segue a 000.
 > Roteiro: [`ROADMAP.md`](../ROADMAP.md), Marco 2, item 5. Escopo do produto: [`produto-v1.md`](../produto-v1.md), 5.1 ("Identidade do restaurante") e 5.2 ("Aparência"). Base visual: [spec 003](003-loja-standard.md), seção 5.2.
-> As tarefas saem depois da validação, em `docs/specs/007/`.
+> Tarefas em [`007/README.md`](007/README.md).
 
 ## 1. Objetivo
 
@@ -31,13 +31,13 @@ O restaurante põe a identidade dele na loja sem pedir nada a nós: logo, capa, 
 | 81 | O piloto usa o Standard com a identidade dele |
 | 46 | Mesma origem: cada front publica a API pelo próprio CloudFront |
 
-### 3.2 Para aprovar com esta spec
+### 3.2 Aprovadas com esta spec (04/12/2026)
 
-| # | Proposta | Por quê | Alternativa e consequência |
+| # | Decisão | Por quê | Alternativa descartada |
 |---|---|---|---|
-| 117 | **Imagem passa pela API**, num `PUT` com o corpo binário (até 1 MB), e a API grava no armazenamento | Um caminho só, local e na AWS; a API confere os bytes antes de gravar; nada de URL assinada | URL assinada direto no S3: tira o tráfego da API, mas exige confirmar o upload depois e não confere o conteúdo |
-| 118 | **O navegador redimensiona e recodifica** (canvas → WebP; JPEG onde o navegador não gera WebP) nas medidas fixas da seção 6.1 | Sem `sharp` no Lambda; arquivo pequeno; a recodificação apaga o EXIF (GPS da foto) | Processar no servidor: mais controle, mas binário nativo no Lambda e mais custo por upload |
-| 119 | **Armazenamento atrás de uma interface** (`ImageStorage`): disco local em dev e e2e, S3 em stage e prod. A chave é `t/<tenantId>/<tipo>/<uuid>.<ext>`, gerada pelo servidor | Sem container novo no devcontainer; a chave nunca usa nome de arquivo do usuário | MinIO no devcontainer: mais fiel ao S3, mais um serviço para subir |
+| 117 | **Envio por URL assinada**, em três passos: a API assina um `POST` para uma chave temporária (`t/<tenantId>/incoming/<uuid>.<ext>`, até 1 MB, `Content-Type` fixo, 5 min); o navegador envia direto ao armazenamento; a API confirma, confere os bytes (seção 6.2), copia para a chave final e apaga a temporária | O arquivo não passa pela API nem pelo Lambda; a conferência do conteúdo continua no servidor, na confirmação | Corpo binário pela API: um passo só, mas todo upload passa pelo Lambda |
+| 118 | **O navegador corta, redimensiona e recodifica** (canvas → WebP; JPEG onde o navegador não gera WebP) nas medidas fixas da seção 6.1 | Sem `sharp` no Lambda; arquivo pequeno; a recodificação apaga o EXIF (GPS da foto) | Processar no servidor: mais controle, mas binário nativo no Lambda e mais custo por upload |
+| 119 | **Armazenamento atrás de uma interface** (`ImageStorage`: assinar o envio, ler o começo do objeto, copiar, apagar): disco local em dev e e2e, S3 em stage e prod. No disco, a "URL assinada" aponta para uma rota da API só de dev (`POST /api/dev/uploads`), com assinatura HMAC e as mesmas condições. A chave final é `t/<tenantId>/<tipo>/<uuid>.<ext>`, gerada pelo servidor | Sem container novo no devcontainer; a chave nunca usa nome de arquivo do usuário; o admin faz o mesmo fluxo nos dois ambientes | MinIO no devcontainer: mais fiel ao S3, mais um serviço para subir |
 | 120 | **A imagem é servida em `/img/<chave>`** na mesma origem: em dev, pela API (rota só de desenvolvimento) com o proxy do Vite; na AWS, pelo CloudFront direto do S3. Chave nova a cada envio, então `Cache-Control: immutable` | Mesma origem (46), cache eterno sem invalidação | Domínio de imagens separado: mais um certificado e CORS |
 | 121 | **Trocar ou remover apaga o objeto antigo pelo outbox** (`image.discarded`, handler idempotente) | O banco e o arquivo não ficam fora de sincronia se a transação falhar | Deixar órfãos: mais simples, o bucket só cresce |
 | 122 | **Permissão:** aparência e fotos pedem `catalog.manage` (dono e gerente) | Quem cuida do cardápio cuida da vitrine; nada muda na matriz de papéis | Permissão nova `appearance.manage`: mais fina, mexe em todos os testes de matriz |
@@ -75,12 +75,14 @@ O admin mostra a prévia do corte antes de salvar. Recorte manual fica fora (se�
 
 | # | Regra |
 |---|---|
-| I1 | Aceita só WebP ou JPEG, conferidos pelos **bytes iniciais**, não pelo `Content-Type` do pedido. Outro formato: `415` |
-| I2 | Até 1 MB: acima, `413` antes de ler o corpo inteiro |
-| I3 | Largura e altura lidas do cabeçalho do arquivo, iguais à medida da seção 6.1 (tolerância zero: o admin já entrega no tamanho). Diferente: `422 image_dimensions_invalid` |
-| I4 | A chave é gerada pelo servidor (decisão 119). O objeto é gravado com `Content-Type` fixo pelo formato detectado e `Cache-Control: public, max-age=31536000, immutable` |
-| I5 | Grava o objeto, depois a chave no banco e o `image.discarded` da chave antiga, na mesma transação. Se a transação falha, o objeto novo vira órfão (aceito: raro e barato) |
-| I6 | Produto ou sabor de outro tenant: `404`, como nas outras rotas |
+| I1 | **Assinar:** só `image/webp` ou `image/jpeg`. A assinatura fixa a chave temporária, o `Content-Type`, o tamanho de 1 a 1 048 576 bytes e a validade de 5 min. O armazenamento recusa o que fugir disso |
+| I2 | **Confirmar:** a chave tem de ser temporária **do próprio tenant** (`t/<tenantId>/incoming/`) e existir. Outra: `404` |
+| I3 | **Confirmar:** o formato é conferido pelos **bytes iniciais** (até 64 KB lidos do objeto), não pelo `Content-Type`. Outro formato: `422 image_format_invalid` |
+| I4 | **Confirmar:** largura e altura lidas do cabeçalho, iguais à medida da seção 6.1 (o admin já entrega no tamanho). Diferente: `422 image_dimensions_invalid` |
+| I5 | Em I3 ou I4, a temporária é apagada. Temporária nunca confirmada expira em 1 dia (regra de ciclo de vida do bucket; no disco, o `dev:seed` limpa) |
+| I6 | A cópia para a chave final leva `Content-Type` fixo pelo formato detectado e `Cache-Control: public, max-age=31536000, immutable` |
+| I7 | Copia, depois grava a chave final no banco e o `image.discarded` da chave antiga, na mesma transação. Se a transação falha, a cópia vira órfã (aceito: raro e barato) |
+| I8 | Produto ou sabor de outro tenant: `404`, como nas outras rotas |
 
 ## 7. Contratos
 
@@ -99,6 +101,11 @@ export const Appearance = z.object({
   version: z.number().int().min(0),
 });
 export const PutThemeInput = ThemeTokens.extend({ version: inputVersionOrNew });
+
+// Envio por URL assinada (decisão 117)
+export const ImageUploadRequest = z.object({ contentType: z.enum(['image/webp', 'image/jpeg']) });
+export const ImageUploadTicket = z.object({ key: z.string(), url: z.string(), fields: z.record(z.string(), z.string()) });
+export const ConfirmImageInput = z.object({ key: z.string() });
 ```
 
 - `PublicStore` ganha `appearance: Appearance` (sem o `version`).
@@ -110,13 +117,15 @@ export const PutThemeInput = ThemeTokens.extend({ version: inputVersionOrNew });
 |---|---|---|
 | `GET /staff/appearance` | `catalog.read` | `Appearance` |
 | `PUT /staff/appearance/theme` | `catalog.manage` | `PutThemeInput`; `409` com `version` velho |
-| `PUT /staff/appearance/logo` · `/cover` | `catalog.manage` | Corpo binário; I1 a I5; devolve `Appearance` |
+| `POST /staff/images/uploads` | `catalog.manage` | `{ contentType }` → `{ key, url, fields }` (I1). A chave é temporária |
+| `PUT /staff/appearance/logo` · `/cover` | `catalog.manage` | `{ key }` da temporária; I2 a I7; devolve `Appearance` |
 | `DELETE /staff/appearance/logo` · `/cover` | `catalog.manage` | Volta a nulo; `image.discarded` |
 | `PUT` e `DELETE /staff/products/products/:productId/photo` | `catalog.manage` | Idem, no produto |
 | `PUT` e `DELETE /staff/pizza/flavors/:flavorId/photo` | `catalog.manage` | Idem, no sabor |
+| `POST /api/dev/uploads` | assinatura HMAC, **só em dev** | Recebe o envio no disco, com as condições de I1. Não existe no Lambda |
 | `GET /img/*` | pública, **só em dev** | Lê do disco local. Não existe no Lambda |
 
-O `PUT` de imagem não leva `version`: a última vence. Duas pessoas trocando o mesmo logo ao mesmo tempo não é caso da v1.
+O `PUT` de imagem (a confirmação) não leva `version`: a última vence. Duas pessoas trocando o mesmo logo ao mesmo tempo não é caso da v1.
 
 ## 9. Admin
 
@@ -127,18 +136,21 @@ O `PUT` de imagem não leva `version`: a última vence. Duas pessoas trocando o 
 
 ## 10. Segurança
 
-- O servidor nunca confia no nome, na extensão nem no `Content-Type` do arquivo (I1, I4).
+- O servidor nunca confia no nome, na extensão nem no `Content-Type` do arquivo (I3, I6).
+- Um tenant não confirma a temporária de outro (I2): a chave confirmada tem de começar pelo prefixo do tenant da sessão.
+- O bucket aceita `POST` do navegador só da origem do admin (CORS) e só com a política assinada.
 - A chave leva o `tenantId`, mas o acesso ao banco continua pela RLS. As imagens são públicas por natureza: nada sensível vai nelas.
-- O bucket não é público: só o CloudFront lê (OAC). A API grava com permissão só de `PutObject` e `DeleteObject` no prefixo `t/`.
+- O bucket não é público: só o CloudFront lê (OAC). A API tem só `PutObject` (para assinar), `GetObject` (ler o começo da temporária), `CopyObject` e `DeleteObject`, no prefixo `t/`.
 - O tema só aceita ids das listas (66). Nenhum texto do tema vai para CSS.
 
 ## 11. Critérios de aceite (rascunho)
 
 | # | Caso | Esperado |
 |---|---|---|
-| V1 | `PUT` de logo com um PNG renomeado para `.webp` | `415` |
-| V2 | WebP de 513 × 512 no logo | `422 image_dimensions_invalid` |
-| V3 | Corpo de 1,1 MB | `413` |
+| V1 | Assinar com `image/png` · confirmar uma temporária que é PNG enviada como `image/webp` | `400` · `422 image_format_invalid`, e a temporária apagada |
+| V2 | Confirmar um WebP de 513 × 512 no logo | `422 image_dimensions_invalid`, e a temporária apagada |
+| V3 | Enviar 1,1 MB para a URL assinada (adaptador de disco) | Recusado pelo armazenamento; nada gravado |
+| V3b | Confirmar a temporária de outro tenant · uma chave final | `404` nos dois |
 | V4 | Trocar o logo duas vezes | Uma chave nova a cada vez; dois `image.discarded` com as chaves antigas; o handler apaga, e rodar de novo não falha |
 | V5 | Foto em produto de outro tenant | `404`; nada gravado no armazenamento |
 | V6 | `PublicStore` sem linha de aparência | O tema padrão, `logoUrl` e `coverUrl` nulos |
