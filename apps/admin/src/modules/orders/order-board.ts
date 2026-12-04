@@ -15,7 +15,7 @@ export const COLUMN_TITLES: Record<BoardColumn, string> = {
   closed: 'Encerrados',
 };
 
-const PAYMENT_LABELS: Record<PaymentMethod, string> = {
+export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   cash: 'Dinheiro',
   pix: 'Pix',
   credit: 'Cartão de crédito',

@@ -119,6 +119,11 @@ export function useOrderBoard() {
     clearTimeout(timer);
   }
 
+  /** Junta um pedido que veio de uma ação, pelo mesmo mergeOrders (fica a versão maior). */
+  function upsert(order: StaffOrder) {
+    orders.value = mergeOrders(orders.value, [order]);
+  }
+
   function selectUnit(id: string) {
     remember(id);
     unitId.value = id;
@@ -126,5 +131,18 @@ export function useOrderBoard() {
     void poll();
   }
 
-  return { units, unitId, orders, now, columns, loading, error, offline, start, stop, selectUnit };
+  return {
+    units,
+    unitId,
+    orders,
+    now,
+    columns,
+    loading,
+    error,
+    offline,
+    start,
+    stop,
+    selectUnit,
+    upsert,
+  };
 }

@@ -2,12 +2,25 @@
 import { useQuasar } from 'quasar';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import OrderCard from '../components/OrderCard.vue';
+import OrderDetailDialog from '../components/OrderDetailDialog.vue';
 import { cardView, COLUMN_TITLES, type BoardColumn } from '../order-board';
 import { OFFLINE_MESSAGE, useOrderBoard } from '../useOrderBoard';
 
 const $q = useQuasar();
-const { units, unitId, now, columns, loading, error, offline, start, stop, selectUnit } =
-  useOrderBoard();
+const {
+  units,
+  unitId,
+  orders,
+  now,
+  columns,
+  loading,
+  error,
+  offline,
+  start,
+  stop,
+  selectUnit,
+  upsert,
+} = useOrderBoard();
 
 const OPEN_COLUMNS: BoardColumn[] = ['new', 'in_progress', 'ready'];
 const ALL_COLUMNS: BoardColumn[] = [...OPEN_COLUMNS, 'closed'];
@@ -16,6 +29,9 @@ const wide = computed(() => $q.screen.gt.sm);
 const tab = ref<BoardColumn>('new');
 const unitOptions = computed(() => units.value.map((u) => ({ label: u.name, value: u.id })));
 const unitName = computed(() => units.value.find((u) => u.id === unitId.value)?.name ?? '');
+// Guarda o id, não o pedido: a consulta periódica atualiza o que está aberto.
+const openId = ref<string | null>(null);
+const openOrder = computed(() => orders.value.find((o) => o.id === openId.value) ?? null);
 const views = (column: BoardColumn) =>
   now.value
     ? columns.value[column].map((order) => ({ id: order.id, view: cardView(order, now.value!) }))
@@ -61,7 +77,12 @@ onUnmounted(stop);
             <h2 class="text-subtitle1 text-weight-bold q-mt-none">
               {{ COLUMN_TITLES[column] }} ({{ columns[column].length }})
             </h2>
-            <OrderCard v-for="item in views(column)" :key="item.id" :view="item.view" />
+            <OrderCard
+              v-for="item in views(column)"
+              :key="item.id"
+              :view="item.view"
+              @open="openId = item.id"
+            />
             <p v-if="columns[column].length === 0" class="text-grey-7">Nenhum pedido.</p>
           </div>
         </div>
@@ -69,7 +90,12 @@ onUnmounted(stop);
           class="q-mt-md"
           :label="`${COLUMN_TITLES.closed} (${columns.closed.length})`"
         >
-          <OrderCard v-for="item in views('closed')" :key="item.id" :view="item.view" />
+          <OrderCard
+            v-for="item in views('closed')"
+            :key="item.id"
+            :view="item.view"
+            @open="openId = item.id"
+          />
           <p v-if="columns.closed.length === 0" class="text-grey-7">Nenhum pedido.</p>
         </q-expansion-item>
       </div>
@@ -85,7 +111,12 @@ onUnmounted(stop);
         </q-tabs>
         <q-tab-panels v-model="tab" animated>
           <q-tab-panel v-for="column in ALL_COLUMNS" :key="column" :name="column">
-            <OrderCard v-for="item in views(column)" :key="item.id" :view="item.view" />
+            <OrderCard
+              v-for="item in views(column)"
+              :key="item.id"
+              :view="item.view"
+              @open="openId = item.id"
+            />
             <p v-if="columns[column].length === 0" class="text-grey-7">Nenhum pedido.</p>
           </q-tab-panel>
         </q-tab-panels>
@@ -94,5 +125,6 @@ onUnmounted(stop);
     <p v-else-if="!loading && !error && units.length === 0" class="text-grey-7">
       Nenhuma unidade disponível.
     </p>
+    <OrderDetailDialog :order="openOrder" :upsert="upsert" @close="openId = null" />
   </q-page>
 </template>
