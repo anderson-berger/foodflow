@@ -1,0 +1,98 @@
+<script setup lang="ts">
+import { useQuasar } from 'quasar';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import OrderCard from '../components/OrderCard.vue';
+import { cardView, COLUMN_TITLES, type BoardColumn } from '../order-board';
+import { OFFLINE_MESSAGE, useOrderBoard } from '../useOrderBoard';
+
+const $q = useQuasar();
+const { units, unitId, now, columns, loading, error, offline, start, stop, selectUnit } =
+  useOrderBoard();
+
+const OPEN_COLUMNS: BoardColumn[] = ['new', 'in_progress', 'ready'];
+const ALL_COLUMNS: BoardColumn[] = [...OPEN_COLUMNS, 'closed'];
+
+const wide = computed(() => $q.screen.gt.sm);
+const tab = ref<BoardColumn>('new');
+const unitOptions = computed(() => units.value.map((u) => ({ label: u.name, value: u.id })));
+const unitName = computed(() => units.value.find((u) => u.id === unitId.value)?.name ?? '');
+const views = (column: BoardColumn) =>
+  now.value
+    ? columns.value[column].map((order) => ({ id: order.id, view: cardView(order, now.value!) }))
+    : [];
+
+onMounted(start);
+onUnmounted(stop);
+</script>
+
+<template>
+  <q-page padding>
+    <div class="row items-center q-col-gutter-md q-mb-md">
+      <h1 class="text-h5 q-my-none col-auto">Pedidos</h1>
+      <div class="col-auto">
+        <q-select
+          v-if="units.length > 1"
+          :model-value="unitId"
+          :options="unitOptions"
+          emit-value
+          map-options
+          outlined
+          dense
+          label="Unidade"
+          style="min-width: 14rem"
+          @update:model-value="selectUnit"
+        />
+        <span v-else>{{ unitName }}</span>
+      </div>
+    </div>
+
+    <q-banner v-if="offline" class="bg-negative text-white q-mb-md" role="alert">
+      {{ OFFLINE_MESSAGE }}
+    </q-banner>
+    <q-banner v-if="error" class="bg-red-1 text-negative q-mb-md" role="alert">
+      {{ error }}
+    </q-banner>
+    <q-spinner v-if="loading" size="2em" aria-label="Carregando" />
+
+    <template v-if="unitId">
+      <div v-if="wide">
+        <div class="row q-col-gutter-md">
+          <div v-for="column in OPEN_COLUMNS" :key="column" class="col-4">
+            <h2 class="text-subtitle1 text-weight-bold q-mt-none">
+              {{ COLUMN_TITLES[column] }} ({{ columns[column].length }})
+            </h2>
+            <OrderCard v-for="item in views(column)" :key="item.id" :view="item.view" />
+            <p v-if="columns[column].length === 0" class="text-grey-7">Nenhum pedido.</p>
+          </div>
+        </div>
+        <q-expansion-item
+          class="q-mt-md"
+          :label="`${COLUMN_TITLES.closed} (${columns.closed.length})`"
+        >
+          <OrderCard v-for="item in views('closed')" :key="item.id" :view="item.view" />
+          <p v-if="columns.closed.length === 0" class="text-grey-7">Nenhum pedido.</p>
+        </q-expansion-item>
+      </div>
+
+      <div v-else>
+        <q-tabs v-model="tab" dense align="justify">
+          <q-tab
+            v-for="column in ALL_COLUMNS"
+            :key="column"
+            :name="column"
+            :label="`${COLUMN_TITLES[column]} (${columns[column].length})`"
+          />
+        </q-tabs>
+        <q-tab-panels v-model="tab" animated>
+          <q-tab-panel v-for="column in ALL_COLUMNS" :key="column" :name="column">
+            <OrderCard v-for="item in views(column)" :key="item.id" :view="item.view" />
+            <p v-if="columns[column].length === 0" class="text-grey-7">Nenhum pedido.</p>
+          </q-tab-panel>
+        </q-tab-panels>
+      </div>
+    </template>
+    <p v-else-if="!loading && !error && units.length === 0" class="text-grey-7">
+      Nenhuma unidade disponível.
+    </p>
+  </q-page>
+</template>

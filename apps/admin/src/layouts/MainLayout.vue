@@ -35,6 +35,10 @@ async function logout() {
     <q-drawer v-model="drawer" show-if-above bordered>
       <q-list>
         <q-item-label header>{{ session.me?.activeTenant?.name }}</q-item-label>
+        <q-item v-if="session.can('orders.read')" clickable to="/pedidos">
+          <q-item-section avatar><q-icon name="receipt_long" /></q-item-section>
+          <q-item-section>Pedidos</q-item-section>
+        </q-item>
         <q-item v-if="session.can('units.read')" clickable to="/unidades">
           <q-item-section avatar><q-icon name="store" /></q-item-section>
           <q-item-section>Unidades</q-item-section>
