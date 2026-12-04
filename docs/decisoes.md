@@ -174,6 +174,7 @@ Propostas pela spec 006 ([`specs/006-pedido.md`](specs/006-pedido.md), seção 3
 | 83 | Fidelidade por cashback na v1: saldo por telefone, sem saque, usado como desconto; usar o saldo exige confirmar o telefone por código (OTP só nesse momento) (02/12/2026) | Proposta | — |
 | 113 | A H1 é assumida como "não depende": o piloto não precisa que o pedido caia no Consumer. Sem contato com o cliente ainda, o plano segue o caminho de menor resistência, e a H1 deixa de travar a spec 006. Se a resposta vier "depende", o Marco 1 segue e a escolha entre integrar e trocar de piloto é feita antes do Marco 2 (`produto-v1.md`, H1) (03/12/2026) | Travada | — |
 | 114 | O token de acompanhamento é gerado pela loja (32 bytes aleatórios, base64url) e enviado no checkout com a `idempotencyKey`; o servidor guarda só o hash. Assim, um pedido repetido pela idempotência devolve o mesmo token. Ajusta a 107 (03/12/2026) | Travada | — |
+| 116 | O token de acompanhamento não vai no caminho da URL. Na loja, ele fica no fragmento (`/pedido#<token>`), que o navegador não envia ao servidor nem no `Referer`; na API, vai no header `X-Order-Token` de `GET …/orders/track`. O log não grava headers e mascara o caminho como defesa extra. O CloudFront repassa o header à API (Marco 2). Ajusta a 107 e as seções 9.2 e 10.3 da spec 006 (04/12/2026). O número 115 está reservado pela branch `docs/economia-de-contexto` | Travada | — |
 
 ## Forma de trabalho
 

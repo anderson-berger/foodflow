@@ -7,7 +7,7 @@
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). Concluídas: `pedidos/migration`, `pedidos/contratos`, `carrinho/entrada-no-item`, `pedidos/base-do-checkout` e `pedidos/api-checkout` (PRs #71 a #75). Liberada: `loja/checkout`.
+**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). Concluídas: `pedidos/migration`, `pedidos/contratos`, `carrinho/entrada-no-item`, `pedidos/base-do-checkout`, `pedidos/api-checkout` e `loja/checkout` (PRs #71 a #76). Liberadas, em paralelo: `pedidos/acompanhamento` e `pedidos/api-painel`.
 
 Risco à vista: a **H1** está assumida, não respondida. Se vier "depende", a decisão entre integrar e trocar de piloto é tomada antes do Marco 2 (`produto-v1.md`, H1).
 
@@ -132,9 +132,9 @@ Duas fatias: 006a (pedido gravado, do carrinho à página do pedido) e 006b (ope
 | 3 | [`carrinho/entrada-no-item`](specs/006/carrinho-entrada-no-item.md) | carrinho | — | Haiku | | **Concluída (PR #73)** |
 | 4a | [`pedidos/base-do-checkout`](specs/006/pedidos-base-do-checkout.md) | pedidos | 1, 2 | Sonnet | ✔ | **Concluída (PR #74)** |
 | 4b | [`pedidos/api-checkout`](specs/006/pedidos-api-checkout.md) | pedidos | 4a | Sonnet | ✔ | **Concluída (PR #75)** |
-| 5 | [`loja/checkout`](specs/006/loja-checkout.md) | loja | 3, 4b | Sonnet | | **Liberada** |
-| 6 | `pedidos/acompanhamento` | pedidos | 5 | Sonnet | | Bloqueada |
-| 7 | `pedidos/api-painel` | pedidos | 4b | Sonnet | ✔ | Bloqueada |
+| 5 | [`loja/checkout`](specs/006/loja-checkout.md) | loja | 3, 4b | Sonnet | | **Concluída (PR #76)** |
+| 6 | [`pedidos/acompanhamento`](specs/006/pedidos-acompanhamento.md) | pedidos | 5 | Sonnet | | **Liberada** |
+| 7 | [`pedidos/api-painel`](specs/006/pedidos-api-painel.md) | pedidos | 4b | Sonnet | ✔ | **Liberada** |
 | 8 | `admin/painel-pedidos` | admin | 7 | Sonnet | | Bloqueada |
 | 9 | `pedidos/cancelamento-automatico` | pedidos | 8 | Sonnet | ✔ | Bloqueada |
 | 10 | `pedidos/comanda` | pedidos | 8, H5 | Sonnet | | Bloqueada |
