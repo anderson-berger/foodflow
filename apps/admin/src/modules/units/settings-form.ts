@@ -19,6 +19,7 @@ export interface SettingsForm {
   pickupMax: string;
   payments: UnitSettings['payments'];
   pix: { keyType: PixKeyType; key: string; merchantName: string; merchantCity: string };
+  autoCancelMinutes: number | null;
 }
 
 /** O que a API devolve para uma unidade sem linha de configurações. */
@@ -31,6 +32,7 @@ export const NO_SETTINGS: UnitSettings = {
   pickupMinutes: null,
   payments: { cash: false, pix: false, credit: false, debit: false, mealVoucher: false },
   pix: null,
+  autoCancelMinutes: null,
   version: 0,
   createdAt: null,
   updatedAt: null,
@@ -42,6 +44,11 @@ export const PIX_KEY_TYPES: { value: PixKeyType; label: string }[] = [
   { value: 'email', label: 'E-mail' },
   { value: 'phone', label: 'Telefone' },
   { value: 'random', label: 'Chave aleatória' },
+];
+
+export const AUTO_CANCEL_OPTIONS: { value: number | null; label: string }[] = [
+  { value: null, label: 'Desligado' },
+  ...[5, 10, 15, 20, 30, 45, 60].map((value) => ({ value, label: `${value} min` })),
 ];
 
 export const PAYMENT_LABELS = [
@@ -69,6 +76,7 @@ export function toSettingsForm(settings: UnitSettings): SettingsForm {
       merchantName: settings.pix?.merchantName ?? '',
       merchantCity: settings.pix?.merchantCity ?? '',
     },
+    autoCancelMinutes: settings.autoCancelMinutes,
   };
 }
 
@@ -136,6 +144,7 @@ export function toPutSettings(form: SettingsForm, version: number): PutUnitSetti
           merchantCity: form.pix.merchantCity.trim(),
         }
       : null,
+    autoCancelMinutes: form.autoCancelMinutes,
   };
 }
 

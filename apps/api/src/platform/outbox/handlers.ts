@@ -1,5 +1,7 @@
 // Registro type → handlers (spec 000, seção 11). A entrega é pelo menos uma vez: todo handler
 // precisa ser idempotente. Efeitos no banco feitos pelo tx commitam junto com o 'processed'.
+import { autoCancelDue } from '../../modules/orders/index.js';
+import type { Clock } from '../clock.js';
 import type { TenantTx } from '../db/with-tenant.js';
 import type { Logger } from '../log.js';
 import type { OutboxEventRow } from './outbox.repo.js';
@@ -18,6 +20,9 @@ const logEvent =
     return Promise.resolve();
   };
 
-export function createHandlers(logger: Logger): HandlerRegistry {
-  return new Map([['unit.status_changed', [logEvent(logger)]]]);
+export function createHandlers(logger: Logger, clock: Clock): HandlerRegistry {
+  return new Map([
+    ['unit.status_changed', [logEvent(logger)]],
+    ['order.auto_cancel_due', [autoCancelDue(clock)]],
+  ]);
 }

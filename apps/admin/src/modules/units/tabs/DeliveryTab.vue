@@ -4,6 +4,7 @@ import { reactive, ref, watch } from 'vue';
 import { api } from '../../../boot/api';
 import { parseReais } from '../../pizza-catalog/money';
 import {
+  AUTO_CANCEL_OPTIONS,
   movedIds,
   neighborhoodError,
   toNeighborhoodForm,
@@ -138,6 +139,16 @@ async function submit() {
         label="Pedido mínimo (R$)"
         hint="0,00 = sem mínimo"
         inputmode="decimal"
+        :disable="!canManage"
+      />
+
+      <q-select
+        v-model="form.autoCancelMinutes"
+        :options="AUTO_CANCEL_OPTIONS"
+        emit-value
+        map-options
+        label="Cancelar pedido sem resposta"
+        hint="Pedido que ficar em Novos esse tempo é cancelado sozinho."
         :disable="!canManage"
       />
 

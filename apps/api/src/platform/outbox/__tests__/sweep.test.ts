@@ -38,7 +38,7 @@ describe('O6. o disparo falha', () => {
     await expect(eventsOf(unitId)).resolves.toMatchObject([{ status: 'pending' }]);
 
     const { logger } = captureLogger();
-    await runSweep({ clock, logger, handlers: createHandlers(logger) });
+    await runSweep({ clock, logger, handlers: createHandlers(logger, clock) });
 
     await expect(eventsOf(unitId)).resolves.toMatchObject([{ status: 'processed' }]);
   });

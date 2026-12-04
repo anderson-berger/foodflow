@@ -107,6 +107,16 @@ describe('cardView', () => {
     expect(paid.pixPending).toBe(false);
   });
 
+  it('N6: cancela em N min, só em pending e com prazo', () => {
+    const due = (ms: number) => new Date(Date.parse(NOW) + ms).toISOString();
+    const pending = staffOrder({ autoCancelAt: due(9 * 60_000 + 10_000) });
+
+    expect(cardView(pending, NOW).cancelInMinutes).toBe(10);
+    expect(cardView({ ...pending, status: 'accepted' }, NOW).cancelInMinutes).toBeNull();
+    expect(cardView(staffOrder({ autoCancelAt: null }), NOW).cancelInMinutes).toBeNull();
+    expect(cardView(staffOrder({ autoCancelAt: due(-60_000) }), NOW).cancelInMinutes).toBe(0);
+  });
+
   it('minutos nunca ficam negativos', () => {
     expect(cardView(staffOrder({ createdAt: at(-60_000) }), NOW).minutes).toBe(0);
   });

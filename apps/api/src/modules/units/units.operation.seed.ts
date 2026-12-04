@@ -35,6 +35,7 @@ export const DEMO_OPERATION: Record<'forno-alto' | 'nonna-verde', UnitOperationS
         merchantName: 'Forno Alto',
         merchantCity: 'Sao Paulo',
       },
+      autoCancelMinutes: null,
     },
     neighborhoods: [
       { name: 'Centro', feeCents: 300 },
@@ -54,6 +55,7 @@ export const DEMO_OPERATION: Record<'forno-alto' | 'nonna-verde', UnitOperationS
       pickupMinutes: null,
       payments: { cash: true, pix: false, credit: true, debit: true, mealVoucher: false },
       pix: null,
+      autoCancelMinutes: null,
     },
     neighborhoods: [],
   },

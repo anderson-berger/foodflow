@@ -106,6 +106,15 @@ describe('settings-form', () => {
     payments: { ...NO_SETTINGS.payments, cash: true },
   });
 
+  it('N7: autoCancelMinutes vai e volta igual', () => {
+    for (const autoCancelMinutes of [30, null]) {
+      const form = toSettingsForm({ ...NO_SETTINGS, autoCancelMinutes });
+
+      expect(form.autoCancelMinutes).toBe(autoCancelMinutes);
+      expect(toPutSettings(form, 1).autoCancelMinutes).toBe(autoCancelMinutes);
+    }
+  });
+
   it('M3: modo por bairro sem bairro ativo', () => {
     const form = { ...filled(), deliveryMode: 'neighborhoods' as const };
 

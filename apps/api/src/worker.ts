@@ -8,6 +8,6 @@ import { runSweep } from './platform/outbox/sweep.js';
 
 initDb(loadConfig().db);
 const logger = createLogger();
-const deps = { clock: systemClock, handlers: createHandlers(logger), logger };
+const deps = { clock: systemClock, handlers: createHandlers(logger, systemClock), logger };
 
 export const handler = (): Promise<void> => runSweep(deps);

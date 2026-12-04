@@ -19,6 +19,7 @@ const SETTINGS = {
   pickupMinutes: { min: 20, max: 30 },
   payments: { cash: true, pix: false, credit: false, debit: false, mealVoucher: false },
   pix: null,
+  autoCancelMinutes: null,
 };
 
 /** Todo endpoint com :unitId. Rota nova sem entrada aqui faz o primeiro teste falhar. */

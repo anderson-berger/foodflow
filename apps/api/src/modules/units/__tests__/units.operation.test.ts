@@ -22,6 +22,7 @@ const settings = (overrides: Partial<PutUnitSettingsInput> = {}): PutUnitSetting
   pickupMinutes: null,
   payments: { cash: true, pix: false, credit: false, debit: false, mealVoucher: false },
   pix: null,
+  autoCancelMinutes: null,
   ...overrides,
 });
 
@@ -67,6 +68,7 @@ describe('O14. unidade nova', () => {
         pickupMinutes: null,
         payments: { cash: false, pix: false, credit: false, debit: false, mealVoucher: false },
         pix: null,
+        autoCancelMinutes: null,
         version: 0,
         createdAt: null,
         updatedAt: null,
@@ -304,6 +306,38 @@ describe('O12. prévia do Pix', () => {
     await send('PUT', '/settings', settings());
     const noKey = await send('POST', '/pix-preview', { amountCents: 100 });
     expect(await errorCode(noKey)).toBe('pix_not_configured');
+  });
+});
+
+describe('N3 e N4. cancelamento automático', () => {
+  it('N3. 4, 61 e 2,5 → 400', async () => {
+    const { send } = await setup();
+    for (const autoCancelMinutes of [4, 61, 2.5]) {
+      const res = await send('PUT', '/settings', settings({ autoCancelMinutes }));
+      expect(res.status).toBe(400);
+    }
+  });
+
+  it('N4. 15 e depois null: o GET devolve o valor e a coluna acompanha', async () => {
+    const { send, operation, tenantId, unitId } = await setup();
+    const column = () =>
+      withTenant({ tenantId, accountId: null }, (tx) =>
+        tx
+          .selectFrom('unitSettings')
+          .select('autoCancelMinutes')
+          .where('unitId', '=', unitId)
+          .executeTakeFirstOrThrow(),
+      );
+
+    const on = await send('PUT', '/settings', settings({ autoCancelMinutes: 15 }));
+    expect(on.status).toBe(200);
+    expect((await operation()).settings.autoCancelMinutes).toBe(15);
+    expect((await column()).autoCancelMinutes).toBe(15);
+
+    const off = await send('PUT', '/settings', settings({ version: 1, autoCancelMinutes: null }));
+    expect(off.status).toBe(200);
+    expect((await operation()).settings.autoCancelMinutes).toBeNull();
+    expect((await column()).autoCancelMinutes).toBeNull();
   });
 });
 

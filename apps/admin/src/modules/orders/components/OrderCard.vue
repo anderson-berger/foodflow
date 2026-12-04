@@ -27,7 +27,10 @@ const emit = defineEmits<{ open: [] }>();
         <span class="text-weight-medium">{{ formatCents(view.totalCents) }}</span>
         <span class="text-caption">{{ view.payment }}</span>
       </div>
-      <q-badge v-if="view.pixPending" color="orange" class="q-mt-xs">Pix pendente</q-badge>
+      <q-badge v-if="view.pixPending" color="orange" class="q-mt-xs q-mr-xs">Pix pendente</q-badge>
+      <q-badge v-if="view.cancelInMinutes !== null" color="red" class="q-mt-xs">
+        cancela em {{ view.cancelInMinutes }} min
+      </q-badge>
     </q-card-section>
   </q-card>
 </template>
