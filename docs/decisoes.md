@@ -160,6 +160,20 @@ Propostas pela spec 006 ([`specs/006-pedido.md`](specs/006-pedido.md), seção 3
 | 111 | Comanda pelo navegador, CSS de 80 mm e `window.print()`; impressão sem diálogo pela configuração do Chrome (03/12/2026) | Travada | — |
 | 112 | Cancelamento automático por evento do outbox agendado para `auto_cancel_at`, com handler idempotente (03/12/2026) | Travada | — |
 
+## Spec 007 — Aparência
+
+Da [spec 007](specs/007-aparencia.md), seção 3.2. Aprovadas pelo usuário em 04/12/2026; na 117, ele escolheu a URL assinada no lugar do envio pela API.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 117 | Imagem enviada por URL assinada para uma chave temporária; a API confirma, confere os bytes e as medidas, copia para a chave final e apaga a temporária (04/12/2026) | Aceita | ADR-003 |
+| 118 | O navegador do admin corta, redimensiona e recodifica a imagem (WebP, ou JPEG onde não houver WebP) nas medidas fixas; o servidor não processa imagem (04/12/2026) | Aceita | — |
+| 119 | Armazenamento atrás da interface `ImageStorage`: disco local em dev e e2e (com a URL assinada emulada por rota só de dev), S3 em stage e prod; chave `t/<tenantId>/<tipo>/<uuid>.<ext>` gerada pelo servidor (04/12/2026) | Aceita | ADR-003 |
+| 120 | Imagens em `/img/<chave>` na mesma origem: em dev pela API, na AWS pelo CloudFront direto do S3; chave nova a cada envio e cache `immutable` (04/12/2026) | Aceita | — |
+| 121 | Trocar ou remover imagem apaga o objeto antigo pelo outbox (`image.discarded`, handler idempotente) (04/12/2026) | Aceita | — |
+| 122 | Aparência e fotos pedem `catalog.manage` (dono e gerente); sem permissão nova (04/12/2026) | Aceita | — |
+| 123 | As listas de tokens do tema (id, nome e cor) nascem na 007, em `packages/contracts`, com o teste de contraste AA; a `deriveTheme` da 003b parte delas (04/12/2026) | Aceita | — |
+
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |
