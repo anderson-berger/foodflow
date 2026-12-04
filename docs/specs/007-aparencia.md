@@ -1,6 +1,6 @@
 # Spec 007 — Aparência
 
-> Épico: Loja · Versão: rascunho (04/12/2026) · Status: **em validação** (falta o "Como funciona" e as decisões da seção 3.2)
+> Épico: Loja · Versão: rascunho (04/12/2026) · Status: **em validação**: "Como funciona" validado pelo usuário (04/12/2026); faltam as decisões da seção 3.2
 > Gabarito: Spec 000 (Unidades), 004 e 006. Tudo que esta spec não diz segue a 000.
 > Roteiro: [`ROADMAP.md`](../ROADMAP.md), Marco 2, item 5. Escopo do produto: [`produto-v1.md`](../produto-v1.md), 5.1 ("Identidade do restaurante") e 5.2 ("Aparência"). Base visual: [spec 003](003-loja-standard.md), seção 5.2.
 > As tarefas saem depois da validação, em `docs/specs/007/`.
@@ -15,7 +15,7 @@ O restaurante põe a identidade dele na loja sem pedir nada a nós: logo, capa, 
 2. No cadastro de cada produto e de cada sabor, envia uma foto.
 3. O navegador do admin corta e reduz a imagem antes de enviar: o restaurante pode mandar a foto do celular, sem editar.
 4. O servidor confere se o arquivo é mesmo uma imagem do tamanho certo, guarda com um nome que ele mesmo gera e troca a imagem antiga.
-5. A loja recebe os endereços das imagens e o tema junto com o cardápio e mostra tudo.
+5. A loja recebe os endereços das imagens e o tema junto com o cardápio. As imagens aparecem já na loja de hoje; o tema aparece quando a loja ganhar o visual Balcão (003b).
 6. As cores vêm de uma lista testada: qualquer combinação escolhida fica legível.
 7. Trocar uma imagem apaga a antiga em segundo plano. Remover volta ao padrão (sigla no lugar do logo, desenho da pizza no lugar da foto).
 
