@@ -382,3 +382,64 @@ export function staffOrder(overrides: Partial<StaffOrder> = {}): StaffOrder {
     ...overrides,
   };
 }
+
+type StaffItem = StaffOrder['items'][number];
+type PizzaItem = Extract<StaffItem, { kind: 'pizza' }>;
+type ProductItem = Extract<StaffItem, { kind: 'product' }>;
+
+/** Um item de pizza de um sabor só (Calabresa, Grande), sem adicional. */
+export function staffPizzaItem(overrides: Partial<PizzaItem> = {}): PizzaItem {
+  return {
+    kind: 'pizza',
+    position: 0,
+    quantity: 1,
+    name: 'Pizza',
+    sizeName: 'Grande',
+    unitPriceCents: 6490,
+    totalCents: 6490,
+    notes: null,
+    quote: {
+      pricingRule: 'highest',
+      baseCents: 6490,
+      optionsCents: 0,
+      unitPriceCents: 6490,
+      totalCents: 6490,
+      summary: 'Calabresa',
+      fractions: [
+        {
+          position: 0,
+          flavorId: '00000000-0000-4000-8000-0000000000a1',
+          flavorName: 'Calabresa',
+          label: '1/1',
+        },
+      ],
+      options: [],
+    },
+    ...overrides,
+  };
+}
+
+/** Um item de produto (Coca-Cola, 2 L), sem adicional. */
+export function staffProductItem(overrides: Partial<ProductItem> = {}): ProductItem {
+  return {
+    kind: 'product',
+    position: 0,
+    quantity: 1,
+    name: 'Coca-Cola',
+    sizeName: null,
+    unitPriceCents: 1400,
+    totalCents: 1400,
+    notes: null,
+    quote: {
+      productId: '00000000-0000-4000-8000-0000000000b1',
+      productName: 'Coca-Cola',
+      variantId: '00000000-0000-4000-8000-0000000000b2',
+      variantName: '2 L',
+      options: [],
+      unitPriceCents: 1400,
+      totalCents: 1400,
+      summary: 'Coca-Cola · 2 L',
+    },
+    ...overrides,
+  };
+}

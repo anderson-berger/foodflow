@@ -3,10 +3,20 @@ import { formatCents } from '../../pizza-catalog/money';
 import type { OrderCardView } from '../order-board';
 
 defineProps<{ view: OrderCardView }>();
+const emit = defineEmits<{ open: [] }>();
 </script>
 
 <template>
-  <q-card flat bordered class="q-mb-sm">
+  <q-card
+    flat
+    bordered
+    v-ripple
+    role="button"
+    tabindex="0"
+    class="q-mb-sm cursor-pointer"
+    @click="emit('open')"
+    @keydown.enter="emit('open')"
+  >
     <q-card-section class="q-pa-sm">
       <div class="row items-baseline justify-between">
         <span class="text-h5 text-weight-bold">#{{ view.number }}</span>
