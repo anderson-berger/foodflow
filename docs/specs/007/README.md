@@ -18,7 +18,7 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 
 | Ordem | Tarefa (ID) | Módulo | Entrega | Depende de | Modelo | Revisão Opus | Critérios |
 |---|---|---|---|---|---|---|---|
-| 1 | `aparencia/listas-tema` | aparencia | Listas de cor, fundo, fonte e raio em `contracts`, `ThemeTokens`, `Appearance` e os contratos de envio; teste de contraste | — | Sonnet | | V7 |
+| 1 | [`aparencia/listas-tema`](aparencia-listas-tema.md) | aparencia | Listas de cor, fundo, fonte e raio em `contracts`, `ThemeTokens`, `Appearance` e os contratos de envio; teste de contraste | — | Sonnet | | V7 |
 | 2 | `aparencia/migration` | aparencia | `tenant_appearance` com RLS e checks pelos ids das listas; `photo_key` em `products` e `pizza_flavors` | 1 | Sonnet | ✔ | Seção 5 |
 | 3 | `imagens/armazenamento` | imagens | `ImageStorage` com os adaptadores de disco e S3, leitura do cabeçalho (WebP e JPEG), rotas só de dev (`/api/dev/uploads`, `/img/*`), `POST /staff/images/uploads` e o handler do `image.discarded` | 1 | Sonnet | ✔ | I1, I3 a I6, V1, V3 |
 | 4 | `aparencia/api` | aparencia | `GET` e `PUT` do tema, confirmar e remover logo e capa, `appearance` no `PublicStore`, `api-client` | 2, 3 | Sonnet | ✔ | I2, I7, V2, V3b, V4, V6, V9 |

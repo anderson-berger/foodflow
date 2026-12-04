@@ -154,7 +154,7 @@ O `PUT` de imagem (a confirmação) não leva `version`: a última vence. Duas p
 | V4 | Trocar o logo duas vezes | Uma chave nova a cada vez; dois `image.discarded` com as chaves antigas; o handler apaga, e rodar de novo não falha |
 | V5 | Foto em produto de outro tenant | `404`; nada gravado no armazenamento |
 | V6 | `PublicStore` sem linha de aparência | O tema padrão, `logoUrl` e `coverUrl` nulos |
-| V7 | Cada cor × cada fundo das listas | Texto branco sobre a cor ≥ 4,5:1; a cor sobre o fundo ≥ 3:1 |
+| V7 | Cada cor × cada fundo das listas | Texto branco sobre a cor ≥ 4,5:1; a cor sobre o fundo ≥ 4,5:1 (a primária também é cor de link) |
 | V8 | `cropRect` de 4000 × 3000 para quadrado · para 8:3 | Centro, 3000 × 3000 · 4000 × 1500 |
 | V9 | Matriz papel × rota | Atendente, cozinha e courier: `403` no `PUT` e no `DELETE` |
 | V10 | Ponta a ponta (e2e) | Enviar logo e foto no admin; a loja mostra os dois |
