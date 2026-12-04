@@ -1,0 +1,283 @@
+// O checkout sem visual (spec 006, 10.2): junta a loja, o carrinho, o formulário e a
+// tentativa, e faz o pedido. A página só desenha.
+import { ApiError, createApiClient } from '@foodflow/api-client';
+import { ERRORS, type ErrorCode } from '@foodflow/contracts';
+import { computed, reactive, readonly, shallowRef, watch } from 'vue';
+import { useCartStore } from '../cart/cart.js';
+import { formatCents } from '../format.js';
+import { primaryUnit } from '../operation/status-text.js';
+import { useStorefrontStore } from '../storefront/storefront.js';
+import { useAttemptStore } from './attempt.js';
+import { forgetCustomer, loadCustomer, saveCustomer } from './customer-storage.js';
+import {
+  emptyForm,
+  MAX_ITEMS,
+  toPlaceOrderInput,
+  validateForm,
+  type CheckoutForm,
+  type FormErrors,
+} from './form.js';
+import { addOrder } from './orders-storage.js';
+import {
+  feeCents,
+  fulfillmentOptions,
+  minutesOf,
+  paymentOptions,
+  shortfallCents,
+  totalCents,
+  type StoreUnit,
+} from './options.js';
+
+const RELOAD_STORE_CODES: readonly string[] = [
+  'store_closed',
+  'below_min_order',
+  'neighborhood_not_found',
+  'fulfillment_unavailable',
+  'payment_method_unavailable',
+  'unit_not_found',
+];
+const TOO_MANY = 'Muitos pedidos seguidos. Tente em alguns minutos.';
+const NETWORK = 'Não foi possível enviar. Tente de novo.';
+const CHANGED = 'Os valores mudaram. Confira o total.';
+
+const messageOf = (code: string) => (code in ERRORS ? ERRORS[code as ErrorCode].message : NETWORK);
+
+/** O índice do item num erro de `details` com path `items.<i>`. */
+function itemIndexOf(error: ApiError): number | null {
+  for (const detail of error.details ?? []) {
+    const match = /^items\.(\d+)/.exec(detail.path);
+    if (match) return Number(match[1]);
+  }
+  return null;
+}
+
+export function useCheckout() {
+  const api = createApiClient();
+  const storefront = useStorefrontStore();
+  const cart = useCartStore();
+  const attempt = useAttemptStore();
+  const host = () => location.hostname;
+
+  const saved = loadCustomer();
+  const form = reactive<CheckoutForm>(emptyForm());
+  if (saved) {
+    form.name = saved.name;
+    form.phone = saved.phone;
+    form.neighborhoodId = saved.address?.neighborhoodId ?? null;
+    form.addressLine = saved.address?.addressLine ?? '';
+    form.addressDetails = saved.address?.addressDetails ?? '';
+  }
+  const hasSavedCustomer = shallowRef(saved !== null);
+
+  // Unidade (decisão 110): a principal; com mais de uma aberta, o cliente escolhe.
+  const selectedUnitId = shallowRef<string | null>(null);
+  const openUnits = computed(() => storefront.store?.units.filter((u) => u.status.open) ?? []);
+  const unit = computed<StoreUnit | null>(() => {
+    const store = storefront.store;
+    if (!store) return null;
+    return openUnits.value.find((u) => u.id === selectedUnitId.value) ?? primaryUnit(store);
+  });
+  const hasUnitChoice = computed(() => openUnits.value.length > 1);
+
+  const fulfillments = computed(() => (unit.value ? fulfillmentOptions(unit.value) : []));
+  const payments = computed(() => (unit.value ? paymentOptions(unit.value) : []));
+
+  // Tira do formulário o que a unidade não oferece (troca de unidade ou loja recarregada).
+  watch(
+    unit,
+    (current, previous) => {
+      if (!current) return;
+      const known =
+        current.delivery.mode === 'neighborhoods' &&
+        current.delivery.neighborhoods.some((n) => n.id === form.neighborhoodId);
+      if (!known || (previous && previous.id !== current.id)) form.neighborhoodId = null;
+      const options = fulfillmentOptions(current);
+      if (form.fulfillment === null || !options.includes(form.fulfillment)) {
+        form.fulfillment = options.length === 1 ? (options[0] ?? null) : null;
+      }
+      const methods = paymentOptions(current).map((p) => p.value);
+      if (form.paymentMethod === null || !methods.includes(form.paymentMethod)) {
+        form.paymentMethod = methods.length === 1 ? (methods[0] ?? null) : null;
+      }
+    },
+    { immediate: true },
+  );
+
+  const subtotalCents = computed(() => cart.totalCents);
+  const fee = computed(() =>
+    unit.value ? feeCents(unit.value, form.fulfillment, form.neighborhoodId) : null,
+  );
+  const total = computed(() => totalCents(subtotalCents.value, fee.value));
+  const minutes = computed(() => (unit.value ? minutesOf(unit.value, form.fulfillment) : null));
+
+  const status = shallowRef<'idle' | 'sending'>('idle');
+  const errors = shallowRef<FormErrors>({});
+  /** Erro de envio, no alto do formulário. */
+  const message = shallowRef<string | null>(null);
+  /** Aviso de valores que mudaram; o botão passa a "Confirmar pedido". */
+  const notice = shallowRef<string | null>(null);
+  /** A mensagem de cada item com problema, pelo id do item. */
+  const itemErrors = shallowRef<Record<string, string>>({});
+  /** Verdadeiro desde o pedido gravado: o carrinho vazio do sucesso não manda voltar para a loja. */
+  const placed = shallowRef(false);
+
+  const disabledReason = computed<string | null>(() => {
+    const current = unit.value;
+    if (!current) return 'Nenhuma unidade disponível no momento';
+    if (!current.status.open) return 'A loja está fechada agora';
+    if (shortfallCents(current, subtotalCents.value) > 0) {
+      return `Pedido mínimo ${formatCents(current.minOrderCents)}`;
+    }
+    if (cart.count > MAX_ITEMS) return `O pedido leva no máximo ${MAX_ITEMS} itens. Remova alguns.`;
+    return null;
+  });
+  const canSubmit = computed(() => disabledReason.value === null && status.value === 'idle');
+
+  /** Ao abrir a página: carrega a loja e relê o estado dela (pendência 3.2 da 002). */
+  async function open() {
+    await storefront.load();
+    if (storefront.status === 'ready') await storefront.reloadStore();
+  }
+
+  function selectUnit(id: string) {
+    selectedUnitId.value = id;
+  }
+
+  function forgetMe() {
+    forgetCustomer();
+    hasSavedCustomer.value = false;
+    form.name = '';
+    form.phone = '';
+    form.neighborhoodId = null;
+    form.addressLine = '';
+    form.addressDetails = '';
+  }
+
+  function removeItem(id: string) {
+    itemErrors.value = Object.fromEntries(
+      Object.entries(itemErrors.value).filter(([key]) => key !== id),
+    );
+    cart.remove(id);
+  }
+
+  /** Cota de novo cada item, com o preço de agora, e atualiza o carrinho. */
+  async function requote() {
+    const next: Record<string, string> = {};
+    for (const item of [...cart.items]) {
+      try {
+        const quote =
+          item.kind === 'pizza'
+            ? await api.quotePizza(host(), item.input)
+            : await api.quoteProduct(host(), item.input);
+        cart.updateQuote(item.id, quote);
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 422) throw error;
+        next[item.id] = messageOf(error.code);
+      }
+    }
+    itemErrors.value = next;
+  }
+
+  async function fail(error: unknown) {
+    if (!(error instanceof ApiError)) {
+      message.value = NETWORK;
+      return;
+    }
+    if (error.code === 'order_total_changed') {
+      await storefront.reloadStore();
+      await requote();
+      notice.value = CHANGED;
+      return;
+    }
+    const index = itemIndexOf(error);
+    const item = index === null ? undefined : cart.items[index];
+    if (item) {
+      itemErrors.value = { ...itemErrors.value, [item.id]: messageOf(error.code) };
+      return;
+    }
+    if (error.status === 429) {
+      message.value = TOO_MANY;
+      return;
+    }
+    if (RELOAD_STORE_CODES.includes(error.code)) await storefront.reloadStore();
+    message.value = messageOf(error.code);
+  }
+
+  /** Faz o pedido. Devolve o token para a página navegar, ou null se não foi. */
+  async function submit(): Promise<string | null> {
+    const current = unit.value;
+    if (!current || !canSubmit.value) return null;
+    errors.value = validateForm(form, cart.items, current);
+    message.value = null;
+    if (Object.keys(errors.value).length > 0) return null;
+
+    status.value = 'sending';
+    const sent = attempt.ensure();
+    try {
+      const input = toPlaceOrderInput(
+        { ...form, fulfillment: form.fulfillment!, paymentMethod: form.paymentMethod! },
+        cart.items,
+        sent,
+        current,
+      );
+      const result = await api.placeOrder(host(), input);
+      // Nesta ordem (spec 006, 10.2): o aparelho guarda, e só depois a tentativa e o carrinho saem.
+      addOrder({
+        token: result.trackingToken,
+        number: result.number,
+        createdAt: new Date().toISOString(),
+      });
+      saveCustomer({
+        name: form.name,
+        phone: form.phone,
+        ...(form.fulfillment === 'delivery'
+          ? {
+              address: {
+                neighborhoodId: form.neighborhoodId,
+                addressLine: form.addressLine,
+                addressDetails: form.addressDetails,
+              },
+            }
+          : {}),
+      });
+      attempt.discard();
+      placed.value = true;
+      cart.clear();
+      return result.trackingToken;
+    } catch (error) {
+      await fail(error).catch(() => (message.value = NETWORK));
+      return null;
+    } finally {
+      status.value = 'idle';
+    }
+  }
+
+  return {
+    form,
+    unit,
+    openUnits,
+    hasUnitChoice,
+    fulfillments,
+    payments,
+    subtotalCents,
+    feeCents: fee,
+    totalCents: total,
+    minutes,
+    status: readonly(status),
+    errors: readonly(errors),
+    message: readonly(message),
+    notice: readonly(notice),
+    itemErrors: readonly(itemErrors),
+    placed: readonly(placed),
+    hasSavedCustomer: readonly(hasSavedCustomer),
+    disabledReason,
+    canSubmit,
+    open,
+    selectUnit,
+    forgetMe,
+    removeItem,
+    submit,
+  };
+}
+
+export type Checkout = ReturnType<typeof useCheckout>;

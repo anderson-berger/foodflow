@@ -141,6 +141,17 @@ const pizzaItem: PizzaItemInput = {
   options: [],
   quantity: 1,
 };
+const placeOrderInput = {
+  idempotencyKey: '00000000-0000-4000-8000-000000000001',
+  trackingToken: 'A'.repeat(43),
+  unitId: ID,
+  customer: { name: 'Maria Souza', phone: '11987654321' },
+  fulfillment: { type: 'pickup' as const },
+  payment: { method: 'pix' as const },
+  items: [{ kind: 'pizza' as const, input: pizzaItem }],
+  expectedTotalCents: 4990,
+};
+const placeOrderResult = { number: 7, trackingToken: 'A'.repeat(43) };
 const productItem: ProductItemInput = {
   productId: ID,
   variantId: ID,
@@ -546,6 +557,16 @@ const ENDPOINTS: Endpoint[] = [
     error: [422, 'variant_sold_out'],
   },
   {
+    name: 'placeOrder',
+    call: (api) => api.placeOrder('forno-alto.loja.localhost', placeOrderInput),
+    method: 'POST',
+    url: '/api/public/stores/by-host/forno-alto.loja.localhost/orders',
+    sent: placeOrderInput,
+    response: () => json(placeOrderResult, 201),
+    result: placeOrderResult,
+    error: [422, 'store_closed'],
+  },
+  {
     name: 'getStaffPizzaCatalog',
     call: (api) => api.getStaffPizzaCatalog(),
     method: 'GET',
@@ -903,6 +924,7 @@ describe('endpoints', () => {
     ['quotePizza', (api, host) => api.quotePizza(host, pizzaItem)],
     ['getProductCatalog', (api, host) => api.getProductCatalog(host)],
     ['quoteProduct', (api, host) => api.quoteProduct(host, productItem)],
+    ['placeOrder', (api, host) => api.placeOrder(host, placeOrderInput)],
   ])('%s codifica o host na URL', async (_name, call) => {
     const { api, calls } = clientReturning(() => apiError(404, 'not_found'));
 

@@ -1,6 +1,9 @@
 // /api/public/* (spec 000, 10.3; spec 001, 6.1).
+import type { z } from 'zod';
 import {
   PizzaQuote,
+  PlaceOrderInput,
+  PlaceOrderResult,
   ProductQuote,
   PublicPizzaCatalog,
   PublicProductCatalog,
@@ -28,5 +31,9 @@ export function publicApi(request: Request) {
 
     quoteProduct: (host: string, input: ProductItemInput) =>
       request(`${storePath(host)}/products/quote`, ProductQuote, { method: 'POST', body: input }),
+
+    /** 201 e 200 (repetição pela idempotência) têm o mesmo corpo. */
+    placeOrder: (host: string, input: z.input<typeof PlaceOrderInput>) =>
+      request(`${storePath(host)}/orders`, PlaceOrderResult, { method: 'POST', body: input }),
   };
 }

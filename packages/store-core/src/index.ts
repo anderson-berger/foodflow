@@ -18,3 +18,6 @@ export { useAddProduct, type AddProduct } from './product/useAddProduct.js';
 export { useProductBuilder, type ProductBuilder } from './product/useProductBuilder.js';
 // O fromPriceCents da pizza já usa esse nome.
 export { fromPriceCents as productFromPriceCents, isOrderable } from '@foodflow/product-pricing';
+export { maskPhone } from './checkout/form.js';
+export { findOrder as findPlacedOrder } from './checkout/orders-storage.js';
+export { useCheckout, type Checkout } from './checkout/useCheckout.js';
