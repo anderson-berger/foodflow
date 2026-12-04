@@ -1,3 +1,9 @@
 // API pública do módulo: outros módulos só importam daqui.
 export { registerOrdersPublicRoutes } from './orders.public.routes.js';
-export type { OrderAutoCancelDue, OrderCreated } from './orders.events.js';
+export { registerOrdersStaffRoutes } from './orders.staff.routes.js';
+export type {
+  OrderAutoCancelDue,
+  OrderCreated,
+  OrderPaymentChanged,
+  OrderStatusChanged,
+} from './orders.events.js';
