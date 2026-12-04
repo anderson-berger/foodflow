@@ -29,7 +29,7 @@ describe('401', () => {
     handle(apiError(401, 'unauthenticated'));
 
     expect(session.me).toBeNull();
-    expect(push).toHaveBeenCalledWith('/login');
+    expect(push).toHaveBeenCalledWith({ path: '/login', query: { aviso: 'sessao-expirada' } });
   });
 
   it('invalid_credentials não é sessão perdida', async () => {

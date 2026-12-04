@@ -32,7 +32,7 @@ export function createSessionErrorHandler(
       // Sem sessão no store, quem decide para onde ir é o guard.
       if (!session.me) return;
       session.clear();
-      void router.push('/login');
+      void router.push({ path: '/login', query: { aviso: 'sessao-expirada' } });
     } else if (error.code === 'tenant_not_selected' && session.me?.activeTenant) {
       // A empresa ativa deixou de valer (ex.: acesso desativado): volta para a escolha.
       session.load().then(

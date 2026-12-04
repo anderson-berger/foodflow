@@ -35,6 +35,8 @@ export function useOrderBoard() {
   const loading = ref(false);
   const error = ref<string | null>(null);
   const offline = ref(false);
+  // Verdadeiro depois da primeira resposta boa da unidade.
+  const loaded = ref(false);
   const columns = computed(() => groupByColumn(orders.value));
 
   let cursor: string | null = null;
@@ -63,6 +65,7 @@ export function useOrderBoard() {
         result.cursor,
       );
       cursor = result.cursor;
+      loaded.value = true;
       now.value = result.cursor;
       failures = 0;
       offline.value = false;
@@ -93,6 +96,7 @@ export function useOrderBoard() {
     cursor = null;
     failures = 0;
     offline.value = false;
+    loaded.value = false;
     error.value = null;
     loading.value = false;
   }
@@ -140,6 +144,7 @@ export function useOrderBoard() {
     loading,
     error,
     offline,
+    loaded,
     start,
     stop,
     selectUnit,

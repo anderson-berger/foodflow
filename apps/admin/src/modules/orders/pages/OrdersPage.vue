@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import OrderCard from '../components/OrderCard.vue';
 import OrderDetailDialog from '../components/OrderDetailDialog.vue';
 import { cardView, COLUMN_TITLES, type BoardColumn } from '../order-board';
+import { useOrderAlarm } from '../useOrderAlarm';
 import { OFFLINE_MESSAGE, useOrderBoard } from '../useOrderBoard';
 
 const $q = useQuasar();
@@ -16,11 +17,20 @@ const {
   loading,
   error,
   offline,
+  loaded,
   start,
   stop,
   selectUnit,
   upsert,
 } = useOrderBoard();
+
+const alarm = useOrderAlarm({ orders, offline, loaded });
+// O diálogo só abre uma vez por visita; "Continuar sem som" o fecha sem iniciar o turno.
+const askShift = ref(true);
+async function beginShift() {
+  await alarm.startShift();
+  askShift.value = false;
+}
 
 const OPEN_COLUMNS: BoardColumn[] = ['new', 'in_progress', 'ready'];
 const ALL_COLUMNS: BoardColumn[] = [...OPEN_COLUMNS, 'closed'];
@@ -38,7 +48,10 @@ const views = (column: BoardColumn) =>
     : [];
 
 onMounted(start);
-onUnmounted(stop);
+onUnmounted(() => {
+  stop();
+  alarm.stop();
+});
 </script>
 
 <template>
@@ -62,6 +75,22 @@ onUnmounted(stop);
       </div>
     </div>
 
+    <q-banner
+      v-if="!alarm.shiftStarted.value && !askShift"
+      class="bg-warning text-dark q-mb-md"
+      role="alert"
+    >
+      Sem som: os pedidos novos não vão tocar.
+      <template #action>
+        <q-btn flat label="Iniciar turno" @click="beginShift" />
+      </template>
+    </q-banner>
+    <q-banner
+      v-if="alarm.shiftStarted.value && !alarm.notificationsAllowed.value"
+      class="bg-grey-3 q-mb-md"
+    >
+      As notificações estão bloqueadas neste navegador.
+    </q-banner>
     <q-banner v-if="offline" class="bg-negative text-white q-mb-md" role="alert">
       {{ OFFLINE_MESSAGE }}
     </q-banner>
@@ -125,6 +154,19 @@ onUnmounted(stop);
     <p v-else-if="!loading && !error && units.length === 0" class="text-grey-7">
       Nenhuma unidade disponível.
     </p>
+    <q-dialog :model-value="askShift && !alarm.shiftStarted.value" persistent maximized>
+      <q-card class="flex flex-center column q-pa-lg text-center">
+        <q-btn
+          color="primary"
+          size="xl"
+          label="Iniciar turno"
+          data-testid="start-shift"
+          @click="beginShift"
+        />
+        <p class="q-mt-md">Libera o som do alarme e mantém a tela acesa.</p>
+        <q-btn flat no-caps label="Continuar sem som" @click="askShift = false" />
+      </q-card>
+    </q-dialog>
     <OrderDetailDialog :order="openOrder" :upsert="upsert" @close="openId = null" />
   </q-page>
 </template>
