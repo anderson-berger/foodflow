@@ -1,13 +1,13 @@
 # FoodFlow — Roadmap até a v1
 
 > Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no arquivo da tarefa; aqui fica só a ordem, a dependência e o status.
-> Atualizado em: 03/12/2026, depois da 005 inteira entrar na `main` (PRs #58 a #65).
+> Atualizado em: 04/12/2026, depois da `pedidos/acompanhamento` e da `pedidos/api-painel` entrarem na `main` (PRs #77 a #79).
 
 **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). Concluídas: `pedidos/migration`, `pedidos/contratos`, `carrinho/entrada-no-item`, `pedidos/base-do-checkout`, `pedidos/api-checkout` e `loja/checkout` (PRs #71 a #76). Liberadas, em paralelo: `pedidos/acompanhamento` e `pedidos/api-painel`.
+**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). A 006a está concluída: do carrinho à página do pedido (PRs #71 a #76 e #78, com a correção #79). Da 006b, a `pedidos/api-painel` está concluída (PR #77). Próxima: `admin/painel-pedidos`, que tem a dependência na `main` e espera o arquivo da tarefa.
 
 Risco à vista: a **H1** está assumida, não respondida. Se vier "depende", a decisão entre integrar e trocar de piloto é tomada antes do Marco 2 (`produto-v1.md`, H1).
 
@@ -133,9 +133,9 @@ Duas fatias: 006a (pedido gravado, do carrinho à página do pedido) e 006b (ope
 | 4a | [`pedidos/base-do-checkout`](specs/006/pedidos-base-do-checkout.md) | pedidos | 1, 2 | Sonnet | ✔ | **Concluída (PR #74)** |
 | 4b | [`pedidos/api-checkout`](specs/006/pedidos-api-checkout.md) | pedidos | 4a | Sonnet | ✔ | **Concluída (PR #75)** |
 | 5 | [`loja/checkout`](specs/006/loja-checkout.md) | loja | 3, 4b | Sonnet | | **Concluída (PR #76)** |
-| 6 | [`pedidos/acompanhamento`](specs/006/pedidos-acompanhamento.md) | pedidos | 5 | Sonnet | | **Liberada** |
-| 7 | [`pedidos/api-painel`](specs/006/pedidos-api-painel.md) | pedidos | 4b | Sonnet | ✔ | **Liberada** |
-| 8 | `admin/painel-pedidos` | admin | 7 | Sonnet | | Bloqueada |
+| 6 | [`pedidos/acompanhamento`](specs/006/pedidos-acompanhamento.md) | pedidos | 5 | Sonnet | | **Concluída (PR #78)** |
+| 7 | [`pedidos/api-painel`](specs/006/pedidos-api-painel.md) | pedidos | 4b | Sonnet | ✔ | **Concluída (PR #77)** |
+| 8 | `admin/painel-pedidos` | admin | 7 | Sonnet | | Bloqueada (falta o arquivo da tarefa) |
 | 9 | `pedidos/cancelamento-automatico` | pedidos | 8 | Sonnet | ✔ | Bloqueada |
 | 10 | `pedidos/comanda` | pedidos | 8, H5 | Sonnet | | Bloqueada |
 | 11 | `pedidos/aceite` | pedidos | 6, 9, 10 | Sonnet | ✔ | Bloqueada |
