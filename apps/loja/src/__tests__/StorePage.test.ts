@@ -258,20 +258,20 @@ describe('carrinho', () => {
 
     expect(text()).toContain('Calabresa (inteira)');
     expect(text()).toContain('Média');
-    expect(text()).toContain('O pedido online chega na próxima etapa');
+    expect(text()).toContain('Finalizar pedido');
 
     button('Remover')!.click();
     await settle();
 
     expect(all('footer')).toHaveLength(0);
-    expect(text()).not.toContain('O pedido online chega na próxima etapa');
+    expect(text()).not.toContain('Finalizar pedido');
 
     // Um item novo traz a barra de volta, sem reabrir a lista.
     addItem();
     await settle();
 
     expect(all('footer')).toHaveLength(1);
-    expect(text()).not.toContain('O pedido online chega na próxima etapa');
+    expect(text()).not.toContain('Finalizar pedido');
   });
 });
 

@@ -39,5 +39,14 @@ export const useCartStore = defineStore('cart', () => {
     set(items.value.filter((item) => item.id !== id));
   }
 
-  return { items, count, totalCents, add, addProduct, remove };
+  /** Troca a cotação do item, depois de o servidor cotar de novo (checkout). */
+  function updateQuote(id: string, quote: CartItem['quote']) {
+    set(items.value.map((item) => (item.id === id ? ({ ...item, quote } as CartItem) : item)));
+  }
+
+  function clear() {
+    set([]);
+  }
+
+  return { items, count, totalCents, add, addProduct, remove, updateQuote, clear };
 });

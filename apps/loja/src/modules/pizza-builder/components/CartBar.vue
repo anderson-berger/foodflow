@@ -2,15 +2,22 @@
 // A barra do carrinho e a lista dos itens (spec 001, 001c, item 1). Precisa estar num
 // q-layout: o q-footer reserva o espaço, e a barra não cobre o fim da página.
 import { shallowRef } from 'vue';
+import { useRouter } from 'vue-router';
 import { formatCents, useCartStore } from '@foodflow/store-core';
 
 const cart = useCartStore();
+const router = useRouter();
 const open = shallowRef(false);
 
 function remove(id: string) {
   cart.remove(id);
   // Sem isto, a lista reabriria sozinha quando o próximo item entrasse.
   if (cart.count === 0) open.value = false;
+}
+
+function checkout() {
+  open.value = false;
+  void router.push('/checkout');
 }
 </script>
 
@@ -40,7 +47,17 @@ function remove(id: string) {
             </div>
           </li>
         </ul>
-        <q-card-section class="cart__note">O pedido online chega na próxima etapa</q-card-section>
+        <q-card-section>
+          <q-btn
+            class="full-width"
+            unelevated
+            no-caps
+            color="primary"
+            size="lg"
+            label="Finalizar pedido"
+            @click="checkout"
+          />
+        </q-card-section>
       </q-card>
     </q-dialog>
   </q-footer>
@@ -128,9 +145,5 @@ function remove(id: string) {
   flex: 0 0 auto;
   flex-direction: column;
   align-items: flex-end;
-}
-
-.cart__note {
-  color: var(--ff-color-text-muted);
 }
 </style>

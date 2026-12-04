@@ -23,7 +23,7 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | 3 | 006a | `carrinho/entrada-no-item` | carrinho | O item guarda o `input`; chave `ff.cart.v2` | — | Haiku | | K1, K2 |
 | 4a | 006a | `pedidos/base-do-checkout` | pedidos | Limite com chaves livres, `storeOriginGuard` e ADR-002, `outbox.append` com `notBefore`, catálogos lidos no `tx`, `orderingConditions` nas unidades | 1, 2 | Sonnet | ✔ | B1–B15 |
 | 4b | 006a | `pedidos/api-checkout` | pedidos | `POST` do pedido: idempotência, limite, travas, contador, Pix, retrato e eventos; token da loja (decisão 114) | 4a | Sonnet | ✔ | C1–C18 |
-| 5 | 006a | `loja/checkout` | loja | `store-core/checkout` e a página `/checkout` | 3, 4b | Sonnet | | L1–L5 |
+| 5 | 006a | `loja/checkout` | loja | `store-core/checkout` e a página `/checkout` | 3, 4b | Sonnet | | L1–L12 |
 | 6 | 006a | `pedidos/acompanhamento` | pedidos | `GET` público, página `/pedido/:token`, pedidos do aparelho | 5 | Sonnet | | T1–T3 |
 | 7 | 006b | `pedidos/api-painel` | pedidos | Lista com cursor, detalhe, status e pagamento | 4b | Sonnet | ✔ | B1–B8 |
 | 8 | 006b | `admin/painel-pedidos` | admin | Página `/pedidos`, colunas, detalhe, ações, alarme, notificação, "Iniciar turno" | 7 | Sonnet | | M1, M2 |
@@ -52,6 +52,7 @@ entrada-no-item ────────────┘                         
 
 3. **`pedidos/api-checkout` dividida em duas** (03/12/2026, antes de começar). Com a rota, o middleware, o limite, as exportações de três módulos, o outbox e 15 critérios com dois testes de concorrência, ela passava muito de 30 minutos de revisão. A **`pedidos/base-do-checkout`** prepara, fora do módulo de pedidos, o que o checkout usa; a **`pedidos/api-checkout`** monta o pedido. As dependências das tarefas seguintes não mudam: elas esperam a `pedidos/api-checkout`.
 4. **Token de acompanhamento gerado pela loja** (decisão 114, 03/12/2026, ao escrever a `pedidos/api-checkout`). Com só o hash no banco (decisão 107), um pedido repetido pela idempotência não teria como devolver o token. A loja gera o token junto com a `idempotencyKey`, e o `PlaceOrderInput` ganha o campo `trackingToken`.
+5. **`loja/checkout`: página provisória do pedido** (ao escrever a tarefa). A página `/pedido/:token` é da `pedidos/acompanhamento`, que vem depois. Para o cliente não cair na loja sem confirmação, a `loja/checkout` cria a rota com o número do pedido e já grava o `ff.orders.v1`.
 
 Nas próximas tarefas, a condutora roda `db:types` e `typecheck` ao validar uma migration, e procura em `apps/*` as chamadas de uma assinatura que muda.
 
