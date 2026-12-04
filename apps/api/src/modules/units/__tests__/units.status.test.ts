@@ -193,6 +193,7 @@ describe('O11. a chave Pix não sai na loja', () => {
         pickupMinutes: { min: 10, max: 20 },
         payments: { cash: true, pix: true, credit: false, debit: false, mealVoucher: false },
         pix: { keyType: 'random', key: KEY, merchantName: 'Forno Alto', merchantCity: 'Sao Paulo' },
+        autoCancelMinutes: null,
       },
     });
     expect(put.status).toBe(200);

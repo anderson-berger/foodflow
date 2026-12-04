@@ -48,6 +48,7 @@ export function toSettingsValues(
     pixKey: pix ? pixKey : null,
     pixMerchantName: pix?.merchantName ?? null,
     pixMerchantCity: pix?.merchantCity ?? null,
+    autoCancelMinutes: input.autoCancelMinutes,
   };
 }
 
@@ -66,6 +67,7 @@ export function toUnitSettings(row: SettingsRow | undefined): UnitSettings {
       pickupMinutes: null,
       payments: { cash: false, pix: false, credit: false, debit: false, mealVoucher: false },
       pix: null,
+      autoCancelMinutes: null,
       version: 0,
       createdAt: null,
       updatedAt: null,
@@ -95,6 +97,7 @@ export function toUnitSettings(row: SettingsRow | undefined): UnitSettings {
             merchantCity: pixMerchantCity,
           }
         : null,
+    autoCancelMinutes: row.autoCancelMinutes,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

@@ -20,7 +20,7 @@ A unidade está aberta **pelo horário e sem pausa** (D3). A conta é o `opening
 |---|---|---|
 | Unidade | `units` | Um ponto de venda do tenant: nome, telefone, endereço. `paused_until` guarda a pausa até o fim do turno; a coluna `is_open` não é mais usada |
 | Turno | `unit_shifts` | Um intervalo de abertura num dia da semana (0 = domingo), em minutos do dia. `closes_at` menor que `opens_at` vira o dia; igual é 24 h. Até 3 por dia (D1) |
-| Configurações | `unit_settings` | Uma linha por unidade: modo de entrega, taxa fixa, retirada, pedido mínimo, tempos, os 5 pagamentos e a chave Pix. Sem linha, a unidade não vende (entrega e retirada desligadas, nenhum pagamento, `version: 0`) |
+| Configurações | `unit_settings` | Uma linha por unidade: modo de entrega, taxa fixa, retirada, pedido mínimo, tempos, os 5 pagamentos, a chave Pix e o `autoCancelMinutes` (cancelamento automático do pedido sem resposta: nulo = desligado, ou de 5 a 60 min; campo obrigatório no `PUT`, a aba Entrega tem o seletor). Sem linha, a unidade não vende (entrega e retirada desligadas, nenhum pagamento, `version: 0`) |
 | Bairro | `unit_neighborhoods` | Nome, taxa e ordem, por unidade. Nunca se apaga, só se desativa (D7) |
 
 ## Onde está

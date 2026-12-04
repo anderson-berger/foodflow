@@ -262,7 +262,7 @@ describe('entrega ao handler', () => {
     });
     const { logger, lines } = captureLogger();
 
-    await runWorker({ clock, logger, handlers: createHandlers(logger) });
+    await runWorker({ clock, logger, handlers: createHandlers(logger, clock) });
 
     expect(lines()).toHaveLength(1);
     const { level, time, pid, hostname, msg, ...fields } = lines()[0]!;

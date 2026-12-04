@@ -22,7 +22,7 @@ const config = loadConfig({
 initDb(config.db);
 
 const logger = createLogger();
-const worker = { clock: systemClock, handlers: createHandlers(logger), logger };
+const worker = { clock: systemClock, handlers: createHandlers(logger, systemClock), logger };
 const workerTrigger = new InProcessWorkerTrigger(worker);
 const app = createApp({ clock: systemClock, workerTrigger, config, logger });
 // No lugar do agendamento do Lambda.

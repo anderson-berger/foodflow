@@ -14,6 +14,7 @@ const settings = {
   pickupMinutes: null,
   payments: { cash: true, pix: false, credit: false, debit: false, mealVoucher: false },
   pix: null,
+  autoCancelMinutes: null,
 };
 
 describe('PutUnitShiftsInput', () => {

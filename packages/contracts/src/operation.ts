@@ -49,6 +49,7 @@ const SettingsFields = z.object({
   pickupMinutes: Minutes.nullable(),
   payments: Payments,
   pix: PixConfig.nullable(),
+  autoCancelMinutes: z.number().int().min(5).max(60).nullable(), // A1; null = desligado
 });
 
 /** version 0 = sem linha: entrega e retirada desligadas, nenhum pagamento, datas null. */

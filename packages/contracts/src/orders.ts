@@ -172,6 +172,9 @@ export type StaffOrderList = z.infer<typeof StaffOrderList>;
 export const StaffOrderListQuery = z.object({ updatedSince: z.iso.datetime().optional() });
 export type StaffOrderListQuery = z.infer<typeof StaffOrderListQuery>;
 
+/** Motivo gravado pelo cancelamento automático (S3). */
+export const AUTO_CANCEL_REASON = 'O restaurante não confirmou o pedido a tempo';
+
 const NEEDS_REASON: readonly OrderStatus[] = ['rejected', 'cancelled'];
 
 export const SetOrderStatusInput = z

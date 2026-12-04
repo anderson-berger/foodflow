@@ -71,6 +71,7 @@ const operation: UnitOperation = {
     pickupMinutes: { min: 20, max: 30 },
     payments: { cash: true, pix: false, credit: false, debit: false, mealVoucher: false },
     pix: null,
+    autoCancelMinutes: null,
     version: 1,
     createdAt: '2026-01-01T12:00:00.000Z',
     updatedAt: '2026-01-01T12:00:00.000Z',
@@ -86,6 +87,7 @@ const putSettings: PutUnitSettingsInput = {
   pickupMinutes: { min: 20, max: 30 },
   payments: { cash: true, pix: false, credit: false, debit: false, mealVoucher: false },
   pix: null,
+  autoCancelMinutes: null,
   version: 1,
 };
 const account = { id: ID, email: 'dono@forno-alto.test', name: 'Dono' };

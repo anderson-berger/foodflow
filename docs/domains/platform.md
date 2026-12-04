@@ -99,7 +99,7 @@ O dono alcança todas as unidades; os demais, só as de `membership_units`. Recu
 - Depois do commit, a API dispara o worker, no máximo uma vez por requisição. No ambiente local, ele roda no mesmo processo, e uma varredura passa a cada 30 s. A varredura também limpa o limite de tentativas vencido.
 - Um evento por transação. Se o handler falha, o que ele gravou é desfeito, e a espera dobra a cada tentativa, de 10 s até 1 h. Na oitava falha, o evento fica `dead`; **não há** ferramenta para reprocessá-lo.
 - A entrega é "pelo menos uma vez": todo handler precisa ser idempotente.
-- O único evento é `unit.status_changed`, e o único handler só registra no log.
+- Dois handlers: `unit.status_changed` só registra no log; `order.auto_cancel_due` cancela o pedido que continua `pending` (módulo `orders`, `autoCancelDue`; idempotente). `createHandlers(logger, clock)`.
 
 ## Testes e CI
 

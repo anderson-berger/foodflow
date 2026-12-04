@@ -83,6 +83,7 @@ export interface OrderCardView {
   totalCents: number;
   payment: string;
   pixPending: boolean;
+  cancelInMinutes: number | null;
 }
 
 export function cardView(order: StaffOrder, now: string): OrderCardView {
@@ -95,5 +96,9 @@ export function cardView(order: StaffOrder, now: string): OrderCardView {
     totalCents: order.totalCents,
     payment: PAYMENT_LABELS[order.paymentMethod],
     pixPending: order.paymentMethod === 'pix' && order.paymentStatus === 'pending',
+    cancelInMinutes:
+      order.status === 'pending' && order.autoCancelAt !== null
+        ? Math.max(0, Math.ceil((Date.parse(order.autoCancelAt) - Date.parse(now)) / 60_000))
+        : null,
   };
 }
