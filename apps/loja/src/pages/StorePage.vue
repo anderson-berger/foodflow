@@ -16,11 +16,13 @@ import {
   maxFlavorsOf,
   primaryUnit,
   statusText,
+  useOpenOrder,
   useStorefrontStore,
 } from '@foodflow/store-core';
 import StoreNotFoundPage from './StoreNotFoundPage.vue';
 
 const storefront = useStorefrontStore();
+const openOrder = useOpenOrder();
 
 const main = computed(() => (storefront.store ? primaryUnit(storefront.store) : null));
 const isOpen = computed(() => main.value?.status.open ?? false);
@@ -42,6 +44,7 @@ const RELOAD_MS = 60_000;
 let timer: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
   void storefront.load();
+  void openOrder.load();
   timer = setInterval(() => void storefront.reloadStore(), RELOAD_MS);
 });
 onUnmounted(() => clearInterval(timer));
@@ -72,6 +75,13 @@ onUnmounted(() => clearInterval(timer));
         />
         <template v-if="main">
           <ConditionsBar :parts="deliverySummary(main)" @details="hoursOpen = true" />
+          <router-link
+            v-if="openOrder.open.value"
+            class="store__track"
+            :to="{ path: '/pedido', hash: `#${openOrder.open.value.token}` }"
+          >
+            Acompanhar pedido #{{ openOrder.open.value.number }}
+          </router-link>
           <ClosedBanner v-if="!main.status.open" />
           <HoursDialog v-model="hoursOpen" :unit="main" />
         </template>
@@ -129,6 +139,16 @@ onUnmounted(() => clearInterval(timer));
 .store {
   max-width: 640px;
   margin: 0 auto;
+}
+
+.store__track {
+  display: block;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--ff-color-border);
+  background: var(--ff-color-badge-background);
+  color: var(--ff-color-badge-text);
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .store__title {

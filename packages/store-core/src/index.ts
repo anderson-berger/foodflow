@@ -21,3 +21,12 @@ export { fromPriceCents as productFromPriceCents, isOrderable } from '@foodflow/
 export { maskPhone } from './checkout/form.js';
 export { findOrder as findPlacedOrder } from './checkout/orders-storage.js';
 export { useCheckout, type Checkout } from './checkout/useCheckout.js';
+export {
+  isOpen as isOrderOpen,
+  paymentLabel,
+  statusLabel,
+  timeline,
+  type TimelineStep,
+} from './order/order-status.js';
+export { useOpenOrder } from './order/useOpenOrder.js';
+export { useOrderTracking } from './order/useOrderTracking.js';

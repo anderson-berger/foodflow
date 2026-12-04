@@ -60,6 +60,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.use('/auth/me', originGuard, session);
   app.use('/staff/*', originGuard, session, tenantContext);
   app.use('/public/stores/by-host/:host/orders', noStore, storeOriginGuard);
+  app.use('/public/stores/by-host/:host/orders/track', noStore);
   app.onError(onError);
   app.notFound(notFound);
 

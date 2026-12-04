@@ -30,7 +30,7 @@ watch(
 
 async function submit() {
   const token = await checkout.submit();
-  if (token) await router.push(`/pedido/${token}`);
+  if (token) await router.push({ path: '/pedido', hash: `#${token}` });
 }
 </script>
 

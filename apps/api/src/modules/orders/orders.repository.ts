@@ -6,6 +6,35 @@ import type { TenantTx } from '../../platform/db/with-tenant.js';
 export type NewOrder = Omit<Insertable<DB['orders']>, 'tenantId'>;
 export type NewOrderItem = Omit<Insertable<DB['orderItems']>, 'tenantId'>;
 
+export interface PublicOrderRow {
+  id: string;
+  number: number;
+  status: string;
+  paymentStatus: string;
+  fulfillment: string;
+  neighborhoodName: string | null;
+  subtotalCents: number;
+  deliveryFeeCents: number;
+  totalCents: number;
+  paymentMethod: string;
+  changeForCents: number | null;
+  pixPayload: string | null;
+  minutesMin: number;
+  minutesMax: number;
+  statusReason: string | null;
+  createdAt: Date;
+  acceptedAt: Date | null;
+  unitName: string;
+  unitPhone: string | null;
+}
+
+export interface PublicItemRow {
+  name: string;
+  sizeName: string | null;
+  quantity: number;
+  totalCents: number;
+}
+
 export const ordersRepo = {
   /** O número e o hash do token do pedido gravado com esta chave (P14). */
   findByIdempotencyKey(
@@ -18,6 +47,52 @@ export const ordersRepo = {
       .where('tenantId', '=', tx.tenantId)
       .where('idempotencyKey', '=', key)
       .executeTakeFirst();
+  },
+
+  /** O pedido pelo hash do token (comparado no banco, pelo índice único) e a unidade dele. */
+  findPublicByTokenHash(tx: TenantTx, hash: Buffer): Promise<PublicOrderRow | undefined> {
+    return tx
+      .selectFrom('orders')
+      .innerJoin('units', (join) =>
+        join
+          .onRef('units.id', '=', 'orders.unitId')
+          .onRef('units.tenantId', '=', 'orders.tenantId'),
+      )
+      .select([
+        'orders.id',
+        'orders.number',
+        'orders.status',
+        'orders.paymentStatus',
+        'orders.fulfillment',
+        'orders.neighborhoodName',
+        'orders.subtotalCents',
+        'orders.deliveryFeeCents',
+        'orders.totalCents',
+        'orders.paymentMethod',
+        'orders.changeForCents',
+        'orders.pixPayload',
+        'orders.minutesMin',
+        'orders.minutesMax',
+        'orders.statusReason',
+        'orders.createdAt',
+        'orders.acceptedAt',
+        'units.name as unitName',
+        'units.phone as unitPhone',
+      ])
+      .where('orders.tenantId', '=', tx.tenantId)
+      .where('orders.trackingTokenHash', '=', hash)
+      .executeTakeFirst();
+  },
+
+  /** Os itens do pedido, na ordem em que foram pedidos. */
+  listPublicItems(tx: TenantTx, orderId: string): Promise<PublicItemRow[]> {
+    return tx
+      .selectFrom('orderItems')
+      .select(['name', 'sizeName', 'quantity', 'totalCents'])
+      .where('tenantId', '=', tx.tenantId)
+      .where('orderId', '=', orderId)
+      .orderBy('position')
+      .execute();
   },
 
   /** Decisão 106: o contador da unidade. Roda com a unidade já travada. */

@@ -7,6 +7,10 @@ const HEADER = 'x-request-id';
 // O valor recebido vai para o log e para a resposta: limita tamanho e caracteres.
 const VALID_REQUEST_ID = /^[\w.:-]{1,128}$/;
 
+/** Um segmento depois de /orders/ nunca vai para o log (spec 006, 9.2; decisão 116). */
+export const loggedPath = (path: string): string =>
+  path.replace(/(\/public\/stores\/by-host\/[^/]+\/orders\/)(?!track$)[^/]+$/, '$1:token');
+
 /**
  * Devolve o id da requisição, criando-o na primeira chamada, e o põe na resposta.
  * Também serve a erros lançados antes do middleware requestId (ex.: originSecret).
@@ -38,7 +42,7 @@ export const requestId = createMiddleware<AppEnv>(async (c, next) => {
       ...(session === undefined ? {} : { accountId: session.account.id }),
       ...(auth === undefined ? {} : { tenantId: auth.tenantId }),
       method: c.req.method,
-      route: c.req.path,
+      route: loggedPath(c.req.path),
       status: c.res.status,
       durationMs: Math.round(performance.now() - startedAt),
     },

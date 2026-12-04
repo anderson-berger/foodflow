@@ -5,6 +5,7 @@ import {
   PlaceOrderInput,
   PlaceOrderResult,
   ProductQuote,
+  PublicOrder,
   PublicPizzaCatalog,
   PublicProductCatalog,
   PublicStore,
@@ -35,5 +36,11 @@ export function publicApi(request: Request) {
     /** 201 e 200 (repetição pela idempotência) têm o mesmo corpo. */
     placeOrder: (host: string, input: z.input<typeof PlaceOrderInput>) =>
       request(`${storePath(host)}/orders`, PlaceOrderResult, { method: 'POST', body: input }),
+
+    /** O token vai no header, não na URL (decisão 116). */
+    getPublicOrder: (host: string, token: string) =>
+      request(`${storePath(host)}/orders/track`, PublicOrder, {
+        headers: { 'x-order-token': token },
+      }),
   };
 }

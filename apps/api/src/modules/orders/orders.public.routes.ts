@@ -5,7 +5,7 @@ import type { Hono } from 'hono';
 import { clientIp, normalizeIp } from '../../platform/auth/client-ip.js';
 import type { AppEnv } from '../../platform/http/context.js';
 import { route } from '../../platform/http/route.js';
-import { placeOrder } from './orders.service.js';
+import { getPublicOrder, placeOrder } from './orders.service.js';
 
 export function registerOrdersPublicRoutes(app: Hono<AppEnv>): void {
   route(
@@ -21,5 +21,14 @@ export function registerOrdersPublicRoutes(app: Hono<AppEnv>): void {
       if (logFields) c.get('logger').info(logFields, 'pedido criado');
       return c.json(result, created ? 201 : 200);
     },
+  );
+
+  // O token vai no header X-Order-Token, não no caminho (decisão 116).
+  route(
+    app,
+    { method: 'get', path: '/public/stores/by-host/:host/orders/track', public: true },
+    { params: PublicHostParams },
+    async (c, { params }) =>
+      c.json(await getPublicOrder(params.host, c.req.header('x-order-token'))),
   );
 }

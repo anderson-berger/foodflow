@@ -8,6 +8,8 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   /** Ignorado no GET. Nos demais métodos, sem ele vai `{}`. */
   body?: unknown;
+  /** Somados aos que o `request` já monta, no GET também. */
+  headers?: Record<string, string>;
 }
 
 /** Faz a chamada e devolve a resposta já validada pelo schema; um 204 vale undefined. */
@@ -22,14 +24,19 @@ const readJson = (response: Response): Promise<unknown> =>
 
 /** Falha de rede (sem resposta nenhuma) sai como o próprio erro do fetch, e não como ApiError. */
 export function createRequest(fetchImpl: Fetch): Request {
-  return async (path, schema, { method = 'GET', body } = {}) => {
+  return async (path, schema, { method = 'GET', body, headers } = {}) => {
     const response = await fetchImpl(`/api${path}`, {
       method,
       credentials: 'same-origin',
       // O originGuard recusa escrita sem Content-Type JSON, mesmo sem dados (7.2).
       ...(method === 'GET'
-        ? {}
-        : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) }),
+        ? headers
+          ? { headers }
+          : {}
+        : {
+            headers: { 'content-type': 'application/json', ...headers },
+            body: JSON.stringify(body ?? {}),
+          }),
     });
     if (!response.ok) throw toApiError(response.status, await readJson(response));
 

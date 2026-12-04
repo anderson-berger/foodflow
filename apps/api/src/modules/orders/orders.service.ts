@@ -1,13 +1,15 @@
 // O checkout: recalcula no servidor, confere P1 a P14 numa transação e grava o retrato
 // (spec 006, 9.1). Nada de HTTP neste arquivo.
 import { createHash, timingSafeEqual } from 'node:crypto';
-import type {
-  ErrorCode,
-  ErrorDetail,
-  PizzaQuote,
-  PlaceOrderInput,
-  PlaceOrderResult,
-  ProductQuote,
+import {
+  TrackingToken,
+  type ErrorCode,
+  type ErrorDetail,
+  type PizzaQuote,
+  type PlaceOrderInput,
+  type PlaceOrderResult,
+  type ProductQuote,
+  type PublicOrder,
 } from '@foodflow/contracts';
 import { pixPayload } from '@foodflow/pix';
 import { quotePizza } from '@foodflow/pizza-pricing';
@@ -25,6 +27,7 @@ import { loadPublicPizzaCatalog } from '../pizza-catalog/index.js';
 import { loadPublicProductCatalog } from '../product-catalog/index.js';
 import { orderingConditions, type OrderingConditions } from '../units/index.js';
 import { orderAutoCancelDue, orderCreated } from './orders.events.js';
+import { toPublicOrder } from './orders.public.mapper.js';
 import { ordersRepo, type NewOrderItem } from './orders.repository.js';
 
 /** A janela é a maior de LIMITS (1 h): o cleanupExpired não muda. */
@@ -285,4 +288,22 @@ export async function placeOrder(
     if (isTokenReuse(error)) throw new AppError('forbidden');
     throw error;
   }
+}
+
+/** O acompanhamento (spec 006, 9.2; decisão 116): o token vem do header, nunca do caminho. */
+export async function getPublicOrder(
+  host: string,
+  token: string | undefined,
+): Promise<PublicOrder> {
+  // Sem o valor nos details: o token não pode ir para o corpo do erro.
+  const parsed = TrackingToken.safeParse(token);
+  if (!parsed.success) {
+    throw new AppError('validation_failed', [{ path: 'x-order-token', issue: 'invalid' }]);
+  }
+  const { tenantId } = await resolvePublicTenant(host);
+  return withTenant({ tenantId, accountId: null }, async (tx) => {
+    const order = await ordersRepo.findPublicByTokenHash(tx, hashToken(parsed.data));
+    if (!order) throw new AppError('not_found');
+    return toPublicOrder(order, await ordersRepo.listPublicItems(tx, order.id));
+  });
 }
