@@ -29,7 +29,7 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | 8a | 006b | `admin/painel-pedidos` | admin | `api-client` do painel, página `/pedidos`, seletor de unidade, colunas, cartão, consulta a cada 4 s, "Sem conexão" | 7 | Sonnet | | M1, M4–M13 |
 | 8b | 006b | [`admin/acoes-pedido`](admin-acoes-pedido.md) | admin | Detalhe com os itens por extenso, botões de `nextStatuses` pela permissão, pagamento, diálogo de motivo, conflito de versão | 8a | Sonnet | | A1–A14 |
 | 8c | 006b | [`admin/alarme-pedidos`](admin-alarme-pedidos.md) | admin | "Iniciar turno", alarme em loop, notificação, Wake Lock, som do "Sem conexão", "Sessão expirada" | 8b | Sonnet | | M2, L1–L10 |
-| 9 | 006b | `pedidos/cancelamento-automatico` | pedidos | Campo na configuração (API e aba Entrega), handler do outbox, contagem no cartão | 8a | Sonnet | ✔ | N1–N3 |
+| 9 | 006b | [`pedidos/cancelamento-automatico`](pedidos-cancelamento-automatico.md) | pedidos | Campo na configuração (API e aba Entrega), handler do outbox, contagem no cartão | 8a | Sonnet | ✔ | N1–N3 |
 | 10 | 006b | `pedidos/comanda` | pedidos | Página da comanda de 80 mm, "Imprimir ao aceitar", guia do Chrome | 8b, **H5** | Sonnet | | M3 |
 | 11 | 006b | `pedidos/aceite` | pedidos | E2E E7, `docs/domains/pedidos.md`, roteiro no guia de demonstração, aceite da 006 | 6, 8c, 9, 10 | Sonnet | ✔ | E7, 14.5 |
 
