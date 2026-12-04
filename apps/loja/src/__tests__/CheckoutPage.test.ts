@@ -219,6 +219,7 @@ describe('fazer o pedido', () => {
     const { posts } = await open('/checkout', {
       units: [unit],
       orders: () => json({ number: 3, trackingToken: TOKEN }, 201),
+      track: () => json(trackedOrder(3)),
     });
     await fillCustomer();
 
