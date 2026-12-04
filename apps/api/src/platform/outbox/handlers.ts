@@ -2,6 +2,8 @@
 // precisa ser idempotente. Efeitos no banco feitos pelo tx commitam junto com o 'processed'.
 import { autoCancelDue } from '../../modules/orders/index.js';
 import type { Clock } from '../clock.js';
+import { imageDiscarded } from '../images/image-discarded.js';
+import type { ImageStorage } from '../images/image-storage.js';
 import type { TenantTx } from '../db/with-tenant.js';
 import type { Logger } from '../log.js';
 import type { OutboxEventRow } from './outbox.repo.js';
@@ -20,9 +22,14 @@ const logEvent =
     return Promise.resolve();
   };
 
-export function createHandlers(logger: Logger, clock: Clock): HandlerRegistry {
+export function createHandlers(
+  logger: Logger,
+  clock: Clock,
+  imageStorage: ImageStorage,
+): HandlerRegistry {
   return new Map([
     ['unit.status_changed', [logEvent(logger)]],
     ['order.auto_cancel_due', [autoCancelDue(clock)]],
+    ['image.discarded', [imageDiscarded(imageStorage)]],
   ]);
 }

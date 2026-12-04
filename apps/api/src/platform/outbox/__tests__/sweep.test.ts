@@ -1,7 +1,7 @@
 // Varredura (spec 000, seção 15: O6) e a limpeza do auth_throttle.
 import { describe, expect, it, vi } from 'vitest';
 import { createTenant, createUnitRaw } from '../../../../test/factories.js';
-import { captureLogger } from '../../../../test/http.js';
+import { captureLogger, createTestApp } from '../../../../test/http.js';
 import { eventsOf, openAllWeek, signInMember } from '../../../modules/units/__tests__/fixtures.js';
 import { authApp, throttleRow } from '../../auth/__tests__/helpers.js';
 import { getDb } from '../../db/kysely.js';
@@ -38,7 +38,11 @@ describe('O6. o disparo falha', () => {
     await expect(eventsOf(unitId)).resolves.toMatchObject([{ status: 'pending' }]);
 
     const { logger } = captureLogger();
-    await runSweep({ clock, logger, handlers: createHandlers(logger, clock) });
+    await runSweep({
+      clock,
+      logger,
+      handlers: createHandlers(logger, clock, createTestApp().imageStorage),
+    });
 
     await expect(eventsOf(unitId)).resolves.toMatchObject([{ status: 'processed' }]);
   });

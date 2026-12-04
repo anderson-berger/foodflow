@@ -16,7 +16,11 @@ export default defineConfig(() => ({
     strictPort: true,
     open: false,
     // Mesma origem, como em stage e prod: o front sempre chama /api (spec 000, seção 12).
-    proxy: { '/api': 'http://localhost:3000' },
+    proxy: {
+      '/api': 'http://localhost:3000',
+      // As imagens saem em /img/<chave>, como no CloudFront; em dev, quem serve é a API.
+      '/img': { target: 'http://localhost:3000', rewrite: (path) => `/api/dev${path}` },
+    },
   },
   framework: {
     config: {},

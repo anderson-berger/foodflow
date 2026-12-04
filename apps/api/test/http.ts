@@ -1,7 +1,12 @@
 // Monta a aplicação para os testes; as requisições usam app.request().
 import { createApp } from '../src/app.js';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Clock } from '../src/platform/clock.js';
 import { loadConfig, type AppConfig } from '../src/platform/config.js';
+import { DiskImageStorage } from '../src/platform/images/disk-storage.js';
+import type { ImageStorage } from '../src/platform/images/image-storage.js';
 import { createLogger, type Logger } from '../src/platform/log.js';
 import type { WorkerTrigger } from '../src/platform/outbox/trigger.js';
 
@@ -50,15 +55,25 @@ export interface TestAppOptions {
   logger?: Logger;
   clock?: ReturnType<typeof fakeClock>;
   workerTrigger?: WorkerTrigger;
+  imageStorage?: ImageStorage;
 }
 
 export function createTestApp(options: TestAppOptions = {}) {
   const clock = options.clock ?? fakeClock();
+  // Sem um storage de fora, o disco vai para um diretório temporário só deste app.
+  const imageStorage =
+    options.imageStorage ??
+    new DiskImageStorage({
+      dir: mkdtempSync(join(tmpdir(), 'foodflow-img-')),
+      secret: 'segredo-de-teste',
+      clock,
+    });
   const app = createApp({
     clock,
+    imageStorage,
     workerTrigger: options.workerTrigger ?? fakeWorkerTrigger(),
     config: testConfig(options.config),
     logger: options.logger ?? captureLogger().logger,
   });
-  return { app, clock };
+  return { app, clock, imageStorage };
 }

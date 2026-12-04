@@ -1,7 +1,7 @@
 // Cancelamento automático (pedidos/cancelamento-automatico: N1, N2 e N5).
 import { AUTO_CANCEL_REASON } from '@foodflow/contracts';
 import { describe, expect, it, vi } from 'vitest';
-import { captureLogger } from '../../../../test/http.js';
+import { captureLogger, createTestApp } from '../../../../test/http.js';
 import { systemClock } from '../../../platform/clock.js';
 import { createHandlers } from '../../../platform/outbox/handlers.js';
 import { autoCancelDue } from '../orders.auto-cancel.js';
@@ -84,7 +84,11 @@ describe('N2. idempotência', () => {
 
 describe('N5. registro dos handlers', () => {
   it('tem order.auto_cancel_due com um handler, e unit.status_changed continua', () => {
-    const handlers = createHandlers(captureLogger().logger, systemClock);
+    const handlers = createHandlers(
+      captureLogger().logger,
+      systemClock,
+      createTestApp().imageStorage,
+    );
 
     expect(handlers.get('order.auto_cancel_due')).toHaveLength(1);
     expect(handlers.has('unit.status_changed')).toBe(true);

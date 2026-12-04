@@ -15,3 +15,6 @@ quasar.config.*.temporary.compiled*
 # Saída do Playwright
 test-results/
 playwright-report/
+
+# Imagens enviadas em dev (disco local)
+apps/api/.uploads/

@@ -11,6 +11,7 @@
 import { DEMO_PIZZA_SEED, seedPizzaCatalog } from '../modules/pizza-catalog/index.js';
 import { DEMO_PRODUCT_SEED, seedProductCatalog } from '../modules/product-catalog/index.js';
 import { DEMO_OPERATION, seedUnitOperation } from '../modules/units/index.js';
+import { DEFAULT_IMAGE_DIR, clearIncomingImages } from '../platform/images/disk-storage.js';
 import { password } from '../platform/auth/password.js';
 import { accountsRepo } from '../platform/db/global-repos/accounts.repo.js';
 import { tenantsRepo } from '../platform/db/global-repos/tenants.repo.js';
@@ -155,6 +156,8 @@ await runIfMain(import.meta.url, async (env) => {
     missing: 'O forno-alto já existe: só o que faltava foi gravado.',
     nothing: 'O forno-alto já existe: nada a fazer.',
   };
-  process.stdout.write(`${messages[await runDevSeed(env)]}\n`);
+  const result = await runDevSeed(env);
+  await clearIncomingImages(process.env.IMAGE_DISK_DIR ?? DEFAULT_IMAGE_DIR);
+  process.stdout.write(`${messages[result]}\n`);
   process.stdout.write(`Senha das contas de desenvolvimento: ${DEV_PASSWORD}\n`);
 });
