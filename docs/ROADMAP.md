@@ -7,7 +7,7 @@
 
 ## Onde estamos
 
-**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). A 006a está concluída: do carrinho à página do pedido (PRs #71 a #76 e #78, com a correção #79). Da 006b, estão concluídas a `pedidos/api-painel` (PR #77) e a `admin/painel-pedidos` (PR #83), a primeira das três do painel. Próxima: `admin/acoes-pedido`, liberada. A `pedidos/cancelamento-automatico` já tem a dependência na `main`, mas falta o arquivo da tarefa; ela mexe no mesmo cartão e corre depois da `admin/acoes-pedido`.
+**Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). A 006a está concluída: do carrinho à página do pedido (PRs #71 a #76 e #78, com a correção #79). Da 006b, estão concluídas a `pedidos/api-painel` (PR #77), a `admin/painel-pedidos` (PR #83) e a `admin/acoes-pedido`, as duas primeiras do painel. Próxima: `admin/alarme-pedidos`, liberada. A `pedidos/cancelamento-automatico` já tem a dependência na `main`, mas falta o arquivo da tarefa; ela mexe no mesmo cartão e corre depois da `admin/alarme-pedidos`. O arquivo de cada tarefa vai no PR da anterior (decisão 98).
 
 Risco à vista: a **H1** está assumida, não respondida. Se vier "depende", a decisão entre integrar e trocar de piloto é tomada antes do Marco 2 (`produto-v1.md`, H1).
 
@@ -136,8 +136,8 @@ Duas fatias: 006a (pedido gravado, do carrinho à página do pedido) e 006b (ope
 | 6 | [`pedidos/acompanhamento`](specs/006/pedidos-acompanhamento.md) | pedidos | 5 | Sonnet | | **Concluída (PR #78)** |
 | 7 | [`pedidos/api-painel`](specs/006/pedidos-api-painel.md) | pedidos | 4b | Sonnet | ✔ | **Concluída (PR #77)** |
 | 8a | [`admin/painel-pedidos`](specs/006/admin-painel-pedidos.md) | admin | 7 | Sonnet | | **Concluída (PR #83)** |
-| 8b | [`admin/acoes-pedido`](specs/006/admin-acoes-pedido.md) | admin | 8a | Sonnet | | Liberada |
-| 8c | `admin/alarme-pedidos` | admin | 8b | Sonnet | | Bloqueada |
+| 8b | [`admin/acoes-pedido`](specs/006/admin-acoes-pedido.md) | admin | 8a | Sonnet | | **Concluída** (PR da própria tarefa) |
+| 8c | [`admin/alarme-pedidos`](specs/006/admin-alarme-pedidos.md) | admin | 8b | Sonnet | | Liberada |
 | 9 | `pedidos/cancelamento-automatico` | pedidos | 8a | Sonnet | ✔ | Bloqueada |
 | 10 | `pedidos/comanda` | pedidos | 8b, H5 | Sonnet | | Bloqueada |
 | 11 | `pedidos/aceite` | pedidos | 6, 8c, 9, 10 | Sonnet | ✔ | Bloqueada |
