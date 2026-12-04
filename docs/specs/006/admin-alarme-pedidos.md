@@ -38,7 +38,7 @@ export function newPending(orders: StaffOrder[], known: ReadonlySet<string>): St
 export function notificationText(order: StaffOrder): { title: string; body: string };
 ```
 
-O corpo usa o `cardView` do `order-board.ts` (primeiro nome e lugar) e o `formatCents`. Nada de relógio do aparelho.
+O corpo usa o `cardView` do `order-board.ts` (primeiro nome e lugar) e o `formatCents`. Nada de relógio do aparelho: o `cardView` exige o `now`, e a chamada passa o `order.createdAt`, porque os minutos não entram na notificação (ajuste da condutora, 04/12/2026).
 
 ## Navegador (`browser-alarm.ts`)
 

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { BRAND } from '@foodflow/contracts';
-import { loginErrorMessage, NO_COMPANY_MESSAGE } from '../errors';
+import { loginErrorMessage, NO_COMPANY_MESSAGE, SESSION_EXPIRED_MESSAGE } from '../errors';
 import { useSessionStore } from '../stores/session';
 
 const route = useRoute();
@@ -13,9 +13,11 @@ const email = ref('');
 const password = ref('');
 const sending = ref(false);
 const failure = ref<string | null>(null);
-const message = computed(
-  () => failure.value ?? (route.query.aviso === 'sem-empresa' ? NO_COMPANY_MESSAGE : null),
-);
+const WARNINGS: Record<string, string> = {
+  'sem-empresa': NO_COMPANY_MESSAGE,
+  'sessao-expirada': SESSION_EXPIRED_MESSAGE,
+};
+const message = computed(() => failure.value ?? WARNINGS[String(route.query.aviso)] ?? null);
 
 async function submit() {
   sending.value = true;
