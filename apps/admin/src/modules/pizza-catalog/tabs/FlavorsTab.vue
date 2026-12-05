@@ -2,6 +2,8 @@
 import type { PizzaFlavor } from '@foodflow/contracts';
 import { computed, reactive, ref, shallowRef } from 'vue';
 import { api } from '../../../boot/api';
+import ImageSlot from '../../../images/ImageSlot.vue';
+import { photoLock } from '../../../images/photo-lock';
 import {
   PICKER_START,
   flavorChanges,
@@ -33,6 +35,27 @@ function fill(flavor?: PizzaFlavor) {
   editing.value = flavor ?? null;
   submitted.value = false;
   Object.assign(form, toFlavorForm(flavor, catalog.value ?? undefined));
+}
+
+/** O sabor atual no catálogo: depois da foto, a cópia em `editing` fica velha. */
+const currentFlavor = computed(
+  () => catalog.value?.flavors.find((flavor) => flavor.id === editing.value?.id) ?? null,
+);
+// A foto soma 1 no version: só muda sem alteração pendente.
+const lock = computed(() =>
+  photoLock({
+    creating: editing.value === null,
+    dirty: editing.value !== null && flavorChanges(editing.value, form) !== null,
+    noun: 'sabor',
+  }),
+);
+
+/** Grava a foto e traz o sabor gravado de volta ao formulário (version novo). */
+async function savePhoto(call: () => Promise<unknown>): Promise<boolean> {
+  const ok = await save(call);
+  const fresh = currentFlavor.value;
+  if (ok && fresh) fill(fresh);
+  return ok;
 }
 
 function openDialog(flavor?: PizzaFlavor) {
@@ -187,6 +210,19 @@ async function submit() {
             <q-btn type="submit" color="primary" label="Salvar" :loading="saving" />
           </div>
         </q-form>
+      </q-card-section>
+      <q-card-section v-if="editing">
+        <p v-if="lock" class="text-grey-8">{{ lock }}</p>
+        <ImageSlot
+          kind="photo"
+          label="Foto"
+          empty-label="Sem foto"
+          :url="currentFlavor?.photoUrl ?? null"
+          :can-manage="canManage && lock === null"
+          :busy="saving || lock !== null"
+          :confirm="(key) => savePhoto(() => api.putFlavorPhoto(editing!.id, { key }))"
+          :remove="() => savePhoto(() => api.deleteFlavorPhoto(editing!.id))"
+        />
       </q-card-section>
     </q-card>
   </q-dialog>

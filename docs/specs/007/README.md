@@ -26,7 +26,7 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | 6 | [`admin/aparencia`](admin-aparencia.md) | admin | Menu Aparência: logo, capa, as quatro listas e a prévia; o preparo da imagem no navegador (`cropRect` e canvas) e o fluxo de envio | 4 | Sonnet | | V8 |
 | 7 | [`admin/fotos-catalogo`](admin-fotos-catalogo.md) | admin | A foto nos formulários de produto e de sabor, com "Trocar" e "Remover" | 5, 6 | Sonnet | | Seção 9 |
 | 8 | [`loja/imagens`](loja-imagens.md) | loja | Logo e capa no topo, foto no cartão do produto e do sabor, na loja de hoje (seção 4) | 5 | Sonnet | | Seção 4 |
-| 9 | `aparencia/aceite` | aparencia | E2E V10, `docs/domains/` (aparência e imagens), guia de demonstração | 7, 8 | Sonnet | ✔ | V10 |
+| 9 | [`aparencia/aceite`](aparencia-aceite.md) | aparencia | E2E V10, `docs/domains/` (aparência e imagens), guia de demonstração | 7, 8 | Sonnet | ✔ | V10 |
 
 ## Ordem e paralelismo
 

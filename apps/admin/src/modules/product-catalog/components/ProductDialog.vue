@@ -2,6 +2,8 @@
 import type { Product, ProductVariant } from '@foodflow/contracts';
 import { computed, reactive, ref, watch } from 'vue';
 import { api } from '../../../boot/api';
+import ImageSlot from '../../../images/ImageSlot.vue';
+import { photoLock } from '../../../images/photo-lock';
 import {
   productChanges,
   productFormError,
@@ -41,6 +43,17 @@ watch(
     Object.assign(form, toProductForm(current.value ?? undefined, catalog.value ?? undefined));
   },
   { immediate: true },
+);
+
+// ── Foto ───────────────────────────────────────────────────────────
+
+// A foto soma 1 no version e o formulário recarrega: só muda sem alteração pendente.
+const lock = computed(() =>
+  photoLock({
+    creating: creating.value,
+    dirty: current.value !== null && productChanges(current.value, form) !== null,
+    noun: 'produto',
+  }),
 );
 
 // ── Variações ──────────────────────────────────────────────────────
@@ -231,6 +244,21 @@ const saveGroups = (product: Product) =>
             <q-btn v-close-popup flat label="Fechar" />
           </div>
         </q-form>
+      </q-card-section>
+
+      <q-separator />
+      <q-card-section>
+        <p v-if="lock" class="text-grey-8">{{ lock }}</p>
+        <ImageSlot
+          kind="photo"
+          label="Foto"
+          empty-label="Sem foto"
+          :url="current?.photoUrl ?? null"
+          :can-manage="canManage && lock === null"
+          :busy="saving || lock !== null"
+          :confirm="(key) => save(() => api.putProductPhoto(current!.id, { key }))"
+          :remove="() => save(() => api.deleteProductPhoto(current!.id))"
+        />
       </q-card-section>
 
       <template v-if="current">
