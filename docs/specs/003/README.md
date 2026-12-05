@@ -1,6 +1,6 @@
 # Spec 003 — tarefas
 
-Fonte da verdade: [`../003-loja-standard.md`](../003-loja-standard.md) (v1). O gabarito é a [Spec 000](../000-base-ponta-a-ponta.md). **Se uma tarefa e a spec divergirem, vale a spec**, exceto nos ajustes listados abaixo.
+Fonte da verdade: [`../003-loja-standard.md`](../003-loja-standard.md) (v2). O gabarito é a [Spec 000](../000-base-ponta-a-ponta.md). **Se uma tarefa e a spec divergirem, vale a spec**, exceto nos ajustes listados abaixo.
 
 Regra para quem executa (Sonnet ou Haiku): uma tarefa por sessão, um PR. Leia a tarefa inteira e depois só as seções que ela cita. Se precisar inventar estrutura que não está na tarefa nem nas specs, pare e pergunte.
 
@@ -12,7 +12,7 @@ npm run format:check && npm run lint && npm run typecheck && npm run depcruise &
 
 O CI reprova o PR com arquivo fora do Prettier; para corrigir, use `npx prettier --write <arquivo>`. Nas tarefas que pedem o e2e, rode também `npm run e2e` (precisa do Postgres do devcontainer).
 
-Numeração: uma sequência só para a spec inteira. Esta página cobre a fatia **003a** (T01–T04) e as duas tarefas que o roteiro põe logo depois dela (T05 e T06; [`ROADMAP.md`](../../ROADMAP.md), Marco 1, item 1). O status de cada tarefa fica no ROADMAP. A 003b e a 003c ganham tarefas quando chegarem a vez delas.
+A 003a (T01–T06) usa os IDs antigos. A 003b e a 003c usam o nome por módulo (decisão 98): veja a seção "Fatias 003b e 003c". O status de cada tarefa fica no [`ROADMAP.md`](../../ROADMAP.md).
 
 ## Fatia 003a — Núcleo da loja (`packages/store-core`)
 
@@ -65,3 +65,55 @@ A T06 não depende de nada e pode andar em paralelo com qualquer outra.
 5. **`@foodflow/store-core/testing`.** O cardápio de teste (`DEMO_CATALOG`) e o fetch falso (`fakeApi`, `json`, `apiError`) são usados pelos testes do pacote e pelos da loja. Eles moram no pacote, numa entrada só para testes. O `mountPage` e os seletores ficam na loja, porque montam tela.
 6. **`zod` entra na lista do 4.3** a partir da T05, que valida o carrinho salvo no aparelho.
 7. **Carrinho persistente e nome do produto (T05, T06)** não estão na spec 003. Vieram do roteiro (decisão 80) e da decisão 82.
+
+## Fatias 003b e 003c — Visual Balcão
+
+**Os arquivos das tarefas (`<modulo>-<nome>.md`)** vão na branch da tarefa anterior (decisão 98). Os das duas primeiras vão no PR de docs da v2, porque trazem valores para você aprovar: o orçamento (`loja/linha-de-base`) e as regras da `deriveTheme` (`loja/tema`).
+
+Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserção, pare e relate. Os testes de tela da loja procuram por papel e nome acessível: trocar a aparência não deveria mudar asserção.
+
+### Plano
+
+| Ordem | Tarefa (ID) | Módulo | Entrega | Depende de | Modelo | Revisão Opus | Spec |
+|---|---|---|---|---|---|---|---|
+| 1 | [`loja/linha-de-base`](loja-linha-de-base.md) | loja | Script que mede o JS da primeira carga e as fontes no build; limites em `tools/perf/budget.json`; passo no CI | — | Sonnet | | 9 |
+| 2 | [`loja/tema`](loja-tema.md) | loja | `deriveTheme` e `contrastRatio` no `store-core`, com o teste AA; `tokens.css` no Balcão com apelidos; a loja aplica o tema do `PublicStore` | — | Sonnet | ✔ | 6.1, 6.2, 6.5 |
+| 3 | `carrinho/quantidade` | carrinho | Quantidade no produto simples; `changeQuantity` com recotação, `remove` e `restore` no carrinho | — | Sonnet | ✔ | 6.6 |
+| 4 | `loja/fontes-icones` | loja | As 7 fontes por `@fontsource-variable`, `--ff-font-display`; ícones SVG um a um; sai Roboto e Material Icons | 1, 2 | Sonnet | | 6.3 |
+| 5 | `loja/componentes-base` | loja | `UiButton`, `UiIconButton`, `UiQuantity`, `UiField`, `UiTextArea`, `UiChoice`, `UiChip`, `UiSegmented`, `UiBadge`, `UiStatus`, `UiPrice`; página `/_componentes` com os 3 temas | 4 | Sonnet | | 6.4, 6.7 |
+| 6 | `loja/componentes-camadas` | loja | `UiProductCard`, `UiActionBar`, `UiToast`, `UiAlert`, `UiCartBar`, `UiEmpty`, `UiLayer` (sheet, modal, drawer, voltar fecha) | 5 | Sonnet | ✔ | 6.4, 6.7, 8 |
+| 7 | `loja/topo-loja` | loja | Capa, logo, status, condições, horários em camada, aviso de fechada; loja não encontrada e erro de rede | 6 | Sonnet | | 7.2 |
+| 8 | `loja/cardapio` | loja | Abas de categoria fixas que marcam a seção visível, "Mais pedidos", seções com o card novo, skeleton | 7 | Sonnet | | 7.2 |
+| 9 | `loja/produto` | loja | Produto simples em camada, com quantidade e barra de ação | 3, 6 | Sonnet | | 7.2 |
+| 10 | `loja/montador-sabores` | loja | Página do montador: tamanho, sabores, pizza dividida ao vivo, "escolha qual sabor tirar" | 6 | Sonnet | | 7.2 |
+| 11 | `loja/montador-adicionais` | loja | Borda e adicionais por fração, resumo, barra de ação com o preço vivo | 10 | Sonnet | | 7.2 |
+| 12 | `loja/carrinho` | loja | Barra e sheet no celular, coluna fixa no desktop (loja e montador), quantidade e remover com Desfazer, vazio | 3, 8, 11 | Sonnet | ✔ | 7.1, 7.2 |
+| 13 | `loja/checkout` | loja | Checkout no Balcão; resumo na coluna da direita no desktop | 6 | Sonnet | | 7.2 |
+| 14 | `loja/acompanhamento` | loja | Página do pedido no Balcão: status, linha do tempo, itens, Pix | 6 | Haiku ou Sonnet | | 7.2 |
+| 15 | `loja/aceite-balcao` | loja | E2E de desktop e do tema; Lighthouse local; apelidos apagados e lint do nome antigo; `docs/domains/`; guia de demonstração | 7 a 14 | Sonnet | ✔ | 7.3, 9 |
+
+### Ordem e paralelismo
+
+```
+linha-de-base ─┐
+tema ──────────┴─ fontes-icones ─ componentes-base ─ componentes-camadas ─┬─ topo-loja ─ cardapio ──────────┐
+                                                                          ├─ montador-sabores ─ adicionais ─┼─ carrinho ─┐
+carrinho/quantidade ──────────────────────────────────────────────────────┼─ produto                        │            │
+                                                                          ├─ checkout                       │            ├─ aceite-balcao
+                                                                          └─ acompanhamento ────────────────┴────────────┘
+```
+
+- As três primeiras não mexem nos mesmos arquivos: podem correr juntas.
+- Depois de `componentes-camadas`, quatro trilhas podem correr juntas: o topo e o cardápio (`StorePage.vue`), o montador (`modules/pizza-builder`), o produto (`modules/products`) e o checkout com o acompanhamento.
+- A `loja/carrinho` mexe no layout da `StorePage.vue` e da `BuilderPage.vue`: espera as duas trilhas.
+- Só uma tarefa por vez roda o e2e: as portas são as mesmas.
+
+### Riscos
+
+| Risco | Onde | Como fica coberto |
+|---|---|---|
+| Uma tela sem o desenho do Claude Design fica sem acabamento | 003c | Regras de composição (spec, 7.1); a revisão de cada tela no celular e no desktop pelo usuário, com print na etapa 5 |
+| A fonte do tema mais a DM Sans passarem de 100 KB | `loja/fontes-icones` | O script do orçamento reprova; a spec (6.3) diz o que fazer |
+| Teste de tela quebrar por classe ou texto | Todas da 003c | Testes por papel e nome; "Testes que mudam" em cada tarefa |
+| Recotar a quantidade falhar no meio | `carrinho/quantidade` | A quantidade volta e o erro aparece (spec, 6.6); teste com o `fakeApi` |
+| A camada não prender o foco ou o voltar sair da página | `loja/componentes-camadas` | Testes de foco, Esc e `popstate`; revisão Opus |
