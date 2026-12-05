@@ -4,11 +4,8 @@ import { contrastRatio, deriveTheme, THEME_SYSTEM_COLORS } from '../src/index.js
 import { mix } from '../src/theme/color.js';
 
 const AA = 4.5;
-const lows: Record<string, { ratio: number; where: string }> = {};
 
 function check(pair: string, ratio: number, where: string) {
-  const low = lows[pair];
-  if (!low || ratio < low.ratio) lows[pair] = { ratio, where };
   expect(ratio, `${where} [${pair}] = ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(AA);
 }
 
@@ -49,7 +46,6 @@ describe('contraste do tema (T1 a T3)', () => {
       });
     }
   }
-  it('menores valores (informativo)', () => console.info(JSON.stringify(lows, null, 1)));
 });
 
 describe('deriveTheme', () => {
