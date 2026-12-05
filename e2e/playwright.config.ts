@@ -1,8 +1,11 @@
 // Smoke E2E contra a stack local, com os builds dos fronts (spec 000, seção 14, passo 9).
+import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
 import { e2eDatabaseUrls } from './env.ts';
 
 const repoRoot = '..';
+// Pasta própria das imagens do e2e: não mistura com a do npm run dev.
+export const e2eImageDir = fileURLToPath(new URL('./.uploads', import.meta.url));
 
 export default defineConfig({
   testDir: './tests',
@@ -29,6 +32,7 @@ export default defineConfig({
         SESSION_COOKIE_SECURE: 'false',
         STORE_BASE_DOMAIN: 'loja.localhost',
         DATABASE_URL: e2eDatabaseUrls().app,
+        IMAGE_DISK_DIR: e2eImageDir,
       },
     },
     {
