@@ -24,7 +24,7 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | 4 | [`aparencia/api`](aparencia-api.md) | aparencia | `GET` e `PUT` do tema, confirmar e remover logo e capa, `appearance` no `PublicStore`, `api-client` | 2, 3 | Sonnet | ✔ | I2, I7, V2, V3b, V4, V6, V9 |
 | 5 | [`catalogo/fotos-api`](catalogo-fotos-api.md) | catalogo | Confirmar e remover a foto do produto e do sabor; `photoUrl` nos catálogos público e do admin; `api-client` | 4 | Sonnet | | I8, V5 |
 | 6 | [`admin/aparencia`](admin-aparencia.md) | admin | Menu Aparência: logo, capa, as quatro listas e a prévia; o preparo da imagem no navegador (`cropRect` e canvas) e o fluxo de envio | 4 | Sonnet | | V8 |
-| 7 | `admin/fotos-catalogo` | admin | A foto nos formulários de produto e de sabor, com "Trocar" e "Remover" | 5, 6 | Sonnet | | Seção 9 |
+| 7 | [`admin/fotos-catalogo`](admin-fotos-catalogo.md) | admin | A foto nos formulários de produto e de sabor, com "Trocar" e "Remover" | 5, 6 | Sonnet | | Seção 9 |
 | 8 | [`loja/imagens`](loja-imagens.md) | loja | Logo e capa no topo, foto no cartão do produto e do sabor, na loja de hoje (seção 4) | 5 | Sonnet | | Seção 4 |
 | 9 | `aparencia/aceite` | aparencia | E2E V10, `docs/domains/` (aparência e imagens), guia de demonstração | 7, 8 | Sonnet | ✔ | V10 |
 
