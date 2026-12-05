@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { check, firstLoadFiles, measure, type Manifest, type SizeReport } from './size.js';
 
-const fixture = fileURLToPath(new URL('./fixtures/dist', import.meta.url));
+const fixture = fileURLToPath(new URL('./fixtures/build', import.meta.url));
 const manifest = JSON.parse(readFileSync(join(fixture, '.vite/manifest.json'), 'utf8')) as Manifest;
 const ROUTE = 'src/pages/StorePage.vue';
 
