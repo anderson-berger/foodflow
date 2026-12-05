@@ -1,4 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router';
+import { appearanceRoutes } from '../modules/appearance/routes';
 import { availabilityRoutes } from '../modules/catalog-availability/routes';
 import { ordersRoutes } from '../modules/orders/routes';
 import { pizzaCatalogRoutes } from '../modules/pizza-catalog/routes';
@@ -19,6 +20,7 @@ export const routes: RouteRecordRaw[] = [
       ...pizzaCatalogRoutes,
       ...productCatalogRoutes,
       ...availabilityRoutes,
+      ...appearanceRoutes,
     ],
   },
   { path: '/:pathMatch(.*)*', redirect: '/unidades' },

@@ -87,6 +87,7 @@ describe('tabela de rotas', () => {
       unidades: undefined,
       'unidades/nova': 'units.create',
       'unidades/:id': 'units.update',
+      aparencia: 'catalog.read',
     });
   });
 });
