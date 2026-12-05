@@ -107,6 +107,15 @@ Detalhe em [`specs/003-loja-standard.md`](specs/003-loja-standard.md), seção 2
 | 77 | O tema do restaurante são 4 tokens de listas fechadas (cor primária, fundo, fonte, raio); o resto é derivado por função pura, testada para AA em toda combinação (02/12/2026) | Proposta | — |
 | 78 | Fontes auto-hospedadas em woff2 variável, subconjunto latino; sem Google Fonts e sem fonte de ícones (ícones em SVG) (02/12/2026) | Proposta | — |
 
+Da v2 da spec (seção 3.2), em 05/12/2026. A 124 foi escolhida pelo usuário; as outras seguem com o PR de docs da v2.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 124 | A 003c segue sem as telas do Claude Design: cada tela é composta a partir do PDF Balcão pelas regras da seção 7.1 da spec, e telas que chegarem depois viram tarefas de ajuste (05/12/2026) | Aceita | — |
+| 125 | O token "fonte" do tema vale para os títulos (Display, Letreiro, H2); corpo, preços e rótulos são sempre DM Sans (05/12/2026) | Proposta | — |
+| 126 | Orçamento de desempenho em duas partes: tamanho (JS e fontes) por script no CI a cada PR; Lighthouse, LCP e CLS por script local na aceite da 003c, e no CI junto com o deploy de stage. Detalha a 69 (05/12/2026) | Proposta | — |
+| 127 | A loja usa componentes próprios em `apps/loja/src/ui/`; do Quasar, só o `QDialog` (por baixo da camada) e o `QIcon` com SVG (05/12/2026) | Proposta | — |
+
 ## Spec 004 — Catálogo geral (v1)
 
 Detalhe em [`specs/004-catalogo-geral.md`](specs/004-catalogo-geral.md), seção 2. Aprovadas com a spec, em 02/12/2026.
