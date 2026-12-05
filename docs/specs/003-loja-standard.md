@@ -1,6 +1,6 @@
 # Spec 003 — Loja Standard (direção Balcão)
 
-> Épico: Loja · Versão: **v2** (05/12/2026) · Status: **em revisão** (PR de docs). No [`ROADMAP.md`](../ROADMAP.md): a 003a é o item 1 do Marco 1 (concluída) e a 003b e a 003c são o item 6 do Marco 2.
+> Épico: Loja · Versão: **v2** (05/12/2026) · Status: **aprovada** (PR #102, 05/12/2026). No [`ROADMAP.md`](../ROADMAP.md): a 003a é o item 1 do Marco 1 (concluída) e a 003b e a 003c são o item 6 do Marco 2.
 > Gabarito: Spec 000 v3.6. Tudo que esta spec não diz segue a 000; **se as duas divergirem, a 000 vale**, a não ser que esta spec proponha uma decisão nova (seção 3).
 > Referência visual: [`003/direcao-balcao.pdf`](003/direcao-balcao.pdf), com os tokens, os componentes e os estados. As telas são compostas a partir dele (decisão 124, seção 7.1).
 > Tarefas em [`003/README.md`](003/README.md).
