@@ -1,7 +1,7 @@
 // Lojas de teste com produtos, gravados pela mesma função do dev:seed.
 import { PublicProductCatalog, type Role, type StaffProductCatalog } from '@foodflow/contracts';
 import { addMembership, createTenant } from '../../../../test/factories.js';
-import { createTestApp } from '../../../../test/http.js';
+import { createTestApp, type TestAppOptions } from '../../../../test/http.js';
 import { authApp, createLogin } from '../../../platform/auth/__tests__/helpers.js';
 import { tenantDomainsRepo } from '../../../platform/db/global-repos/tenant-domains.repo.js';
 import { withTenant, type TenantTx } from '../../../platform/db/with-tenant.js';
@@ -77,12 +77,16 @@ async function signInMember(
 export async function productStaffSetup(
   role: Role = 'owner',
   seed: ProductCatalogSeed | null = DEMO_PRODUCT_SEED,
+  options: TestAppOptions = {},
 ) {
-  const app = authApp();
+  const app = authApp(options);
   const { tenant, host } = await productStore(seed);
   const cookie = await signInMember(app, tenant.id, role);
-  const send = (method: 'GET' | 'POST' | 'PUT' | 'PATCH', path: string, body?: unknown) =>
-    app.request(path, { method, cookie, ...(body === undefined ? {} : { body }) });
+  const send = (
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    path: string,
+    body?: unknown,
+  ) => app.request(path, { method, cookie, ...(body === undefined ? {} : { body }) });
   return { app, tenantId: tenant.id, host, cookie, send };
 }
 

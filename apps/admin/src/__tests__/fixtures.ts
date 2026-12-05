@@ -128,6 +128,7 @@ export const staffCatalog = (): StaffPizzaCatalog => {
         tierId: 'tier-tradicional',
         color: '#b45309',
         featured: false,
+        photoUrl: null,
         availability: { soldOut: false, until: null },
         sort: 10,
       },
@@ -140,6 +141,7 @@ export const staffCatalog = (): StaffPizzaCatalog => {
         tierId: 'tier-especial',
         color: null,
         featured: false,
+        photoUrl: null,
         availability: { soldOut: false, until: null },
         sort: 20,
       },
@@ -227,6 +229,7 @@ export function demoStaffCatalog(): StaffPizzaCatalog {
     tierId,
     color: null,
     featured: false,
+    photoUrl: null,
     availability: { soldOut: false, until: null },
   }));
 
@@ -300,6 +303,7 @@ export function staffProductCatalog(): StaffProductCatalog {
     categoryId,
     description: '',
     featured: extra.featured ?? false,
+    photoUrl: null,
     availability,
     variants: variants(id, list),
     optionGroupIds: extra.optionGroupIds ?? [],

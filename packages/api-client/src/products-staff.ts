@@ -6,6 +6,7 @@ import {
   ProductOptionItem,
   ProductVariant,
   StaffProductCatalog,
+  type ConfirmImageInput,
   type CreateProductCategoryInput,
   type CreateProductInput,
   type CreateProductOptionGroupInput,
@@ -46,6 +47,10 @@ export function productsStaffApi(request: Request) {
       request(`${base}/products`, Product, { method: 'POST', body: input }),
     updateProduct: (productId: string, input: UpdateProductInput) =>
       request(at('products', productId), Product, { method: 'PATCH', body: input }),
+    putProductPhoto: (productId: string, input: ConfirmImageInput) =>
+      request(`${at('products', productId)}/photo`, Product, { method: 'PUT', body: input }),
+    deleteProductPhoto: (productId: string) =>
+      request(`${at('products', productId)}/photo`, Product, { method: 'DELETE' }),
     reorderProducts: (categoryId: string, ids: string[]) =>
       request(`${at('categories', categoryId)}/products/order`, z.array(Product), put(ids)),
 

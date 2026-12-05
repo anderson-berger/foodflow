@@ -11,7 +11,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 /** Todo endpoint com :id. Rota nova sem entrada aqui faz o primeiro teste falhar. */
 const BY_ID: {
-  method: 'POST' | 'PATCH';
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
   /** O registro do catálogo que o :id aponta. */
   target: (catalog: StaffPizzaCatalog) => { id: string };
@@ -34,6 +34,19 @@ const BY_ID: {
     path: '/staff/pizza/flavors/:flavorId',
     target: (catalog) => catalog.flavors[0]!,
     body: { version: 1, name: 'Invadido' },
+  },
+  {
+    // O 404 vem da checagem do sabor, antes de qualquer leitura do storage.
+    method: 'PUT',
+    path: '/staff/pizza/flavors/:flavorId/photo',
+    target: (catalog) => catalog.flavors[0]!,
+    body: { key: 't/x/incoming/y.webp' },
+  },
+  {
+    method: 'DELETE',
+    path: '/staff/pizza/flavors/:flavorId/photo',
+    target: (catalog) => catalog.flavors[0]!,
+    body: {},
   },
   {
     method: 'PATCH',

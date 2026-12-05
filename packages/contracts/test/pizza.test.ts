@@ -90,6 +90,7 @@ describe('PublicPizzaCatalog', () => {
     tierId: TIER,
     color: null,
     featured: false,
+    photoUrl: null,
     soldOut: false,
   };
   const catalog = (flavors: unknown[]) => ({

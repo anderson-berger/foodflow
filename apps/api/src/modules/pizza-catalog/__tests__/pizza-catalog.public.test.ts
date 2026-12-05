@@ -61,7 +61,7 @@ describe('Q1. catálogo público', () => {
     expect(keys(raw.tiers)).toEqual(['id,name,prices']);
     expect(keys(raw.tiers.flatMap((t) => t.prices))).toEqual(['priceCents,sizeId']);
     expect(keys(raw.flavors)).toEqual([
-      'category,color,description,featured,id,name,soldOut,tierId',
+      'category,color,description,featured,id,name,photoUrl,soldOut,tierId',
     ]);
     expect(keys(raw.optionGroups)).toEqual(['allowPerFraction,id,items,maxSelect,minSelect,name']);
     expect(keys(items)).toEqual(['id,name,prices,soldOut']);

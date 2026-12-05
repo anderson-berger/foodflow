@@ -63,6 +63,7 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       tierId: TIER.tradicional,
       color: '#b45309',
       featured: false,
+      photoUrl: null,
       soldOut: false,
     },
     {
@@ -73,6 +74,7 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       tierId: TIER.tradicional,
       color: '#dc2626',
       featured: false,
+      photoUrl: null,
       soldOut: false,
     },
     {
@@ -83,6 +85,7 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       tierId: TIER.tradicional,
       color: '#65a30d',
       featured: false,
+      photoUrl: null,
       soldOut: false,
     },
     {
@@ -93,6 +96,7 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       tierId: TIER.tradicional,
       color: '#f59e0b',
       featured: false,
+      photoUrl: null,
       soldOut: false,
     },
     {
@@ -103,6 +107,7 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       tierId: TIER.especial,
       color: '#ca8a04',
       featured: false,
+      photoUrl: null,
       soldOut: false,
     },
     {
@@ -113,6 +118,7 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       tierId: TIER.especial,
       color: '#a3195b',
       featured: false,
+      photoUrl: null,
       soldOut: false,
     },
     {
@@ -123,6 +129,7 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       tierId: TIER.doce,
       color: '#78350f',
       featured: false,
+      photoUrl: null,
       soldOut: false,
     },
     {
@@ -133,6 +140,7 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
       tierId: TIER.doce,
       color: '#be123c',
       featured: false,
+      photoUrl: null,
       soldOut: false,
     },
   ],

@@ -10,6 +10,7 @@ import type {
   PublicProductCatalog,
   StaffProductCatalog,
 } from '@foodflow/contracts';
+import { imageUrl } from '../../platform/images/index.js';
 import type {
   CategoryRow,
   FullProductCatalogRows,
@@ -19,6 +20,9 @@ import type {
   VariantRow,
   VisibleCatalogRows,
 } from './product-catalog.repository.js';
+
+/** O banco guarda a chave; a URL sai de imageUrl. */
+const toPhotoUrl = (key: string | null): string | null => (key === null ? null : imageUrl(key));
 
 /** Agrupa por uma chave, mantendo a ordem em que as linhas chegaram. */
 function groupBy<T>(list: T[], key: (row: T) => string): Map<string, T[]> {
@@ -68,6 +72,7 @@ export function toPublicProductCatalog(rows: VisibleCatalogRows): PublicProductC
           name: product.name,
           description: product.description,
           featured: product.featured,
+          photoUrl: toPhotoUrl(product.photoKey),
           // Só o dele: "todas as variações esgotadas" quem junta é o isOrderable (D6).
           soldOut: product.soldOutNow,
           variants: variants.map((variant) => ({
@@ -153,6 +158,7 @@ export function toProducts({ products, variants, links }: ProductsWithChildren):
     name: product.name,
     description: product.description,
     featured: product.featured,
+    photoUrl: toPhotoUrl(product.photoKey),
     sort: product.sort,
     active: product.active,
     availability: toAvailability(product),

@@ -1,5 +1,6 @@
 // HTTP do admin do catálogo (spec 001, 6.2): contrato, permissão e chamada do service.
 import {
+  ConfirmImageInput,
   CreateOptionGroupInput,
   CreateOptionItemInput,
   CreatePizzaFlavorInput,
@@ -29,7 +30,9 @@ import {
   createTier,
   getSettings,
   getStaffCatalog,
+  putFlavorPhoto,
   putSettings,
+  removeFlavorPhoto,
   updateFlavor,
   updateGroup,
   updateItem,
@@ -105,6 +108,27 @@ export function registerPizzaCatalogRoutes(app: Hono<AppEnv>): void {
     { params: FlavorIdParams, body: UpdatePizzaFlavorInput },
     async (c, { params, body }) =>
       c.json(await updateFlavor(serviceContext(c), params.flavorId, body)),
+  );
+
+  route(
+    app,
+    { method: 'put', path: '/staff/pizza/flavors/:flavorId/photo', permission: 'catalog.manage' },
+    { params: FlavorIdParams, body: ConfirmImageInput },
+    async (c, { params, body }) =>
+      c.json(
+        await putFlavorPhoto(serviceContext(c), c.get('imageStorage'), params.flavorId, body.key),
+      ),
+  );
+
+  route(
+    app,
+    {
+      method: 'delete',
+      path: '/staff/pizza/flavors/:flavorId/photo',
+      permission: 'catalog.manage',
+    },
+    { params: FlavorIdParams },
+    async (c, { params }) => c.json(await removeFlavorPhoto(serviceContext(c), params.flavorId)),
   );
 
   route(

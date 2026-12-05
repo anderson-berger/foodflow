@@ -1,7 +1,7 @@
 // Lojas de teste com catálogo, gravado pela mesma função do dev:seed.
 import { PublicPizzaCatalog, type PizzaItemInput, type Role } from '@foodflow/contracts';
 import { addMembership, createTenant } from '../../../../test/factories.js';
-import { createTestApp } from '../../../../test/http.js';
+import { createTestApp, type TestAppOptions } from '../../../../test/http.js';
 import { authApp, createLogin } from '../../../platform/auth/__tests__/helpers.js';
 import { tenantDomainsRepo } from '../../../platform/db/global-repos/tenant-domains.repo.js';
 import { withTenant } from '../../../platform/db/with-tenant.js';
@@ -92,12 +92,16 @@ export async function signInMember(app: App, tenantId: string, role: Role): Prom
 export async function staffSetup(
   role: Role = 'owner',
   seed: PizzaCatalogSeed | null = DEMO_PIZZA_SEED,
+  options: TestAppOptions = {},
 ) {
-  const app = authApp();
+  const app = authApp(options);
   const { tenant, host } = await pizzaStore(seed);
   const cookie = await signInMember(app, tenant.id, role);
-  const send = (method: 'GET' | 'POST' | 'PUT' | 'PATCH', path: string, body?: unknown) =>
-    app.request(path, { method, cookie, ...(body === undefined ? {} : { body }) });
+  const send = (
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    path: string,
+    body?: unknown,
+  ) => app.request(path, { method, cookie, ...(body === undefined ? {} : { body }) });
   return { app, tenantId: tenant.id, host, cookie, send };
 }
 

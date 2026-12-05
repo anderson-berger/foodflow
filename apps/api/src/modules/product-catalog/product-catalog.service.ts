@@ -28,6 +28,11 @@ import { AppError } from '../../platform/http/errors.js';
 import { resolvePublicTenant } from '../../platform/http/public-tenant.js';
 import type { ServiceContext } from '../../platform/http/service-context.js';
 import { newId } from '../../platform/ids.js';
+import {
+  appendImageDiscarded,
+  confirmUpload,
+  type ImageStorage,
+} from '../../platform/images/index.js';
 import { assertStaysSatisfiable } from './product-catalog.groups.js';
 import {
   toProductCategory,
@@ -176,6 +181,46 @@ export function updateProduct(
     return productOf(tx, productId);
   });
 }
+
+/**
+ * I7, I8: confere o produto antes de tocar no storage; copia fora da transação; depois grava a
+ * chave e o image.discarded da antiga. A última vence. Sem trava do catálogo: a foto não mexe
+ * em limite, ativo nem ordem.
+ */
+export async function putProductPhoto(
+  ctx: ServiceContext,
+  storage: ImageStorage,
+  productId: string,
+  key: string,
+): Promise<Product> {
+  await withTenant(ctx, async (tx) => {
+    if (!(await repo.findProduct(tx, productId))) throw new AppError('not_found');
+  });
+  const finalKey = await confirmUpload(storage, { tenantId: ctx.tenantId, key, kind: 'photo' });
+  return withTenant(ctx, async (tx) => {
+    const current = await repo.findProductForUpdate(tx, productId);
+    if (!current) throw new AppError('not_found');
+    await repo.setProductPhotoKey(tx, productId, finalKey);
+    if (current.photoKey !== null) await discardPhoto(tx, ctx, productId, current.photoKey);
+    return productOf(tx, productId);
+  });
+}
+
+/** Idempotente: sem foto, nada muda e não há evento. */
+export function removeProductPhoto(ctx: ServiceContext, productId: string): Promise<Product> {
+  return withTenant(ctx, async (tx) => {
+    const current = await repo.findProductForUpdate(tx, productId);
+    if (!current) throw new AppError('not_found');
+    if (current.photoKey !== null) {
+      await repo.setProductPhotoKey(tx, productId, null);
+      await discardPhoto(tx, ctx, productId, current.photoKey);
+    }
+    return productOf(tx, productId);
+  });
+}
+
+const discardPhoto = (tx: TenantTx, ctx: ServiceContext, productId: string, key: string) =>
+  appendImageDiscarded(tx, { aggregateType: 'product', aggregateId: productId, key }, ctx.clock);
 
 export function createVariant(
   ctx: ServiceContext,

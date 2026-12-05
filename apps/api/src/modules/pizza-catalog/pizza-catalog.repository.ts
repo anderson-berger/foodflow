@@ -586,6 +586,31 @@ export function findFlavor(tx: TenantTx, id: string): Promise<FlavorWithSoldOut 
     .executeTakeFirst();
 }
 
+/** Trava a linha até o fim da transação. */
+export function findFlavorForUpdate(tx: TenantTx, id: string): Promise<FlavorRow | undefined> {
+  return tx
+    .selectFrom('pizzaFlavors')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .forUpdate()
+    .executeTakeFirst();
+}
+
+/** Grava (ou zera) a chave da foto e soma 1 no version. A linha já foi travada. */
+export async function setFlavorPhotoKey(
+  tx: TenantTx,
+  id: string,
+  photoKey: string | null,
+): Promise<void> {
+  await tx
+    .updateTable('pizzaFlavors')
+    .set({ photoKey, version: sql<number>`version + 1`, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .execute();
+}
+
 export function updateFlavor(
   tx: TenantTx,
   id: string,
