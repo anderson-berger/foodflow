@@ -5,5 +5,5 @@
     "outDir": "dist",
     "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo"
   },
-  "include": ["../vitest.config.ts", "depcruise/*.ts", "lint/*.ts", "dev.ts"]
+  "include": ["../vitest.config.ts", "depcruise/*.ts", "lint/*.ts", "perf/*.ts", "dev.ts"]
 }
