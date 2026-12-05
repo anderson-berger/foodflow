@@ -25,6 +25,7 @@ const sections = computed(() => {
       name: flavor.name,
       description: flavor.description,
       soldOut: flavor.soldOut,
+      photoUrl: flavor.photoUrl,
       color: flavorColor(flavor, index),
       badge: tierBadge(props.catalog, flavor),
       price: fromCents === null ? null : `a partir de ${formatCents(fromCents)}`,
@@ -52,7 +53,16 @@ const sections = computed(() => {
               : { to: { path: '/montar', query: { sabor: flavor.id } } }
           "
         >
-          <span class="flavor__dot" :style="{ background: flavor.color }" />
+          <img
+            v-if="flavor.photoUrl"
+            class="flavor__photo"
+            :src="flavor.photoUrl"
+            alt=""
+            width="56"
+            height="56"
+            loading="lazy"
+          />
+          <span v-else class="flavor__dot" :style="{ background: flavor.color }" />
           <span class="flavor__text">
             <span class="flavor__heading">
               <h3 class="flavor__name">{{ flavor.name }}</h3>
@@ -106,6 +116,14 @@ const sections = computed(() => {
   height: 16px;
   margin-top: 4px;
   border-radius: 50%;
+}
+
+.flavor__photo {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .flavor__text {

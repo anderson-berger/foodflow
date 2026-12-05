@@ -21,20 +21,30 @@ const price = computed(() => {
 
 <template>
   <button type="button" class="product" :disabled="!orderable" @click="$emit('open', product.id)">
-    <span class="product__heading">
-      <span class="product__name">{{ product.name }}</span>
-      <SoldOutBadge v-if="!orderable" />
+    <span class="product__text">
+      <span class="product__heading">
+        <span class="product__name">{{ product.name }}</span>
+        <SoldOutBadge v-if="!orderable" />
+      </span>
+      <span v-if="product.description" class="product__description">{{ product.description }}</span>
+      <span v-if="price" class="product__price">{{ price }}</span>
     </span>
-    <span v-if="product.description" class="product__description">{{ product.description }}</span>
-    <span v-if="price" class="product__price">{{ price }}</span>
+    <img
+      v-if="product.photoUrl"
+      class="product__photo"
+      :src="product.photoUrl"
+      alt=""
+      width="80"
+      height="80"
+      loading="lazy"
+    />
   </button>
 </template>
 
 <style scoped>
 .product {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: 12px;
   width: 100%;
   margin-bottom: 12px;
   padding: 16px;
@@ -46,6 +56,22 @@ const price = computed(() => {
   text-align: left;
   cursor: pointer;
   overflow-wrap: anywhere;
+}
+
+.product__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.product__photo {
+  flex: 0 0 auto;
+  width: 80px;
+  height: 80px;
+  border-radius: 12px;
+  object-fit: cover;
 }
 
 .product:disabled {
