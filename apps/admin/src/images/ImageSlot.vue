@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import type { ImageKind } from '@foodflow/contracts';
 import { onBeforeUnmount, ref } from 'vue';
-import { prepareImage } from '../../../images/prepare-image';
-import { uploadImage } from '../../../images/upload';
+import { prepareImage } from './prepare-image';
+import { uploadImage } from './upload';
 
 const props = defineProps<{
-  kind: 'logo' | 'cover';
+  kind: ImageKind;
   label: string;
   emptyLabel: string;
   url: string | null;
@@ -73,7 +74,7 @@ onBeforeUnmount(clearPreview);
       <img
         :src="previewUrl"
         :alt="`Prévia: ${label}`"
-        :class="kind === 'logo' ? 'logo-preview' : 'cover-preview'"
+        :class="kind === 'cover' ? 'cover-preview' : 'logo-preview'"
       />
       <div class="q-mt-sm q-gutter-sm">
         <q-btn color="primary" label="Salvar" :loading="working" :disable="busy" @click="save" />
@@ -85,7 +86,7 @@ onBeforeUnmount(clearPreview);
         v-if="url"
         :src="url"
         :alt="label"
-        :class="kind === 'logo' ? 'logo-preview' : 'cover-preview'"
+        :class="kind === 'cover' ? 'cover-preview' : 'logo-preview'"
       />
       <p v-else>{{ emptyLabel }}</p>
       <div v-if="canManage" class="q-mt-sm q-gutter-sm">

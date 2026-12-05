@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { BACKGROUNDS, FONTS, PRIMARY_COLORS, RADII, type ThemeTokens } from '@foodflow/contracts';
 import { computed, onMounted, ref, watch } from 'vue';
-import ImageSlot from '../components/ImageSlot.vue';
+import ImageSlot from '../../../images/ImageSlot.vue';
 import { useAppearance } from '../useAppearance';
 
 const {
