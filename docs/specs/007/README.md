@@ -22,7 +22,7 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | 2 | [`aparencia/migration`](aparencia-migration.md) | aparencia | `tenant_appearance` com RLS e checks pelos ids das listas; `photo_key` em `products` e `pizza_flavors` | 1 | Sonnet | ✔ | Seção 5 |
 | 3 | [`imagens/armazenamento`](imagens-armazenamento.md) | imagens | `ImageStorage` (em `platform/images`) com os adaptadores de disco e S3, leitura do cabeçalho (WebP e JPEG), a conferência I2 a I6, rotas só de dev (`/api/dev/uploads`, `/api/dev/img/*` atrás do proxy de `/img`), `POST /staff/images/uploads` e o handler do `image.discarded` | 1 | Sonnet | ✔ | I1 a I6, V1, V3 |
 | 4 | [`aparencia/api`](aparencia-api.md) | aparencia | `GET` e `PUT` do tema, confirmar e remover logo e capa, `appearance` no `PublicStore`, `api-client` | 2, 3 | Sonnet | ✔ | I2, I7, V2, V3b, V4, V6, V9 |
-| 5 | `catalogo/fotos-api` | catalogo | Confirmar e remover a foto do produto e do sabor; `photoUrl` nos catálogos público e do admin; `api-client` | 4 | Sonnet | | I8, V5 |
+| 5 | [`catalogo/fotos-api`](catalogo-fotos-api.md) | catalogo | Confirmar e remover a foto do produto e do sabor; `photoUrl` nos catálogos público e do admin; `api-client` | 4 | Sonnet | | I8, V5 |
 | 6 | `admin/aparencia` | admin | Menu Aparência: logo, capa, as quatro listas e a prévia; o preparo da imagem no navegador (`cropRect` e canvas) e o fluxo de envio | 4 | Sonnet | | V8 |
 | 7 | `admin/fotos-catalogo` | admin | A foto nos formulários de produto e de sabor, com "Trocar" e "Remover" | 5, 6 | Sonnet | | Seção 9 |
 | 8 | `loja/imagens` | loja | Logo e capa no topo, foto no cartão do produto e do sabor, na loja de hoje (seção 4) | 5 | Sonnet | | Seção 4 |

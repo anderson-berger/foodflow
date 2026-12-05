@@ -1,6 +1,6 @@
 // O cardápio da spec 001 (7.1) no formato do GET .../pizza/catalog, e a loja do Forno Alto.
 // Para variar uma regra, o teste faz structuredClone e altera a cópia.
-import type { PublicPizzaCatalog, PublicStore } from '@foodflow/contracts';
+import { DEFAULT_THEME, type PublicPizzaCatalog, type PublicStore } from '@foodflow/contracts';
 
 const uuid = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 
@@ -180,6 +180,7 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
 
 export const FORNO_ALTO_STORE: PublicStore = {
   storeName: 'Forno Alto',
+  appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
   units: [
     {
       id: uuid(91),

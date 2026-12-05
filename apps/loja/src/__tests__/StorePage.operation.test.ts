@@ -1,5 +1,5 @@
 // A loja com o funcionamento da unidade (spec 005, 13.4: L1 a L5).
-import type { PublicStore } from '@foodflow/contracts';
+import { DEFAULT_THEME, type PublicStore } from '@foodflow/contracts';
 import { quotePizza } from '@foodflow/pizza-pricing';
 import { useCartStore } from '@foodflow/store-core';
 import {
@@ -40,6 +40,7 @@ const status = (patch: Partial<Unit['status']>): Unit['status'] => ({
 });
 const storeWith = (patch: Partial<Unit>): PublicStore => ({
   storeName: 'Forno Alto',
+  appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
   units: [{ ...base, ...patch }],
 });
 

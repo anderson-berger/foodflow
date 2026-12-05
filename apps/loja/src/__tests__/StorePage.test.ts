@@ -1,5 +1,5 @@
 // A página da loja, montada com o Quasar. Só o fetch é falso: o api-client é o de verdade.
-import type { PublicPizzaCatalog, PublicStore } from '@foodflow/contracts';
+import { DEFAULT_THEME, type PublicPizzaCatalog, type PublicStore } from '@foodflow/contracts';
 import { quotePizza } from '@foodflow/pizza-pricing';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,7 @@ const CLOSES_AT = '2026-12-03T23:30:00.000Z';
 
 const store: PublicStore = {
   storeName: 'Forno Alto',
+  appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
   units: [
     {
       id: '01a227dd-5ac1-7f50-8e7d-ff8cacfb1150',

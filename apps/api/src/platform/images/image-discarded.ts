@@ -15,6 +15,10 @@ export const imageDiscarded =
   async (_tx, event) => {
     // Payload inválido lança: o worker segue a política de tentativas.
     const { key } = payloadSchema.parse(event.payload);
+    // Defesa a mais: a chave tem de ser do tenant do evento. Lança, como no payload inválido.
+    if (!key.startsWith(`t/${event.tenantId}/`)) {
+      throw new Error('image.discarded com chave de outro tenant');
+    }
     await storage.delete(key);
   };
 

@@ -17,6 +17,7 @@ import { resolvePublicTenant } from '../../platform/http/public-tenant.js';
 import type { ServiceContext } from '../../platform/http/service-context.js';
 import { newId } from '../../platform/ids.js';
 import { outbox } from '../../platform/outbox/append.js';
+import { findPublicAppearance } from '../appearance/index.js';
 import { unitStatusChanged } from './units.events.js';
 import { toOpeningStatus, toPublicUnit, toUnit } from './units.mapper.js';
 import { toShift } from './units.operation.mapper.js';
@@ -122,7 +123,7 @@ export const closeUnit = (ctx: ServiceContext, unitId: string) => setUnitPaused(
 export async function getPublicStore(host: string): Promise<PublicStore> {
   const { tenantId, tenantName } = await resolvePublicTenant(host);
   const timeZone = await tenantTimeZone(tenantId);
-  const units = await withTenant({ tenantId, accountId: null }, async (tx) => {
+  const { units, appearance } = await withTenant({ tenantId, accountId: null }, async (tx) => {
     const now = await unitsRepo.dbNow(tx);
     const result: PublicStore['units'] = [];
     for (const row of await unitsRepo.listAll(tx)) {
@@ -138,7 +139,7 @@ export async function getPublicStore(host: string): Promise<PublicStore> {
         }),
       );
     }
-    return result;
+    return { units: result, appearance: await findPublicAppearance(tx) };
   });
-  return { storeName: tenantName, units };
+  return { storeName: tenantName, units, appearance };
 }

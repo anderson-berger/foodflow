@@ -1,6 +1,6 @@
 // A página /checkout, montadas pelas rotas da loja. Só o fetch é
 // falso: o api-client e o store-core são os de verdade.
-import { ERRORS, type PublicStore } from '@foodflow/contracts';
+import { DEFAULT_THEME, ERRORS, type PublicStore } from '@foodflow/contracts';
 import { quotePizza } from '@foodflow/pizza-pricing';
 import { useCartStore } from '@foodflow/store-core';
 import { DEMO_CATALOG, FLAVOR, FORNO_ALTO_STORE, ITEM, SIZE } from '@foodflow/store-core/testing';
@@ -71,7 +71,12 @@ interface Routes {
 /** Abre o app na rota dada, com o carrinho que já estiver salvo. */
 async function open(path: string, { units = [pickupUnit()], orders, track, quote }: Routes = {}) {
   const fetch = fakeApi({
-    [STORE_PATH]: () => json({ storeName: 'Forno Alto', units }),
+    [STORE_PATH]: () =>
+      json({
+        storeName: 'Forno Alto',
+        appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
+        units,
+      }),
     '/pizza/catalog': () => json(DEMO_CATALOG),
     ...(orders ? { '/orders': orders } : {}),
     ...(track ? { '/orders/track': track } : {}),
