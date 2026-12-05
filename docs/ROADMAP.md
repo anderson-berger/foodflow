@@ -9,6 +9,8 @@
 
 **Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). A 006a está concluída: do carrinho à página do pedido (PRs #71 a #76 e #78, com a correção #79). Da 006b, estão concluídas a `pedidos/api-painel` (PR #77), a `admin/painel-pedidos` (PR #83), a `admin/acoes-pedido` (PR #85) e a `admin/alarme-pedidos` (PR #87): o painel está completo (o roteiro manual da `admin/alarme-pedidos` está pendente com o usuário). A `pedidos/cancelamento-automatico` está concluída (PR #88). A `pedidos/comanda` segue bloqueada pela H5 (impressão), que espera a mensagem ao dono do piloto; sem ela, a `pedidos/aceite` também não começa. O arquivo de cada tarefa vai no PR da anterior (decisão 98).
 
+**Marco 2 — A loja vende** · a **007** (aparência) está concluída (PR #100). A próxima é a 003b + 003c (visual Balcão), especificada e ainda sem tarefas.
+
 Risco à vista: a **H1** está assumida, não respondida. Se vier "depende", a decisão entre integrar e trocar de piloto é tomada antes do Marco 2 (`produto-v1.md`, H1).
 
 ## Como ler
@@ -150,7 +152,7 @@ Duas fatias: 006a (pedido gravado, do carrinho à página do pedido) e 006b (ope
 
 | Ordem | Spec | Entrega | Status |
 |---|---|---|---|
-| 5 | **007** — Aparência | Upload de logo, capa e fotos dos produtos (com ADR de armazenamento) e o tema por tokens no admin | Aprovada ([spec](specs/007-aparencia.md)), [9 tarefas](specs/007/README.md); `aparencia/listas-tema` concluída (PR #91); `aparencia/migration` (PR #92) e `imagens/armazenamento` (PR #93) concluídas; `aparencia/api` concluída (PR #94); `catalogo/fotos-api` concluída (PR #95); `admin/aparencia` (PR #97) e `loja/imagens` (PR #98) concluídas; `admin/fotos-catalogo` concluída (PR #99); `aparencia/aceite` em revisão |
+| 5 | **007** — Aparência | Upload de logo, capa e fotos dos produtos (com ADR de armazenamento) e o tema por tokens no admin | **Concluída** ([spec](specs/007-aparencia.md), [9 tarefas](specs/007/README.md)): PRs #91 a #95 e #97 a #100; aceite em `aparencia/aceite` (PR #100) |
 | 6 | **003b + 003c** — Visual Balcão | Fundação visual e todas as telas da loja, incluindo checkout e acompanhamento | Especificada ([spec 003](specs/003-loja-standard.md)), sem tarefas |
 | 7 | **008** — Cupons e promoções | Cadastro no admin e uso no carrinho (H3) | Não especificada |
 | 8 | **Deploy de stage** | Runbook da 000-T15a e a 000-T15b, com o domínio do Marco 0 | Adiado até aqui (decisão 62) |
