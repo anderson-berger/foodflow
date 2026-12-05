@@ -2,7 +2,7 @@
 import { sql } from 'kysely';
 import { describe, expect, it } from 'vitest';
 import { createTenant, createUnitRaw } from '../../../../test/factories.js';
-import { captureLogger } from '../../../../test/http.js';
+import { captureLogger, createTestApp } from '../../../../test/http.js';
 import { getDb } from '../../db/kysely.js';
 import { withTenant } from '../../db/with-tenant.js';
 import { newId } from '../../ids.js';
@@ -262,7 +262,11 @@ describe('entrega ao handler', () => {
     });
     const { logger, lines } = captureLogger();
 
-    await runWorker({ clock, logger, handlers: createHandlers(logger, clock) });
+    await runWorker({
+      clock,
+      logger,
+      handlers: createHandlers(logger, clock, createTestApp().imageStorage),
+    });
 
     expect(lines()).toHaveLength(1);
     const { level, time, pid, hostname, msg, ...fields } = lines()[0]!;

@@ -67,6 +67,12 @@ export const ERRORS = {
   change_too_small: { status: 422, message: 'O troco precisa ser maior que o total' },
   order_total_changed: { status: 422, message: 'Os valores do pedido mudaram. Confira o total' },
   order_transition_invalid: { status: 422, message: 'O pedido não pode ir para este status' },
+  // Imagens (spec 007, 6.2).
+  image_format_invalid: { status: 422, message: 'Envie uma imagem WebP ou JPEG' },
+  image_dimensions_invalid: {
+    status: 422,
+    message: 'A imagem não tem o tamanho esperado. Envie de novo',
+  },
   version_conflict: { status: 409, message: 'O registro foi alterado. Recarregue e tente de novo' },
   too_many_attempts: { status: 429, message: 'Muitas tentativas. Tente mais tarde' },
   internal_error: { status: 500, message: 'Erro interno' },

@@ -1,6 +1,7 @@
 import type { Account, Role } from '@foodflow/contracts';
 import type { Clock } from '../clock.js';
 import type { AppConfig } from '../config.js';
+import type { ImageStorage } from '../images/image-storage.js';
 import type { Logger } from '../log.js';
 import type { WorkerTrigger } from '../outbox/trigger.js';
 
@@ -25,6 +26,7 @@ export interface AuthContext {
 export interface AppEnv {
   Variables: {
     clock: Clock;
+    imageStorage: ImageStorage;
     workerTrigger: WorkerTrigger;
     config: AppConfig;
     requestId: string;

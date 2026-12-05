@@ -150,7 +150,7 @@ Duas fatias: 006a (pedido gravado, do carrinho à página do pedido) e 006b (ope
 
 | Ordem | Spec | Entrega | Status |
 |---|---|---|---|
-| 5 | **007** — Aparência | Upload de logo, capa e fotos dos produtos (com ADR de armazenamento) e o tema por tokens no admin | Aprovada ([spec](specs/007-aparencia.md)), [9 tarefas](specs/007/README.md); `aparencia/listas-tema` concluída (PR #91); `aparencia/migration` em revisão; `imagens/armazenamento` escrita, liberada |
+| 5 | **007** — Aparência | Upload de logo, capa e fotos dos produtos (com ADR de armazenamento) e o tema por tokens no admin | Aprovada ([spec](specs/007-aparencia.md)), [9 tarefas](specs/007/README.md); `aparencia/listas-tema` concluída (PR #91); `aparencia/migration` e `imagens/armazenamento` em revisão; `aparencia/api` escrita, liberada após o merge das duas |
 | 6 | **003b + 003c** — Visual Balcão | Fundação visual e todas as telas da loja, incluindo checkout e acompanhamento | Especificada ([spec 003](specs/003-loja-standard.md)), sem tarefas |
 | 7 | **008** — Cupons e promoções | Cadastro no admin e uso no carrinho (H3) | Não especificada |
 | 8 | **Deploy de stage** | Runbook da 000-T15a e a 000-T15b, com o domínio do Marco 0 | Adiado até aqui (decisão 62) |

@@ -22,6 +22,15 @@ describe('loadConfig', () => {
     });
   });
 
+  it('K1. IMAGE_BUCKET e IMAGE_DISK_DIR entram no AppConfig, só quando presentes', () => {
+    expect(loadConfig(env)).not.toHaveProperty('imageBucket');
+    expect(loadConfig(env)).not.toHaveProperty('imageDiskDir');
+    expect(loadConfig({ ...env, IMAGE_BUCKET: 'b', IMAGE_DISK_DIR: '/x' })).toMatchObject({
+      imageBucket: 'b',
+      imageDiskDir: '/x',
+    });
+  });
+
   it.each(['stage', 'prod'])('%s exige ORIGIN_SECRET', (APP_ENV) => {
     expect(() => loadConfig({ ...env, APP_ENV })).toThrow('ORIGIN_SECRET');
     expect(loadConfig({ ...env, APP_ENV, ORIGIN_SECRET: 'x' }).originSecret).toBe('x');

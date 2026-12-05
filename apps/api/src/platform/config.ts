@@ -20,6 +20,8 @@ const envSchema = z
     SESSION_COOKIE_SECURE: z.enum(['true', 'false']),
     ORIGIN_SECRET: z.string().min(1).optional(),
     WORKER_FUNCTION_NAME: z.string().min(1).optional(),
+    IMAGE_BUCKET: z.string().min(1).optional(),
+    IMAGE_DISK_DIR: z.string().min(1).optional(),
     STORE_BASE_DOMAIN: z.string().min(1),
     DATABASE_URL: z.string().min(1),
   })
@@ -36,6 +38,10 @@ export interface AppConfig {
   originSecret?: string;
   /** Função do worker; só o lambda.ts precisa dela. */
   workerFunctionName?: string;
+  /** Bucket das imagens; só o lambda.ts e o worker.ts precisam dele. */
+  imageBucket?: string;
+  /** Diretório do adaptador de disco; ausente, o padrão de apps/api/.uploads. */
+  imageDiskDir?: string;
   storeBaseDomain: string;
   db: DbConfig;
 }
@@ -56,6 +62,8 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     ...(env.WORKER_FUNCTION_NAME === undefined
       ? {}
       : { workerFunctionName: env.WORKER_FUNCTION_NAME }),
+    ...(env.IMAGE_BUCKET === undefined ? {} : { imageBucket: env.IMAGE_BUCKET }),
+    ...(env.IMAGE_DISK_DIR === undefined ? {} : { imageDiskDir: env.IMAGE_DISK_DIR }),
     storeBaseDomain: env.STORE_BASE_DOMAIN,
     db: { connectionString: env.DATABASE_URL, max: 1, connectionTimeoutMillis: 5000 },
   };

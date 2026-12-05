@@ -1,5 +1,6 @@
 // Faz localmente o papel do CloudFront (spec 000, seções 13 e 14): serve o build de cada
-// front na porta dele e encaminha /api/* para a API.
+// front na porta dele e encaminha /api/* para a API e /img/* para as
+// imagens dela.
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
@@ -35,25 +36,22 @@ function reply(response: ServerResponse, status: number, message: string) {
 }
 
 /** Método, corpo e headers vão como chegaram; a resposta volta igual, com os Set-Cookie. */
-function proxy(incoming: IncomingMessage, response: ServerResponse) {
+function proxy(incoming: IncomingMessage, response: ServerResponse, path = incoming.url) {
   const headers = { ...incoming.headers };
   // Como no CloudFront, o Host que chega à API é o dela.
   delete headers.host;
   delete headers.connection;
 
-  const upstream = request(
-    { ...API, method: incoming.method, path: incoming.url, headers },
-    (answer) => {
-      // O navegador desistiu antes da resposta (ex.: recarregou a página). Um pipeline para
-      // uma resposta já fechada lança erro e derrubaria o servidor inteiro.
-      if (response.destroyed) {
-        answer.resume();
-        return;
-      }
-      response.writeHead(answer.statusCode ?? 502, answer.headers);
-      pipeline(answer, response, () => undefined);
-    },
-  );
+  const upstream = request({ ...API, method: incoming.method, path, headers }, (answer) => {
+    // O navegador desistiu antes da resposta (ex.: recarregou a página). Um pipeline para
+    // uma resposta já fechada lança erro e derrubaria o servidor inteiro.
+    if (response.destroyed) {
+      answer.resume();
+      return;
+    }
+    response.writeHead(answer.statusCode ?? 502, answer.headers);
+    pipeline(answer, response, () => undefined);
+  });
   // Sem quem espere a resposta, não há por que esperar a API.
   response.on('close', () => {
     if (!response.writableFinished) upstream.destroy();
@@ -96,6 +94,8 @@ for (const { port, app } of SITES) {
     const pathname = decodedPath(incoming.url ?? '/');
     if (pathname === undefined) reply(response, 400, 'Endereço inválido');
     else if (pathname.startsWith('/api/')) proxy(incoming, response);
+    // Como no CloudFront, as imagens saem em /img/<chave>; aqui, quem serve é a API.
+    else if (pathname.startsWith('/img/')) proxy(incoming, response, `/api/dev${incoming.url}`);
     else serveFile(root, pathname, response);
   }).listen(port, () => {
     process.stdout.write(`${app} em http://localhost:${port}\n`);
