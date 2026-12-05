@@ -113,7 +113,8 @@ Todas as rotas abaixo pedem `catalog.manage`. As respostas de `ProductOptionGrou
 - **Produtos:** um bloco por categoria, com o preço (a variação mais barata, "a partir de" se houver mais de uma), os selos e as setas. O `ProductDialog` cria (com as variações) e edita em três seções: dados, variações e adicionais do produto (`setProductOptionGroups` com a lista inteira).
 - **Adicionais:** um cartão por grupo, com as opções dentro e uma linha para criar. O `groupChanges` manda `minSelect` e `maxSelect` juntos.
 - **Regras sem tela:** `reorder.ts`, `product-form.ts`, `variant-form.ts` e `group-form.ts`. O preço é texto ("6,50"), convertido pelo `parseReais` da pizza.
-- **Fora daqui:** fotos (spec 007). O esgotado tem tela própria, descrita abaixo.
+- **Foto:** `photoUrl` no produto, enviada na seção "Foto" do diálogo. Veja [`aparencia.md`](aparencia.md).
+- **Esgotado:** o esgotado tem tela própria, descrita abaixo.
 
 ## Loja: store-core (T07)
 

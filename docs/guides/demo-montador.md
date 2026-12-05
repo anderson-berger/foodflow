@@ -64,6 +64,7 @@ O Chrome e o Firefox resolvem `*.localhost` sozinhos. Em outro navegador, inclua
 
 - Abra as duas lojas, uma em cada aba, e confira o selo **Aberta agora**. A terceira aba é o admin do Forno Alto, em **Cardápio**.
 - O público do cardápio está no celular: no Chrome, ligue o modo de dispositivo (F12 e depois Ctrl+Shift+M), com 360 px de largura.
+- Para a seção Aparência, tenha à mão um logo, uma foto larga para a capa e uma foto de pizza.
 - Faça um ensaio completo e depois recarregue as abas. O carrinho fica só em memória, e recarregar o esvazia.
 
 ## 2. Mostrar
@@ -123,6 +124,16 @@ Spec 004. Precisa da loja com produtos (o `dev:seed` grava Refrigerantes e Sobre
 
 **Depois do ensaio:** retome a unidade pausada e, se não quiser o bairro, desative-o.
 
+### Aparência (Forno Alto)
+
+Spec 007. Logado como `dono@forno-alto.test`.
+
+20. **Logo e capa:** no admin, abra **Aparência**. Em **Logo**, toque em **Enviar** e escolha o logo; a prévia sai do centro da imagem. Toque em **Salvar**. Em **Capa**, faça o mesmo com a foto larga. Espere uns 10 segundos, recarregue a loja do Forno Alto: o logo e a capa aparecem no topo. Em **Remover**, a sigla volta no lugar do logo.
+21. **Foto de um sabor e de um produto:** em **Cardápio**, aba **Sabores**, abra a **Calabresa** e, na seção **Foto**, envie a foto da pizza. Em **Produtos**, abra a **Coca-Cola** e envie uma foto. Se mudar o nome e não salvar, a foto trava com o aviso para salvar antes. Na loja, o sabor e o produto mostram a foto; o que não tem foto continua como antes.
+22. **Cor, fundo, fonte e raio:** em **Aparência**, escolha a cor, o fundo, a fonte e o raio. A prévia muda na hora. Toque em **Salvar tema**. **Diga que a loja só aplica o tema quando ganhar o visual novo**: hoje o tema fica gravado, e a loja não muda.
+
+**Depois do ensaio:** remova o logo, a capa e as fotos, se quiser a loja como o seed a deixa.
+
 ## 3. O que ainda não existe
 
 Para responder sem improvisar:
@@ -130,10 +141,10 @@ Para responder sem improvisar:
 | Pergunta provável | Resposta |
 |---|---|
 | "Posso apagar um sabor ou um tamanho?" | Não se apaga: desativa-se. Ele some da loja e continua no admin, pronto para voltar. |
-| "Tem foto do sabor?" | Ainda não. Cada sabor tem nome, descrição e uma cor, que aparece no desenho da pizza. |
-| "A loja terá as minhas cores e a minha marca?" | Ainda não. As duas lojas usam o mesmo tema; o visual por loja é uma etapa à parte. |
+| "Tem foto do sabor?" | Tem. O dono envia pelo admin, e a loja mostra no cardápio. Sem foto, o sabor mostra a cor dele. |
+| "A loja terá as minhas cores e a minha marca?" | O logo, a capa e as fotos já aparecem. A cor, o fundo, a fonte e o raio ficam gravados e chegam com o visual novo. |
 | "O cliente já consegue pedir e pagar?" | Ainda não há checkout nem pagamento. O carrinho para antes disso. |
-| "E as bebidas?" | Já existem: bebidas, sobremesas e lanches são produtos, com variações e adicionais, e vão para o carrinho junto com a pizza. Ainda sem foto, sem pedido e sem pagamento. |
+| "E as bebidas?" | Já existem: bebidas, sobremesas e lanches são produtos, com variações e adicionais, e vão para o carrinho junto com a pizza. Ainda sem pedido e sem pagamento. |
 
 A demonstração roda neste computador: ainda não há um endereço na internet para o cliente acessar.
 

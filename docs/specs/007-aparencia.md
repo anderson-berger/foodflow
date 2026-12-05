@@ -1,6 +1,6 @@
 # Spec 007 — Aparência
 
-> Épico: Loja · Versão: rascunho (04/12/2026) · Status: **aprovada** ("Como funciona" e decisões 117 a 123 em 04/12/2026) · ADR: [ADR-003](../decisions/ADR-003-armazenamento-de-imagens.md)
+> Épico: Loja · Versão: rascunho (04/12/2026) · Status: **aprovada; entregue (tarefas 1 a 9)** ("Como funciona" e decisões 117 a 123 em 04/12/2026) · ADR: [ADR-003](../decisions/ADR-003-armazenamento-de-imagens.md)
 > Gabarito: Spec 000 (Unidades), 004 e 006. Tudo que esta spec não diz segue a 000.
 > Roteiro: [`ROADMAP.md`](../ROADMAP.md), Marco 2, item 5. Escopo do produto: [`produto-v1.md`](../produto-v1.md), 5.1 ("Identidade do restaurante") e 5.2 ("Aparência"). Base visual: [spec 003](003-loja-standard.md), seção 5.2.
 > Tarefas em [`007/README.md`](007/README.md).

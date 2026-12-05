@@ -18,3 +18,4 @@ playwright-report/
 
 # Imagens enviadas em dev (disco local)
 apps/api/.uploads/
+e2e/.uploads/

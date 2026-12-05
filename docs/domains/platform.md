@@ -99,7 +99,7 @@ O dono alcança todas as unidades; os demais, só as de `membership_units`. Recu
 - Depois do commit, a API dispara o worker, no máximo uma vez por requisição. No ambiente local, ele roda no mesmo processo, e uma varredura passa a cada 30 s. A varredura também limpa o limite de tentativas vencido.
 - Um evento por transação. Se o handler falha, o que ele gravou é desfeito, e a espera dobra a cada tentativa, de 10 s até 1 h. Na oitava falha, o evento fica `dead`; **não há** ferramenta para reprocessá-lo.
 - A entrega é "pelo menos uma vez": todo handler precisa ser idempotente.
-- Dois handlers: `unit.status_changed` só registra no log; `order.auto_cancel_due` cancela o pedido que continua `pending` (módulo `orders`, `autoCancelDue`; idempotente). `createHandlers(logger, clock)`.
+- Três handlers: `unit.status_changed` só registra no log; `order.auto_cancel_due` cancela o pedido que continua `pending` (módulo `orders`, `autoCancelDue`; idempotente); `image.discarded` apaga a imagem antiga do armazenamento (idempotente, e recusa chave de outro tenant). `createHandlers(logger, clock, imageStorage)`. Veja [aparência](aparencia.md).
 
 ## Testes e CI
 
@@ -112,4 +112,4 @@ O CI (`.github/workflows/ci.yml`) roda, em todo PR e na `main`: typecheck, lint,
 
 ## Dados de desenvolvimento
 
-`npm run dev:seed` cria `forno-alto` e `nonna-verde`, com unidades **fechadas** e o cardápio de demonstração. Ele só roda em ambiente `local` ou `test` e não altera nada se o `forno-alto` já existe.
+`npm run dev:seed` cria `forno-alto` e `nonna-verde`, com unidades **fechadas** e o cardápio de demonstração. Ele só roda em ambiente `local` ou `test` e não altera nada se o `forno-alto` já existe. Ao fim, em qualquer caso, apaga as imagens **temporárias** (`incoming`) que ninguém confirmou, na pasta de `IMAGE_DISK_DIR` (por padrão, a pasta `.uploads` da API). As imagens finais ficam.

@@ -147,6 +147,7 @@ Uma página, `/cardapio/pizzas`, com a aba na URL (`?aba=`). Sem `catalog.manage
 - **Matriz de preços:** faixas e opções usam [`price-matrix.ts`](../../apps/admin/src/modules/pizza-catalog/price-matrix.ts). A montagem da tabela se repete nas duas abas.
 - **Edição não salva:** depois de uma recarga, a linha mantém o que foi digitado enquanto a versão dela não mudar. Se mudou, mostra o que está gravado, mesmo sem aviso quando a recarga veio de outra linha. A exceção é ligar ou desligar uma opção, que mantém o digitado.
 - **Aba Regras:** os exemplos usam o mesmo `quotePizza` da API e da loja sobre o cardápio do tenant ([`rules-preview.ts`](../../apps/admin/src/modules/pizza-catalog/rules-preview.ts)).
+- **Foto do sabor:** `photoUrl` no sabor, enviada no formulário da aba Sabores, só com o sabor salvo. Veja [`aparencia.md`](aparencia.md).
 - **Testes:** o admin não monta componentes nos testes. Regra nova vai para um arquivo `.ts` testável, e a tela é conferida à mão.
 
 ## Loja
