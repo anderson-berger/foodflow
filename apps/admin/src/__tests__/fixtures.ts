@@ -1,6 +1,8 @@
 import { ApiError, type ApiErrorCode } from '@foodflow/api-client';
 import {
+  DEFAULT_THEME,
   ROLE_PERMISSIONS,
+  type Appearance,
   type MeResult,
   type PizzaSize,
   type Role,
@@ -447,3 +449,11 @@ export function staffProductItem(overrides: Partial<ProductItem> = {}): ProductI
     ...overrides,
   };
 }
+
+export const appearance = (overrides: Partial<Appearance> = {}): Appearance => ({
+  theme: { ...DEFAULT_THEME },
+  logoUrl: null,
+  coverUrl: null,
+  version: 0,
+  ...overrides,
+});
