@@ -1,4 +1,5 @@
 // Leitura pública da loja (spec 000, seção 15: U6).
+import { DEFAULT_THEME } from '@foodflow/contracts';
 import { describe, expect, it } from 'vitest';
 import { createTenant, createUnitRaw } from '../../../../test/factories.js';
 import { createTestApp } from '../../../../test/http.js';
@@ -59,6 +60,7 @@ describe('U6. loja pelo host', () => {
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({
       storeName: tenant.name,
+      appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
       units: [
         { id: unitIds[1], name: 'Aeroporto', phone: null, addressLine: null, ...CLOSED },
         {
@@ -77,7 +79,7 @@ describe('U6. loja pelo host', () => {
 
     const raw = (await (await getStore(host)).json()) as { units: object[] };
 
-    expect(Object.keys(raw).sort()).toEqual(['storeName', 'units']);
+    expect(Object.keys(raw).sort()).toEqual(['appearance', 'storeName', 'units']);
     expect(Object.keys(raw.units[0]!).sort()).toEqual([
       'addressLine',
       'delivery',

@@ -1,6 +1,8 @@
 // Cada função: um sucesso e um erro, com fetch falso.
 import type {
+  Appearance,
   AvailabilityResult,
+  ImageUploadTicket,
   CatalogSettings,
   LoginResult,
   MeResult,
@@ -31,6 +33,7 @@ import type {
   Unit,
   UnitOperation,
 } from '@foodflow/contracts';
+import { DEFAULT_THEME } from '@foodflow/contracts';
 import { describe, expect, it } from 'vitest';
 import type { ApiClient } from '../src/index.js';
 import { apiError, clientReturning, json, noContent } from './fake-fetch.js';
@@ -105,6 +108,7 @@ const meResult: MeResult = {
 };
 const store: PublicStore = {
   storeName: 'Forno Alto',
+  appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
   units: [
     {
       id: ID,
@@ -365,6 +369,18 @@ const staffProductCatalog: StaffProductCatalog = {
   categories: [productCategory],
   products: [product],
   optionGroups: [productOptionGroup],
+};
+
+const appearance: Appearance = {
+  theme: DEFAULT_THEME,
+  logoUrl: null,
+  coverUrl: '/img/t/x/cover/y.webp',
+  version: 2,
+};
+const uploadTicket: ImageUploadTicket = {
+  key: 't/x/incoming/y.webp',
+  url: '/api/dev/uploads',
+  fields: { key: 't/x/incoming/y.webp' },
 };
 
 interface Endpoint {
@@ -997,6 +1013,55 @@ const ENDPOINTS: Endpoint[] = [
     response: () => json(catalogSettings),
     result: catalogSettings,
     error: [409, 'version_conflict'],
+  },
+  {
+    name: 'getAppearance',
+    call: (api) => api.getAppearance(),
+    method: 'GET',
+    url: '/api/staff/appearance',
+    response: () => json(appearance),
+    result: appearance,
+    error: [403, 'forbidden'],
+  },
+  {
+    name: 'putAppearanceTheme',
+    call: (api) => api.putAppearanceTheme({ ...DEFAULT_THEME, version: 1 }),
+    method: 'PUT',
+    url: '/api/staff/appearance/theme',
+    sent: { ...DEFAULT_THEME, version: 1 },
+    response: () => json(appearance),
+    result: appearance,
+    error: [409, 'version_conflict'],
+  },
+  {
+    name: 'putAppearanceImage',
+    call: (api) => api.putAppearanceImage('cover', { key: 't/x/incoming/y.webp' }),
+    method: 'PUT',
+    url: '/api/staff/appearance/cover',
+    sent: { key: 't/x/incoming/y.webp' },
+    response: () => json(appearance),
+    result: appearance,
+    error: [422, 'image_dimensions_invalid'],
+  },
+  {
+    name: 'deleteAppearanceImage',
+    call: (api) => api.deleteAppearanceImage('logo'),
+    method: 'DELETE',
+    url: '/api/staff/appearance/logo',
+    sent: {},
+    response: () => json(appearance),
+    result: appearance,
+    error: [403, 'forbidden'],
+  },
+  {
+    name: 'requestImageUpload',
+    call: (api) => api.requestImageUpload({ contentType: 'image/webp' }),
+    method: 'POST',
+    url: '/api/staff/images/uploads',
+    sent: { contentType: 'image/webp' },
+    response: () => json(uploadTicket),
+    result: uploadTicket,
+    error: [403, 'forbidden'],
   },
 ];
 

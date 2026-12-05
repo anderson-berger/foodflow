@@ -38,7 +38,7 @@ export async function createMember(...roles: Parameters<typeof addMembership>[2]
 }
 
 export interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'PATCH';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   ip?: string;
   cookie?: string;

@@ -1,4 +1,5 @@
 // Cliente HTTP tipado dos fronts: uma função por endpoint, sempre na mesma origem, em /api.
+import { appearanceStaffApi } from './appearance-staff.js';
 import { authApi } from './auth.js';
 import { catalogStaffApi } from './catalog-staff.js';
 import { createRequest, type Fetch } from './http.js';
@@ -43,6 +44,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
     ...pizzaStaffApi(request),
     ...productsStaffApi(request),
     ...catalogStaffApi(request),
+    ...appearanceStaffApi(request),
     ...ordersStaffApi(request),
   };
 }

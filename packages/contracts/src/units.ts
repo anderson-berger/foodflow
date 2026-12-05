@@ -1,5 +1,6 @@
 // Contratos do módulo Unidades (spec 000, 10.2).
 import { z } from 'zod';
+import { PublicAppearance } from './appearance.js';
 import { OpeningStatus, PublicUnitOperation } from './operation.js';
 import { inputVersion } from './version.js';
 
@@ -50,6 +51,7 @@ export const UnitIdParams = z.object({ unitId: z.uuid() });
 
 export const PublicStore = z.object({
   storeName: z.string(),
+  appearance: PublicAppearance,
   units: z.array(
     Unit.pick({ id: true, name: true, phone: true, addressLine: true, isOpen: true }).extend(
       PublicUnitOperation.shape,

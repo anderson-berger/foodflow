@@ -72,6 +72,10 @@ export const Appearance = z.object({
 });
 export type Appearance = z.infer<typeof Appearance>;
 
+/** O que a loja recebe: sem o version (spec 007, seção 7). */
+export const PublicAppearance = Appearance.omit({ version: true });
+export type PublicAppearance = z.infer<typeof PublicAppearance>;
+
 export const PutThemeInput = ThemeTokens.extend({ version: inputVersionOrNew });
 export type PutThemeInput = z.infer<typeof PutThemeInput>;
 

@@ -1,5 +1,5 @@
 // Os textos da loja sobre o funcionamento (spec 005, seção 11), sem tela. Hora local.
-import type { PublicStore } from '@foodflow/contracts';
+import { DEFAULT_THEME, type PublicStore } from '@foodflow/contracts';
 import { describe, expect, it } from 'vitest';
 import { deliverySummary, paymentNames, primaryUnit, statusText, weekRows } from '../src/index.js';
 import { formatCents } from '../src/index.js';
@@ -49,11 +49,27 @@ describe('primaryUnit', () => {
   const open = unit({ name: 'Aberta', status: status({ open: true }) });
 
   it('a primeira aberta; sem nenhuma, a primeira; sem unidades, null', () => {
-    expect(primaryUnit({ storeName: 'X', units: [closed, open] })).toBe(open);
     expect(
-      primaryUnit({ storeName: 'X', units: [closed, unit({ name: 'Outra', status: status({}) })] }),
+      primaryUnit({
+        storeName: 'X',
+        appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
+        units: [closed, open],
+      }),
+    ).toBe(open);
+    expect(
+      primaryUnit({
+        storeName: 'X',
+        appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
+        units: [closed, unit({ name: 'Outra', status: status({}) })],
+      }),
     ).toBe(closed);
-    expect(primaryUnit({ storeName: 'X', units: [] })).toBeNull();
+    expect(
+      primaryUnit({
+        storeName: 'X',
+        appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
+        units: [],
+      }),
+    ).toBeNull();
   });
 });
 
