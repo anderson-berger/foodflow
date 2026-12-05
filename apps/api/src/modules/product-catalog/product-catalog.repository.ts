@@ -413,6 +413,34 @@ export function findProduct(tx: TenantTx, id: string): Promise<Found<'products'>
     .executeTakeFirst();
 }
 
+/** Trava a linha até o fim da transação. */
+export function findProductForUpdate(
+  tx: TenantTx,
+  id: string,
+): Promise<Found<'products'> | undefined> {
+  return tx
+    .selectFrom('products')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .forUpdate()
+    .executeTakeFirst();
+}
+
+/** Grava (ou zera) a chave da foto e soma 1 no version. A linha já foi travada. */
+export async function setProductPhotoKey(
+  tx: TenantTx,
+  id: string,
+  photoKey: string | null,
+): Promise<void> {
+  await tx
+    .updateTable('products')
+    .set({ photoKey, version: sql<number>`version + 1`, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .execute();
+}
+
 /** Devolve se alguma linha mudou: false = versão antiga ou id inexistente. */
 export async function updateProduct(
   tx: TenantTx,

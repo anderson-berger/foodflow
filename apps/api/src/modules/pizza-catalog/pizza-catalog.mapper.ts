@@ -13,7 +13,11 @@ import type {
   PublicPizzaCatalog,
   StaffPizzaCatalog,
 } from '@foodflow/contracts';
+import { imageUrl } from '../../platform/images/index.js';
 import type { ActiveCatalogRows, SettingsRow } from './pizza-catalog.repository.js';
+
+/** O banco guarda a chave; a URL sai de imageUrl. */
+const toPhotoUrl = (key: string | null): string | null => (key === null ? null : imageUrl(key));
 
 /** Sem linha em pizza_settings, valem estes (spec 001, seção 4). */
 const DEFAULT_SETTINGS: PublicPizzaCatalog['settings'] = {
@@ -69,6 +73,7 @@ export function toPublicCatalog(rows: ActiveCatalogRows): PublicPizzaCatalog {
       tierId: flavor.tierId,
       color: flavor.color,
       featured: flavor.featured,
+      photoUrl: toPhotoUrl(flavor.photoKey),
       soldOut: flavor.soldOutNow,
     })),
     optionGroups: rows.optionGroups
@@ -129,6 +134,7 @@ export function toPizzaFlavor(row: Rows['flavors'][number]): PizzaFlavor {
     tierId: row.tierId,
     color: row.color,
     featured: row.featured,
+    photoUrl: toPhotoUrl(row.photoKey),
     availability: toAvailability(row),
     sort: row.sort,
     active: row.active,

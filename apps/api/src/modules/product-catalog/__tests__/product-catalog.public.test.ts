@@ -274,7 +274,7 @@ describe('catálogo do seed', () => {
     expect(keys([raw])).toEqual(['categories,optionGroups']);
     expect(keys(raw.categories)).toEqual(['id,name,products']);
     expect(keys(products)).toEqual([
-      'description,featured,id,name,optionGroupIds,soldOut,variants',
+      'description,featured,id,name,optionGroupIds,photoUrl,soldOut,variants',
     ]);
     expect(keys(products.flatMap((p) => p.variants))).toEqual(['id,name,priceCents,soldOut']);
     expect(keys(raw.optionGroups)).toEqual(['id,items,maxSelect,minSelect,name']);

@@ -56,6 +56,7 @@ export function previewCatalog(staff: StaffPizzaCatalog, settings: Settings): Pu
         tierId,
         color,
         featured,
+        photoUrl: null,
         soldOut: false,
       })),
     optionGroups: staff.optionGroups

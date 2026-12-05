@@ -15,7 +15,7 @@ import {
 vi.setConfig({ testTimeout: 30_000 });
 
 interface Endpoint {
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
   /** A permissão da tabela 9.2; a matriz esperada sai dela e de ROLE_PERMISSIONS. */
   permission: Permission;
@@ -139,6 +139,21 @@ const ENDPOINTS: Endpoint[] = [
     body: () => ({ version: 1, name: 'Coca Zero' }),
   },
   {
+    // 404, e não 200: a chave temporária não existe no storage. A matriz confere a permissão
+    // (403 para quem não tem), não o envio, que a catalogo/fotos-api cobre (F1).
+    method: 'PUT',
+    path: '/staff/products/products/:productId/photo',
+    permission: 'catalog.manage',
+    success: 404,
+    body: () => ({ key: 't/x/incoming/y.webp' }),
+  },
+  {
+    method: 'DELETE',
+    path: '/staff/products/products/:productId/photo',
+    permission: 'catalog.manage',
+    success: 200,
+  },
+  {
     method: 'POST',
     path: '/staff/products/products/:productId/variants',
     permission: 'catalog.manage',
@@ -226,7 +241,7 @@ describe('GET /staff/products/catalog', () => {
     expect(keys(raw.categories)).toEqual(sorted('active,id,name,sort'));
     expect(keys(raw.products)).toEqual(
       sorted(
-        'active,availability,categoryId,description,featured,id,name,optionGroupIds,sort,variants',
+        'active,availability,categoryId,description,featured,id,name,optionGroupIds,photoUrl,sort,variants',
       ),
     );
     expect(keys(variants)).toEqual(sorted('active,availability,id,name,priceCents,productId,sort'));

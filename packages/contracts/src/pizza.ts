@@ -93,6 +93,7 @@ export const PublicPizzaCatalog = z.object({
       tierId: z.uuid(),
       color: FlavorColor.nullable(), // decisão 63
       featured: z.boolean(),
+      photoUrl: z.string().nullable(),
       soldOut: z.boolean(),
     }),
   ),
@@ -193,6 +194,7 @@ export const PizzaFlavor = z.object({
   tierId: z.uuid(),
   color: FlavorColor.nullable(),
   featured: z.boolean(),
+  photoUrl: z.string().nullable(),
   availability: Availability,
   sort: z.number().int(),
   active: z.boolean(),

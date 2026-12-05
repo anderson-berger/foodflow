@@ -50,6 +50,7 @@ const PublicProduct = z.object({
   name: z.string(),
   description: z.string(),
   featured: z.boolean(),
+  photoUrl: z.string().nullable(),
   soldOut: z.boolean(),
   variants: z.array(PublicVariant), // as ativas, esgotadas inclusive; nunca vazia
   optionGroupIds: z.array(z.uuid()), // na ordem do produto; só grupos visíveis
@@ -130,6 +131,7 @@ export const Product = z.object({
   name: z.string(),
   description: z.string(),
   featured: z.boolean(),
+  photoUrl: z.string().nullable(),
   sort: z.number().int(),
   active: z.boolean(),
   availability: Availability,

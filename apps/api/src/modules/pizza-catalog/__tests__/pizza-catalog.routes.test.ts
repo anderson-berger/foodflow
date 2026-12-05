@@ -11,7 +11,7 @@ import { fullCatalogOf, pricesFor, staffSetup } from './fixtures.js';
 vi.setConfig({ testTimeout: 30_000 });
 
 interface Endpoint {
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
   /** A permissão da tabela 6.2; a matriz esperada sai dela e de ROLE_PERMISSIONS. */
   permission: Permission;
@@ -78,6 +78,21 @@ const ENDPOINTS: Endpoint[] = [
     permission: 'catalog.manage',
     success: 200,
     body: () => ({ version: 1, name: 'Toscana' }),
+  },
+  {
+    // 404, e não 200: a chave temporária não existe no storage. A matriz confere a permissão
+    // (403 para quem não tem), não o envio, que a catalogo/fotos-api cobre (F3).
+    method: 'PUT',
+    path: '/staff/pizza/flavors/:flavorId/photo',
+    permission: 'catalog.manage',
+    success: 404,
+    body: () => ({ key: 't/x/incoming/y.webp' }),
+  },
+  {
+    method: 'DELETE',
+    path: '/staff/pizza/flavors/:flavorId/photo',
+    permission: 'catalog.manage',
+    success: 200,
   },
   {
     method: 'POST',
@@ -185,7 +200,9 @@ describe('GET /staff/pizza/catalog', () => {
     expect(keys(raw.tiers)).toEqual(sorted('id,name,prices,sort'));
     expect(keys(raw.tiers.flatMap((t) => t.prices))).toEqual(['priceCents,sizeId']);
     expect(keys(raw.flavors)).toEqual(
-      sorted('active,availability,category,color,description,featured,id,name,sort,tierId'),
+      sorted(
+        'active,availability,category,color,description,featured,id,name,photoUrl,sort,tierId',
+      ),
     );
     expect(keys(raw.optionGroups)).toEqual(
       sorted('active,allowPerFraction,id,items,maxSelect,minSelect,name,sort'),

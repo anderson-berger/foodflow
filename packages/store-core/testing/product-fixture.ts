@@ -48,6 +48,7 @@ const product = (
   name,
   description: '',
   featured,
+  photoUrl: null,
   soldOut: false,
   variants,
   optionGroupIds,

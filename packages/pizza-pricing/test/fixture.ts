@@ -33,6 +33,7 @@ const flavor = (id: string, name: string, tierId: string, category: 'savory' | '
   tierId,
   color: null,
   featured: false,
+  photoUrl: null,
   soldOut: false,
 });
 

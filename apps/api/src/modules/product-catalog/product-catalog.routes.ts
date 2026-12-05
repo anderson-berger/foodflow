@@ -1,6 +1,7 @@
 // HTTP do admin do catálogo de produtos (spec 004, 9.2): contrato, permissão e chamada do service.
 import {
   CategoryIdParams,
+  ConfirmImageInput,
   CreateProductCategoryInput,
   CreateProductInput,
   CreateProductOptionGroupInput,
@@ -29,6 +30,8 @@ import {
   createProduct,
   createVariant,
   getStaffProductCatalog,
+  putProductPhoto,
+  removeProductPhoto,
   reorderCategories,
   reorderGroups,
   reorderItems,
@@ -94,6 +97,31 @@ export function registerProductCatalogRoutes(app: Hono<AppEnv>): void {
     { params: ProductIdParams, body: UpdateProductInput },
     async (c, { params, body }) =>
       c.json(await updateProduct(serviceContext(c), params.productId, body)),
+  );
+
+  route(
+    app,
+    {
+      method: 'put',
+      path: '/staff/products/products/:productId/photo',
+      permission: 'catalog.manage',
+    },
+    { params: ProductIdParams, body: ConfirmImageInput },
+    async (c, { params, body }) =>
+      c.json(
+        await putProductPhoto(serviceContext(c), c.get('imageStorage'), params.productId, body.key),
+      ),
+  );
+
+  route(
+    app,
+    {
+      method: 'delete',
+      path: '/staff/products/products/:productId/photo',
+      permission: 'catalog.manage',
+    },
+    { params: ProductIdParams },
+    async (c, { params }) => c.json(await removeProductPhoto(serviceContext(c), params.productId)),
   );
 
   route(

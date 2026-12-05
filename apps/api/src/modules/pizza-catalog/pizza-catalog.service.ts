@@ -31,6 +31,11 @@ import { resolvePublicTenant } from '../../platform/http/public-tenant.js';
 import type { ServiceContext } from '../../platform/http/service-context.js';
 import { newId } from '../../platform/ids.js';
 import {
+  appendImageDiscarded,
+  confirmUpload,
+  type ImageStorage,
+} from '../../platform/images/index.js';
+import {
   toOptionGroup,
   toOptionItem,
   toPizzaFlavor,
@@ -208,6 +213,49 @@ export function updateFlavor(
     return readFlavor(tx, flavorId);
   });
 }
+
+/**
+ * I7, I8: confere o sabor antes de tocar no storage; copia fora da transação; depois grava a
+ * chave e o image.discarded da antiga. A última vence.
+ */
+export async function putFlavorPhoto(
+  ctx: ServiceContext,
+  storage: ImageStorage,
+  flavorId: string,
+  key: string,
+): Promise<PizzaFlavor> {
+  await withTenant(ctx, async (tx) => {
+    if (!(await repo.findFlavor(tx, flavorId))) throw new AppError('not_found');
+  });
+  const finalKey = await confirmUpload(storage, { tenantId: ctx.tenantId, key, kind: 'photo' });
+  return withTenant(ctx, async (tx) => {
+    const current = await repo.findFlavorForUpdate(tx, flavorId);
+    if (!current) throw new AppError('not_found');
+    await repo.setFlavorPhotoKey(tx, flavorId, finalKey);
+    if (current.photoKey !== null) await discardPhoto(tx, ctx, flavorId, current.photoKey);
+    return readFlavor(tx, flavorId);
+  });
+}
+
+/** Idempotente: sem foto, nada muda e não há evento. */
+export function removeFlavorPhoto(ctx: ServiceContext, flavorId: string): Promise<PizzaFlavor> {
+  return withTenant(ctx, async (tx) => {
+    const current = await repo.findFlavorForUpdate(tx, flavorId);
+    if (!current) throw new AppError('not_found');
+    if (current.photoKey !== null) {
+      await repo.setFlavorPhotoKey(tx, flavorId, null);
+      await discardPhoto(tx, ctx, flavorId, current.photoKey);
+    }
+    return readFlavor(tx, flavorId);
+  });
+}
+
+const discardPhoto = (tx: TenantTx, ctx: ServiceContext, flavorId: string, key: string) =>
+  appendImageDiscarded(
+    tx,
+    { aggregateType: 'pizza_flavor', aggregateId: flavorId, key },
+    ctx.clock,
+  );
 
 /** Relê o sabor com o esgotado efetivo (D7). */
 async function readFlavor(tx: TenantTx, flavorId: string): Promise<PizzaFlavor> {

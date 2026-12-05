@@ -7,6 +7,7 @@ import {
   PizzaSize,
   PriceTier,
   StaffPizzaCatalog,
+  type ConfirmImageInput,
   type CreateOptionGroupInput,
   type CreateOptionItemInput,
   type CreatePizzaFlavorInput,
@@ -50,6 +51,11 @@ export function pizzaStaffApi(request: Request) {
       request(`${base}/flavors`, PizzaFlavor, { method: 'POST', body: input }),
     updatePizzaFlavor: (flavorId: string, input: UpdatePizzaFlavorInput) =>
       request(at('flavors', flavorId), PizzaFlavor, { method: 'PATCH', body: input }),
+
+    putFlavorPhoto: (flavorId: string, input: ConfirmImageInput) =>
+      request(`${at('flavors', flavorId)}/photo`, PizzaFlavor, { method: 'PUT', body: input }),
+    deleteFlavorPhoto: (flavorId: string) =>
+      request(`${at('flavors', flavorId)}/photo`, PizzaFlavor, { method: 'DELETE' }),
 
     createOptionGroup: (input: NewOptionGroup) =>
       request(`${base}/option-groups`, OptionGroup, { method: 'POST', body: input }),
