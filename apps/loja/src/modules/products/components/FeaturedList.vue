@@ -27,13 +27,24 @@ defineEmits<{ open: [productId: string] }>();
             : { to: { path: '/montar', query: { sabor: item.flavor.id } } }
         "
       >
-        <span class="featured__heading">
-          <span class="featured__name">{{ item.flavor.name }}</span>
-          <SoldOutBadge v-if="item.flavor.soldOut" />
+        <span class="featured__text">
+          <span class="featured__heading">
+            <span class="featured__name">{{ item.flavor.name }}</span>
+            <SoldOutBadge v-if="item.flavor.soldOut" />
+          </span>
+          <span v-if="item.flavor.description" class="featured__description">
+            {{ item.flavor.description }}
+          </span>
         </span>
-        <span v-if="item.flavor.description" class="featured__description">
-          {{ item.flavor.description }}
-        </span>
+        <img
+          v-if="item.flavor.photoUrl"
+          class="featured__photo"
+          :src="item.flavor.photoUrl"
+          alt=""
+          width="80"
+          height="80"
+          loading="lazy"
+        />
       </component>
       <ProductCard
         v-else
@@ -55,8 +66,7 @@ defineEmits<{ open: [productId: string] }>();
 
 .featured__flavor {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  gap: 12px;
   margin-bottom: 12px;
   padding: 16px;
   border: 1px solid var(--ff-color-border);
@@ -65,6 +75,22 @@ defineEmits<{ open: [productId: string] }>();
   color: inherit;
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+
+.featured__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.featured__photo {
+  flex: 0 0 auto;
+  width: 80px;
+  height: 80px;
+  border-radius: 12px;
+  object-fit: cover;
 }
 
 .featured__flavor[aria-disabled='true'] {

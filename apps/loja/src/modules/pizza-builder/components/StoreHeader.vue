@@ -2,7 +2,13 @@
 // O topo da página da loja: sigla, nome e o estado da unidade principal (spec 001, 001c, item 1).
 import { computed } from 'vue';
 
-const props = defineProps<{ storeName: string; isOpen: boolean; statusText: string }>();
+const props = defineProps<{
+  storeName: string;
+  isOpen: boolean;
+  statusText: string;
+  logoUrl?: string | null;
+  coverUrl?: string | null;
+}>();
 
 /** As iniciais das duas primeiras palavras: "Forno Alto" → "FA". */
 const initials = computed(() =>
@@ -19,23 +25,46 @@ const initials = computed(() =>
 
 <template>
   <header class="header">
-    <span class="header__initials" aria-hidden="true">{{ initials }}</span>
-    <div class="header__text">
-      <h1 class="header__name">{{ storeName }}</h1>
-      <span :class="['header__status', isOpen ? 'header__status--open' : '']">
-        {{ statusText }}
-      </span>
+    <img v-if="coverUrl" class="header__cover" :src="coverUrl" alt="" width="800" height="300" />
+    <div class="header__row">
+      <img v-if="logoUrl" class="header__logo" :src="logoUrl" alt="" width="56" height="56" />
+      <span v-else class="header__initials" aria-hidden="true">{{ initials }}</span>
+      <div class="header__text">
+        <h1 class="header__name">{{ storeName }}</h1>
+        <span :class="['header__status', isOpen ? 'header__status--open' : '']">
+          {{ statusText }}
+        </span>
+      </div>
     </div>
   </header>
 </template>
 
 <style scoped>
 .header {
+  background: var(--ff-color-header);
+}
+
+.header__row {
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 20px 16px;
-  background: var(--ff-color-header);
+}
+
+.header__cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8 / 3;
+  object-fit: cover;
+}
+
+.header__logo {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  object-fit: cover;
 }
 
 .header__initials {

@@ -72,6 +72,8 @@ onUnmounted(() => clearInterval(timer));
           :store-name="storefront.store.storeName"
           :is-open="isOpen"
           :status-text="headerText"
+          :logo-url="storefront.store.appearance.logoUrl"
+          :cover-url="storefront.store.appearance.coverUrl"
         />
         <template v-if="main">
           <ConditionsBar :parts="deliverySummary(main)" @details="hoursOpen = true" />
