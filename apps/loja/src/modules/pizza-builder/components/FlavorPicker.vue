@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import {
+  symRoundedAdd,
+  symRoundedCheck,
+  symRoundedRemove,
+} from '@quasar/extras/material-symbols-rounded';
 // Os sabores em Salgadas e Doces, com o contador por sabor (spec 001, 001c, item 3).
 import type { PizzaCategory, PublicPizzaCatalog } from '@foodflow/contracts';
 import { computed, shallowRef } from 'vue';
@@ -101,7 +106,7 @@ const rows = computed(() => {
             :outline="row.count === 0"
             unelevated
             color="primary"
-            icon="check"
+            :icon="symRoundedCheck"
             :aria-label="`Escolher ${row.name}`"
             :aria-pressed="row.count > 0"
             :disable="row.soldOut"
@@ -113,7 +118,7 @@ const rows = computed(() => {
                 round
                 outline
                 color="primary"
-                icon="remove"
+                :icon="symRoundedRemove"
                 :aria-label="`Tirar ${row.name}`"
                 @click="builder.removeFlavor(row.id)"
               />
@@ -123,7 +128,7 @@ const rows = computed(() => {
               round
               unelevated
               color="primary"
-              icon="add"
+              :icon="symRoundedAdd"
               :aria-label="`Adicionar ${row.name}`"
               :disable="builder.isFull.value || row.soldOut"
               @click="builder.addFlavor(row.id)"

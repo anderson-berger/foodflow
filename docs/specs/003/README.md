@@ -80,7 +80,7 @@ Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserç
 | 2 | [`loja/tema`](loja-tema.md) | loja | `deriveTheme` e `contrastRatio` no `store-core`, com o teste AA; `tokens.css` no Balcão com apelidos; a loja aplica o tema do `PublicStore` | — | Sonnet | ✔ | 6.1, 6.2, 6.5 |
 | 3 | [`carrinho/quantidade`](carrinho-quantidade.md) | carrinho | Quantidade no produto simples; `changeQuantity` com recotação, `remove` e `restore` no carrinho | — | Sonnet | ✔ | 6.6 |
 | 4 | [`loja/fontes-icones`](loja-fontes-icones.md) | loja | As 7 fontes por `@fontsource-variable`, `--ff-font-display`; ícones SVG um a um; sai Roboto e Material Icons | 1, 2 | Sonnet | | 6.3 |
-| 5 | `loja/componentes-base` | loja | `UiButton`, `UiIconButton`, `UiQuantity`, `UiField`, `UiTextArea`, `UiChoice`, `UiChip`, `UiSegmented`, `UiBadge`, `UiStatus`, `UiPrice`; página `/_componentes` com os 3 temas | 4 | Sonnet | | 6.4, 6.7 |
+| 5 | [`loja/componentes-base`](loja-componentes-base.md) | loja | `UiButton`, `UiIconButton`, `UiQuantity`, `UiField`, `UiTextArea`, `UiChoice`, `UiChip`, `UiSegmented`, `UiBadge`, `UiStatus`, `UiPrice`; página `/_componentes` com os 3 temas | 4 | Sonnet | | 6.4, 6.7 |
 | 6 | `loja/componentes-camadas` | loja | `UiProductCard`, `UiActionBar`, `UiToast`, `UiAlert`, `UiCartBar`, `UiEmpty`, `UiLayer` (sheet, modal, drawer, voltar fecha) | 5 | Sonnet | ✔ | 6.4, 6.7, 8 |
 | 7 | `loja/topo-loja` | loja | Capa, logo, status, condições, horários em camada, aviso de fechada; loja não encontrada e erro de rede | 6 | Sonnet | | 7.2 |
 | 8 | `loja/cardapio` | loja | Abas de categoria fixas que marcam a seção visível, "Mais pedidos", seções com o card novo, skeleton | 7 | Sonnet | | 7.2 |
@@ -90,7 +90,7 @@ Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserç
 | 12 | `loja/carrinho` | loja | Barra e sheet no celular, coluna fixa no desktop (loja e montador), quantidade e remover com Desfazer, vazio | 3, 8, 11 | Sonnet | ✔ | 7.1, 7.2 |
 | 13 | `loja/checkout` | loja | Checkout no Balcão; resumo na coluna da direita no desktop | 6 | Sonnet | | 7.2 |
 | 14 | `loja/acompanhamento` | loja | Página do pedido no Balcão: status, linha do tempo, itens, Pix | 6 | Haiku ou Sonnet | | 7.2 |
-| 15 | `loja/aceite-balcao` | loja | E2E de desktop e do tema; Lighthouse local; apelidos apagados e lint do nome antigo; `docs/domains/`; guia de demonstração | 7 a 14 | Sonnet | ✔ | 7.3, 9 |
+| 15 | `loja/aceite-balcao` | loja | E2E de desktop e do tema; Lighthouse local; apelidos apagados e lint do nome antigo; `iconSet` SVG do Quasar retirado (cerca de 7 KB gzip da primeira carga, medido na `loja/fontes-icones`), se nenhum componente do Quasar além do `QDialog` e do `QIcon` sobrar; `docs/domains/`; guia de demonstração | 7 a 14 | Sonnet | ✔ | 7.3, 9 |
 
 ### Ordem e paralelismo
 

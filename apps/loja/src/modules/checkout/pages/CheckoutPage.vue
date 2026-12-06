@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { symRoundedArrowBack } from '@quasar/extras/material-symbols-rounded';
 // O checkout (spec 006, 10.2). As regras são do useCheckout; aqui só se desenha.
 import { onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -49,7 +50,7 @@ async function submit() {
 
       <q-page v-else-if="storefront.status === 'ready' && checkout.unit.value" class="checkout">
         <header class="checkout__header">
-          <q-btn flat dense no-caps icon="arrow_back" label="Voltar" to="/" />
+          <q-btn flat dense no-caps :icon="symRoundedArrowBack" label="Voltar" to="/" />
           <h1 class="checkout__title">Finalizar pedido</h1>
         </header>
         <ClosedBanner v-if="!checkout.unit.value.status.open" />

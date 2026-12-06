@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { symRoundedClose } from '@quasar/extras/material-symbols-rounded';
 // O diálogo do produto (spec 004, 10.2). As regras são do useProductBuilder e do useAddProduct.
 import { computed, effectScope, onScopeDispose, shallowRef, watch, type EffectScope } from 'vue';
 import {
@@ -92,7 +93,7 @@ async function add() {
           <h2 class="dialog__title">{{ product.name }}</h2>
           <p v-if="product.description" class="dialog__description">{{ product.description }}</p>
         </div>
-        <q-btn v-close-popup flat round dense icon="close" aria-label="Fechar" />
+        <q-btn v-close-popup flat round dense :icon="symRoundedClose" aria-label="Fechar" />
       </q-card-section>
 
       <q-card-section class="dialog__body">

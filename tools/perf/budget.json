@@ -1,6 +1,19 @@
 {
   "loja": {
     "firstLoadJsGzipBytes": { "baseline": 116448, "max": 133916 },
-    "fonts": null
+    "fonts": {
+      "ids": [
+        "bricolage-grotesque",
+        "dm-sans",
+        "fraunces",
+        "nunito",
+        "outfit",
+        "lora",
+        "playfair-display"
+      ],
+      "body": "dm-sans",
+      "maxFilesPerStore": 2,
+      "maxBytesPerStore": 102400
+    }
   }
 }

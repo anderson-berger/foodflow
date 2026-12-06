@@ -6,8 +6,7 @@ const STORE_HOSTS = ['.loja.localhost'];
 
 export default defineConfig(() => ({
   // tokens.css primeiro: é onde as cores são definidas.
-  css: ['tokens.css', 'app.css'],
-  extras: ['roboto-font', 'material-icons'],
+  css: ['tokens.css', 'fonts.css', 'app.css'],
   build: {
     typescript: { strict: true, vueShim: true },
     // Rotas sem '#': o servidor devolve o index.html nelas (CloudFront e e2e/serve.ts).
@@ -32,6 +31,7 @@ export default defineConfig(() => ({
   },
   framework: {
     config: {},
+    iconSet: 'svg-material-symbols-rounded',
     lang: 'pt-BR',
     plugins: [],
   },

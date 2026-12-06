@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { symRoundedClose } from '@quasar/extras/material-symbols-rounded';
 // A barra do carrinho e a lista dos itens (spec 001, 001c, item 1). Precisa estar num
 // q-layout: o q-footer reserva o espaço, e a barra não cobre o fim da página.
 import { shallowRef } from 'vue';
@@ -33,7 +34,7 @@ function checkout() {
       <q-card class="cart">
         <q-card-section class="row items-center justify-between no-wrap">
           <h2 class="cart__title">Seu carrinho</h2>
-          <q-btn v-close-popup flat round dense icon="close" aria-label="Fechar" />
+          <q-btn v-close-popup flat round dense :icon="symRoundedClose" aria-label="Fechar" />
         </q-card-section>
         <ul class="cart__list">
           <li v-for="item in cart.items" :key="item.id" class="cart__item">
