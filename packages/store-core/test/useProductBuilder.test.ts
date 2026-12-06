@@ -133,4 +133,19 @@ describe('useProductBuilder', () => {
     expect(coke.variantId.value).toBe(ID.coke2l);
     expect([...xBacon.options.value]).toEqual([ID.medium]);
   });
+
+  it('Q11: setQuantity limita a 1..50 e a cotação multiplica', () => {
+    const builder = builderOf(ID.coke);
+    const unit = builder.result.value.ok && builder.result.value.quote.unitPriceCents;
+    expect(builder.quantity.value).toBe(1);
+
+    builder.setQuantity(2);
+    expect(builder.input.value.quantity).toBe(2);
+    expect(builder.result.value.ok && builder.result.value.quote.totalCents).toBe(Number(unit) * 2);
+
+    builder.setQuantity(0);
+    expect(builder.input.value.quantity).toBe(1);
+    builder.setQuantity(51);
+    expect(builder.input.value.quantity).toBe(50);
+  });
 });

@@ -1,6 +1,11 @@
 // O comportamento da loja, sem visual (spec 003, seção 4; decisão 76). Um front da loja
 // importa daqui e só daqui; nenhum .vue e nenhum CSS entram neste pacote.
 export { useCartStore, type CartItem } from './cart/cart.js';
+export {
+  MAX_ITEM_QUANTITY,
+  useCartQuantity,
+  type QuantityOutcome,
+} from './cart/useCartQuantity.js';
 export { formatCents } from './format.js';
 export { featuredItems, type FeaturedItem } from './menu/featured.js';
 export { fromPriceCents, maxFlavorsOf, tierBadge } from './pizza-builder/menu.js';
