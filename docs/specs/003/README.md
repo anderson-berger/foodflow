@@ -78,8 +78,8 @@ Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserç
 |---|---|---|---|---|---|---|---|
 | 1 | [`loja/linha-de-base`](loja-linha-de-base.md) | loja | Script que mede o JS da primeira carga e as fontes no build; limites em `tools/perf/budget.json`; passo no CI | — | Sonnet | | 9 |
 | 2 | [`loja/tema`](loja-tema.md) | loja | `deriveTheme` e `contrastRatio` no `store-core`, com o teste AA; `tokens.css` no Balcão com apelidos; a loja aplica o tema do `PublicStore` | — | Sonnet | ✔ | 6.1, 6.2, 6.5 |
-| 3 | `carrinho/quantidade` | carrinho | Quantidade no produto simples; `changeQuantity` com recotação, `remove` e `restore` no carrinho | — | Sonnet | ✔ | 6.6 |
-| 4 | `loja/fontes-icones` | loja | As 7 fontes por `@fontsource-variable`, `--ff-font-display`; ícones SVG um a um; sai Roboto e Material Icons | 1, 2 | Sonnet | | 6.3 |
+| 3 | [`carrinho/quantidade`](carrinho-quantidade.md) | carrinho | Quantidade no produto simples; `changeQuantity` com recotação, `remove` e `restore` no carrinho | — | Sonnet | ✔ | 6.6 |
+| 4 | [`loja/fontes-icones`](loja-fontes-icones.md) | loja | As 7 fontes por `@fontsource-variable`, `--ff-font-display`; ícones SVG um a um; sai Roboto e Material Icons | 1, 2 | Sonnet | | 6.3 |
 | 5 | `loja/componentes-base` | loja | `UiButton`, `UiIconButton`, `UiQuantity`, `UiField`, `UiTextArea`, `UiChoice`, `UiChip`, `UiSegmented`, `UiBadge`, `UiStatus`, `UiPrice`; página `/_componentes` com os 3 temas | 4 | Sonnet | | 6.4, 6.7 |
 | 6 | `loja/componentes-camadas` | loja | `UiProductCard`, `UiActionBar`, `UiToast`, `UiAlert`, `UiCartBar`, `UiEmpty`, `UiLayer` (sheet, modal, drawer, voltar fecha) | 5 | Sonnet | ✔ | 6.4, 6.7, 8 |
 | 7 | `loja/topo-loja` | loja | Capa, logo, status, condições, horários em camada, aviso de fechada; loja não encontrada e erro de rede | 6 | Sonnet | | 7.2 |

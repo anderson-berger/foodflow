@@ -32,6 +32,9 @@ describe('entrada pública do store-core', () => {
         'usePizzaBuilder',
         'useProductBuilder',
         'useStorefrontStore',
+        'deriveTheme',
+        'contrastRatio',
+        'THEME_SYSTEM_COLORS',
       ].sort(),
     );
   });

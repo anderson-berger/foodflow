@@ -14,6 +14,8 @@ export default defineConfig(() => ({
     vueRouterMode: 'history',
     extendViteConf(config) {
       config.preview = { ...config.preview, allowedHosts: STORE_HOSTS };
+      // O manifesto diz quais arquivos a primeira carga de / baixa (tools/perf/size.ts).
+      config.build = { ...config.build, manifest: true };
     },
   },
   devServer: {

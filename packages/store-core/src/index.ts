@@ -30,3 +30,5 @@ export {
 } from './order/order-status.js';
 export { useOpenOrder } from './order/useOpenOrder.js';
 export { useOrderTracking } from './order/useOrderTracking.js';
+export { contrastRatio } from './theme/color.js';
+export { deriveTheme, THEME_SYSTEM_COLORS } from './theme/deriveTheme.js';

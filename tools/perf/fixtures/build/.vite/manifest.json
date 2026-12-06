@@ -1,0 +1,13 @@
+{
+  "index.html": {
+    "file": "assets/index.js",
+    "isEntry": true,
+    "imports": ["a.js"],
+    "dynamicImports": ["src/pages/StorePage.vue", "src/pages/OtherPage.vue"]
+  },
+  "a.js": { "file": "assets/a.js", "imports": ["shared.js"] },
+  "shared.js": { "file": "assets/shared.js" },
+  "src/pages/StorePage.vue": { "file": "assets/store.js", "imports": ["b.js"] },
+  "b.js": { "file": "assets/b.js", "imports": ["shared.js"] },
+  "src/pages/OtherPage.vue": { "file": "assets/other.js", "imports": ["shared.js"] }
+}

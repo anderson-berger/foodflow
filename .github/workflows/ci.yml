@@ -65,6 +65,7 @@ jobs:
       - run: npm test
       # Build dos fronts (o zip da API entra na T15b).
       - run: npm run build
+      - run: npm run perf:size
       - run: npx playwright install --with-deps chromium
       # Recria o banco foodflow_e2e com o administrador do serviço de Postgres.
       - run: npm run e2e -w @foodflow/e2e

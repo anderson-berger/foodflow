@@ -20,6 +20,7 @@
     "lint:sql": "squawk packages/db/migrations/*.sql",
     "test": "vitest run",
     "build": "npm run build -w @foodflow/admin -w @foodflow/loja",
+    "perf:size": "node tools/perf/size.ts apps/loja/dist/spa",
     "e2e": "npm run build && npm run e2e -w @foodflow/e2e",
     "tenant:create": "npm run tenant:create -w @foodflow/api --",
     "dev:seed": "npm run dev:seed -w @foodflow/api"
