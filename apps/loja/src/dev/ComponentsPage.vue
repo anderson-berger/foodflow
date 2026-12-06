@@ -1,21 +1,29 @@
 <script setup lang="ts">
 // Página interna /_componentes: cada componente em cada estado, nos 3 temas (spec 003, 6.4).
-import { symRoundedAdd } from '@quasar/extras/material-symbols-rounded';
+import { symRoundedAdd, symRoundedShoppingBag } from '@quasar/extras/material-symbols-rounded';
 import type { ThemeTokens } from '@foodflow/contracts';
 import { deriveTheme } from '@foodflow/store-core';
 import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch } from 'vue';
 import { applyTheme } from '../modules/store/applyTheme';
+import UiActionBar from '../ui/UiActionBar.vue';
+import UiAlert from '../ui/UiAlert.vue';
 import UiBadge from '../ui/UiBadge.vue';
 import UiButton from '../ui/UiButton.vue';
 import UiChip from '../ui/UiChip.vue';
+import UiCartBar from '../ui/UiCartBar.vue';
 import UiChoice from '../ui/UiChoice.vue';
+import UiEmpty from '../ui/UiEmpty.vue';
 import UiField from '../ui/UiField.vue';
 import UiIconButton from '../ui/UiIconButton.vue';
+import UiLayer from '../ui/UiLayer.vue';
 import UiPrice from '../ui/UiPrice.vue';
+import UiProductCard from '../ui/UiProductCard.vue';
+import UiProductCardSkeleton from '../ui/UiProductCardSkeleton.vue';
 import UiQuantity from '../ui/UiQuantity.vue';
 import UiSegmented from '../ui/UiSegmented.vue';
 import UiStatus from '../ui/UiStatus.vue';
 import UiTextArea from '../ui/UiTextArea.vue';
+import { useToast } from '../ui/toast';
 
 const THEMES: { id: string; name: string; tokens: ThemeTokens }[] = [
   {
@@ -60,6 +68,26 @@ function paint() {
 onMounted(paint);
 // Ao trocar a largura, as colunas são recriadas: o tema vai de novo no elemento.
 watch([width, activeTheme], () => void nextTick(paint));
+
+// Foto de exemplo embutida: a loja não tem imagens locais.
+const PHOTO = `data:image/svg+xml;utf8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><rect width="120" height="90" fill="burlywood"/><circle cx="60" cy="45" r="34" fill="tomato"/><circle cx="48" cy="38" r="7" fill="gold"/><circle cx="72" cy="52" r="7" fill="gold"/></svg>',
+)}`;
+
+const toast = useToast();
+const barCents = shallowRef(7780);
+const cartCount = shallowRef(0);
+// Qual camada está aberta, como "tema:tipo". Só uma de cada vez, pois o diálogo sai da coluna.
+const layer = shallowRef('');
+function setLayer(value: boolean, key: string) {
+  layer.value = value ? key : '';
+}
+function openLayer(themeId: string, kind: string) {
+  const theme = THEMES.find((t) => t.id === themeId);
+  // A camada fica fora da coluna: leva o tema da coluna para a página toda.
+  if (theme) applyTheme(deriveTheme(theme.tokens));
+  layer.value = `${themeId}:${kind}`;
+}
 
 const quantity = shallowRef(2);
 const quantityMin = shallowRef(1);
@@ -280,6 +308,179 @@ const MODES = [
             <small>Promoção · sobre a superfície</small>
           </div>
         </div>
+
+        <h3 class="block">Card de produto</h3>
+        <div class="stack">
+          <div class="item">
+            <UiProductCard
+              name="Calabresa"
+              description="Molho de tomate, mussarela, calabresa fatiada e cebola roxa."
+              :price-cents="3990"
+              from
+              :photo-url="PHOTO"
+              :badge="{ kind: 'popular', text: 'Mais pedido' }"
+            /><small>Linha · com foto e selo</small>
+          </div>
+          <div class="item">
+            <UiProductCard
+              name="Quatro queijos"
+              :price-cents="4290"
+              description="Mussarela, provolone, parmesão e gorgonzola."
+              ><template #media><span class="media-note">Desenho</span></template></UiProductCard
+            ><small>Linha · slot media</small>
+          </div>
+          <div class="item">
+            <UiProductCard name="Guaraná 2 L" :price-cents="1200" photo-tone="drink" /><small
+              >Linha · sem foto, inicial</small
+            >
+          </div>
+          <div class="item">
+            <UiProductCard
+              name="Portuguesa"
+              description="Presunto, ovo, cebola e azeitona."
+              :price-cents="4190"
+              :photo-url="PHOTO"
+              unavailable="Esgotado hoje"
+            /><small>Linha · indisponível</small>
+          </div>
+          <div class="item"><UiProductCardSkeleton /><small>Linha · skeleton</small></div>
+          <div class="cards">
+            <div class="item">
+              <UiProductCard
+                layout="column"
+                name="Brigadeiro"
+                description="Pizza doce de chocolate."
+                :price-cents="3600"
+                photo-tone="sweet"
+                :photo-url="PHOTO"
+                :badge="{ kind: 'new', text: 'Novo' }"
+              /><small>Coluna · com foto</small>
+            </div>
+            <div class="item">
+              <UiProductCard layout="column" name="Margherita" :price-cents="3800" /><small
+                >Coluna · sem foto</small
+              >
+            </div>
+            <div class="item">
+              <UiProductCard
+                layout="column"
+                name="Calzone"
+                :price-cents="3200"
+                unavailable="Esgotado hoje"
+              /><small>Coluna · indisponível</small>
+            </div>
+            <div class="item">
+              <UiProductCardSkeleton layout="column" /><small>Coluna · skeleton</small>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="block">Barra de ação</h3>
+        <div class="stack">
+          <div class="item">
+            <UiActionBar label="Adicionar" :cents="3990" /><small>Padrão</small>
+          </div>
+          <div class="item">
+            <UiActionBar label="Adicionar" :count="2" :cents="barCents" /><small
+              >Com contagem</small
+            >
+          </div>
+          <div class="item">
+            <UiButton variant="secondary" @click="barCents += 500">Somar R$ 5,00 ao preço</UiButton
+            ><small>Muda o preço da barra acima</small>
+          </div>
+          <div class="item">
+            <UiActionBar
+              label="Adicionar"
+              :cents="3990"
+              disabled
+              disabled-reason="Escolha 1 sabor"
+            /><small>Desabilitada</small>
+          </div>
+          <div class="item">
+            <UiActionBar label="Adicionar" :cents="3990" loading /><small>Loading</small>
+          </div>
+        </div>
+
+        <h3 class="block">Toast</h3>
+        <div class="item">
+          <UiButton
+            variant="secondary"
+            @click="
+              toast.show({
+                message: 'Calabresa removida',
+                actionLabel: 'Desfazer',
+                onAction: () => toast.show({ message: 'Calabresa de volta' }),
+              })
+            "
+            >Mostrar toast com Desfazer</UiButton
+          ><small>Some em 5 s</small>
+        </div>
+
+        <h3 class="block">Alerta</h3>
+        <div class="stack">
+          <div class="item">
+            <UiAlert kind="error">Não foi possível enviar o pedido. Tente de novo.</UiAlert
+            ><small>Erro</small>
+          </div>
+          <div class="item">
+            <UiAlert kind="info">Entrega em até 50 minutos.</UiAlert><small>Informação</small>
+          </div>
+        </div>
+
+        <h3 class="block">Barra do carrinho</h3>
+        <div class="stack">
+          <div class="item">
+            <UiCartBar :count="cartCount" :total-cents="cartCount * 3990" /><small
+              >Com 0 itens não aparece</small
+            >
+          </div>
+          <div class="item">
+            <UiButton variant="secondary" @click="cartCount += 1">+1</UiButton
+            ><small>Sobe 8 px a cada item</small>
+          </div>
+        </div>
+
+        <h3 class="block">Vazio</h3>
+        <UiEmpty
+          :icon="symRoundedShoppingBag"
+          title="Seu carrinho está vazio"
+          text="Escolha uma pizza para começar."
+        >
+          <template #action><UiButton variant="secondary">Ver cardápio</UiButton></template>
+        </UiEmpty>
+
+        <h3 class="block">Camada</h3>
+        <div class="row">
+          <UiButton variant="secondary" @click="openLayer(t.id, 'modal')">Abrir modal</UiButton>
+          <UiButton variant="secondary" @click="openLayer(t.id, 'drawer')">Abrir drawer</UiButton>
+          <UiButton variant="secondary" @click="openLayer(t.id, 'footer')"
+            >Abrir com rodapé</UiButton
+          >
+        </div>
+        <UiLayer
+          :model-value="layer === `${t.id}:modal`"
+          title="Calabresa"
+          @update:model-value="setLayer($event, `${t.id}:modal`)"
+          >Molho de tomate, mussarela, calabresa fatiada e cebola roxa.</UiLayer
+        >
+        <UiLayer
+          :model-value="layer === `${t.id}:drawer`"
+          variant="drawer"
+          title="Seu carrinho"
+          @update:model-value="setLayer($event, `${t.id}:drawer`)"
+          >Dois itens no carrinho.</UiLayer
+        >
+        <UiLayer
+          :model-value="layer === `${t.id}:footer`"
+          title="Monte sua pizza"
+          @update:model-value="setLayer($event, `${t.id}:footer`)"
+        >
+          <p v-for="n in 12" :key="n">Linha de exemplo {{ n }} para rolar o corpo da camada.</p>
+          <template #footer
+            ><UiActionBar label="Adicionar" :count="2" :cents="barCents"
+          /></template>
+        </UiLayer>
       </section>
     </div>
   </main>
@@ -356,5 +557,14 @@ const MODES = [
   padding: var(--ff-space-2) var(--ff-space-3);
   background: var(--ff-surface);
   border-radius: var(--ff-radius-md);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--ff-space-3);
+}
+.media-note {
+  font-size: 12px;
+  color: var(--ff-ink-2);
 }
 </style>
