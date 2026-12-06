@@ -3,7 +3,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { check, firstLoadFiles, measure, type Manifest, type SizeReport } from './size.js';
+import { FONTS } from '@foodflow/contracts';
+import {
+  check,
+  firstLoadFiles,
+  measure,
+  type Budget,
+  type Manifest,
+  type SizeReport,
+} from './size.js';
 
 const fixture = fileURLToPath(new URL('./fixtures/build', import.meta.url));
 const manifest = JSON.parse(readFileSync(join(fixture, '.vite/manifest.json'), 'utf8')) as Manifest;
@@ -80,12 +88,55 @@ describe('check', () => {
     expect(check(withFonts, budget)).toEqual([]);
   });
 
-  it('confere as fontes quando há limite', () => {
-    const withLimit = { ...budget, fonts: { maxFiles: 1, maxBytes: 10 } };
-    const fonts = [
-      { file: 'a.woff2', bytes: 8 },
-      { file: 'b.woff2', bytes: 8 },
-    ];
-    expect(check({ ...report(10), fonts }, withLimit)).toHaveLength(2);
+  describe('com o limite de fontes', () => {
+    const withLimit = {
+      ...budget,
+      fonts: {
+        ids: ['dm-sans', 'fraunces', 'outfit'],
+        body: 'dm-sans',
+        maxFilesPerStore: 2,
+        maxBytesPerStore: 100,
+      },
+    };
+    const font = (name: string, bytes: number) => ({
+      file: `assets/${name}-latin-wght-normal-Ab1_c.woff2`,
+      bytes,
+    });
+
+    it('passa com a body e duas fontes dentro do limite', () => {
+      const fonts = [font('dm-sans', 40), font('fraunces', 50), font('outfit', 30)];
+      expect(check({ ...report(10), fonts }, withLimit)).toEqual([]);
+    });
+
+    it('erra com a fonte e a soma quando uma passa do limite', () => {
+      const fonts = [font('dm-sans', 40), font('fraunces', 61), font('outfit', 30)];
+      const errors = check({ ...report(10), fonts }, withLimit);
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toMatch(/fraunces/);
+      expect(errors[0]).toMatch(/101/);
+    });
+
+    it('erra com o nome do arquivo que não é uma fonte da lista', () => {
+      const fonts = [
+        font('dm-sans', 40),
+        { file: 'assets/roboto-latin-400-normal.woff2', bytes: 5 },
+      ];
+      const errors = check({ ...report(10), fonts }, withLimit);
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toMatch(/roboto-latin-400-normal\.woff2/);
+    });
+
+    it('erra quando falta a body', () => {
+      const errors = check({ ...report(10), fonts: [font('fraunces', 50)] }, withLimit);
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toMatch(/dm-sans/);
+    });
+  });
+
+  it('o budget.json lista os mesmos ids de FONTS', () => {
+    const file = fileURLToPath(new URL('./budget.json', import.meta.url));
+    const { loja } = JSON.parse(readFileSync(file, 'utf8')) as Budget;
+    expect(loja.fonts?.ids).toEqual(FONTS.map((item) => item.id));
+    expect(loja.fonts?.body).toBe('dm-sans');
   });
 });

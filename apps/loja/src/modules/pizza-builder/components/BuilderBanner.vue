@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { symRoundedChevronRight } from '@quasar/extras/material-symbols-rounded';
 // A chamada para o montador (spec 001, 001c, item 1).
 defineProps<{ maxFlavors: number }>();
 </script>
@@ -12,7 +13,7 @@ defineProps<{ maxFlavors: number }>();
         vê a pizza enquanto monta.
       </span>
     </span>
-    <q-icon name="chevron_right" size="2em" aria-hidden="true" />
+    <q-icon :name="symRoundedChevronRight" size="2em" aria-hidden="true" />
   </router-link>
 </template>
 

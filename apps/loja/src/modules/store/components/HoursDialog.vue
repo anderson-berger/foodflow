@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { symRoundedClose } from '@quasar/extras/material-symbols-rounded';
 // Os horários da semana e as formas de pagamento da unidade (spec 005, seção 11).
 import type { PublicStore } from '@foodflow/contracts';
 import { paymentNames, weekRows } from '@foodflow/store-core';
@@ -16,7 +17,7 @@ const payments = computed(() => paymentNames(props.unit.payments));
     <q-card class="hours">
       <q-card-section class="row items-start justify-between no-wrap">
         <p class="hours__title">Horários e pagamento</p>
-        <q-btn v-close-popup flat round dense icon="close" aria-label="Fechar" />
+        <q-btn v-close-popup flat round dense :icon="symRoundedClose" aria-label="Fechar" />
       </q-card-section>
       <q-card-section class="q-pt-none">
         <dl class="hours__week">

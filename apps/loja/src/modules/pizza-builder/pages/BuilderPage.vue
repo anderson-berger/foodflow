@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { symRoundedArrowBack } from '@quasar/extras/material-symbols-rounded';
 // O montador (spec 001, 001c, itens 2 a 6). As regras são do usePizzaBuilder.
 import { computed, effectScope, onScopeDispose, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -118,7 +119,7 @@ void storefront.load();
 
       <q-page v-else-if="builder && storefront.store && storefront.catalog" class="builder">
         <header class="builder__top">
-          <q-btn flat round dense icon="arrow_back" aria-label="Voltar" to="/" />
+          <q-btn flat round dense :icon="symRoundedArrowBack" aria-label="Voltar" to="/" />
           <div class="builder__heading">
             <p class="builder__store">{{ storefront.store.storeName }}</p>
             <h1 class="builder__title">Monte sua pizza</h1>
