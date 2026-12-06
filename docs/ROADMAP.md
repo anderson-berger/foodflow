@@ -9,7 +9,7 @@
 
 **Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). A 006a está concluída: do carrinho à página do pedido (PRs #71 a #76 e #78, com a correção #79). Da 006b, estão concluídas a `pedidos/api-painel` (PR #77), a `admin/painel-pedidos` (PR #83), a `admin/acoes-pedido` (PR #85) e a `admin/alarme-pedidos` (PR #87): o painel está completo (o roteiro manual da `admin/alarme-pedidos` está pendente com o usuário). A `pedidos/cancelamento-automatico` está concluída (PR #88). A `pedidos/comanda` segue bloqueada pela H5 (impressão), que espera a mensagem ao dono do piloto; sem ela, a `pedidos/aceite` também não começa. O arquivo de cada tarefa vai no PR da anterior (decisão 98).
 
-**Marco 2 — A loja vende** · a **007** (aparência) está concluída (PR #100). A 003b + 003c (visual Balcão) tem a spec v2 aprovada (PR #102) e 15 tarefas; concluídas a `loja/linha-de-base` e a `loja/tema` (PR #103); em andamento, a `carrinho/quantidade` e a `loja/fontes-icones`. A 003c segue sem as telas do Claude Design (decisão 124).
+**Marco 2 — A loja vende** · a **007** (aparência) está concluída (PR #100). A 003b + 003c (visual Balcão) tem a spec v2 aprovada (PR #102) e 15 tarefas; concluídas a `loja/linha-de-base` e a `loja/tema` (PR #103); em revisão, a `carrinho/quantidade` e a `loja/fontes-icones`. A 003c segue sem as telas do Claude Design (decisão 124).
 
 Risco à vista: a **H1** está assumida, não respondida. Se vier "depende", a decisão entre integrar e trocar de piloto é tomada antes do Marco 2 (`produto-v1.md`, H1).
 
@@ -166,8 +166,8 @@ Spec v2 aprovada (PR #102). Uma tarefa é liberada quando a spec está aprovada,
 | 1 | [`loja/linha-de-base`](specs/003/loja-linha-de-base.md) | loja | — | Sonnet | | **Concluída (PR #103)** |
 | 2 | [`loja/tema`](specs/003/loja-tema.md) | loja | — | Sonnet | ✔ | **Concluída (PR #103)** |
 | 3 | [`carrinho/quantidade`](specs/003/carrinho-quantidade.md) | carrinho | — | Sonnet | ✔ | Em revisão |
-| 4 | [`loja/fontes-icones`](specs/003/loja-fontes-icones.md) | loja | 1, 2 | Sonnet | | Em execução |
-| 5 | `loja/componentes-base` | loja | 4 | Sonnet | | Bloqueada |
+| 4 | [`loja/fontes-icones`](specs/003/loja-fontes-icones.md) | loja | 1, 2 | Sonnet | | Em revisão |
+| 5 | [`loja/componentes-base`](specs/003/loja-componentes-base.md) | loja | 4 | Sonnet | | Bloqueada |
 | 6 | `loja/componentes-camadas` | loja | 5 | Sonnet | ✔ | Bloqueada |
 | 7 | `loja/topo-loja` | loja | 6 | Sonnet | | Bloqueada |
 | 8 | `loja/cardapio` | loja | 7 | Sonnet | | Bloqueada |
