@@ -25,7 +25,11 @@ const note = computed(() => {
 <template>
   <label
     class="ui-choice"
-    :class="{ 'ui-choice--checked': checked, 'ui-choice--blocked': blocked }"
+    :class="{
+      'ui-choice--checked': checked,
+      'ui-choice--blocked': blocked,
+      'ui-choice--soldout': soldOut,
+    }"
   >
     <input
       class="ui-choice__input"
@@ -79,6 +83,10 @@ const note = computed(() => {
 .ui-choice--blocked {
   cursor: not-allowed;
 }
+.ui-choice--soldout {
+  border-color: var(--ff-line);
+  background: var(--ff-surface-sunken);
+}
 .ui-choice:focus-within {
   outline: 3px solid var(--ff-ink);
   outline-offset: 2px;
@@ -98,7 +106,7 @@ const note = computed(() => {
   width: 22px;
   height: 22px;
   border: 2px solid var(--ff-field-border);
-  border-radius: var(--ff-radius-pill);
+  border-radius: 50%;
   background: var(--ff-surface);
 }
 .ui-choice__input[type='checkbox'] + .ui-choice__mark {

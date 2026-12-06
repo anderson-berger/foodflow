@@ -107,6 +107,11 @@ function onClick(event: MouseEvent) {
 .ui-button:disabled {
   cursor: not-allowed;
 }
+.ui-button[aria-busy='true'] {
+  /* Loading mantém a cor do variante; o Quasar põe opacidade em [disabled]. */
+  opacity: 1 !important;
+  cursor: progress;
+}
 .ui-button:disabled:not([aria-busy='true']) {
   background: var(--ff-surface-sunken);
   border-color: transparent;
