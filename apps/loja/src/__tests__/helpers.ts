@@ -1,7 +1,7 @@
 // Apoio dos testes da loja. Só o fetch é falso: o api-client é o de verdade.
 import { createPinia } from 'pinia';
 import { Quasar } from 'quasar';
-import { createApp, nextTick, type App, type Component } from 'vue';
+import { createApp, h, nextTick, type App, type Component } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { expect } from 'vitest';
 import { routes } from '../router/routes';
@@ -27,6 +27,22 @@ export async function mountPage(
   app.mount(root);
   await settle();
   return { app, router };
+}
+
+/** Monta um componente de `ui/` com o Quasar e nada mais. Quem chama desmonta. */
+export async function mountUi(
+  component: Component,
+  props: Record<string, unknown> = {},
+  slots: Record<string, string> = {},
+): Promise<{ app: App; root: HTMLElement }> {
+  const root = document.body.appendChild(document.createElement('div'));
+  const app = createApp({
+    render: () =>
+      h(component, props, Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, () => v]))),
+  }).use(Quasar);
+  app.mount(root);
+  await settle();
+  return { app, root };
 }
 
 export const all = (selector: string, root: ParentNode = document.body) => [
