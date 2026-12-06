@@ -27,6 +27,8 @@ describe('entrada pública do store-core', () => {
         'tierBadge',
         'useAddProduct',
         'useAddToCart',
+        'useCartQuantity',
+        'MAX_ITEM_QUANTITY',
         'useCheckout',
         'useCartStore',
         'usePizzaBuilder',

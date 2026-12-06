@@ -35,8 +35,30 @@ export const useCartStore = defineStore('cart', () => {
     set([...items.value, { id: crypto.randomUUID(), kind: 'product', input, quote }]);
   }
 
-  function remove(id: string) {
-    set(items.value.filter((item) => item.id !== id));
+  /** Tira o item e devolve o que saiu, com a posição, para o Desfazer. */
+  function remove(id: string): { item: CartItem; index: number } | null {
+    const index = items.value.findIndex((item) => item.id === id);
+    const item = items.value[index];
+    if (!item) return null;
+    set(items.value.filter((candidate) => candidate.id !== id));
+    return { item, index };
+  }
+
+  /** Põe de volta na posição (ou no fim, se a lista encurtou). Não duplica: se o id já está, não faz nada. */
+  function restore(item: CartItem, index: number) {
+    if (items.value.some((candidate) => candidate.id === item.id)) return;
+    const next = [...items.value];
+    next.splice(Math.min(Math.max(index, 0), next.length), 0, item);
+    set(next);
+  }
+
+  /** Troca a entrada e a cotação de um item, mantendo o id e a posição. O kind não muda. */
+  function replaceItem(id: string, input: PizzaItemInput, quote: PizzaQuote): void;
+  function replaceItem(id: string, input: ProductItemInput, quote: ProductQuote): void;
+  function replaceItem(id: string, input: CartItem['input'], quote: CartItem['quote']) {
+    set(
+      items.value.map((item) => (item.id === id ? ({ ...item, input, quote } as CartItem) : item)),
+    );
   }
 
   /** Troca a cotação do item, depois de o servidor cotar de novo (checkout). */
@@ -48,5 +70,16 @@ export const useCartStore = defineStore('cart', () => {
     set([]);
   }
 
-  return { items, count, totalCents, add, addProduct, remove, updateQuote, clear };
+  return {
+    items,
+    count,
+    totalCents,
+    add,
+    addProduct,
+    remove,
+    restore,
+    replaceItem,
+    updateQuote,
+    clear,
+  };
 });

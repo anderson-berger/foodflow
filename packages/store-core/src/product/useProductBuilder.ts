@@ -8,6 +8,7 @@ import {
   quoteProduct,
   type CatalogGroup,
 } from '@foodflow/product-pricing';
+import { MAX_ITEM_QUANTITY } from '../cart/useCartQuantity.js';
 import { computed, readonly, shallowRef, type Ref } from 'vue';
 
 export function useProductBuilder(catalog: Ref<PublicProductCatalog>, productId: string) {
@@ -48,6 +49,13 @@ export function useProductBuilder(catalog: Ref<PublicProductCatalog>, productId:
     options.value = next;
   }
 
+  const quantity = shallowRef(1);
+
+  /** Limita a 1..MAX_ITEM_QUANTITY, o limite do contrato. */
+  function setQuantity(n: number) {
+    quantity.value = Math.min(Math.max(Math.trunc(n) || 1, 1), MAX_ITEM_QUANTITY);
+  }
+
   const input = computed<ProductItemInput>(() => ({
     productId,
     variantId: variantId.value,
@@ -55,7 +63,7 @@ export function useProductBuilder(catalog: Ref<PublicProductCatalog>, productId:
     options: groups.value.flatMap((group) =>
       group.items.filter((item) => options.value.has(item.id)).map((item) => ({ itemId: item.id })),
     ),
-    quantity: 1,
+    quantity: quantity.value,
   }));
 
   const result = computed(() => quoteProduct(catalog.value, input.value));
@@ -77,6 +85,8 @@ export function useProductBuilder(catalog: Ref<PublicProductCatalog>, productId:
     selectVariant,
     options: computed<ReadonlySet<string>>(() => options.value),
     toggleOption,
+    quantity: readonly(quantity),
+    setQuantity,
     input,
     result,
     orderable,
