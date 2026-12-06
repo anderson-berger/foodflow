@@ -116,4 +116,5 @@ carrinho/quantidade ────────────────────
 | A fonte do tema mais a DM Sans passarem de 100 KB | `loja/fontes-icones` | O script do orçamento reprova; a spec (6.3) diz o que fazer |
 | Teste de tela quebrar por classe ou texto | Todas da 003c | Testes por papel e nome; "Testes que mudam" em cada tarefa |
 | Recotar a quantidade falhar no meio | `carrinho/quantidade` | A quantidade volta e o erro aparece (spec, 6.6); teste com o `fakeApi` |
-| A camada não prender o foco ou o voltar sair da página | `loja/componentes-camadas` | Testes de foco, Esc e `popstate`; revisão Opus |
+| A camada não prender o foco ou o voltar sair da página | `loja/componentes-camadas` | Testes de foco, Esc e `popstate`; conferido no Chromium; revisão Opus |
+| Navegar com a camada aberta deixa uma entrada a mais no histórico; fechar e reabrir no mesmo instante pode fechar a nova | Telas da 003c que usam `UiLayer` | Regra para as telas: fechar a camada (`v-model` `false`) e só então navegar. O e2e da `loja/produto` confere o voltar com o vue-router |
