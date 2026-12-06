@@ -5,5 +5,8 @@ export const routes: RouteRecordRaw[] = [
   { path: '/montar', component: () => import('../modules/pizza-builder/pages/BuilderPage.vue') },
   { path: '/checkout', component: () => import('../modules/checkout/pages/CheckoutPage.vue') },
   { path: '/pedido', component: () => import('../modules/orders/pages/OrderPage.vue') },
+  ...(import.meta.env.DEV
+    ? [{ path: '/_componentes', component: () => import('../dev/ComponentsPage.vue') }]
+    : []),
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ];

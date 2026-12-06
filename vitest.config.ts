@@ -84,7 +84,7 @@ export default defineConfig({
         test: {
           name: 'loja',
           root: 'apps/loja',
-          include: ['src/__tests__/*.test.ts'],
+          include: ['src/__tests__/**/*.test.ts'],
           setupFiles: ['src/__tests__/setup.ts'],
           environment: 'happy-dom',
           environmentOptions: { happyDOM: { url: 'http://forno-alto.loja.localhost:9002/' } },

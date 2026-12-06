@@ -4,3 +4,9 @@ body {
   background: var(--ff-color-background);
   color: var(--ff-color-text);
 }
+
+/* Anel de foco de todo controle (spec 003, 6.1). Nenhum componente tira o outline. */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--ff-ink);
+  outline-offset: 2px;
+}
