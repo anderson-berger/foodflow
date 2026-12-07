@@ -3,16 +3,25 @@
 // Uma faixa rolável de cards em coluna (spec 003, 7.1; decisão 128).
 import type { PublicPizzaCatalog, PublicProductCatalog } from '@foodflow/contracts';
 import type { FeaturedItem } from '@foodflow/store-core';
+import { toneOfCategory } from '../tone';
 import FlavorCard from '../../pizza-builder/components/FlavorCard.vue';
 import ProductCard from './ProductCard.vue';
 
-defineProps<{
+const props = defineProps<{
   items: FeaturedItem[];
   products: PublicProductCatalog;
   /** Os sabores em destaque mostram preço e faixa a partir dele. */
   pizza: PublicPizzaCatalog | null;
 }>();
 defineEmits<{ open: [productId: string] }>();
+
+/** O mesmo tom do diálogo: o da categoria do produto no catálogo. */
+function toneOf(productId: string) {
+  const index = props.products.categories.findIndex((category) =>
+    category.products.some((candidate) => candidate.id === productId),
+  );
+  return toneOfCategory(Math.max(index, 0));
+}
 </script>
 
 <template>
@@ -31,6 +40,7 @@ defineEmits<{ open: [productId: string] }>();
             :catalog="products"
             :product="item.product"
             layout="column"
+            :photo-tone="toneOf(item.product.id)"
             @open="$emit('open', $event)"
           />
         </div>

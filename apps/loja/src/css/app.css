@@ -1,8 +1,8 @@
 /* Estilos globais. As cores vêm de tokens.css. */
 body {
   font-family: var(--ff-font-body);
-  background: var(--ff-color-background);
-  color: var(--ff-color-text);
+  background: var(--ff-background);
+  color: var(--ff-ink);
 }
 
 /* Anel de foco de todo controle (spec 003, 6.1). Nenhum componente tira o outline. */

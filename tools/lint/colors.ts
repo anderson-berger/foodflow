@@ -28,18 +28,40 @@ export const findColors = (source: string, file: string): Violation[] =>
       [...text.matchAll(COLOR)].map(([color]) => ({ file, line: index + 1, color })),
     );
 
-export function checkColors(appDir: string): Violation[] {
+// O prefixo dos apelidos que saíram na 003c (spec 003, 6.5). O nome novo é `--ff-<nome>` (6.1).
+const LEGACY_TOKEN = /--ff-color-[\w-]*/g;
+
+export const findLegacyTokens = (source: string, file: string): Violation[] =>
+  source
+    .split('\n')
+    .flatMap((text, index) =>
+      [...text.matchAll(LEGACY_TOKEN)].map(([color]) => ({ file, line: index + 1, color })),
+    );
+
+/** Os arquivos checados do app, com o caminho relativo à pasta do app. */
+function checkedFiles(appDir: string): { path: string; file: string }[] {
   const walk = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
       if (SKIPPED.has(entry.name)) return [];
       const path = join(dir, entry.name);
       return entry.isDirectory() ? walk(path) : [path];
     });
-  return walk(appDir).flatMap((path) => {
-    const file = relative(appDir, path).split(sep).join('/');
-    if (!CHECKED.test(file) || file === TOKENS) return [];
-    return findColors(readFileSync(path, 'utf8'), file);
-  });
+  return walk(appDir)
+    .map((path) => ({ path, file: relative(appDir, path).split(sep).join('/') }))
+    .filter(({ file }) => CHECKED.test(file));
+}
+
+export function checkColors(appDir: string): Violation[] {
+  return checkedFiles(appDir).flatMap(({ path, file }) =>
+    file === TOKENS ? [] : findColors(readFileSync(path, 'utf8'), file),
+  );
+}
+
+/** Ao contrário das cores, o nome antigo também é proibido no arquivo de tokens. */
+export function checkLegacyTokens(appDir: string): Violation[] {
+  return checkedFiles(appDir).flatMap(({ path, file }) =>
+    findLegacyTokens(readFileSync(path, 'utf8'), file),
+  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -49,5 +71,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const { file, line, color } of violations) {
     process.stderr.write(`${appDir}/${file}:${line}  cor literal "${color}": use ${TOKENS}\n`);
   }
-  if (violations.length > 0) process.exitCode = 1;
+  const legacy = checkLegacyTokens(appDir);
+  for (const { file, line, color } of legacy) {
+    process.stderr.write(
+      `${appDir}/${file}:${line}  nome antigo de token "${color}": use --ff-<nome> (spec 003, 6.1)\n`,
+    );
+  }
+  if (violations.length > 0 || legacy.length > 0) process.exitCode = 1;
 }

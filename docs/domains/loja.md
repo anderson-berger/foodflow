@@ -1,0 +1,75 @@
+# Domínio: a loja (`apps/loja`)
+
+O que a loja faz **hoje**, depois da 003c. O comportamento pedido está na [spec 003](../specs/003-loja-standard.md), e as decisões, no [decisões](../decisoes.md) (126, 127 e 129 em especial).
+
+## Rotas
+
+Definidas em `apps/loja/src/router/routes.ts`. Cada loja é um subdomínio (`<slug>.loja.localhost`); quem decide a loja é a página, pelo endereço.
+
+| Rota | Página | O que mostra |
+|---|---|---|
+| `/` | `apps/loja/src/pages/StorePage.vue` | Topo, abas, destaques, pizzas, produtos e unidades |
+| `/montar` | `apps/loja/src/modules/pizza-builder/pages/BuilderPage.vue` | O montador de pizza |
+| `/checkout` | `apps/loja/src/modules/checkout/pages/CheckoutPage.vue` | Dados do cliente, entrega, pagamento e envio |
+| `/pedido` | `apps/loja/src/modules/orders/pages/OrderPage.vue` | O acompanhamento do pedido (consulta a cada 15 s) |
+| `/_componentes` | `apps/loja/src/dev/ComponentsPage.vue` | Galeria dos componentes, só em desenvolvimento |
+| outra | | Volta para `/` |
+
+Sem loja para o endereço, a `StorePage` mostra `apps/loja/src/pages/StoreNotFoundPage.vue`. A raiz de cada página é um `<main>`: não há mais `q-layout` nem `q-page`.
+
+## Módulos
+
+Em `apps/loja/src/modules/`. Cada um tem `components/` e, quando há tela, `pages/`.
+
+| Módulo | O que tem |
+|---|---|
+| `store` | Cabeçalho, barra de condições, horários, aviso de fechada, abas de categoria, unidades e o esqueleto de carregamento. `apps/loja/src/modules/store/sectionSpy.ts` marca a aba da seção à vista (no fim da página, a última). `apps/loja/src/modules/store/applyTheme.ts` grava as variáveis do tema no `:root` |
+| `products` | Destaques, seção por categoria, cartão e o diálogo do produto. `apps/loja/src/modules/products/tone.ts` escolhe o tom da foto de reserva pela categoria |
+| `pizza-builder` | O montador: passos, tamanho, sabores e frações, borda e adicionais, resumo, rodapé, o desenho da pizza e a lista de sabores da loja |
+| `cart` | `CartDock` (barra e sheet no celular, coluna no desktop), `CartPanel` e `CartLine` |
+| `checkout` | A página de checkout e o resumo do pedido |
+| `orders` | A página do pedido |
+
+## O núcleo: `packages/store-core`
+
+O comportamento sem visual (decisão 76): nenhum arquivo Vue e nenhum CSS. A loja importa de `@foodflow/store-core` e só dele (`packages/store-core/src/index.ts`). A regra de negócio mora aqui, e os componentes só a mostram.
+
+| Parte | Caminho | O que faz |
+|---|---|---|
+| Carrinho | `packages/store-core/src/cart/cart.ts` | Pizza e produto no mesmo carrinho. O item guarda a entrada que gerou a cotação |
+| Persistência | `packages/store-core/src/cart/storage.ts` | Salva o carrinho no `localStorage` por 24 h desde a última mudança. Sem `localStorage`, nada lança |
+| Quantidade | `packages/store-core/src/cart/useCartQuantity.ts` | Mudar a quantidade de um item e o teto `MAX_ITEM_QUANTITY` |
+| Loja e cardápio | `packages/store-core/src/storefront/storefront.ts` | Carrega a loja e os dois catálogos (pizza e produtos); `reloadStore` relê a loja, e a `StorePage` o chama a cada 60 s |
+| Montador | `packages/store-core/src/pizza-builder/usePizzaBuilder.ts` | O estado do montador e a cotação (`@foodflow/pizza-pricing`) |
+| Adicionar | `packages/store-core/src/pizza-builder/useAddToCart.ts` e `packages/store-core/src/product/useAddProduct.ts` | Pedem a cotação ao servidor e só então põem no carrinho |
+| Produto | `packages/store-core/src/product/useProductBuilder.ts` | O estado do diálogo do produto e a cotação (`@foodflow/product-pricing`) |
+| Checkout | `packages/store-core/src/checkout/useCheckout.ts` | O formulário, o envio e a tentativa de pedido |
+| Pedido | `packages/store-core/src/order/useOrderTracking.ts` | Consulta o pedido a cada 15 s |
+| Tema | `packages/store-core/src/theme/deriveTheme.ts` | Das escolhas do restaurante às variáveis CSS |
+
+O servidor é quem confere o preço: se ele mudou, a loja avisa e mostra o novo total antes de o item entrar.
+
+## Componentes `ui/` e o que resta do Quasar
+
+Os componentes visuais da loja são próprios, em `apps/loja/src/ui/` (decisão 127): `UiButton`, `UiIconButton`, `UiField`, `UiTextArea`, `UiChoice`, `UiSegmented`, `UiQuantity`, `UiChip`, `UiBadge`, `UiStatus`, `UiAlert`, `UiEmpty`, `UiPrice`, `UiProductCard`, `UiProductCardSkeleton`, `UiCartBar`, `UiActionBar`, `UiLayer` e `UiToastHost` (com `apps/loja/src/ui/toast.ts`).
+
+Do Quasar restam só:
+
+- **`QDialog`**, por baixo do `apps/loja/src/ui/UiLayer.vue`. A camada é bottom sheet no celular, modal ou drawer no desktop. `apps/loja/src/ui/layerHistory.ts` faz o voltar do navegador fechá-la;
+- **`QIcon`**, com o SVG passado direto (`@quasar/extras/material-symbols-rounded`). O `iconSet` do Quasar saiu do `apps/loja/quasar.config.ts` na `loja/aceite-balcao`;
+- **`useQuasar`** e `Screen`, para saber a largura da tela;
+- o **CSS base** do Quasar, que a build inclui. O `CartDock` usa a classe `fixed-bottom` dele.
+
+Nenhum `<q-...>` sobrou nos arquivos Vue da loja. O `npm run lint` reprova o nome antigo dos tokens (`--ff-color-`).
+
+## Tema, fontes e larguras
+
+- **Tokens:** `apps/loja/src/css/tokens.css` tem todas as cores, em dois blocos: o tema padrão (a loja tem cor antes de carregar) e o sistema do Balcão. Nenhum outro arquivo tem cor literal (`tools/lint/colors.ts`).
+- **O tema do restaurante:** o `apps/loja/src/App.vue` aplica `deriveTheme` (ou o `DEFAULT_THEME`, sem tema gravado) sobre o bloco do tema padrão. A cor escolhida no admin chega à loja como `--ff-primary`.
+- **Fontes:** `apps/loja/src/css/fonts.css`, servidas pela própria loja (decisão 78). O navegador só baixa a fonte do tema (`--ff-font-display`) e a DM Sans (`--ff-font-body`).
+- **Larguras:** celular até 1023 px, desktop a partir de 1024 px. Na loja, a coluna do carrinho entra a partir de 1024 px. No montador, só a partir de 1280 px (decisão 129): de 1024 a 1279 px ele fica com duas colunas, sem sacola.
+
+## Orçamento
+
+- **`npm run perf:size`** (`tools/perf/size.ts`, limites em `tools/perf/budget.json`): o JS gzip da primeira carga de `/` e as fontes de cada loja. Roda no CI.
+- **`npm run perf:lighthouse`** (`tools/perf/lighthouse.ts`): Lighthouse em perfil de celular contra o build servido localmente. Sai com 1 se a nota for menor que 85, o LCP maior que 2,5 s ou o CLS maior que 0,1. Não roda no CI (decisão 126). O passo a passo está em [guia da demonstração](../guides/demo-montador.md). Hoje o LCP do forno-alto com capa passa de 2,5 s: a capa e o CSS do Quasar são o assunto de uma tarefa própria.

@@ -30,15 +30,15 @@ const FILLING_RADIUS = 43;
 }
 
 .pizza__crust {
-  fill: var(--ff-color-crust);
+  fill: var(--ff-crust);
 }
 
 .pizza__empty {
-  fill: var(--ff-color-surface);
+  fill: var(--ff-surface);
 }
 
 .pizza__slice {
-  stroke: var(--ff-color-surface);
+  stroke: var(--ff-surface);
   stroke-width: 1.5;
   stroke-linejoin: round;
 }

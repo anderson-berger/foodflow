@@ -13,7 +13,7 @@
   "scripts": {
     "dev": "node tools/dev.ts",
     "typecheck": "tsc -b && npm run typecheck -w @foodflow/admin -w @foodflow/loja",
-    "lint": "eslint . --max-warnings=0 && node tools/lint/colors.ts apps/loja && node tools/lint/brand.ts apps/admin apps/loja apps/api/src && node tools/lint/doc-paths.ts docs/guides/novo-modulo.md docs/domains/platform.md",
+    "lint": "eslint . --max-warnings=0 && node tools/lint/colors.ts apps/loja && node tools/lint/brand.ts apps/admin apps/loja apps/api/src && node tools/lint/doc-paths.ts docs/guides/novo-modulo.md docs/domains/platform.md docs/domains/loja.md",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "depcruise": "depcruise apps packages --config .dependency-cruiser.cjs",
@@ -21,6 +21,7 @@
     "test": "vitest run",
     "build": "npm run build -w @foodflow/admin -w @foodflow/loja",
     "perf:size": "node tools/perf/size.ts apps/loja/dist/spa",
+    "perf:lighthouse": "node tools/perf/lighthouse.ts",
     "e2e": "npm run build && npm run e2e -w @foodflow/e2e",
     "tenant:create": "npm run tenant:create -w @foodflow/api --",
     "dev:seed": "npm run dev:seed -w @foodflow/api"
@@ -33,6 +34,7 @@
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-vue": "^10.12.1",
     "globals": "^17.14.0",
+    "lighthouse": "^13.7.0",
     "prettier": "^3.10.1",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",

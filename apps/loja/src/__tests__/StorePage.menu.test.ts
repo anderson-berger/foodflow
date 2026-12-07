@@ -117,6 +117,20 @@ describe('abas de categoria', () => {
     expect(current.map((tab) => text(tab))).toEqual(['Refrigerantes']);
   });
 
+  it('B8: com a página rolada até o fim, só a última aba fica ativa', async () => {
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    await openStore({ products: structuredClone(DEMO_PRODUCT_CATALOG) });
+    // O jsdom não tem layout: a página "rolável" e rolada até o fim é montada à mão.
+    vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(3000);
+    vi.stubGlobal('scrollY', 3000 - window.innerHeight);
+
+    window.dispatchEvent(new Event('scroll'));
+    await settle();
+
+    const current = tabs().filter((tab) => tab.getAttribute('aria-current') === 'true');
+    expect(current.map((tab) => text(tab))).toEqual(['Lanches']);
+  });
+
   it('K5: sem IntersectionObserver a página monta e a primeira aba fica ativa', async () => {
     vi.stubGlobal('IntersectionObserver', undefined);
     await openStore({ products: structuredClone(DEMO_PRODUCT_CATALOG) });

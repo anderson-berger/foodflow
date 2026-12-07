@@ -92,12 +92,14 @@ function clear(group: Group) {
   chosenIds(group).forEach((id) => builder.value?.toggleOption(id));
 }
 
-// O motivo do botão desabilitado: a dica do primeiro grupo obrigatório sem escolha.
+// O motivo do botão desabilitado: a dica do primeiro grupo obrigatório sem escolha;
+// sem grupo faltando, a cotação falhou por outro motivo (a variação escolhida esgotou).
 const disabledReason = computed(() => {
   const missing = builder.value?.groups.value.find(
     (group) => group.minSelect > 0 && chosenIds(group).length < group.minSelect,
   );
-  return missing ? `${hintOf(missing)} em ${missing.name}` : undefined;
+  if (missing) return `${hintOf(missing)} em ${missing.name}`;
+  return totalCents.value === null ? 'Indisponível no momento' : undefined;
 });
 
 const quantity = computed({

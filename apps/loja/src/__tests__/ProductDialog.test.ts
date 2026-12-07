@@ -1,5 +1,6 @@
 // O diálogo do produto, aberto pela página da loja (spec 004, 14.3: L3b, L4, L4b, L4c, L4d).
 import { quoteProduct } from '@foodflow/product-pricing';
+import { useStorefrontStore } from '@foodflow/store-core';
 import { Screen } from 'quasar';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -139,6 +140,26 @@ describe('escolhas', () => {
     expect(input('Mal passado').disabled).toBe(true);
     expect(text(choice('Mal passado'))).toContain('Esgotado');
     expect(input('Ao ponto').disabled).toBe(false);
+  });
+});
+
+describe('barra desabilitada', () => {
+  it('B10: a variação escolhida esgotou com o diálogo aberto: "Indisponível no momento"', async () => {
+    await openStore();
+    await open('Refrigerantes', 'Coca-Cola');
+    expect(text(addButton())).toContain('Adicionar');
+
+    // A loja relê o cardápio e a lata, que estava escolhida, esgotou.
+    const catalog = structuredClone(DEMO_PRODUCT_CATALOG);
+    catalog.categories
+      .flatMap((c) => c.products)
+      .find((p) => p.name === 'Coca-Cola')!.variants[0]!.soldOut = true;
+    fakeApi({ '/products/catalog': () => json(catalog) });
+    await useStorefrontStore().reloadProducts();
+    await settle();
+
+    expect(isDisabled(addButton())).toBe(true);
+    expect(text(addButton())).toBe('Indisponível no momento');
   });
 });
 
