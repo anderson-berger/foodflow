@@ -50,7 +50,7 @@ test('V10: logo e foto enviados no admin aparecem na loja', async ({ page, brows
 
   await test.step('a loja mostra o logo e a foto, carregados de verdade', async () => {
     const store = await visitStore(browser, 'nonna-verde');
-    const logo = store.locator('header img.header__logo');
+    const logo = store.locator('header img[data-logo]');
     const photo = store.getByRole('button', { name: /^Pudim/ }).locator('img');
     for (const image of [logo, photo]) {
       await expect(image).toBeVisible();

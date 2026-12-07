@@ -94,11 +94,11 @@ Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserç
 
 ### Ajustes em relação à spec 003 (003c)
 
-1. **"Destaques", e não "Mais pedidos" (7.2).** A faixa mostra o que o dono marcou como destaque, não o que mais vende: a loja ainda não conta vendas. O título continua "Destaques" (`loja/cardapio`).
+1. **"Destaques", e não "Mais pedidos" (7.2).** A faixa mostra o que o dono marcou como destaque, não o que mais vende: a loja ainda não conta vendas. O título continua "Destaques" até o usuário decidir (pergunta em aberto na `loja/cardapio`).
 2. **Observação do item fica fora da 003c (7.2).** O contrato aceita `notes` no item e a API grava, mas o núcleo não a guarda, e o painel e a comanda não a mostram: o texto do cliente se perderia. Vira uma tarefa própria depois da `pedidos/comanda` (núcleo, loja, painel e comanda juntos).
-3. **Props novas nos componentes, dentro das telas que pedem:** `UiProductCard` ganha `to` e o `priceCents` opcional, e o `UiBadge` ganha o tipo `tier` (`loja/cardapio`); `UiField` e `UiTextArea` ganham `name`, e o `UiChoice` ganha `value` (`loja/checkout`).
+3. **Props novas nos componentes, dentro das telas que pedem:** `UiProductCard` ganha `to`, e o `UiPrice` ganha o espaço depois do "a partir de" (`loja/cardapio`); `UiField` e `UiTextArea` ganham `name`, e o `UiChoice` ganha `value` (`loja/checkout`).
 4. **Carrinho no montador, no celular:** sem a barra do carrinho; o rodapé do montador é a ação principal (7.1). No desktop, a coluna aparece (`loja/carrinho`).
-5. **Arquivos escritos juntos.** Os arquivos das tarefas 8 a 14 vão num PR de docs só (`docs/003c-planos`), e não um a um na branch da tarefa anterior (decisão 98): assim as trilhas paralelas começam juntas. O arquivo da `loja/aceite-balcao` continua na branch da última tarefa da 003c.
+5. **Arquivos escritos juntos.** O arquivo da `loja/cardapio` foi no PR da `loja/topo-loja` (#109); os das tarefas 9 a 14 vão num PR de docs só (`docs/003c-planos`), e não um a um na branch da tarefa anterior (decisão 98): assim as trilhas paralelas começam juntas. O arquivo da `loja/aceite-balcao` continua na branch da última tarefa da 003c.
 
 ### Ordem e paralelismo
 

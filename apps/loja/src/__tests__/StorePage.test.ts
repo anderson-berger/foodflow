@@ -151,7 +151,7 @@ describe('cabeçalho', () => {
       new Date(),
     );
     expect(open).toMatch(/^Aberta · fecha às \d{2}:\d{2}$/);
-    expect(text(get('header [aria-hidden="true"]'))).toBe('FA');
+    expect(text(all('header [aria-hidden="true"]')[0])).toBe('FA');
     expect(text(get('header'))).toContain(open);
   });
 
@@ -161,7 +161,7 @@ describe('cabeçalho', () => {
   ])('a sigla de "%s" é "%s"', async (storeName, initials) => {
     await openStore({ store: () => json({ ...store, storeName }) });
 
-    expect(text(get('header [aria-hidden="true"]'))).toBe(initials);
+    expect(text(all('header [aria-hidden="true"]')[0])).toBe(initials);
   });
 
   it('sem unidade aberta, mostra "Fechada"', async () => {

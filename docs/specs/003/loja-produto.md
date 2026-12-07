@@ -35,7 +35,7 @@ As regras da `loja/componentes-base` valem aqui. No `ProductDialog.vue`, nenhum 
 ```
 
 - O título da camada é o nome do produto: o `UiLayer` já o põe como título do `role="dialog"` (`h2`).
-- **Foto:** `<img alt="">` com `width="640" height="480"`, `object-fit: cover`, largura total. Sem foto, o mesmo bloco com `background: var(--ff-photo-<tom>)` e a inicial do nome em `--ff-font-display` 48 px, `aria-hidden`. O tom vem do `photoToneOf` da `loja/cardapio` se ela já estiver na `main`; se não, `pizza`.
+- **Foto:** `<img alt="">` com `width="640" height="480"`, `object-fit: cover`, largura total. Sem foto, o mesmo bloco com `background: var(--ff-photo-<tom>)` e a inicial do nome em `--ff-font-display` 48 px, `aria-hidden`. O tom é o mesmo do card do produto na lista (o rodízio por categoria da `loja/cardapio`): passe-o do `StorePage` ao `ProductDialog` junto com o `productId`, ou repita a regra num helper do `modules/products/` usado pelos dois.
 - **Variações:** `UiChoice type="radio"`, `name="variant"`, `label` = nome da variação, `price` = `formatCents(priceCents)`, `soldOut`. `@change` → `builder.selectVariant(id)`.
 - **Grupo de escolha única:** `UiChoice type="radio"`, `name` = id do grupo. Grupo opcional: um primeiro `UiChoice` "Nenhuma opção", marcado quando nada está escolhido, que limpa o grupo (a função `clear` de hoje).
 - **Grupo de várias escolhas:** `UiChoice type="checkbox"` com `limitReached` = grupo cheio (o `isFull` de hoje).

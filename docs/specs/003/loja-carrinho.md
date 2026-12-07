@@ -36,7 +36,7 @@ O módulo novo `modules/cart/` segue o [`guides/novo-modulo.md`](../../guides/no
 | Sem itens | Nada (nem barra, nem rodapé) | O `aside` com o vazio |
 | Onde | Fora do contêiner da página | Terceira coluna do grid: na loja, `1fr 360px`; no montador, `360px 1fr 360px` |
 
-Na loja, com a coluna, a grade de cards da `loja/cardapio` passa de 3 para 2 colunas (spec, 7.1).
+Na loja, o corpo da `loja/cardapio` (até 816 px, centrado, com a grade de 2 colunas) passa a ficar alinhado à esquerda, ao lado da coluna (1200 − 360 − 24 = 816).
 
 O `<footer>` mantém a classe `fixed-bottom` e não tem outro `button` além do da `UiCartBar`. A página reserva o espaço dele (`padding-bottom` de 80 px) só no celular e com itens. **No montador, no celular, a barra do carrinho não aparece:** o rodapé do montador já é a ação principal (spec, 7.1, "uma ação principal por tela").
 

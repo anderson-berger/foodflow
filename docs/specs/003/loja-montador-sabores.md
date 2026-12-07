@@ -56,7 +56,7 @@ passo 2: (sem mudança nesta tarefa)
 **`FlavorPicker`:**
 - A regra de preço e o contador "n de N escolhidos" ficam como estão (texto e `aria-live`), em Pequeno `ink-2`.
 - Salgadas / Doces: `role="tablist"` com dois `role="tab"`, no mesmo visual do `BuilderSteps`. `disabled` na categoria travada, como hoje.
-- Cada sabor é um `li` em linha: o ponto da cor vira um `PizzaDrawing` de 48 px com uma fatia (ou a foto do sabor, 48 px, em círculo, se houver); o nome continua `h3`, com o `UiBadge kind="tier"` (se a `loja/cardapio` já estiver na `main`; se não, o selo atual) e o `SoldOutBadge` trocado pelo `UiBadge kind="soldout"` "Esgotado hoje"; a descrição; o preço em `UiPrice`.
+- Cada sabor é um `li` em linha: o ponto da cor vira um `PizzaDrawing` de 48 px com uma fatia (ou a foto do sabor, 48 px, em círculo, se houver); o nome continua `h3`, com o `tierBadge` num `UiBadge kind="popular"` (como o card da `loja/cardapio`) e o `SoldOutBadge` trocado pelo `UiBadge kind="soldout"` "Esgotado hoje"; a descrição; o preço em `UiPrice`.
 - Os controles: `UiIconButton` com os mesmos `aria-label` de hoje ("Escolher X", "Tirar X", "Adicionar X"), o mesmo `aria-pressed` no "Escolher" e o mesmo `disabled`. O contador entre "Tirar" e "Adicionar" continua com a classe `flavor__count`.
 - O `UiIconButton` precisa de `aria-pressed` e de `disabled`: o `disabled` já existe; passe o `aria-pressed` como atributo (ele cai no `button` raiz). Confira no teste.
 

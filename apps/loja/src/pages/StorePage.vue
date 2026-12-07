@@ -1,12 +1,18 @@
 <script setup lang="ts">
+import {
+  symRoundedCloudOff,
+  symRoundedChevronRight,
+  symRoundedReceiptLong,
+} from '@quasar/extras/material-symbols-rounded';
+import { QIcon } from 'quasar';
 import { computed, onMounted, onUnmounted, shallowRef } from 'vue';
 import ClosedBanner from '../modules/store/components/ClosedBanner.vue';
 import ConditionsBar from '../modules/store/components/ConditionsBar.vue';
 import HoursDialog from '../modules/store/components/HoursDialog.vue';
+import StoreHeader from '../modules/store/components/StoreHeader.vue';
 import BuilderBanner from '../modules/pizza-builder/components/BuilderBanner.vue';
 import CartBar from '../modules/pizza-builder/components/CartBar.vue';
 import FlavorMenuList from '../modules/pizza-builder/components/FlavorMenuList.vue';
-import StoreHeader from '../modules/pizza-builder/components/StoreHeader.vue';
 import FeaturedList from '../modules/products/components/FeaturedList.vue';
 import ProductDialog from '../modules/products/components/ProductDialog.vue';
 import ProductSection from '../modules/products/components/ProductSection.vue';
@@ -19,6 +25,8 @@ import {
   useOpenOrder,
   useStorefrontStore,
 } from '@foodflow/store-core';
+import UiButton from '../ui/UiButton.vue';
+import UiEmpty from '../ui/UiEmpty.vue';
 import StoreNotFoundPage from './StoreNotFoundPage.vue';
 
 const storefront = useStorefrontStore();
@@ -56,38 +64,51 @@ onUnmounted(() => clearInterval(timer));
     <q-page-container>
       <StoreNotFoundPage v-if="storefront.status === 'not-found'" />
 
-      <q-page
-        v-else-if="storefront.status === 'error'"
-        class="column flex-center text-center q-pa-lg"
-      >
-        <p role="alert">Não foi possível carregar a loja.</p>
-        <q-btn color="primary" label="Tentar de novo" @click="storefront.load" />
+      <q-page v-else-if="storefront.status === 'error'" class="store__state">
+        <div role="alert">
+          <UiEmpty
+            :level="1"
+            :icon="symRoundedCloudOff"
+            title="Algo deu errado"
+            text="Não foi possível carregar a loja."
+          >
+            <template #action>
+              <UiButton @click="storefront.load">Tentar de novo</UiButton>
+            </template>
+          </UiEmpty>
+        </div>
       </q-page>
 
       <q-page
         v-else-if="storefront.status === 'ready' && storefront.store && storefront.catalog"
         class="store"
       >
-        <StoreHeader
-          :store-name="storefront.store.storeName"
-          :is-open="isOpen"
-          :status-text="headerText"
-          :logo-url="storefront.store.appearance.logoUrl"
-          :cover-url="storefront.store.appearance.coverUrl"
-        />
-        <template v-if="main">
-          <ConditionsBar :parts="deliverySummary(main)" @details="hoursOpen = true" />
-          <router-link
-            v-if="openOrder.open.value"
-            class="store__track"
-            :to="{ path: '/pedido', hash: `#${openOrder.open.value.token}` }"
-          >
-            Acompanhar pedido #{{ openOrder.open.value.number }}
-          </router-link>
-          <ClosedBanner v-if="!main.status.open" />
-          <HoursDialog v-model="hoursOpen" :unit="main" />
-        </template>
-        <div class="q-pa-md">
+        <div class="store__top">
+          <StoreHeader
+            :store-name="storefront.store.storeName"
+            :is-open="isOpen"
+            :status-text="headerText"
+            :logo-url="storefront.store.appearance.logoUrl"
+            :cover-url="storefront.store.appearance.coverUrl"
+          />
+          <template v-if="main">
+            <ConditionsBar :parts="deliverySummary(main)" @details="hoursOpen = true" />
+            <ClosedBanner v-if="!main.status.open" />
+            <router-link
+              v-if="openOrder.open.value"
+              class="store__track"
+              :to="{ path: '/pedido', hash: `#${openOrder.open.value.token}` }"
+            >
+              <QIcon :name="symRoundedReceiptLong" size="24px" aria-hidden="true" />
+              <span class="store__track-text">
+                Acompanhar pedido #{{ openOrder.open.value.number }}
+              </span>
+              <QIcon :name="symRoundedChevronRight" size="24px" aria-hidden="true" />
+            </router-link>
+            <HoursDialog v-model="hoursOpen" :unit="main" />
+          </template>
+        </div>
+        <div class="store__body">
           <FeaturedList
             v-if="storefront.products && featured.length > 0"
             :items="featured"
@@ -139,18 +160,52 @@ onUnmounted(() => clearInterval(timer));
 
 <style scoped>
 .store {
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--ff-space-4);
+}
+
+.store__top {
+  margin-bottom: var(--ff-space-5);
+}
+
+/* O corpo (cardápio e unidades) continua estreito até a loja/cardapio. */
+.store__body {
   max-width: 640px;
   margin: 0 auto;
+  padding-bottom: var(--ff-space-4);
+}
+
+.store__state {
+  box-sizing: border-box;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--ff-space-7) var(--ff-space-4) 0;
 }
 
 .store__track {
-  display: block;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--ff-color-border);
-  background: var(--ff-color-badge-background);
-  color: var(--ff-color-badge-text);
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+  min-height: 48px;
+  margin-top: var(--ff-space-4);
+  padding: var(--ff-space-2) var(--ff-space-4);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-primary-soft);
+  color: var(--ff-ink);
   font-weight: 700;
   text-decoration: none;
+}
+
+.store__track-text {
+  flex: 1;
+}
+
+@media (min-width: 1024px) {
+  .store {
+    padding: 0 var(--ff-space-6);
+  }
 }
 
 .store__title {

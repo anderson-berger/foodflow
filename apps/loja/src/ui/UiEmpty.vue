@@ -2,13 +2,15 @@
 // Estado vazio: ícone, título, texto e uma ação (spec 003, 6.4).
 import { QIcon } from 'quasar';
 
-defineProps<{ icon: string; title: string; text?: string }>();
+withDefaults(defineProps<{ icon: string; title: string; text?: string; level?: 1 | 2 | 3 }>(), {
+  level: 3,
+});
 </script>
 
 <template>
   <div class="ui-empty">
     <QIcon :name="icon" size="32px" aria-hidden="true" />
-    <h3 class="ui-empty__title">{{ title }}</h3>
+    <component :is="`h${level}`" class="ui-empty__title">{{ title }}</component>
     <p v-if="text" class="ui-empty__text">{{ text }}</p>
     <div v-if="$slots.action" class="ui-empty__action"><slot name="action" /></div>
   </div>

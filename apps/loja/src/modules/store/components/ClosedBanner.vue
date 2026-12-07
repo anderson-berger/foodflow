@@ -1,15 +1,16 @@
+<script setup lang="ts">
+// Loja fechada: o pedido continua sendo montado (spec 005, seção 11; spec 003, 7.1).
+import UiAlert from '../../../ui/UiAlert.vue';
+</script>
+
 <template>
-  <!-- Loja fechada: o pedido continua sendo montado (spec 005, seção 11). -->
-  <p role="status" class="closed-banner">
+  <UiAlert kind="info" class="closed-banner">
     Estamos fechados. Você pode montar seu pedido e finalizar quando abrirmos.
-  </p>
+  </UiAlert>
 </template>
 
 <style scoped>
 .closed-banner {
-  margin: 0;
-  padding: 12px 16px;
-  background: var(--ff-color-closed-background);
-  color: var(--ff-color-closed-text);
+  margin-top: var(--ff-space-4);
 }
 </style>
