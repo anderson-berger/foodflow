@@ -23,6 +23,7 @@ import { AppError } from '../../platform/http/errors.js';
 import { resolvePublicTenant } from '../../platform/http/public-tenant.js';
 import { newId } from '../../platform/ids.js';
 import { outbox } from '../../platform/outbox/append.js';
+import { applyCoupon } from '../coupons/index.js';
 import { loadPublicPizzaCatalog } from '../pizza-catalog/index.js';
 import { loadPublicProductCatalog } from '../product-catalog/index.js';
 import { orderingConditions, type OrderingConditions } from '../units/index.js';
@@ -190,7 +191,17 @@ async function placeInTx(
       { path: 'minOrderCents', issue: String(conditions.minOrderCents) },
     ]);
   }
-  const totalCents = subtotalCents + feeCents;
+  const coupon = input.couponCode
+    ? await applyCoupon(tx, {
+        code: input.couponCode,
+        phone: input.customer.phone,
+        subtotalCents,
+        now: conditions.now,
+        timeZone,
+      })
+    : null;
+  const discountCents = coupon?.discountCents ?? 0;
+  const totalCents = subtotalCents + feeCents - discountCents;
   if (totalCents !== input.expectedTotalCents) {
     throw new AppError('order_total_changed', [{ path: 'totalCents', issue: String(totalCents) }]);
   }
@@ -229,6 +240,9 @@ async function placeInTx(
     notes: input.notes ?? null,
     subtotalCents,
     deliveryFeeCents: feeCents,
+    couponId: coupon?.couponId ?? null,
+    couponCode: coupon?.code ?? null,
+    discountCents,
     totalCents,
     minutesMin: minutes.min,
     minutesMax: minutes.max,

@@ -1,6 +1,7 @@
 // Contratos do módulo Unidades (spec 000, 10.2).
 import { z } from 'zod';
 import { PublicAppearance } from './appearance.js';
+import { PublicCoupon } from './coupons.js';
 import { OpeningStatus, PublicUnitOperation } from './operation.js';
 import { inputVersion } from './version.js';
 
@@ -57,5 +58,6 @@ export const PublicStore = z.object({
       PublicUnitOperation.shape,
     ),
   ),
+  featuredCoupon: PublicCoupon.nullable(),
 });
 export type PublicStore = z.infer<typeof PublicStore>;

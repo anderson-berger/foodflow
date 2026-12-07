@@ -1,5 +1,5 @@
 // Linha do banco para o contrato (spec 008, seções 4 e 7).
-import { CouponRule, type StaffCoupon } from '@foodflow/contracts';
+import { CouponRule, type PublicCoupon, type StaffCoupon } from '@foodflow/contracts';
 import type { CouponRow } from './coupons.repository.js';
 import { couponSituation } from './coupons.situation.js';
 
@@ -36,5 +36,15 @@ export function toStaffCoupon(row: CouponRow, uses: number, today: string): Staf
     uses,
     situation: couponSituation(fields, uses, today),
     version: row.version,
+  };
+}
+
+/** A faixa da loja e a resposta da prévia. */
+export function toPublicCoupon(row: CouponRow): PublicCoupon {
+  return {
+    code: row.code,
+    rule: toRule(row),
+    firstOrderOnly: row.firstOrderOnly,
+    endsOn: row.endsOn,
   };
 }

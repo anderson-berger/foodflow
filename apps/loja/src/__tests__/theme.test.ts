@@ -17,6 +17,7 @@ const store: PublicStore = {
     logoUrl: null,
     coverUrl: null,
   },
+  featuredCoupon: null,
   units: [],
 };
 const style = document.documentElement.style;

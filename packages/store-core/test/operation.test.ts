@@ -53,6 +53,7 @@ describe('primaryUnit', () => {
       primaryUnit({
         storeName: 'X',
         appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
+        featuredCoupon: null,
         units: [closed, open],
       }),
     ).toBe(open);
@@ -60,6 +61,7 @@ describe('primaryUnit', () => {
       primaryUnit({
         storeName: 'X',
         appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
+        featuredCoupon: null,
         units: [closed, unit({ name: 'Outra', status: status({}) })],
       }),
     ).toBe(closed);
@@ -67,6 +69,7 @@ describe('primaryUnit', () => {
       primaryUnit({
         storeName: 'X',
         appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
+        featuredCoupon: null,
         units: [],
       }),
     ).toBeNull();

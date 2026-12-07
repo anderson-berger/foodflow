@@ -9,10 +9,12 @@ import {
   countersOf,
   errorOf,
   eventsOfType,
+  inTenant,
   orderStore,
   ordersOf,
   postOrder,
   readyOrder,
+  totalOf,
   validOrder,
   type OrderStore,
   type PostOptions,
@@ -236,5 +238,45 @@ describe('C22. repetição enquanto o primeiro envio ainda não terminou', () =>
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ number: 1 });
     await expect(ordersOf(store.tenant.id)).resolves.toHaveLength(1);
+  });
+});
+
+describe('E12 (V7). cupom com maxUses 1 e dois envios ao mesmo tempo', () => {
+  it('um 201 e um 422 coupon_exhausted; um pedido só com o cupom', async () => {
+    const store = await orderStore();
+    await inTenant(store.tenant.id, (tx) =>
+      tx
+        .insertInto('coupons')
+        .values({
+          id: crypto.randomUUID(),
+          tenantId: store.tenant.id,
+          code: 'ABC10',
+          kind: 'percent',
+          percent: 10,
+          maxUses: 1,
+        })
+        .execute(),
+    );
+    const expectedTotalCents = await totalOf(store, validOrder(store, { couponCode: 'ABC10' }));
+
+    const responses = await Promise.all(
+      ['11987654321', '11987654322'].map((phone) =>
+        postOrder(
+          store.host,
+          validOrder(store, {
+            couponCode: 'ABC10',
+            customer: { name: 'Maria Souza', phone },
+            expectedTotalCents,
+          }),
+        ),
+      ),
+    );
+
+    expect(responses.map((res) => res.status).sort()).toEqual([201, 422]);
+    const refused = responses.find((res) => res.status === 422)!;
+    expect(await errorOf(refused)).toMatchObject({ code: 'coupon_exhausted' });
+    const orders = await ordersOf(store.tenant.id);
+    expect(orders).toHaveLength(1);
+    expect(orders[0]!.couponCode).toBe('ABC10');
   });
 });

@@ -189,6 +189,7 @@ export const DEMO_CATALOG: PublicPizzaCatalog = {
 export const FORNO_ALTO_STORE: PublicStore = {
   storeName: 'Forno Alto',
   appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
+  featuredCoupon: null,
   units: [
     {
       id: uuid(91),

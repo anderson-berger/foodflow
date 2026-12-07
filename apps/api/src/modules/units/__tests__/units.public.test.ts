@@ -61,6 +61,7 @@ describe('U6. loja pelo host', () => {
     await expect(res.json()).resolves.toEqual({
       storeName: tenant.name,
       appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
+      featuredCoupon: null,
       units: [
         { id: unitIds[1], name: 'Aeroporto', phone: null, addressLine: null, ...CLOSED },
         {
@@ -79,7 +80,7 @@ describe('U6. loja pelo host', () => {
 
     const raw = (await (await getStore(host)).json()) as { units: object[] };
 
-    expect(Object.keys(raw).sort()).toEqual(['appearance', 'storeName', 'units']);
+    expect(Object.keys(raw).sort()).toEqual(['appearance', 'featuredCoupon', 'storeName', 'units']);
     expect(Object.keys(raw.units[0]!).sort()).toEqual([
       'addressLine',
       'delivery',

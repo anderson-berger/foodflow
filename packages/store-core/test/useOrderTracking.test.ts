@@ -15,6 +15,8 @@ const order = (over: Partial<PublicOrder> = {}): PublicOrder => ({
   items: [],
   subtotalCents: 1000,
   deliveryFeeCents: 0,
+  couponCode: null,
+  discountCents: 0,
   totalCents: 1000,
   paymentMethod: 'cash',
   changeForCents: null,

@@ -19,6 +19,8 @@ export function toPublicOrder(order: PublicOrderRow, items: PublicItemRow[]): Pu
     })),
     subtotalCents: order.subtotalCents,
     deliveryFeeCents: order.deliveryFeeCents,
+    couponCode: order.couponCode,
+    discountCents: order.discountCents,
     totalCents: order.totalCents,
     paymentMethod: order.paymentMethod as PublicOrder['paymentMethod'],
     changeForCents: order.changeForCents,
