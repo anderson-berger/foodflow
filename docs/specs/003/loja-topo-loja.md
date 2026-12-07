@@ -114,6 +114,7 @@ Só estes, e só a busca: o que cada um confere continua igual.
 | `StorePage.operation.test.ts` | L2 | `get('.conditions')` → `get('[aria-label="Condições da loja"]')` | A classe sai; a seção tem nome |
 | `StorePage.operation.test.ts` | L4 | `get('.conditions button')` → o botão de nome "Horários e pagamento"; `get('.hours')` → `get('[role="dialog"]')` | O diálogo vira o `UiLayer` |
 | `StorePage.images.test.ts` | L2 | `expect(all('header [aria-hidden="true"]')).toHaveLength(0)` → nenhum `[aria-hidden="true"]` do `header` tem o texto da sigla | O ponto do `UiStatus` é `aria-hidden`: o `header` passa a ter um, que não é a sigla |
+| `StorePage.images.test.ts` e `StorePage.test.ts` | images L1 e L3; "mostra a sigla..." e os dois "a sigla de ..." | `get('header [aria-hidden="true"]')` → `all('header [aria-hidden="true"]')[0]` | O `get` exige um elemento só, e o ponto do `UiStatus` é o segundo. Acrescentado na revisão: faltou no arquivo original |
 | `e2e/tests/funcionamento.spec.ts` | os dois | `store.locator('.conditions')` → `store.getByRole('region', { name: 'Condições da loja' })` | A classe sai |
 | `e2e/tests/aparencia.spec.ts` | a loja mostra o logo | `header img.header__logo` → `header img[data-logo]` | A classe sai |
 

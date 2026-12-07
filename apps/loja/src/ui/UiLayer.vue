@@ -154,7 +154,9 @@ function onGripUp() {
 .ui-layer__title {
   margin: 0;
   font-family: var(--ff-font-display);
-  font-size: 22px;
+  /* H2 do Balcão (spec, 6.1): sem o peso, vale o 300 do Quasar. */
+  font-size: 24px;
+  font-weight: 700;
   line-height: 28px;
 }
 .ui-layer__body {

@@ -146,4 +146,14 @@ describe('UiEmpty', () => {
     expect(text()).toContain('Escolha uma pizza.');
     expect(text()).toContain('Ver cardápio');
   });
+
+  it('o title é h3 sem level e h1 com level 1', async () => {
+    ({ app } = await mountUi(UiEmpty, { icon: symRoundedInbox, title: 'Sem level' }));
+    expect(get('h3').textContent).toBe('Sem level');
+    app.unmount();
+    document.body.innerHTML = '';
+    ({ app } = await mountUi(UiEmpty, { icon: symRoundedInbox, title: 'Com level', level: 1 }));
+    expect(get('h1').textContent).toBe('Com level');
+    expect(all('h3')).toHaveLength(0);
+  });
 });
