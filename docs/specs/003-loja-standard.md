@@ -176,7 +176,7 @@ A loja de hoje usa variáveis próprias (`--ff-color-primary`, `--ff-color-dark`
 As tarefas descrevem cada tela em texto, com estas regras:
 
 - **Larguras:** celular de 360 a 1023 px; desktop a partir de 1024 px. Conteúdo com até 1200 px de largura, centrado. Margem lateral de 16 px no celular e de 32 px no desktop.
-- **Coluna do carrinho:** no desktop, uma coluna fixa de 360 px à direita, na página da loja e no montador.
+- **Coluna do carrinho:** no desktop, uma coluna fixa de 360 px à direita, na página da loja (a partir de 1024 px) e no montador (a partir de 1280 px, decisão 129).
 - **Uma ação principal por tela**, no alcance do polegar no celular (barra fixa no rodapé). No desktop, ela fica no fim do conteúdo ou na coluna do carrinho.
 - **Card de produto:** no celular, em linha (foto de 96 px à esquerda, como o skeleton do PDF); no desktop, em grade de cards verticais (foto em cima), com 2 colunas ao lado da coluna do carrinho.
 - **Sem foto:** a pizza usa o desenho dela (`PizzaDrawing`) sobre o Fundo pizza; o produto usa o fundo de foto da categoria, com a inicial do nome.
