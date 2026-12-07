@@ -20,7 +20,7 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 |---|---|---|---|---|---|---|---|
 | 1 | [`cupons/contratos`](cupons-contratos.md) | cupons | `coupons.ts` em `contracts` (`CouponCode`, `CouponRule`, `couponDiscount`, `PublicCoupon`, entradas do admin), códigos de erro e `coupons.manage` na matriz | — | Sonnet | ✔ | V1, V3 (no Zod) |
 | 2 | [`cupons/migration`](cupons-migration.md) | cupons | Tabela `coupons` com RLS e checks; `coupon_id`, `coupon_code` e `discount_cents` no `orders`; o check do total novo | 1 | Sonnet | ✔ | Seção 5 |
-| 3 | `cupons/api-admin` | cupons | Módulo `coupons` na API: listar com usos e situação, criar, editar, arquivar e divulgar; `api-client` | 1, 2 | Sonnet | | V2, V3, V12 (admin), V13 |
+| 3 | [`cupons/api-admin`](cupons-api-admin.md) | cupons | Módulo `coupons` na API: listar com usos e situação, criar, editar, arquivar e divulgar; `api-client` | 1, 2 | Sonnet | | V2, V3, V12 (admin), V13 |
 | 4 | `pedidos/cupom` | pedidos | Prévia pública, conferência no `placeInTx` com o lock, `featuredCoupon` no `PublicStore`, desconto no `PublicOrder` e no `StaffOrder`; `api-client` | 3 | Sonnet | ✔ | 4.1, V4 a V11, V12 (loja) |
 | 5 | `admin/cupons` | admin | Menu Cupons: lista, formulário com a frase ao vivo, pausar, arquivar e divulgar | 3 | Sonnet | | Seção 8 |
 | 6 | `loja/cupom-checkout` | loja | Campo, chip, recusa, linha de desconto e total no checkout; o `422` no envio; a linha na página do pedido; o código no carrinho (`store-core`) | 4 | Sonnet | | Seção 9 |
