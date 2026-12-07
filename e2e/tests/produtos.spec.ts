@@ -20,8 +20,8 @@ test('E5: Coca-Cola 2 L e a meio a meio do E2 no forno-alto somam R$ 63,90', asy
   await expect(store.getByRole('heading', { name: 'Monte sua pizza' })).toBeVisible();
   await store.getByRole('button', { name: 'Adicionar Calabresa', exact: true }).click();
   await store.getByRole('button', { name: 'Adicionar Margherita', exact: true }).click();
-  await store.getByRole('button', { name: /^Continuar\s+R\$\s49,90$/ }).click();
-  await store.getByRole('button', { name: /^Adicionar\s+R\$\s49,90$/ }).click();
+  await store.getByRole('button', { name: /^Continuar,?\s+R\$\s49,90$/ }).click();
+  await store.getByRole('button', { name: /^Adicionar,?\s+R\$\s49,90$/ }).click();
 
   await expect(store.getByRole('heading', { name: 'Forno Alto' })).toBeVisible();
   await expect(store.getByRole('button', { name: /Ver carrinho/ })).toHaveText(

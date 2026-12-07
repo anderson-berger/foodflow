@@ -61,6 +61,12 @@ const add = (name: string) => get(`[aria-label="Adicionar ${name}"]`);
 const summaryLines = () => all('.summary li').map((line) => text(line));
 const footer = () => get('footer');
 const continueButton = () => get('footer button');
+// A UiActionBar tem o rótulo e o preço em dois spans.
+const spoken = (element: HTMLElement) =>
+  all('span', element)
+    .filter((part) => !part.querySelector('span') && text(part))
+    .map((part) => text(part))
+    .join(' ');
 const checkboxes = () => all('input[type="checkbox"]');
 const flavorNames = () => all('h3').map((heading) => text(heading));
 
@@ -103,7 +109,7 @@ describe('sem sabor', () => {
 
     expect(isDisabled(continueButton())).toBe(true);
     expect(isDisabled(tab('2 · Borda e adicionais'))).toBe(true);
-    expect(text(footer())).toBe('Continuar');
+    expect(text(footer())).toBe('Escolha um sabor');
   });
 });
 
@@ -227,8 +233,9 @@ describe('preço e passos', () => {
 
     expect(text()).toContain('o preço do sabor mais caro');
     expect(text()).toContain('2 de 2 escolhidos');
-    expect(text(footer())).toContain('Pizza R$ 57,90');
-    expect(text(continueButton())).toBe('Continuar R$ 57,90');
+    // A composição do preço só aparece no passo 2.
+    expect(text(footer())).not.toContain('Pizza R$');
+    expect(spoken(continueButton())).toBe('Continuar R$ 57,90');
     expect(isDisabled(tab('2 · Borda e adicionais'))).toBe(false);
 
     await click(continueButton());
@@ -251,7 +258,7 @@ describe('preço e passos', () => {
     await click(add('Quatro queijos'));
 
     expect(text()).toContain('você paga a média dos preços');
-    expect(text(continueButton())).toBe('Continuar R$ 53,90');
+    expect(spoken(continueButton())).toBe('Continuar R$ 53,90');
   });
 });
 

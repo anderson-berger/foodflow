@@ -52,11 +52,23 @@ const size = (name: string) =>
 const tab = (label: string) => all('[role="tab"]').find((t) => text(t) === label)!;
 const step1 = () => click(tab('1 · Tamanho e sabores'));
 const footerButton = () => get('footer button');
+// O UiChoice e a UiActionBar guardam o nome e o valor em spans separados.
+const spoken = (element: HTMLElement) =>
+  all('span', element)
+    .filter((part) => !part.querySelector('span') && text(part))
+    .map((part) => text(part))
+    .join(' ');
 const next = () => click(footerButton());
-const controls = (role: 'radio' | 'checkbox', root?: ParentNode) => all(`[role="${role}"]`, root);
+// O UiChoice é um label com o input nativo; a fração é um UiChip com aria-pressed.
+const controls = (role: 'radio' | 'checkbox', root?: ParentNode) =>
+  all('label', root).filter((label) => label.querySelector(`input[type="${role}"]`));
+const fractionChips = (root: ParentNode) => all('button[aria-pressed]', root);
 const option = (role: 'radio' | 'checkbox', name: string, root?: ParentNode) =>
-  controls(role, root).find((control) => text(control).startsWith(name))!;
-const isChecked = (element: HTMLElement) => element.getAttribute('aria-checked') === 'true';
+  (root ? fractionChips(root) : controls(role)).find((control) => text(control).startsWith(name))!;
+const isChecked = (element: HTMLElement) =>
+  element.tagName === 'BUTTON'
+    ? element.getAttribute('aria-pressed') === 'true'
+    : element.querySelector('input')!.checked;
 const fractionsOf = (name: string) => get(`[aria-label="Onde vai ${name}"]`);
 
 async function halfAndHalf() {
@@ -70,17 +82,15 @@ describe('passo 2', () => {
     await openBuilder();
     await halfAndHalf();
 
-    expect(all('h2').map((heading) => text(heading))).toEqual(['Borda', 'Adicionais']);
+    expect(all('legend').map((heading) => text(heading))).toEqual(['Borda', 'Adicionais']);
     expect(text()).toContain('Escolha 1');
     expect(text()).toContain('Opcional, até 3');
-    expect(controls('radio').map((radio) => text(radio))).toEqual([
+    expect(controls('radio').map((radio) => spoken(radio))).toEqual([
       'Sem borda recheada',
       'Catupiry + R$ 8,00',
       'Cheddar + R$ 8,00',
     ]);
-    expect(text(footerButton())).toBe('Adicionar R$ 57,90');
-    // Fixo na tela, e não no fim da página.
-    expect(get('footer').classList).toContain('fixed-bottom');
+    expect(spoken(footerButton())).toBe('Adicionar R$ 57,90');
   });
 
   it('a borda grátis vem marcada, e outra borda toma o lugar dela', async () => {
@@ -102,7 +112,7 @@ describe('passo 2', () => {
     await click(option('radio', 'Catupiry'));
     await click(option('checkbox', 'Bacon'));
 
-    expect(text(footerButton())).toBe('Adicionar R$ 71,90');
+    expect(spoken(footerButton())).toBe('Adicionar R$ 71,90');
   });
 
   it('adicional só numa fração, com preço proporcional', async () => {
@@ -154,7 +164,7 @@ describe('passo 2', () => {
 
     await step1();
     await next();
-    expect(isChecked(option('checkbox', '2ª · Quatro queijos'))).toBe(true);
+    expect(isChecked(option('checkbox', '2ª · Quatro queijos', fractionsOf('Bacon')))).toBe(true);
 
     await step1();
     await click(get('[aria-label="Tirar Quatro queijos"]'));
@@ -179,7 +189,7 @@ describe('passo 2', () => {
     await click(option('checkbox', 'Bacon'));
     await click(option('checkbox', 'Azeitona'));
 
-    expect(option('checkbox', 'Milho').getAttribute('aria-disabled')).toBe('true');
+    expect(option('checkbox', 'Milho').querySelector('input')!.disabled).toBe(true);
   });
 
   it('grupo opcional de escolha única pode voltar para nenhuma', async () => {
@@ -192,7 +202,7 @@ describe('passo 2', () => {
     await click(option('radio', 'Nenhuma opção'));
 
     expect(isChecked(option('radio', 'Catupiry'))).toBe(false);
-    expect(text(footerButton())).toBe('Adicionar R$ 57,90');
+    expect(spoken(footerButton())).toBe('Adicionar R$ 57,90');
   });
 
   it('grupo obrigatório sem opção grátis: Adicionar espera a escolha', async () => {
@@ -206,7 +216,7 @@ describe('passo 2', () => {
 
     await click(option('radio', 'Catupiry'));
 
-    expect(text(footerButton())).toBe('Adicionar R$ 65,90');
+    expect(spoken(footerButton())).toBe('Adicionar R$ 65,90');
   });
 });
 

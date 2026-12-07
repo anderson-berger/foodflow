@@ -29,7 +29,7 @@ const addFlavor = (page: Page, name: string) =>
 
 // O preço tem um espaço que não quebra depois do R$: por isso o \s.
 const footerButton = (page: Page, label: string, price: string) =>
-  page.getByRole('button', { name: new RegExp(`^${label}\\s+R\\$\\s${price}$`) });
+  page.getByRole('button', { name: new RegExp(`^${label},?\\s+R\\$\\s${price}$`) });
 
 test('E2: monta uma meio a meio no forno-alto e a vê na barra do carrinho', async ({ browser }) => {
   const store = await visitStore(browser, 'forno-alto');

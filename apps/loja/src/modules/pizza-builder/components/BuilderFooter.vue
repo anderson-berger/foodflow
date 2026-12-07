@@ -1,20 +1,25 @@
 <script setup lang="ts">
-// O rodapé dos dois passos (spec 001, 001c, item 5). Precisa estar num q-layout.
+// O rodapé dos dois passos (spec 003, 7.1 e 7.2): aviso, composição do preço e a barra de ação.
 import { computed } from 'vue';
 import { formatCents, type Breakdown } from '@foodflow/store-core';
+import UiActionBar from '../../../ui/UiActionBar.vue';
+import UiAlert from '../../../ui/UiAlert.vue';
 
 const props = defineProps<{
+  step: 1 | 2;
   breakdown: Breakdown | null;
   /** null enquanto a pizza não tem preço. */
   priceCents: number | null;
-  label: string;
   disabled: boolean;
-  loading?: boolean;
+  disabledReason: string;
+  loading?: boolean | undefined;
+  /** O aviso do useAddToCart, quando houver. */
+  message?: string | null | undefined;
 }>();
 defineEmits<{ action: [] }>();
 
 const parts = computed(() => {
-  if (!props.breakdown) return '';
+  if (props.step !== 2 || !props.breakdown) return '';
   const { pizzaCents, groups } = props.breakdown;
   return [{ name: 'Pizza', cents: pizzaCents }, ...groups]
     .map((part) => `${part.name} ${formatCents(part.cents)}`)
@@ -23,45 +28,55 @@ const parts = computed(() => {
 </script>
 
 <template>
-  <q-footer class="footer">
-    <div class="footer__content">
-      <!-- O aviso acima do preço. -->
-      <slot />
-      <p v-if="parts" class="footer__parts">{{ parts }}</p>
-      <q-btn
-        class="full-width"
-        unelevated
-        no-caps
-        color="primary"
-        size="lg"
-        :disable="disabled || loading"
-        :loading="loading"
-        @click="$emit('action')"
-      >
-        <span>{{ label }}</span>
-        {{ ' ' }}
-        <span v-if="priceCents !== null" class="q-ml-sm">{{ formatCents(priceCents) }}</span>
-      </q-btn>
-    </div>
-  </q-footer>
+  <footer class="footer">
+    <UiAlert v-if="message" kind="error" class="footer__alert">{{ message }}</UiAlert>
+    <p v-if="parts" class="footer__parts">{{ parts }}</p>
+    <UiActionBar
+      :label="step === 1 ? 'Continuar' : 'Adicionar'"
+      :cents="priceCents ?? 0"
+      :disabled="disabled"
+      :disabled-reason="disabledReason"
+      :loading="loading"
+      @click="$emit('action')"
+    />
+  </footer>
 </template>
 
 <style scoped>
 .footer {
-  padding: 12px 16px;
-  border-top: 1px solid var(--ff-color-border);
-  background: var(--ff-color-surface);
-  color: var(--ff-color-text);
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  padding: var(--ff-space-3) var(--ff-space-4);
+  padding-bottom: calc(var(--ff-space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ff-line);
+  background: var(--ff-surface);
 }
 
-.footer__content {
-  max-width: 608px;
-  margin: 0 auto;
+.footer__alert {
+  margin-bottom: var(--ff-space-2);
 }
 
 .footer__parts {
-  margin: 0 0 8px;
-  color: var(--ff-color-text-muted);
+  margin: 0 0 var(--ff-space-2);
+  color: var(--ff-ink-2);
+  font-size: 14px;
+  line-height: 20px;
   overflow-wrap: anywhere;
+}
+
+/* No desktop, o rodapé fica no fim da coluna principal. */
+@media (min-width: 1024px) {
+  .footer {
+    position: static;
+    max-width: 480px;
+    margin: var(--ff-space-6) 0 0 auto;
+    padding: 0;
+    border-top: 0;
+    background: none;
+  }
 }
 </style>
