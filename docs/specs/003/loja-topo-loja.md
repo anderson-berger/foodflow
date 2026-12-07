@@ -122,7 +122,7 @@ Se qualquer outro teste precisar mudar de asserção, pare e relate.
 
 ## Fora do escopo
 
-- O corpo da página: abas de categoria, "Mais pedidos", seções, cards, skeleton e "Nossas unidades" (`loja/cardapio`).
+- O corpo da página: abas de categoria, "Destaques", seções, cards, skeleton e "Nossas unidades" (`loja/cardapio`).
 - A barra do carrinho e a coluna do carrinho no desktop (`loja/carrinho`).
 - Apagar os apelidos `--ff-color-*` do `tokens.css` (`loja/aceite-balcao`).
 

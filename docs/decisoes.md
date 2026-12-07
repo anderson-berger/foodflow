@@ -115,6 +115,7 @@ Da v2 da spec (seção 3.2), em 05/12/2026. A 124 foi escolhida pelo usuário; a
 | 125 | O token "fonte" do tema vale para os títulos (Display, Letreiro, H2); corpo, preços e rótulos são sempre DM Sans (05/12/2026) | Proposta | — |
 | 126 | Orçamento de desempenho em duas partes: tamanho (JS e fontes) por script no CI a cada PR; Lighthouse, LCP e CLS por script local na aceite da 003c, e no CI junto com o deploy de stage. Detalha a 69 (05/12/2026) | Proposta | — |
 | 127 | A loja usa componentes próprios em `apps/loja/src/ui/`; do Quasar, só o `QDialog` (por baixo da camada) e o `QIcon` com SVG (05/12/2026) | Proposta | — |
+| 128 | A faixa rolável do cardápio se chama "Destaques", não "Mais pedidos" (spec 003, 7.2): os itens são os que o dono marca, e o sistema não mede os mais pedidos (07/12/2026) | Aceita | — |
 
 ## Spec 004 — Catálogo geral (v1)
 

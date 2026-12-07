@@ -83,7 +83,7 @@ Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserç
 | 5 | [`loja/componentes-base`](loja-componentes-base.md) | loja | `UiButton`, `UiIconButton`, `UiQuantity`, `UiField`, `UiTextArea`, `UiChoice`, `UiChip`, `UiSegmented`, `UiBadge`, `UiStatus`, `UiPrice`; página `/_componentes` com os 3 temas | 4 | Sonnet | | 6.4, 6.7 |
 | 6 | [`loja/componentes-camadas`](loja-componentes-camadas.md) | loja | `UiProductCard`, `UiActionBar`, `UiToast`, `UiAlert`, `UiCartBar`, `UiEmpty`, `UiLayer` (sheet, modal, drawer, voltar fecha) | 5 | Sonnet | ✔ | 6.4, 6.7, 8 |
 | 7 | [`loja/topo-loja`](loja-topo-loja.md) | loja | Capa, logo, status, condições, horários em camada, aviso de fechada; loja não encontrada e erro de rede | 6 | Sonnet | | 7.2 |
-| 8 | [`loja/cardapio`](loja-cardapio.md) | loja | Abas de categoria fixas que marcam a seção visível, "Mais pedidos", seções com o card novo, skeleton | 7 | Sonnet | | 7.2 |
+| 8 | [`loja/cardapio`](loja-cardapio.md) | loja | Abas de categoria fixas que marcam a seção visível, "Destaques" em faixa, seções com o card novo, skeleton | 7 | Sonnet | | 7.2 |
 | 9 | [`loja/produto`](loja-produto.md) | loja | Produto simples em camada, com quantidade e barra de ação | 3, 6 | Sonnet | | 7.2 |
 | 10 | [`loja/montador-sabores`](loja-montador-sabores.md) | loja | Página do montador: tamanho, sabores, pizza dividida ao vivo, "escolha qual sabor tirar" | 6 | Sonnet | | 7.2 |
 | 11 | [`loja/montador-adicionais`](loja-montador-adicionais.md) | loja | Borda e adicionais por fração, resumo, barra de ação com o preço vivo | 10 | Sonnet | | 7.2 |
@@ -94,7 +94,7 @@ Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserç
 
 ### Ajustes em relação à spec 003 (003c)
 
-1. **"Destaques", e não "Mais pedidos" (7.2).** A faixa mostra o que o dono marcou como destaque, não o que mais vende: a loja ainda não conta vendas. O título continua "Destaques" até o usuário decidir (pergunta em aberto na `loja/cardapio`).
+1. **"Destaques", e não "Mais pedidos" (7.2).** A faixa mostra o que o dono marcou como destaque, não o que mais vende: a loja ainda não conta vendas. Decidido pelo usuário: decisão 128.
 2. **Observação do item fica fora da 003c (7.2).** O contrato aceita `notes` no item e a API grava, mas o núcleo não a guarda, e o painel e a comanda não a mostram: o texto do cliente se perderia. Vira uma tarefa própria depois da `pedidos/comanda` (núcleo, loja, painel e comanda juntos).
 3. **Props novas nos componentes, dentro das telas que pedem:** `UiProductCard` ganha `to`, e o `UiPrice` ganha o espaço depois do "a partir de" (`loja/cardapio`); `UiField` e `UiTextArea` ganham `name`, e o `UiChoice` ganha `value` (`loja/checkout`).
 4. **Carrinho no montador, no celular:** sem a barra do carrinho; o rodapé do montador é a ação principal (7.1). No desktop, a coluna aparece (`loja/carrinho`).

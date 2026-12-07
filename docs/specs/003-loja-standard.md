@@ -190,7 +190,7 @@ Cada tela em **celular (360 px)** e **desktop (1280 px)**:
 | Tela | Hoje (arquivos) | Com o Balcão |
 |---|---|---|
 | Topo da loja | `StorePage.vue`, `StoreHeader.vue`, `ConditionsBar.vue`, `HoursDialog.vue`, `ClosedBanner.vue` | Capa (ou o gradiente), logo (ou a sigla), nome em Letreiro, status, tempo, taxa, pedido mínimo e "ver horários" em camada. Loja fechada: o status e um aviso no topo |
-| Cardápio | `StorePage.vue`, `FeaturedList.vue`, `ProductSection.vue`, `ProductCard.vue`, `SoldOutBadge.vue` | Abas de categoria fixas no topo, que marcam a seção visível e levam a ela; "Mais pedidos" em faixa rolável; seções com o card do Balcão; skeleton enquanto carrega |
+| Cardápio | `StorePage.vue`, `FeaturedList.vue`, `ProductSection.vue`, `ProductCard.vue`, `SoldOutBadge.vue` | Abas de categoria fixas no topo, que marcam a seção visível e levam a ela; "Destaques" em faixa rolável (decisão 128); seções com o card do Balcão; skeleton enquanto carrega |
 | Produto simples | `ProductDialog.vue` | Camada (sheet ou modal) com foto, descrição, variações e adicionais em `UiChoice`, observação, quantidade e a barra de ação |
 | Montador | `BuilderPage.vue` e os componentes de `modules/pizza-builder/components/` | Tamanho → sabores com a pizza dividida ao vivo → borda e adicionais por fração → barra de ação com o preço vivo. Inclui o diálogo "escolha qual sabor tirar". Continua página (`/montar`) |
 | Carrinho | `CartBar.vue` | Barra no celular, que abre o carrinho em sheet; coluna fixa no desktop. Alterar quantidade e remover, com Desfazer; vazio com "Sua sacola está vazia" |

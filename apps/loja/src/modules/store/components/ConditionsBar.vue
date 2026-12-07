@@ -25,19 +25,28 @@ const emit = defineEmits<{ details: [] }>();
   gap: var(--ff-space-2);
   margin-top: var(--ff-space-4);
 }
+/* O "·" fica na margem esquerda de cada item. Recuada 20 px e recortada, a lista esconde
+   o "·" de quem abre uma linha. */
 .conditions__parts {
   display: flex;
   flex-wrap: wrap;
-  margin: 0;
+  margin: 0 0 0 -20px;
   padding: 0;
+  clip-path: inset(0 0 0 20px);
   color: var(--ff-ink-2);
   font-size: 14px;
   line-height: 20px;
   list-style: none;
 }
-.conditions__parts li + li::before {
+.conditions__parts li {
+  margin-left: 20px;
+}
+.conditions__parts li::before {
   content: '·';
-  margin: 0 var(--ff-space-2);
+  display: inline-block;
+  width: 20px;
+  margin-left: -20px;
+  text-align: center;
 }
 /* O botão tem 16 px de respiro dentro: puxa para o texto alinhar à margem. */
 .conditions__button {
