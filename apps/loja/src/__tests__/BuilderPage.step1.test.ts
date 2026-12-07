@@ -40,7 +40,9 @@ async function click(element: HTMLElement) {
   await settle();
 }
 
-const buttons = (label: string) => all('button').filter((b) => text(b) === label);
+// O UiButton leva um "Enviando" escondido dentro do botão.
+const buttons = (label: string) =>
+  all('button').filter((b) => text(b) === label || text(b) === `${label} Enviando`);
 const button = (label: string) => {
   const found = buttons(label);
   expect({ label, found: found.length }).toEqual({ label, found: 1 });
@@ -59,7 +61,7 @@ const add = (name: string) => get(`[aria-label="Adicionar ${name}"]`);
 const summaryLines = () => all('.summary li').map((line) => text(line));
 const footer = () => get('footer');
 const continueButton = () => get('footer button');
-const checkboxes = () => all('[role="checkbox"]');
+const checkboxes = () => all('input[type="checkbox"]');
 const flavorNames = () => all('h3').map((heading) => text(heading));
 
 describe('página', () => {
@@ -115,7 +117,7 @@ describe('troca de tamanho', () => {
 
     await click(sizeButton('Média'));
     expect(text()).toContain('A Média cabe 2 sabores. Qual quer tirar?');
-    expect(checkboxes().map((box) => text(box))).toEqual([
+    expect(checkboxes().map((box) => text(box.closest('label')!))).toEqual([
       '1ª · Calabresa',
       '2ª · Margherita',
       '3ª · Portuguesa',

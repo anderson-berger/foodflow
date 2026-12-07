@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// O topo do montador: o desenho e o que está escolhido (spec 001, 001c, item 2).
+// O topo do montador: o desenho e o que está escolhido (spec 001, 001c, item 2; spec 003, 7.1).
 import type { PublicPizzaCatalog } from '@foodflow/contracts';
 import { flavorShares } from '@foodflow/pizza-pricing';
 import { computed } from 'vue';
@@ -45,12 +45,15 @@ const extras = computed(() =>
 
 <template>
   <section class="summary">
-    <PizzaDrawing
-      class="summary__drawing"
-      :slices="slices"
-      :label="quote?.summary ?? 'Pizza sem sabores'"
-    />
+    <div class="summary__photo">
+      <PizzaDrawing
+        class="summary__drawing"
+        :slices="slices"
+        :label="quote?.summary ?? 'Pizza sem sabores'"
+      />
+    </div>
     <div class="summary__text">
+      <!-- É um p com o visual do H3: um h3 aqui se misturaria com os nomes dos sabores. -->
       <p class="summary__size">{{ sizeText }}</p>
       <ul v-if="shares.length > 0" class="summary__flavors">
         <li v-for="item in shares" :key="item.flavorId" class="summary__flavor">
@@ -69,15 +72,23 @@ const extras = computed(() =>
 .summary {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px;
-  border-bottom: 1px solid var(--ff-color-border);
-  background: var(--ff-color-surface);
+  gap: var(--ff-space-4);
+  padding: var(--ff-space-4);
+  border-bottom: 1px solid var(--ff-line);
+  background: var(--ff-surface);
+}
+
+.summary__photo {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 160px;
+  padding: var(--ff-space-2);
+  border-radius: 50%;
+  background: var(--ff-photo-pizza);
 }
 
 .summary__drawing {
-  flex: 0 0 auto;
-  width: 112px;
+  width: 100%;
 }
 
 .summary__text {
@@ -86,14 +97,23 @@ const extras = computed(() =>
   overflow-wrap: anywhere;
 }
 
-.summary__size,
+.summary__size {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
 .summary__extras {
   margin: 0;
-  color: var(--ff-color-text-muted);
+  color: var(--ff-ink-2);
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .summary__flavors {
-  margin: 4px 0;
+  margin: var(--ff-space-1) 0;
   padding: 0;
   list-style: none;
 }
@@ -101,7 +121,7 @@ const extras = computed(() =>
 .summary__flavor {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--ff-space-2);
   font-weight: 500;
 }
 
@@ -115,6 +135,20 @@ const extras = computed(() =>
 .summary__share {
   flex: 0 0 auto;
   min-width: 2.5em;
-  font-size: 0.85rem;
+  font-size: 14px;
+}
+
+@media (min-width: 1024px) {
+  .summary {
+    flex-direction: column;
+    align-items: stretch;
+    border: 1px solid var(--ff-line);
+    border-radius: var(--ff-radius-lg);
+  }
+
+  .summary__photo {
+    align-self: center;
+    width: 240px;
+  }
 }
 </style>
