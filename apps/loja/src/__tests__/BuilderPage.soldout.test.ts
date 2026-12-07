@@ -37,7 +37,12 @@ afterEach(() => {
 });
 
 const isDisabled = (element: HTMLElement) =>
-  element.hasAttribute('disabled') || element.getAttribute('aria-disabled') === 'true';
+  element.hasAttribute('disabled') ||
+  element.getAttribute('aria-disabled') === 'true' ||
+  element.querySelector('input')?.disabled === true;
+
+// O UiChoice é um label com o input nativo dentro.
+const radios = () => all('label').filter((label) => label.querySelector('input[type="radio"]'));
 
 describe('esgotado no montador', () => {
   it('L7: o sabor esgotado tem o botão desabilitado e o selo', async () => {
@@ -69,10 +74,10 @@ describe('esgotado no montador', () => {
       .click();
     await settle();
 
-    const catupiry = all('[role="radio"]').find((radio) => text(radio).startsWith('Catupiry'))!;
+    const catupiry = radios().find((radio) => text(radio).startsWith('Catupiry'))!;
     expect(isDisabled(catupiry)).toBe(true);
-    expect(text(catupiry)).toContain('Esgotado hoje');
-    const cheddar = all('[role="radio"]').find((radio) => text(radio).startsWith('Cheddar'))!;
+    expect(text(catupiry)).toContain('Esgotado');
+    const cheddar = radios().find((radio) => text(radio).startsWith('Cheddar'))!;
     expect(isDisabled(cheddar)).toBe(false);
   });
 });

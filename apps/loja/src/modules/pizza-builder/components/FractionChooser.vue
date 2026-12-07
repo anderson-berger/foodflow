@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // Onde vai uma opção: na pizza inteira ou em frações (spec 001, 001c, item 4).
+import UiChip from '../../../ui/UiChip.vue';
+
 const props = defineProps<{
   optionName: string;
   /** O nome do sabor de cada fração, na ordem das posições. */
@@ -20,30 +22,27 @@ function toggle(position: number) {
 
 <template>
   <div class="fractions" role="group" :aria-label="`Onde vai ${optionName}`">
-    <q-checkbox
-      dense
-      :model-value="positions === null"
-      label="Pizza inteira"
-      @update:model-value="emit('change', null)"
-    />
-    <q-checkbox
+    <UiChip mode="toggle" :active="positions === null" @click="emit('change', null)">
+      Pizza inteira
+    </UiChip>
+    <UiChip
       v-for="(name, position) in flavorNames"
       :key="position"
-      dense
-      :model-value="positions?.includes(position) ?? false"
-      :label="`${position + 1}ª · ${name}`"
-      @update:model-value="toggle(position)"
-    />
+      mode="toggle"
+      :active="positions?.includes(position) ?? false"
+      @click="toggle(position)"
+    >
+      {{ position + 1 }}ª · {{ name }}
+    </UiChip>
   </div>
 </template>
 
 <style scoped>
 .fractions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0 0 8px 32px;
+  flex-wrap: wrap;
+  gap: var(--ff-space-2);
+  margin: var(--ff-space-2) 0 0 var(--ff-space-4);
   overflow-wrap: anywhere;
 }
 </style>

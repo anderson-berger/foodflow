@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { symRoundedArrowBack, symRoundedCloudOff } from '@quasar/extras/material-symbols-rounded';
 // O montador (spec 001, 001c, itens 2 a 6). As regras são do usePizzaBuilder.
-import { computed, effectScope, onScopeDispose, shallowRef, watch } from 'vue';
+import {
+  computed,
+  effectScope,
+  onBeforeUnmount,
+  onScopeDispose,
+  shallowRef,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import StoreNotFoundPage from '../../../pages/StoreNotFoundPage.vue';
 import BuilderFooter from '../components/BuilderFooter.vue';
@@ -104,113 +112,128 @@ async function advance() {
   if ((await addToCart.value!.add()) === 'added') await router.push('/');
 }
 
+/** A altura do rodapé fixo, para a página reservar o espaço (no desktop o rodapé não é fixo). */
+const footerHeight = shallowRef(96);
+const observer =
+  typeof ResizeObserver === 'undefined'
+    ? null
+    : new ResizeObserver((entries) => {
+        const height = entries[0]?.target.getBoundingClientRect().height;
+        if (height) footerHeight.value = Math.ceil(height);
+      });
+let observed: Element | null = null;
+function footerRef(instance: Element | ComponentPublicInstance | null) {
+  const element: unknown = instance && '$el' in instance ? instance.$el : instance;
+  if (element === observed) return;
+  if (observed) observer?.unobserve(observed);
+  observed = element instanceof Element ? element : null;
+  if (observed) observer?.observe(observed);
+}
+onBeforeUnmount(() => observer?.disconnect());
+
 void storefront.load();
 </script>
 
 <template>
-  <!-- O F maiúsculo fixa o rodapé na tela; sem isso, ele fica no fim da página. -->
-  <q-layout view="hhh lpr fFf">
-    <q-page-container>
-      <StoreNotFoundPage v-if="storefront.status === 'not-found'" />
+  <StoreNotFoundPage v-if="storefront.status === 'not-found'" />
 
-      <q-page v-else-if="storefront.status === 'error'" class="builder__state">
-        <div role="alert">
-          <UiEmpty
-            :level="1"
-            :icon="symRoundedCloudOff"
-            title="Algo deu errado"
-            text="Não foi possível carregar a loja."
-          >
-            <template #action>
-              <UiButton @click="storefront.load">Tentar de novo</UiButton>
-            </template>
-          </UiEmpty>
+  <main v-else-if="storefront.status === 'error'" class="builder__state">
+    <div role="alert">
+      <UiEmpty
+        :level="1"
+        :icon="symRoundedCloudOff"
+        title="Algo deu errado"
+        text="Não foi possível carregar a loja."
+      >
+        <template #action>
+          <UiButton @click="storefront.load">Tentar de novo</UiButton>
+        </template>
+      </UiEmpty>
+    </div>
+  </main>
+
+  <main
+    v-else-if="builder && storefront.store && storefront.catalog"
+    class="builder"
+    :style="{ '--builder-footer-height': `${footerHeight}px` }"
+  >
+    <header class="builder__top">
+      <div class="builder__bar">
+        <UiIconButton :icon="symRoundedArrowBack" label="Voltar" @click="router.push('/')" />
+        <div class="builder__heading">
+          <p class="builder__store">{{ storefront.store.storeName }}</p>
+          <h1 class="builder__title">Monte sua pizza</h1>
         </div>
-      </q-page>
+      </div>
+    </header>
 
-      <q-page v-else-if="builder && storefront.store && storefront.catalog" class="builder">
-        <header class="builder__top">
-          <div class="builder__bar">
-            <UiIconButton :icon="symRoundedArrowBack" label="Voltar" @click="router.push('/')" />
-            <div class="builder__heading">
-              <p class="builder__store">{{ storefront.store.storeName }}</p>
-              <h1 class="builder__title">Monte sua pizza</h1>
-            </div>
-          </div>
-        </header>
+    <div class="builder__grid">
+      <BuilderSummary class="builder__summary" :catalog="storefront.catalog" :builder="builder" />
 
-        <div class="builder__grid">
-          <BuilderSummary
-            class="builder__summary"
-            :catalog="storefront.catalog"
-            :builder="builder"
+      <div class="builder__main">
+        <BuilderSteps :step="step" :second-disabled="!hasFlavor" @select="step = $event" />
+
+        <div v-if="step === 1" class="builder__step">
+          <SizePicker
+            class="builder__sizes"
+            :sizes="storefront.catalog.sizes"
+            :selected-id="builder.sizeId.value"
+            @select="selectSize"
           />
-
-          <div class="builder__main">
-            <BuilderSteps :step="step" :second-disabled="!hasFlavor" @select="step = $event" />
-
-            <div v-if="step === 1" class="builder__step">
-              <SizePicker
-                class="builder__sizes"
-                :sizes="storefront.catalog.sizes"
-                :selected-id="builder.sizeId.value"
-                @select="selectSize"
-              />
-              <FlavorPicker :catalog="storefront.catalog" :builder="builder" />
-            </div>
-            <div v-else class="builder__step">
-              <OptionGroupPicker
-                v-for="group in optionGroups"
-                :key="group.id"
-                :group="group"
-                :builder="builder"
-                :flavor-names="flavorNames"
-              />
-            </div>
-          </div>
+          <FlavorPicker :catalog="storefront.catalog" :builder="builder" />
+        </div>
+        <div v-else class="builder__step">
+          <OptionGroupPicker
+            v-for="group in optionGroups"
+            :key="group.id"
+            :group="group"
+            :builder="builder"
+            :flavor-names="flavorNames"
+          />
         </div>
 
-        <RemoveFractionsDialog
-          v-if="pending && pendingSize"
-          :size="pendingSize"
-          :flavor-names="flavorNames"
-          :must-remove="pending.mustRemove"
-          @confirm="confirmSize"
-          @cancel="pending = null"
+        <BuilderFooter
+          :ref="footerRef"
+          :step="step"
+          :breakdown="builder.breakdown.value"
+          :price-cents="priceCents"
+          :disabled="step === 1 ? !hasFlavor : priceCents === null"
+          :disabled-reason="step === 1 ? 'Escolha um sabor' : 'Escolha as opções obrigatórias'"
+          :loading="sending"
+          :message="message"
+          @action="advance"
         />
-      </q-page>
+      </div>
+    </div>
 
-      <!-- idle e loading -->
-      <q-page v-else class="builder">
-        <div class="builder__loading" role="status" aria-busy="true" aria-label="Carregando">
-          <span class="builder__skeleton-pizza"></span>
-          <span class="builder__skeleton-lines">
-            <span class="builder__skeleton-line"></span>
-            <span class="builder__skeleton-line"></span>
-            <span class="builder__skeleton-line builder__skeleton-line--short"></span>
-          </span>
-        </div>
-      </q-page>
-    </q-page-container>
-    <BuilderFooter
-      v-if="builder"
-      :breakdown="builder.breakdown.value"
-      :price-cents="priceCents"
-      :label="step === 1 ? 'Continuar' : 'Adicionar'"
-      :disabled="step === 1 ? !hasFlavor : priceCents === null"
-      :loading="sending"
-      @action="advance"
-    >
-      <q-banner v-if="message" class="builder__message q-mb-sm" dense rounded role="alert">
-        {{ message }}
-      </q-banner>
-    </BuilderFooter>
-  </q-layout>
+    <RemoveFractionsDialog
+      v-if="pending && pendingSize"
+      :size="pendingSize"
+      :flavor-names="flavorNames"
+      :must-remove="pending.mustRemove"
+      @confirm="confirmSize"
+      @cancel="pending = null"
+    />
+  </main>
+
+  <!-- idle e loading -->
+  <main v-else class="builder">
+    <div class="builder__loading" role="status" aria-busy="true" aria-label="Carregando">
+      <span class="builder__skeleton-pizza"></span>
+      <span class="builder__skeleton-lines">
+        <span class="builder__skeleton-line"></span>
+        <span class="builder__skeleton-line"></span>
+        <span class="builder__skeleton-line builder__skeleton-line--short"></span>
+      </span>
+    </div>
+  </main>
 </template>
 
 <style scoped>
 .builder {
   box-sizing: border-box;
+  /* No celular, o espaço do rodapé fixo. */
+  padding-bottom: var(--builder-footer-height, 96px);
 }
 
 .builder__state {
@@ -258,11 +281,6 @@ void storefront.load();
   font-size: 22px;
   font-weight: 700;
   line-height: 28px;
-}
-
-.builder__message {
-  background: var(--ff-saffron);
-  color: var(--ff-ink);
 }
 
 /* "summary main": a coluna do carrinho entra depois, na loja/carrinho. */
@@ -344,6 +362,10 @@ void storefront.load();
 }
 
 @media (min-width: 1024px) {
+  .builder {
+    padding-bottom: var(--ff-space-6);
+  }
+
   .builder__bar {
     padding: 0 var(--ff-space-6);
   }

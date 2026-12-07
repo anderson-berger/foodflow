@@ -90,7 +90,7 @@ Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserç
 | 12 | [`loja/carrinho`](loja-carrinho.md) | loja | Barra e sheet no celular, coluna fixa no desktop (loja e montador), quantidade e remover com Desfazer, vazio | 3, 8, 11 | Sonnet | ✔ | 7.1, 7.2 |
 | 13 | [`loja/checkout`](loja-checkout.md) | loja | Checkout no Balcão; resumo na coluna da direita no desktop | 6 | Sonnet | | 7.2 |
 | 14 | [`loja/acompanhamento`](loja-acompanhamento.md) | loja | Página do pedido no Balcão: status, linha do tempo, itens, Pix | 6 | Haiku ou Sonnet | | 7.2 |
-| 15 | `loja/aceite-balcao` | loja | E2E de desktop e do tema; Lighthouse local; apelidos apagados e lint do nome antigo; `iconSet` SVG do Quasar retirado (cerca de 7 KB gzip da primeira carga, medido na `loja/fontes-icones`), se nenhum componente do Quasar além do `QDialog` e do `QIcon` sobrar; `docs/domains/`; guia de demonstração | 7 a 14 | Sonnet | ✔ | 7.3, 9 |
+| 15 | `loja/aceite-balcao` | loja | E2E de desktop e do tema; Lighthouse local; apelidos apagados e lint do nome antigo; `iconSet` SVG do Quasar retirado (cerca de 7 KB gzip da primeira carga, medido na `loja/fontes-icones`), se nenhum componente do Quasar além do `QDialog` e do `QIcon` sobrar; cores do `PizzaDrawing` sem `--ff-color-*` (A8 da `loja/montador-adicionais`); `docs/domains/`; guia de demonstração | 7 a 14 | Sonnet | ✔ | 7.3, 9 |
 
 ### Ajustes em relação à spec 003 (003c)
 

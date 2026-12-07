@@ -57,6 +57,7 @@ const note = computed(() => {
 
 <style scoped>
 .ui-choice {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--ff-space-3);
@@ -93,12 +94,13 @@ const note = computed(() => {
 }
 .ui-choice__input {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   opacity: 0;
+  cursor: inherit;
 }
 .ui-choice__mark {
   flex: none;

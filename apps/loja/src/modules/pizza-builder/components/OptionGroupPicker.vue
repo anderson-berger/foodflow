@@ -1,10 +1,9 @@
 <script setup lang="ts">
 // Um grupo de opções do passo 2 (spec 001, 001c, item 4). As regras são do toggleOption.
 import type { PublicPizzaCatalog } from '@foodflow/contracts';
-import { QCheckbox, QRadio } from 'quasar';
 import { computed } from 'vue';
 import { formatCents, type PizzaBuilder } from '@foodflow/store-core';
-import SoldOutBadge from '../../../components/SoldOutBadge.vue';
+import UiChoice from '../../../ui/UiChoice.vue';
 import FractionChooser from './FractionChooser.vue';
 
 const props = defineProps<{
@@ -48,35 +47,30 @@ function clear() {
 </script>
 
 <template>
-  <section class="group">
-    <h2 class="group__title">{{ group.name }}</h2>
+  <fieldset class="group">
+    <legend class="group__title">{{ group.name }}</legend>
     <p class="group__hint">{{ hint }}</p>
     <ul class="group__list">
-      <li v-if="single && group.minSelect === 0" class="option">
-        <q-radio
-          class="option__control"
-          :model-value="chosenIds[0] ?? ''"
-          val=""
+      <li v-if="single && group.minSelect === 0">
+        <UiChoice
+          type="radio"
+          :name="group.id"
           label="Nenhuma opção"
-          @update:model-value="clear"
+          :checked="chosenIds.length === 0"
+          @change="clear"
         />
       </li>
-      <li v-for="row in rows" :key="row.id" class="option">
-        <component
-          :is="single ? QRadio : QCheckbox"
-          class="option__control"
-          v-bind="
-            single
-              ? { modelValue: chosenIds[0] ?? '', val: row.id, disable: row.soldOut }
-              : { modelValue: row.chosen, disable: row.soldOut || (isFull && !row.chosen) }
-          "
-          @update:model-value="builder.toggleOption(row.id)"
-        >
-          <span class="option__name">{{ row.name }}</span>
-          {{ ' ' }}
-          <span v-if="row.price" class="option__price">{{ row.price }}</span>
-          <SoldOutBadge v-if="row.soldOut" />
-        </component>
+      <li v-for="row in rows" :key="row.id">
+        <UiChoice
+          :type="single ? 'radio' : 'checkbox'"
+          :name="group.id"
+          :label="row.name"
+          v-bind="row.price ? { price: row.price } : {}"
+          :checked="row.chosen"
+          :sold-out="row.soldOut"
+          :limit-reached="!single && isFull"
+          @change="builder.toggleOption(row.id)"
+        />
         <FractionChooser
           v-if="row.chosen && group.allowPerFraction && flavorNames.length > 1"
           :option-name="row.name"
@@ -86,57 +80,34 @@ function clear() {
         />
       </li>
     </ul>
-  </section>
+  </fieldset>
 </template>
 
 <style scoped>
 .group {
-  margin-bottom: 24px;
+  min-width: 0;
+  margin: 0 0 var(--ff-space-6);
+  padding: 0;
+  border: 0;
 }
 
 .group__title {
-  margin: 0;
-  font-size: 1.15rem;
+  padding: 0;
+  font-size: 20px;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 28px;
 }
 
 .group__hint {
-  margin: 0 0 8px;
-  color: var(--ff-color-text-muted);
+  margin: 0 0 var(--ff-space-2);
+  color: var(--ff-ink-2);
 }
 
 .group__list {
+  display: grid;
+  gap: var(--ff-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.option {
-  margin-bottom: 8px;
-  padding: 4px 8px;
-  border: 1px solid var(--ff-color-border);
-  border-radius: 12px;
-  background: var(--ff-color-surface);
-  overflow-wrap: anywhere;
-}
-
-.option__control {
-  display: flex;
-}
-
-/* O rótulo ocupa a linha toda, com o preço no fim. */
-.option__control :deep(.q-radio__label),
-.option__control :deep(.q-checkbox__label) {
-  display: flex;
-  flex: 1;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-}
-
-.option__price {
-  flex: 0 0 auto;
-  font-weight: 500;
 }
 </style>
