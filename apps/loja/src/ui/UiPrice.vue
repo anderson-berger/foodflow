@@ -10,7 +10,8 @@ withDefaults(
 
 <template>
   <span class="ui-price" :class="`ui-price--${size}`">
-    <span v-if="from" class="ui-price__from">a partir de</span>
+    <!-- O espaço fica no DOM: o Vue descartaria o que vem de uma quebra de linha. -->
+    <span v-if="from" class="ui-price__from">a partir de{{ ' ' }}</span>
     <template v-if="oldCents !== undefined">
       <span class="sr-only">de {{ formatCents(oldCents) }} por</span>
       <s class="ui-price__old" aria-hidden="true">{{ formatCents(oldCents) }}</s>

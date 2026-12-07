@@ -73,6 +73,10 @@ async function openStore({
 
 const units = () => all('li.unit');
 const headings = (selector: string) => all(selector).map((heading) => text(heading));
+const FLAVOR_LINKS = 'a[href^="/montar?sabor="]';
+/** O nome acessível do card: o texto do elemento do aria-labelledby. */
+const accessibleName = (element: HTMLElement) =>
+  text(document.getElementById(element.getAttribute('aria-labelledby') ?? '') ?? element);
 
 // Um componente não registrado só gera aviso: sem isto, o teste passaria sem montá-lo.
 let warnings: ReturnType<typeof vi.spyOn>;
@@ -182,7 +186,9 @@ describe('cardápio', () => {
 
     expect(text(get('a[href="/montar"]'))).toContain('Até 4 sabores');
     expect(headings('h2').slice(0, 3)).toEqual(['Pizzas', 'Pizzas doces', 'Nossas unidades']);
-    expect(headings('h3')).toEqual(DEMO_CATALOG.flavors.map((flavor) => flavor.name));
+    expect(all(FLAVOR_LINKS).map(accessibleName)).toEqual(
+      DEMO_CATALOG.flavors.map((flavor) => flavor.name),
+    );
     expect(text()).toContain('a partir de R$ 34,90');
   });
 
@@ -215,7 +221,7 @@ describe('cardápio', () => {
 
     expect(text()).not.toContain('Monte sua pizza');
     expect(headings('h2')).toEqual(['Nossas unidades', 'Aeroporto', 'Centro']);
-    expect(all('h3')).toHaveLength(0);
+    expect(all(FLAVOR_LINKS)).toHaveLength(0);
   });
 });
 

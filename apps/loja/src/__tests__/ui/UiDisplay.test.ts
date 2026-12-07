@@ -17,6 +17,8 @@ describe('UiPrice', () => {
     ({ app } = await mountUi(UiPrice, { cents: 3990, from: true }));
     expect(text()).toContain('a partir de');
     expect(text()).toContain('R$ 39,90');
+    // O espaço entre o "a partir de" e o valor está no DOM (leitor e testes veem o mesmo).
+    expect((get('.ui-price').textContent ?? '').replace(/\s/g, ' ')).toBe('a partir de R$ 39,90');
   });
 
   it('B11: preço antigo riscado, texto para leitor de tela e preço novo', async () => {

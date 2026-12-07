@@ -39,6 +39,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** O nome acessível do card: o texto do elemento do aria-labelledby. */
+const accessibleName = (element: HTMLElement) =>
+  text(document.getElementById(element.getAttribute('aria-labelledby') ?? '') ?? element);
+
 const h2s = () => all('h2').map((heading) => text(heading));
 
 /** O DEMO_CATALOG com a Calabresa em destaque (e, se pedido, esgotada). */
@@ -72,7 +76,7 @@ describe('ordem da página', () => {
       'Matriz',
     ]);
     // Coca-Cola está em destaque no fixture: aparece nos destaques e em Refrigerantes.
-    expect(all('button').filter((b) => text(b).startsWith('Coca-Cola'))).toHaveLength(2);
+    expect(all('button').filter((b) => accessibleName(b) === 'Coca-Cola')).toHaveLength(2);
     expect(cardIn('Destaques')).toHaveLength(1);
   });
 
@@ -91,7 +95,7 @@ describe('produto esgotado', () => {
 
     const [card] = cardIn('Refrigerantes');
     expect(text(card)).toContain('Esgotado hoje');
-    expect(card!.hasAttribute('disabled')).toBe(true);
+    expect(card!.getAttribute('aria-disabled') === 'true').toBe(true);
 
     card!.click();
     await settle();

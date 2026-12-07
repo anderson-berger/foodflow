@@ -3,22 +3,26 @@
 import { symRoundedAdd } from '@quasar/extras/material-symbols-rounded';
 import { QIcon } from 'quasar';
 import { computed, useId } from 'vue';
+import { RouterLink, type RouteLocationRaw } from 'vue-router';
 import UiBadge from './UiBadge.vue';
 import UiPrice from './UiPrice.vue';
 
 const props = withDefaults(
   defineProps<{
     name: string;
-    description?: string;
-    priceCents: number;
+    description?: string | undefined;
+    /** Sem preço (sabor sem faixa para os tamanhos ativos), o card não mostra valor. */
+    priceCents?: number | undefined;
     from?: boolean;
-    photoUrl?: string;
-    photoTone?: 'pizza' | 'drink' | 'sweet';
-    badge?: { kind: 'popular' | 'discount' | 'veg' | 'new' | 'soldout'; text: string };
-    unavailable?: string;
-    layout?: 'row' | 'column';
+    photoUrl?: string | undefined;
+    photoTone?: 'pizza' | 'drink' | 'sweet' | undefined;
+    badge?: { kind: 'popular' | 'discount' | 'veg' | 'new' | 'soldout'; text: string } | undefined;
+    unavailable?: string | undefined;
+    layout?: 'row' | 'column' | undefined;
+    /** Com `to`, o card é um link (e não emite select). */
+    to?: RouteLocationRaw | undefined;
   }>(),
-  { photoTone: 'pizza', layout: 'row' },
+  { photoTone: 'pizza', layout: 'row', to: undefined },
 );
 const emit = defineEmits<{ select: [] }>();
 
@@ -26,15 +30,24 @@ const nameId = useId();
 const detailsId = useId();
 const initial = computed(() => props.name.trim().charAt(0).toUpperCase());
 
+// Sem `to`, um botão; com `to`, um link; com `to` e indisponível, um div sem foco.
+const tag = computed(() =>
+  props.to === undefined ? 'button' : props.unavailable ? 'div' : RouterLink,
+);
+const tagProps = computed(() =>
+  props.to === undefined ? { type: 'button' } : props.unavailable ? {} : { to: props.to },
+);
+
 function onClick() {
-  if (props.unavailable) return;
+  if (props.to !== undefined || props.unavailable) return;
   emit('select');
 }
 </script>
 
 <template>
-  <button
-    type="button"
+  <component
+    :is="tag"
+    v-bind="tagProps"
     class="ui-card"
     :class="[`ui-card--${layout}`, { 'ui-card--off': unavailable }]"
     :aria-disabled="unavailable ? 'true' : undefined"
@@ -55,7 +68,7 @@ function onClick() {
       <span :id="detailsId" class="ui-card__details">
         <span v-if="description" class="ui-card__description">{{ description }}</span>
         <span class="ui-card__foot">
-          <UiPrice :cents="priceCents" :from="from" />
+          <UiPrice v-if="priceCents !== undefined" :cents="priceCents" :from="from" />
           <UiBadge v-if="unavailable" kind="soldout">{{ unavailable }}</UiBadge>
           <span v-else class="ui-card__add" aria-hidden="true">
             <QIcon :name="symRoundedAdd" size="20px" />
@@ -63,7 +76,7 @@ function onClick() {
         </span>
       </span>
     </span>
-  </button>
+  </component>
 </template>
 
 <style scoped>
@@ -73,6 +86,7 @@ function onClick() {
   width: 100%;
   min-height: 44px;
   padding: var(--ff-space-3);
+  box-sizing: border-box;
   border: 0;
   border-radius: var(--ff-radius-lg);
   background: var(--ff-surface);
@@ -80,6 +94,7 @@ function onClick() {
   color: var(--ff-ink);
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transition:
     box-shadow var(--ff-duration-state),
