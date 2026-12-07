@@ -1,7 +1,7 @@
 # FoodFlow — Roadmap até a v1
 
 > Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no arquivo da tarefa; aqui fica só a ordem, a dependência e o status.
-> Atualizado em: 07/12/2026, com a `loja/aceite-balcao` em revisão e a `loja/desempenho-capa` criada.
+> Atualizado em: 07/12/2026, com a `loja/aceite-balcao` concluída e o arquivo da `loja/desempenho-capa` escrito.
 
 **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
 
@@ -9,7 +9,7 @@
 
 **Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). A 006a está concluída: do carrinho à página do pedido (PRs #71 a #76 e #78, com a correção #79). Da 006b, estão concluídas a `pedidos/api-painel` (PR #77), a `admin/painel-pedidos` (PR #83), a `admin/acoes-pedido` (PR #85) e a `admin/alarme-pedidos` (PR #87): o painel está completo (o roteiro manual da `admin/alarme-pedidos` está pendente com o usuário). A `pedidos/cancelamento-automatico` está concluída (PR #88). A `pedidos/comanda` segue bloqueada pela H5 (impressão), que espera a mensagem ao dono do piloto; sem ela, a `pedidos/aceite` também não começa. O arquivo de cada tarefa vai no PR da anterior (decisão 98).
 
-**Marco 2 — A loja vende** · a **007** (aparência) está concluída (PR #100). A 003b + 003c (visual Balcão) tem a spec v2 aprovada (PR #102) e 15 tarefas; concluídas a `loja/linha-de-base` e a `loja/tema` (PR #103); concluídas também a `carrinho/quantidade` (PR #104) e a `loja/fontes-icones` (PR #105); concluídas também a `loja/componentes-base` (PR #106) e a `loja/componentes-camadas` (PR #107): **a 003b está concluída**. Da 003c, estão concluídas a `loja/topo-loja` (PR #109), a `loja/montador-sabores` (PR #112), a `loja/cardapio` (PR #113) a `loja/montador-adicionais` (PR #114), a `loja/carrinho` (PR #115), a `loja/checkout` (PR #116), a `loja/produto` (PR #117) e a `loja/acompanhamento` (PR #118). Em revisão a `loja/aceite-balcao`: o Lighthouse reprova no LCP com a capa (3,4 a 3,8 s; limite 2,5 s), sem regressão, e a `loja/desempenho-capa` (16) cuida disso. A 003c só fica aceita depois dela. A 003c segue sem as telas do Claude Design (decisão 124).
+**Marco 2 — A loja vende** · a **007** (aparência) está concluída (PR #100). A 003b + 003c (visual Balcão) tem a spec v2 aprovada (PR #102) e 15 tarefas; concluídas a `loja/linha-de-base` e a `loja/tema` (PR #103); concluídas também a `carrinho/quantidade` (PR #104) e a `loja/fontes-icones` (PR #105); concluídas também a `loja/componentes-base` (PR #106) e a `loja/componentes-camadas` (PR #107): **a 003b está concluída**. Da 003c, estão concluídas a `loja/topo-loja` (PR #109), a `loja/montador-sabores` (PR #112), a `loja/cardapio` (PR #113) a `loja/montador-adicionais` (PR #114), a `loja/carrinho` (PR #115), a `loja/checkout` (PR #116), a `loja/produto` (PR #117) e a `loja/acompanhamento` (PR #118). A `loja/aceite-balcao` está concluída (PR #120). O Lighthouse reprova no LCP com a capa (3,4 a 3,8 s; limite 2,5 s), sem regressão: falta a `loja/desempenho-capa` (16), liberada, com o arquivo escrito. A 003c só fica aceita depois dela. A 003c segue sem as telas do Claude Design (decisão 124).
 
 Risco à vista: a **H1** está assumida, não respondida. Se vier "depende", a decisão entre integrar e trocar de piloto é tomada antes do Marco 2 (`produto-v1.md`, H1).
 
@@ -177,8 +177,8 @@ Spec v2 aprovada (PR #102). Uma tarefa é liberada quando a spec está aprovada,
 | 12 | [`loja/carrinho`](specs/003/loja-carrinho.md) | loja | 3, 8, 11 | Sonnet | ✔ | **Concluída (PR #115)** |
 | 13 | [`loja/checkout`](specs/003/loja-checkout.md) | loja | 6 | Sonnet | | **Concluída (PR #116)** |
 | 14 | [`loja/acompanhamento`](specs/003/loja-acompanhamento.md) | loja | 6 | Haiku ou Sonnet | | **Concluída (PR #118)** |
-| 15 | [`loja/aceite-balcao`](specs/003/loja-aceite-balcao.md) | loja | 7 a 14 | Sonnet | ✔ | Em revisão |
-| 16 | `loja/desempenho-capa` | loja | 15 | Sonnet | ✔ | Bloqueada |
+| 15 | [`loja/aceite-balcao`](specs/003/loja-aceite-balcao.md) | loja | 7 a 14 | Sonnet | ✔ | **Concluída (PR #120)** |
+| 16 | [`loja/desempenho-capa`](specs/003/loja-desempenho-capa.md) | loja | 15 | Sonnet | ✔ | Liberada |
 
 **A 003b + 003c termina quando:** os critérios das seções 6.7 e 7.3 da spec passam.
 
