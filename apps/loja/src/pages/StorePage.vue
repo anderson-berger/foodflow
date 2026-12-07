@@ -4,7 +4,7 @@ import {
   symRoundedChevronRight,
   symRoundedReceiptLong,
 } from '@quasar/extras/material-symbols-rounded';
-import { QIcon } from 'quasar';
+import { QIcon, useQuasar } from 'quasar';
 import { computed, onMounted, onUnmounted, shallowRef } from 'vue';
 import ClosedBanner from '../modules/store/components/ClosedBanner.vue';
 import CategoryTabs from '../modules/store/components/CategoryTabs.vue';
@@ -13,8 +13,8 @@ import HoursDialog from '../modules/store/components/HoursDialog.vue';
 import StoreHeader from '../modules/store/components/StoreHeader.vue';
 import StoreSkeleton from '../modules/store/components/StoreSkeleton.vue';
 import StoreUnits from '../modules/store/components/StoreUnits.vue';
+import CartDock from '../modules/cart/components/CartDock.vue';
 import BuilderBanner from '../modules/pizza-builder/components/BuilderBanner.vue';
-import CartBar from '../modules/pizza-builder/components/CartBar.vue';
 import FlavorMenuList from '../modules/pizza-builder/components/FlavorMenuList.vue';
 import FeaturedList from '../modules/products/components/FeaturedList.vue';
 import ProductDialog from '../modules/products/components/ProductDialog.vue';
@@ -25,6 +25,7 @@ import {
   maxFlavorsOf,
   primaryUnit,
   statusText,
+  useCartStore,
   useOpenOrder,
   useStorefrontStore,
 } from '@foodflow/store-core';
@@ -34,6 +35,10 @@ import StoreNotFoundPage from './StoreNotFoundPage.vue';
 
 const storefront = useStorefrontStore();
 const openOrder = useOpenOrder();
+const cart = useCartStore();
+const $q = useQuasar();
+/** No celular, a barra do carrinho cobre o fim da página: a página reserva o espaço dela. */
+const barShown = computed(() => $q.screen.lt.md && cart.count > 0);
 
 const main = computed(() => (storefront.store ? primaryUnit(storefront.store) : null));
 const isOpen = computed(() => main.value?.status.open ?? false);
@@ -101,6 +106,7 @@ onUnmounted(() => clearInterval(timer));
       <q-page
         v-else-if="storefront.status === 'ready' && storefront.store && storefront.catalog"
         class="store"
+        :class="{ 'store--bar': barShown }"
       >
         <div class="store__top">
           <StoreHeader
@@ -152,6 +158,7 @@ onUnmounted(() => clearInterval(timer));
           </template>
           <StoreUnits :units="storefront.store.units" />
         </div>
+        <div class="store__cart"><CartDock /></div>
         <ProductDialog :product-id="openProductId" @close="openProductId = null" />
       </q-page>
 
@@ -160,7 +167,6 @@ onUnmounted(() => clearInterval(timer));
         <StoreSkeleton />
       </q-page>
     </q-page-container>
-    <CartBar v-if="storefront.status === 'ready'" />
   </q-layout>
 </template>
 
@@ -170,6 +176,10 @@ onUnmounted(() => clearInterval(timer));
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 var(--ff-space-4);
+}
+
+.store--bar {
+  padding-bottom: 80px;
 }
 
 .store__top {
@@ -209,12 +219,31 @@ onUnmounted(() => clearInterval(timer));
 
 @media (min-width: 1024px) {
   .store {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    column-gap: var(--ff-space-6);
+    align-items: start;
     padding: 0 var(--ff-space-6);
   }
 
+  .store--bar {
+    padding-bottom: 0;
+  }
+
+  .store__top {
+    grid-column: 1 / -1;
+  }
+
   .store__body {
-    max-width: 816px;
-    margin: 0 auto;
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  /* A coluna estica até o fim do corpo: o aside gruda dentro dela. */
+  .store__cart {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: stretch;
   }
 }
 </style>

@@ -10,7 +10,9 @@ import {
   watch,
   type ComponentPublicInstance,
 } from 'vue';
+import { useQuasar } from 'quasar';
 import { useRoute, useRouter } from 'vue-router';
+import CartDock from '../../cart/components/CartDock.vue';
 import StoreNotFoundPage from '../../../pages/StoreNotFoundPage.vue';
 import BuilderFooter from '../components/BuilderFooter.vue';
 import BuilderSteps from '../components/BuilderSteps.vue';
@@ -31,6 +33,7 @@ import UiEmpty from '../../../ui/UiEmpty.vue';
 import UiIconButton from '../../../ui/UiIconButton.vue';
 
 const storefront = useStorefrontStore();
+const $q = useQuasar();
 const route = useRoute();
 const router = useRouter();
 
@@ -204,6 +207,7 @@ void storefront.load();
           @action="advance"
         />
       </div>
+      <div v-if="$q.screen.width >= 1280" class="builder__cart"><CartDock :bar="false" /></div>
     </div>
 
     <RemoveFractionsDialog
@@ -283,7 +287,7 @@ void storefront.load();
   line-height: 28px;
 }
 
-/* "summary main": a coluna do carrinho entra depois, na loja/carrinho. */
+/* No celular, "summary main"; no desktop, a coluna da sacola vem depois. */
 .builder__grid {
   display: grid;
   grid-template-areas: 'summary' 'main';
@@ -384,6 +388,19 @@ void storefront.load();
 
   .builder__main {
     padding: 0;
+  }
+}
+
+/* Decisão 129: a sacola só entra no montador a partir de 1280 px, com 3 colunas. */
+@media (min-width: 1280px) {
+  .builder__grid {
+    grid-template-columns: 360px 1fr 360px;
+    grid-template-areas: 'summary main cart';
+  }
+
+  /* A coluna estica até o fim da grade: o aside gruda dentro dela. */
+  .builder__cart {
+    grid-area: cart;
   }
 }
 </style>

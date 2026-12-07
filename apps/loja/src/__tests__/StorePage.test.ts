@@ -1,12 +1,13 @@
 // A página da loja, montada com o Quasar. Só o fetch é falso: o api-client é o de verdade.
 import { DEFAULT_THEME, type PublicPizzaCatalog, type PublicStore } from '@foodflow/contracts';
 import { quotePizza } from '@foodflow/pizza-pricing';
+import { Screen } from 'quasar';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StorePage from '../pages/StorePage.vue';
 import { statusText, useCartStore } from '@foodflow/store-core';
 import { DEMO_CATALOG, FLAVOR, ITEM, SIZE } from '@foodflow/store-core/testing';
-import { all, apiError, fakeApi, get, json, mountPage, settle, text } from './helpers';
+import { all, apiError, fakeApi, get, json, mountPage, settle, text, setMobile } from './helpers';
 
 const CLOSES_AT = '2026-12-03T23:30:00.000Z';
 
@@ -79,11 +80,15 @@ const accessibleName = (element: HTMLElement) =>
   text(document.getElementById(element.getAttribute('aria-labelledby') ?? '') ?? element);
 
 // Um componente não registrado só gera aviso: sem isto, o teste passaria sem montá-lo.
+// No celular não há coluna da sacola nem barra sem itens; a barra só existe nele.
+const wide = Screen.lt.md;
 let warnings: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
+  setMobile(true);
   warnings = vi.spyOn(console, 'warn');
 });
 afterEach(() => {
+  Screen.lt.md = wide;
   app?.unmount();
   document.body.innerHTML = '';
   expect(warnings).not.toHaveBeenCalled();
@@ -239,7 +244,9 @@ describe('carrinho', () => {
   }
 
   const bar = () => all('footer button');
-  const button = (label: string) => all('button').find((candidate) => text(candidate) === label);
+  // O UiButton leva um "Enviando" escondido dentro do botão.
+  const button = (label: string) =>
+    all('button').find((candidate) => text(candidate).replace(' Enviando', '') === label);
 
   it('sem itens, não há barra', async () => {
     await openStore();
@@ -254,11 +261,11 @@ describe('carrinho', () => {
 
     // Fixa na tela, e não no fim da página.
     expect(get('footer').classList).toContain('fixed-bottom');
-    expect(all('span', bar()[0]).map((part) => text(part))).toEqual([
-      '1',
-      'Ver carrinho',
-      'R$ 49,90',
-    ]);
+    expect(
+      ['.ui-cart__count', '.ui-cart__left > span:last-child', '.ui-cart__total'].map((part) =>
+        text(get(part, bar()[0])),
+      ),
+    ).toEqual(['1', 'Ver carrinho', 'R$ 49,90']);
 
     bar()[0]!.click();
     await settle();

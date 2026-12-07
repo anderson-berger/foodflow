@@ -1,6 +1,6 @@
 // Apoio dos testes da loja. Só o fetch é falso: o api-client é o de verdade.
 import { createPinia } from 'pinia';
-import { Quasar } from 'quasar';
+import { Quasar, Screen } from 'quasar';
 import { createApp, h, nextTick, type App, type Component } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { expect } from 'vitest';
@@ -27,6 +27,15 @@ export async function mountPage(
   app.mount(root);
   await settle();
   return { app, router };
+}
+
+/**
+ * Força o corte de largura do Balcão (1024 px). A primeira instalação do Quasar relê a janela
+ * e desfaz o valor posto antes dela: por isso instala primeiro, numa app descartável.
+ */
+export function setMobile(mobile: boolean) {
+  createApp({}).use(Quasar);
+  Screen.lt.md = mobile;
 }
 
 /** Monta um componente de `ui/` com o Quasar e nada mais. Quem chama desmonta. */

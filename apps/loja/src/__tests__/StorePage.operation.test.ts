@@ -11,10 +11,11 @@ import {
   fakeApi,
   json,
 } from '@foodflow/store-core/testing';
+import { Screen } from 'quasar';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StorePage from '../pages/StorePage.vue';
-import { all, get, mountPage, settle, text } from './helpers';
+import { all, get, mountPage, settle, text, setMobile } from './helpers';
 
 type Unit = PublicStore['units'][number];
 
@@ -128,6 +129,15 @@ describe('L2. a barra de condições', () => {
 });
 
 describe('L3. loja fechada', () => {
+  // A barra do carrinho só existe no celular.
+  const wide = Screen.lt.md;
+  beforeEach(() => {
+    setMobile(true);
+  });
+  afterEach(() => {
+    Screen.lt.md = wide;
+  });
+
   it('avisa, e o montador continua acessível', async () => {
     const { router } = await openStore(storeWith({ status: status({}) }));
 
@@ -152,7 +162,7 @@ describe('L3. loja fechada', () => {
     await settle();
 
     expect(text(get('footer button'))).toContain('Ver carrinho');
-    expect(text(all('footer button span')[0])).toBe('1');
+    expect(text(get('footer .ui-cart__count'))).toBe('1');
     expect(all('[role="status"]')).toHaveLength(1);
   });
 

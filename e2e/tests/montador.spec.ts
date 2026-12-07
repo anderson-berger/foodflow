@@ -14,6 +14,10 @@ async function visitStore(
   return page;
 }
 
+// O Playwright roda em Desktop Chrome: o carrinho é a coluna "Sua sacola".
+const cartColumn = (page: Page) => page.getByRole('complementary', { name: 'Sua sacola' });
+const cartItems = (page: Page) => cartColumn(page).getByRole('listitem');
+
 async function openBuilder(page: Page) {
   await page.getByRole('link', { name: /Monte sua pizza/ }).click();
   await expect(page.getByRole('heading', { name: 'Monte sua pizza' })).toBeVisible();
@@ -41,9 +45,8 @@ test('E2: monta uma meio a meio no forno-alto e a vê na barra do carrinho', asy
   await footerButton(store, 'Adicionar', '49,90').click();
 
   await expect(store.getByRole('heading', { name: 'Forno Alto' })).toBeVisible();
-  await expect(store.getByRole('button', { name: /Ver carrinho/ })).toHaveText(
-    /^\s*1\s*Ver carrinho\s*R\$\s49,90\s*$/,
-  );
+  await expect(cartItems(store)).toHaveCount(1);
+  await expect(cartColumn(store)).toContainText(/Subtotal\s*R\$\s49,90/);
   await store.context().close();
 });
 
@@ -55,13 +58,12 @@ test('E4: o carrinho sobrevive a recarregar a página', async ({ browser }) => {
   await addFlavor(store, 'Margherita');
   await footerButton(store, 'Continuar', '49,90').click();
   await footerButton(store, 'Adicionar', '49,90').click();
-  await expect(store.getByRole('button', { name: /Ver carrinho/ })).toBeVisible();
+  await expect(cartItems(store)).toHaveCount(1);
 
   await store.reload();
 
-  await expect(store.getByRole('button', { name: /Ver carrinho/ })).toHaveText(
-    /^\s*1\s*Ver carrinho\s*R\$\s49,90\s*$/,
-  );
+  await expect(cartItems(store)).toHaveCount(1);
+  await expect(cartColumn(store)).toContainText(/Subtotal\s*R\$\s49,90/);
   await store.context().close();
 });
 

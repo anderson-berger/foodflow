@@ -40,7 +40,7 @@ const initials = computed(() =>
       />
       <span v-else class="header__initials" aria-hidden="true">{{ initials }}</span>
       <div class="header__title">
-        <h1 class="header__name">{{ storeName }}</h1>
+        <h1 class="header__name" tabindex="-1">{{ storeName }}</h1>
         <UiStatus :open="isOpen">{{ statusText }}</UiStatus>
       </div>
     </div>

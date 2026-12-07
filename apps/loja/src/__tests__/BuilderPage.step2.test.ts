@@ -2,11 +2,12 @@
 // barra do carrinho. Só o fetch é falso.
 import type { PublicPizzaCatalog } from '@foodflow/contracts';
 import { quotePizza } from '@foodflow/pizza-pricing';
+import { Screen } from 'quasar';
 import type { App as VueApp } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.vue';
 import { DEMO_CATALOG, FORNO_ALTO_STORE, ITEM } from '@foodflow/store-core/testing';
-import { all, apiError, fakeApi, get, json, mountPage, settle, text } from './helpers';
+import { all, apiError, fakeApi, get, json, mountPage, settle, text, setMobile } from './helpers';
 
 let app: VueApp | undefined;
 
@@ -221,6 +222,15 @@ describe('passo 2', () => {
 });
 
 describe('Adicionar', () => {
+  // De volta à loja, a barra do carrinho só existe no celular.
+  const wide = Screen.lt.md;
+  beforeEach(() => {
+    setMobile(true);
+  });
+  afterEach(() => {
+    Screen.lt.md = wide;
+  });
+
   it('com o servidor de acordo, volta para a loja com o item na barra', async () => {
     const result = quotePizza(DEMO_CATALOG, {
       sizeId: DEMO_CATALOG.sizes[1]!.id,
@@ -239,11 +249,11 @@ describe('Adicionar', () => {
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.path).toBe('/');
-      expect(all('footer span').map((part) => text(part))).toEqual([
-        '1',
-        'Ver carrinho',
-        'R$ 57,90',
-      ]);
+      expect(
+        ['.ui-cart__count', '.ui-cart__left > span:last-child', '.ui-cart__total'].map((part) =>
+          text(get(part, get('footer'))),
+        ),
+      ).toEqual(['1', 'Ver carrinho', 'R$ 57,90']);
     });
   });
 

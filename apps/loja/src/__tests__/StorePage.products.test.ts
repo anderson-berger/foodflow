@@ -1,5 +1,6 @@
 // A página da loja com produtos, destaques e esgotados (spec 004, 14.3: L1, L2, L3, L5, L6).
 import type { PublicPizzaCatalog, PublicProductCatalog } from '@foodflow/contracts';
+import { Screen } from 'quasar';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StorePage from '../pages/StorePage.vue';
@@ -9,7 +10,7 @@ import {
   FLAVOR,
   FORNO_ALTO_STORE,
 } from '@foodflow/store-core/testing';
-import { all, fakeApi, get, json, mountPage, settle, text } from './helpers';
+import { all, fakeApi, get, json, mountPage, settle, text, setMobile } from './helpers';
 
 let app: App | undefined;
 
@@ -27,11 +28,15 @@ async function openStore({
 }
 
 // Um componente não registrado só gera aviso: sem isto, o teste passaria sem montá-lo.
+// Sem itens, o celular não mostra a sacola: a lista de títulos fica a de antes.
+const wide = Screen.lt.md;
 let warnings: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
+  setMobile(true);
   warnings = vi.spyOn(console, 'warn');
 });
 afterEach(() => {
+  Screen.lt.md = wide;
   app?.unmount();
   document.body.innerHTML = '';
   expect(warnings).not.toHaveBeenCalled();
