@@ -32,3 +32,18 @@ test('E5: Coca-Cola 2 L e a meio a meio do E2 no forno-alto somam R$ 63,90', asy
   await expect(cartColumn(store)).toContainText(/Subtotal\s*R\$\s63,90/);
   await context.close();
 });
+
+test('P10: o voltar do navegador fecha a camada do produto e a loja continua', async ({ page }) => {
+  await page.goto('http://forno-alto.loja.localhost:9002/');
+  await page
+    .getByRole('region', { name: 'Refrigerantes' })
+    .getByRole('button', { name: /^Coca-Cola/ })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Coca-Cola' });
+  await expect(dialog).toBeVisible();
+
+  await page.goBack();
+
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Forno Alto' })).toBeVisible();
+});

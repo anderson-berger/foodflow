@@ -62,11 +62,15 @@ function card(region: string, name: string) {
 
 const open = (region: string, name: string) => click(card(region, name));
 const dialog = () => get('[role="dialog"]');
-const addButton = () => all('button', dialog()).find((b) => text(b).startsWith('Adicionar'))!;
+// A barra de ação: desabilitada, mostra o motivo no lugar de "Adicionar".
+const addButton = () => get('footer button', dialog());
+const choice = (name: string) =>
+  all('label', dialog()).find(
+    (l) => l.querySelector('input[type="radio"]') && text(l).startsWith(name),
+  )!;
+const input = (name: string) => get('input', choice(name)) as HTMLInputElement;
 const isDisabled = (element: HTMLElement) =>
   element.hasAttribute('disabled') || element.getAttribute('aria-disabled') === 'true';
-const radio = (name: string) =>
-  all('[role="radio"]', dialog()).find((r) => text(r).startsWith(name))!;
 
 describe('abrir o produto', () => {
   it('L3b: o Pudim (variação única) não tem a escolha de tamanho', async () => {
@@ -74,7 +78,9 @@ describe('abrir o produto', () => {
     await open('Sobremesas', 'Pudim');
 
     expect(text(get('h2', dialog()))).toBe('Pudim');
-    expect(all('[role="radiogroup"][aria-label="Tamanho"]', dialog())).toHaveLength(0);
+    expect(
+      all('fieldset', dialog()).filter((f) => text(get('legend', f)) === 'Tamanho'),
+    ).toHaveLength(0);
     expect(text(dialog())).toContain('Calda extra');
     expect(text(dialog())).toContain('Opcional');
   });
@@ -83,11 +89,13 @@ describe('abrir o produto', () => {
     await openStore();
     await open('Refrigerantes', 'Coca-Cola');
 
-    const group = get('[role="radiogroup"][aria-label="Tamanho"]', dialog());
-    expect(all('[role="radio"]', group).map((r) => text(r))).toEqual([
-      'Lata 350 ml · R$ 6,00',
-      '2 L · R$ 14,00',
-    ]);
+    const group = all('fieldset', dialog()).find((f) => text(get('legend', f)) === 'Tamanho')!;
+    const cards = all('label', group);
+    expect(cards).toHaveLength(2);
+    expect(text(cards[0])).toContain('Lata 350 ml');
+    expect(text(cards[0])).toContain('R$ 6,00');
+    expect(text(cards[1])).toContain('2 L');
+    expect(text(cards[1])).toContain('R$ 14,00');
   });
 });
 
@@ -98,11 +106,28 @@ describe('escolhas', () => {
 
     expect(text(dialog())).toContain('Escolha 1');
     expect(isDisabled(addButton())).toBe(true);
+    expect(text(addButton())).toBe('Escolha 1 em Ponto');
 
-    await click(radio('Ao ponto'));
+    await click(input('Ao ponto'));
 
     expect(isDisabled(addButton())).toBe(false);
-    expect(text(addButton())).toBe('Adicionar R$ 32,00');
+    expect(text(addButton())).toContain('Adicionar');
+    expect(text(addButton())).toContain('R$ 32,00');
+  });
+
+  it('P5: o grupo de várias escolhas cheio desabilita os outros, com "Limite atingido"', async () => {
+    await openStore();
+    await open('Lanches', 'X-Bacon');
+    const extras = all('fieldset', dialog()).find((f) => text(get('legend', f)) === 'Adicionais')!;
+    const boxes = all('input[type="checkbox"]', extras) as HTMLInputElement[];
+    expect(boxes.length).toBeGreaterThan(2);
+
+    await click(boxes[0]!);
+    await click(boxes[1]!);
+
+    expect(boxes.slice(2).every((box) => box.disabled)).toBe(true);
+    expect(boxes[0]!.disabled).toBe(false);
+    expect(text(extras)).toContain('Limite atingido');
   });
 
   it('L4d: a opção esgotada fica desabilitada e com o selo', async () => {
@@ -111,10 +136,9 @@ describe('escolhas', () => {
     await openStore(undefined, catalog);
     await open('Lanches', 'X-Bacon');
 
-    const rare = radio('Mal passado');
-    expect(isDisabled(rare)).toBe(true);
-    expect(text(rare)).toContain('Esgotado hoje');
-    expect(isDisabled(radio('Ao ponto'))).toBe(false);
+    expect(input('Mal passado').disabled).toBe(true);
+    expect(text(choice('Mal passado'))).toContain('Esgotado');
+    expect(input('Ao ponto').disabled).toBe(false);
   });
 });
 
@@ -133,8 +157,8 @@ describe('adicionar', () => {
   it('L4b: o servidor confirma o preço, o diálogo fecha e a barra conta o item', async () => {
     await openStore(() => json(quoteOf(ID.coke2l)));
     await open('Refrigerantes', 'Coca-Cola');
-    await click(radio('2 L'));
-    expect(text(addButton())).toBe('Adicionar R$ 14,00');
+    await click(input('2 L'));
+    expect(text(addButton())).toContain('R$ 14,00');
 
     await click(addButton());
 
@@ -142,6 +166,49 @@ describe('adicionar', () => {
       expect(all('[role="dialog"]')).toHaveLength(0);
     });
     expect(text(get('footer'))).toBe('1Ver carrinhoR$ 14,00');
+  });
+
+  it('P6: a quantidade 3 mostra "Adicionar · 3" e o total, e o item vai ao carrinho com 3', async () => {
+    const result = quoteProduct(DEMO_PRODUCT_CATALOG, {
+      productId: ID.coke,
+      variantId: ID.coke2l,
+      options: [],
+      quantity: 3,
+    });
+    if (!result.ok) throw new Error(result.error);
+    await openStore(() => json(result.quote));
+    await open('Refrigerantes', 'Coca-Cola');
+    await click(input('2 L'));
+    const more = all('button', dialog()).find((b) => b.getAttribute('aria-label') === 'Aumentar')!;
+    await click(more);
+    await click(more);
+
+    expect(text(addButton())).toContain('Adicionar · 3');
+    expect(text(addButton())).toContain('R$ 42,00');
+
+    await click(addButton());
+
+    await vi.waitFor(() => {
+      expect(all('[role="dialog"]')).toHaveLength(0);
+    });
+    // A barra conta as linhas (1); o total prova a quantidade 3.
+    expect(text(get('footer'))).toBe('1Ver carrinhoR$ 42,00');
+    const quote = vi
+      .mocked<(url: string, init?: RequestInit) => Promise<Response>>(fetch)
+      .mock.calls.find(([url]) => url.endsWith('/products/quote'));
+    expect(JSON.parse(quote?.[1]?.body as string)).toMatchObject({ quantity: 3 });
+  });
+
+  it('P9: o botão Fechar fecha a camada sem adicionar', async () => {
+    await openStore();
+    await open('Refrigerantes', 'Coca-Cola');
+
+    await click(all('button', dialog()).find((b) => b.getAttribute('aria-label') === 'Fechar')!);
+
+    await vi.waitFor(() => {
+      expect(all('[role="dialog"]')).toHaveLength(0);
+    });
+    expect(all('footer')).toHaveLength(0);
   });
 
   it('L4c: 422 variant_sold_out mantém o diálogo aberto, com a mensagem em alerta', async () => {
@@ -154,6 +221,7 @@ describe('adicionar', () => {
       expect(text(get('[role="alert"]'))).toBe('O cardápio mudou. Revise o produto.');
     });
     expect(text(dialog())).toContain('Coca-Cola');
-    expect(all('footer')).toHaveLength(0);
+    // A camada tem o seu próprio footer: a barra do carrinho é o que fica de fora dela.
+    expect(all('footer').filter((footer) => !dialog().contains(footer))).toHaveLength(0);
   });
 });

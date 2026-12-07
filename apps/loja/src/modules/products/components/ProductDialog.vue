@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { symRoundedClose } from '@quasar/extras/material-symbols-rounded';
-// O diálogo do produto (spec 004, 10.2). As regras são do useProductBuilder e do useAddProduct.
+// A camada do produto (spec 003, 7.2). As regras são do useProductBuilder e do useAddProduct.
 import { computed, effectScope, onScopeDispose, shallowRef, watch, type EffectScope } from 'vue';
 import {
+  MAX_ITEM_QUANTITY,
   formatCents,
   useAddProduct,
   useProductBuilder,
@@ -10,7 +10,12 @@ import {
   type AddProduct,
   type ProductBuilder,
 } from '@foodflow/store-core';
-import SoldOutBadge from '../../../components/SoldOutBadge.vue';
+import UiActionBar from '../../../ui/UiActionBar.vue';
+import UiAlert from '../../../ui/UiAlert.vue';
+import UiChoice from '../../../ui/UiChoice.vue';
+import UiLayer from '../../../ui/UiLayer.vue';
+import UiQuantity from '../../../ui/UiQuantity.vue';
+import { toneOfCategory } from '../tone';
 
 const props = defineProps<{ productId: string | null }>();
 const emit = defineEmits<{ close: [] }>();
@@ -56,25 +61,49 @@ const totalCents = computed(() => {
   return result?.ok ? result.quote.totalCents : null;
 });
 
-const hintOf = (group: { minSelect: number; maxSelect: number }) => {
+// O mesmo tom do card do produto na lista: o da categoria dele.
+const tone = computed(() => {
+  const categories = storefront.products?.categories ?? [];
+  const index = categories.findIndex((category) =>
+    category.products.some((candidate) => candidate.id === props.productId),
+  );
+  return toneOfCategory(Math.max(index, 0));
+});
+const initial = computed(() => product.value?.name.trim().charAt(0).toUpperCase() ?? '');
+
+type Group = { name: string; minSelect: number; maxSelect: number; items: { id: string }[] };
+
+const hintOf = (group: Group) => {
   if (group.minSelect === 0) {
     return group.maxSelect > 1 ? `Opcional, escolha até ${group.maxSelect}` : 'Opcional';
   }
   return group.maxSelect === 1 ? 'Escolha 1' : `Escolha até ${group.maxSelect}`;
 };
 
-const priceOf = (cents: number) => (cents > 0 ? `+ ${formatCents(cents)}` : null);
+const priceProps = (cents: number) => (cents > 0 ? { price: `+ ${formatCents(cents)}` } : {});
 
-const chosenIds = (group: { items: { id: string }[] }) =>
+const chosenIds = (group: Group) =>
   group.items.map((item) => item.id).filter((id) => builder.value?.options.value.has(id));
 
-const isFull = (group: { items: { id: string }[]; maxSelect: number }) =>
-  chosenIds(group).length >= group.maxSelect;
+const isFull = (group: Group) => chosenIds(group).length >= group.maxSelect;
 
 /** O "Nenhuma opção" de um grupo opcional de escolha única: um rádio não se desmarca sozinho. */
-function clear(group: { items: { id: string }[] }) {
+function clear(group: Group) {
   chosenIds(group).forEach((id) => builder.value?.toggleOption(id));
 }
+
+// O motivo do botão desabilitado: a dica do primeiro grupo obrigatório sem escolha.
+const disabledReason = computed(() => {
+  const missing = builder.value?.groups.value.find(
+    (group) => group.minSelect > 0 && chosenIds(group).length < group.minSelect,
+  );
+  return missing ? `${hintOf(missing)} em ${missing.name}` : undefined;
+});
+
+const quantity = computed({
+  get: () => builder.value?.quantity.value ?? 1,
+  set: (value: number) => builder.value?.setQuantity(value),
+});
 
 async function add() {
   if ((await addProduct.value!.add()) === 'added') emit('close');
@@ -82,187 +111,174 @@ async function add() {
 </script>
 
 <template>
-  <q-dialog
-    :model-value="productId !== null"
-    position="bottom"
+  <UiLayer
+    :model-value="productId !== null && builder !== null && product !== undefined"
+    :title="product?.name ?? ''"
     @update:model-value="!$event && emit('close')"
   >
-    <q-card v-if="builder && product" class="dialog">
-      <q-card-section class="row items-start justify-between no-wrap">
-        <div class="dialog__heading">
-          <h2 class="dialog__title">{{ product.name }}</h2>
-          <p v-if="product.description" class="dialog__description">{{ product.description }}</p>
-        </div>
-        <q-btn v-close-popup flat round dense :icon="symRoundedClose" aria-label="Fechar" />
-      </q-card-section>
+    <template v-if="builder && product">
+      <div class="photo" :style="{ background: `var(--ff-photo-${tone})` }">
+        <img
+          v-if="product.photoUrl"
+          class="photo__img"
+          :src="product.photoUrl"
+          alt=""
+          width="640"
+          height="480"
+        />
+        <span v-else class="photo__initial" aria-hidden="true">{{ initial }}</span>
+      </div>
+      <p v-if="product.description" class="description">{{ product.description }}</p>
 
-      <q-card-section class="dialog__body">
-        <section v-if="variants.length > 1" class="group">
-          <h3 class="group__title">Tamanho</h3>
-          <div role="radiogroup" aria-label="Tamanho">
-            <div v-for="variant in variants" :key="variant.id" class="option">
-              <q-radio
-                class="option__control"
-                :model-value="builder.variantId.value"
-                :val="variant.id"
-                :disable="variant.soldOut"
-                @update:model-value="builder.selectVariant(variant.id)"
-              >
-                <span class="option__name">
-                  {{ variant.name }} · {{ formatCents(variant.priceCents) }}
-                </span>
-                <SoldOutBadge v-if="variant.soldOut" />
-              </q-radio>
-            </div>
-          </div>
-        </section>
+      <fieldset v-if="variants.length > 1" class="group">
+        <legend class="group__title">Tamanho</legend>
+        <ul class="group__list">
+          <li v-for="variant in variants" :key="variant.id">
+            <UiChoice
+              type="radio"
+              name="variant"
+              :value="variant.id"
+              :label="variant.name"
+              :price="formatCents(variant.priceCents)"
+              :checked="builder.variantId.value === variant.id"
+              :sold-out="variant.soldOut"
+              @change="builder.selectVariant(variant.id)"
+            />
+          </li>
+        </ul>
+      </fieldset>
 
-        <section v-for="group in builder.groups.value" :key="group.id" class="group">
-          <h3 class="group__title">{{ group.name }}</h3>
-          <p class="group__hint">{{ hintOf(group) }}</p>
-          <div v-if="group.maxSelect === 1" role="radiogroup" :aria-label="group.name">
-            <div v-if="group.minSelect === 0" class="option">
-              <q-radio
-                class="option__control"
-                :model-value="chosenIds(group)[0] ?? ''"
-                val=""
+      <fieldset v-for="group in builder.groups.value" :key="group.id" class="group">
+        <legend class="group__title">{{ group.name }}</legend>
+        <p class="group__hint">{{ hintOf(group) }}</p>
+        <ul class="group__list">
+          <template v-if="group.maxSelect === 1">
+            <li v-if="group.minSelect === 0">
+              <UiChoice
+                type="radio"
+                :name="group.id"
                 label="Nenhuma opção"
-                @update:model-value="clear(group)"
+                :checked="chosenIds(group).length === 0"
+                @change="clear(group)"
               />
-            </div>
-            <div v-for="item in group.items" :key="item.id" class="option">
-              <q-radio
-                class="option__control"
-                :model-value="chosenIds(group)[0] ?? ''"
-                :val="item.id"
-                :disable="item.soldOut"
-                @update:model-value="builder.toggleOption(item.id)"
-              >
-                <span class="option__name">{{ item.name }}</span>
-                <span v-if="priceOf(item.priceCents)" class="option__price">
-                  {{ priceOf(item.priceCents) }}
-                </span>
-                <SoldOutBadge v-if="item.soldOut" />
-              </q-radio>
-            </div>
-          </div>
-          <div v-else role="group" :aria-label="group.name">
-            <div v-for="item in group.items" :key="item.id" class="option">
-              <q-checkbox
-                class="option__control"
-                :model-value="builder.options.value.has(item.id)"
-                :disable="item.soldOut || (isFull(group) && !builder.options.value.has(item.id))"
-                @update:model-value="builder.toggleOption(item.id)"
-              >
-                <span class="option__name">{{ item.name }}</span>
-                <span v-if="priceOf(item.priceCents)" class="option__price">
-                  {{ priceOf(item.priceCents) }}
-                </span>
-                <SoldOutBadge v-if="item.soldOut" />
-              </q-checkbox>
-            </div>
-          </div>
-        </section>
-      </q-card-section>
+            </li>
+            <li v-for="item in group.items" :key="item.id">
+              <UiChoice
+                type="radio"
+                :name="group.id"
+                :label="item.name"
+                v-bind="priceProps(item.priceCents)"
+                :checked="builder.options.value.has(item.id)"
+                :sold-out="item.soldOut"
+                @change="builder.toggleOption(item.id)"
+              />
+            </li>
+          </template>
+          <template v-else>
+            <li v-for="item in group.items" :key="item.id">
+              <UiChoice
+                type="checkbox"
+                :name="group.id"
+                :label="item.name"
+                v-bind="priceProps(item.priceCents)"
+                :checked="builder.options.value.has(item.id)"
+                :sold-out="item.soldOut"
+                :limit-reached="isFull(group)"
+                @change="builder.toggleOption(item.id)"
+              />
+            </li>
+          </template>
+        </ul>
+      </fieldset>
 
-      <q-card-section class="dialog__footer">
-        <q-banner v-if="message" class="q-mb-sm" dense rounded role="alert">
-          {{ message }}
-        </q-banner>
-        <q-btn
-          class="full-width"
-          unelevated
-          no-caps
-          color="primary"
-          size="lg"
-          :disable="totalCents === null || sending"
-          :loading="sending"
-          @click="add"
-        >
-          <span>Adicionar</span>
-          {{ ' ' }}
-          <span v-if="totalCents !== null" class="q-ml-sm">{{ formatCents(totalCents) }}</span>
-        </q-btn>
-      </q-card-section>
-    </q-card>
-  </q-dialog>
+      <div class="quantity">
+        <span class="quantity__label">Quantidade</span>
+        <UiQuantity v-model="quantity" label="Quantidade" :min="1" :max="MAX_ITEM_QUANTITY" />
+      </div>
+    </template>
+
+    <template #footer>
+      <UiAlert v-if="message" kind="error" class="alert">{{ message }}</UiAlert>
+      <UiActionBar
+        label="Adicionar"
+        :count="quantity"
+        :cents="totalCents ?? 0"
+        :disabled="totalCents === null"
+        :loading="sending"
+        v-bind="disabledReason ? { disabledReason } : {}"
+        @click="add"
+      />
+    </template>
+  </UiLayer>
 </template>
 
 <style scoped>
-.dialog {
+.photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
   width: 100%;
-  max-width: 640px;
+  overflow: hidden;
+  border-radius: var(--ff-radius-lg);
 }
 
-.dialog__heading {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.photo__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.dialog__title {
-  margin: 0;
-  font-size: 1.25rem;
+.photo__initial {
+  font-family: var(--ff-font-display);
+  font-size: 48px;
   font-weight: 700;
-  line-height: 1.4;
+  color: var(--ff-ink-2);
 }
 
-.dialog__description {
-  margin: 4px 0 0;
-  color: var(--ff-color-text-muted);
-}
-
-.dialog__body {
-  padding-top: 0;
+.description {
+  margin: var(--ff-space-3) 0 0;
+  color: var(--ff-ink-2);
+  overflow-wrap: anywhere;
 }
 
 .group {
-  margin-bottom: 16px;
+  min-width: 0;
+  margin: var(--ff-space-5) 0 0;
+  padding: 0;
+  border: 0;
 }
 
 .group__title {
-  margin: 0;
-  font-size: 1.05rem;
+  padding: 0;
+  font-size: 20px;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 28px;
 }
 
 .group__hint {
-  margin: 0 0 8px;
-  color: var(--ff-color-text-muted);
+  margin: 0 0 var(--ff-space-2);
+  color: var(--ff-ink-2);
+  font-size: 14px;
+  line-height: 20px;
 }
 
-.option {
-  margin-bottom: 8px;
-  padding: 4px 8px;
-  border: 1px solid var(--ff-color-border);
-  border-radius: 12px;
-  background: var(--ff-color-surface);
-  overflow-wrap: anywhere;
+.group__list {
+  display: grid;
+  gap: var(--ff-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.option__control {
+.quantity {
   display: flex;
-}
-
-.option__control :deep(.q-radio__label),
-.option__control :deep(.q-checkbox__label) {
-  display: flex;
-  flex: 1;
   align-items: center;
-  gap: 12px;
-  min-width: 0;
+  justify-content: space-between;
+  margin-top: var(--ff-space-5);
+  font-weight: 700;
 }
 
-.option__name {
-  flex: 1;
-}
-
-.option__price {
-  flex: 0 0 auto;
-  font-weight: 500;
-}
-
-.dialog__footer {
-  border-top: 1px solid var(--ff-color-border);
+.alert {
+  margin-bottom: var(--ff-space-2);
 }
 </style>
