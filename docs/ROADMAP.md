@@ -193,8 +193,8 @@ Spec aprovada em 07/12/2026 (PR #123). Uma tarefa é liberada quando a spec est�
 | 3 | [`cupons/api-admin`](specs/008/cupons-api-admin.md) | cupons | 1, 2 | Sonnet | | **Concluída (PR #126)** |
 | 4 | [`pedidos/cupom`](specs/008/pedidos-cupom.md) | pedidos | 3 | Sonnet | ✔ | Em revisão |
 | 5 | [`admin/cupons`](specs/008/admin-cupons.md) | admin | 3 | Sonnet | | Em revisão |
-| 6 | `loja/cupom-checkout` | loja | 4 | Sonnet | | Bloqueada |
-| 7 | `admin/desconto-pedido` | admin | 4 | Haiku ou Sonnet | | Bloqueada |
+| 6 | [`loja/cupom-checkout`](specs/008/loja-cupom-checkout.md) | loja | 4 | Sonnet | | Bloqueada |
+| 7 | [`admin/desconto-pedido`](specs/008/admin-desconto-pedido.md) | admin | 4 | Haiku ou Sonnet | | Bloqueada |
 | 8 | `loja/faixa-cupom` | loja | 6 | Sonnet | | Bloqueada |
 | 9 | `cupons/aceite` | cupons | 5, 7, 8 | Sonnet | ✔ | Bloqueada |
 
