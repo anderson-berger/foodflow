@@ -46,6 +46,27 @@ export interface CatalogSettings {
   version: Generated<number>;
 }
 
+export interface Coupons {
+  active: Generated<boolean>;
+  amountCents: number | null;
+  archivedAt: Timestamp | null;
+  code: string;
+  createdAt: Generated<Timestamp>;
+  endsOn: Timestamp | null;
+  featured: Generated<boolean>;
+  firstOrderOnly: Generated<boolean>;
+  id: string;
+  kind: string;
+  maxUses: number | null;
+  maxUsesPerPhone: number | null;
+  minOrderCents: Generated<number>;
+  percent: number | null;
+  startsOn: Timestamp | null;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
 export interface MembershipUnits {
   createdAt: Generated<Timestamp>;
   membershipId: string;
@@ -114,10 +135,13 @@ export interface Orders {
   autoCancelAt: Timestamp | null;
   changeForCents: number | null;
   channel: Generated<string>;
+  couponCode: string | null;
+  couponId: string | null;
   createdAt: Generated<Timestamp>;
   customerName: string;
   customerPhone: string;
   deliveryFeeCents: Generated<number>;
+  discountCents: Generated<number>;
   finishedAt: Timestamp | null;
   fulfillment: string;
   id: string;
@@ -429,6 +453,7 @@ export interface DB {
   accounts: Accounts;
   authThrottle: AuthThrottle;
   catalogSettings: CatalogSettings;
+  coupons: Coupons;
   membershipUnits: MembershipUnits;
   optionGroups: OptionGroups;
   optionItemPrices: OptionItemPrices;
