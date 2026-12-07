@@ -61,7 +61,7 @@ Coluna "Hoje": o que já está na `main` em 02/12/2026.
 | Produtos simples | Bebidas, sobremesas etc., com variações (lata, 2 L) e adicionais | Não existe |
 | Carrinho | Persistente no aparelho; editar, remover, desfazer | Só em memória |
 | Funcionamento | Aberta ou fechada pelo horário, tempo estimado, pedido mínimo | Não existe |
-| Cupom | Aplicado no carrinho, com o motivo claro quando não vale | Não existe |
+| Cupom | Aplicado no checkout (decisão 138), com o motivo claro quando não vale | Não existe |
 | Cashback | Mostra quanto o pedido rende e o saldo; usar o saldo pede o código por SMS (H10) | Não existe |
 | Checkout | Ver o fluxo, passo 3 | Não existe |
 | Acompanhamento | Página do pedido por link, atualizada sozinha | Não existe |

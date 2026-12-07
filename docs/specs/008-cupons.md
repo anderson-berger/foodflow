@@ -1,6 +1,6 @@
 # Spec 008 — Cupons
 
-> Épico: Loja · Versão: rascunho (07/12/2026) · Status: **em revisão** (decisões 130 a 133 no estudo; 134 a 142 aprovadas com esta spec)
+> Épico: Loja · Versão: 1 (07/12/2026) · Status: **aprovada** ("Como funciona" e decisões 134 a 142 em 07/12/2026; 130 a 133 no estudo)
 > Gabarito: Spec 000 (Unidades), 006 e 007. Tudo que esta spec não diz segue a 000.
 > Roteiro: [`ROADMAP.md`](../ROADMAP.md), Marco 2, item 7. Escopo do produto: [`produto-v1.md`](../produto-v1.md), H3. Estudo: [`008/estudo.md`](008/estudo.md).
 > Tarefas em [`008/README.md`](008/README.md).
@@ -33,7 +33,7 @@ O restaurante cria e divulga cupons sem pedir nada a nós, e o cliente usa o cup
 | 132 | Primeiro pedido e limite por telefone usam o telefone sem confirmação; risco aceito na v1 |
 | 133 | A faixa de divulgação entra nesta spec, com o ajuste do token de cor |
 
-### 3.2 Para aprovar com esta spec
+### 3.2 Aprovadas com esta spec (07/12/2026)
 
 | # | Decisão | Por quê | Alternativa descartada |
 |---|---|---|---|
@@ -97,15 +97,15 @@ A migration troca um check do `orders`. Em stage e prod ainda não há pedidos: 
 // packages/contracts/src/coupons.ts
 export const CouponCode = z.string().transform(normalize).pipe(z.string().regex(/^[A-Z0-9]{3,20}$/));
 export const CouponRule = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('percent'), percent: z.number().int().min(1).max(99) }),
-  z.object({ kind: z.literal('fixed'), amountCents: z.number().int().min(1).max(100_000) }),
-]).and(z.object({ minOrderCents: cents.max(10_000_000) }));
+  z.object({ kind: z.literal('percent'), percent: z.number().int().min(1).max(99), minOrderCents }),
+  z.object({ kind: z.literal('fixed'), amountCents: z.number().int().min(1).max(100_000), minOrderCents }),
+]).refine(/* no fixed, minOrderCents > amountCents (135) */);
 
 /** C8. Pura: a API e a loja usam a mesma. */
 export function couponDiscount(rule: CouponRule, subtotalCents: number):
   { ok: true; discountCents: number } | { ok: false; reason: 'coupon_min_order' };
 
-export const PublicCoupon = CouponRule.and(z.object({ code: z.string(), firstOrderOnly: z.boolean(), endsOn: z.iso.date().nullable() }));
+export const PublicCoupon = z.object({ code: z.string(), rule: CouponRule, firstOrderOnly: z.boolean(), endsOn: z.iso.date().nullable() });
 export const CheckCouponInput = z.object({ code: CouponCode, phone: CustomerPhone.optional() });
 
 export const StaffCoupon = z.object({ id, code, rule, startsOn, endsOn, maxUses, maxUsesPerPhone,
@@ -167,7 +167,7 @@ export const UpdateCouponInput = CreateCouponInput.partial().extend({ version: i
 - O telefone sem confirmação (132) é o risco aceito: alguém pode repetir um cupom de primeiro pedido com outro número. O limite total segura o estrago.
 - A matriz de papéis ganha `coupons.manage`. Atendente, cozinha e entregador recebem `403` nas rotas `/staff/coupons`.
 
-## 12. Critérios de aceite (rascunho)
+## 12. Critérios de aceite
 
 | # | Caso | Esperado |
 |---|---|---|
