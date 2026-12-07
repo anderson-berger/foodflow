@@ -176,7 +176,7 @@ Spec v2 aprovada (PR #102). Uma tarefa é liberada quando a spec está aprovada,
 | 11 | [`loja/montador-adicionais`](specs/003/loja-montador-adicionais.md) | loja | 10 | Sonnet | | **Concluída (PR #114)** |
 | 12 | [`loja/carrinho`](specs/003/loja-carrinho.md) | loja | 3, 8, 11 | Sonnet | ✔ | **Concluída (PR #115)** |
 | 13 | [`loja/checkout`](specs/003/loja-checkout.md) | loja | 6 | Sonnet | | **Concluída (PR #116)** |
-| 14 | [`loja/acompanhamento`](specs/003/loja-acompanhamento.md) | loja | 6 | Haiku ou Sonnet | | Em execução |
+| 14 | [`loja/acompanhamento`](specs/003/loja-acompanhamento.md) | loja | 6 | Haiku ou Sonnet | | Em revisão |
 | 15 | `loja/aceite-balcao` | loja | 7 a 14 | Sonnet | ✔ | Bloqueada |
 
 **A 003b + 003c termina quando:** os critérios das seções 6.7 e 7.3 da spec passam.
