@@ -1,116 +1,88 @@
 <script setup lang="ts">
 // Os destaques no alto da loja (spec 004, D12): sabores levam ao montador, produtos ao diálogo.
-import type { PublicProductCatalog } from '@foodflow/contracts';
-import { RouterLink } from 'vue-router';
+// Uma faixa rolável de cards em coluna (spec 003, 7.1; decisão 128).
+import type { PublicPizzaCatalog, PublicProductCatalog } from '@foodflow/contracts';
 import type { FeaturedItem } from '@foodflow/store-core';
-import SoldOutBadge from '../../../components/SoldOutBadge.vue';
+import FlavorCard from '../../pizza-builder/components/FlavorCard.vue';
 import ProductCard from './ProductCard.vue';
 
-defineProps<{ items: FeaturedItem[]; products: PublicProductCatalog }>();
+defineProps<{
+  items: FeaturedItem[];
+  products: PublicProductCatalog;
+  /** Os sabores em destaque mostram preço e faixa a partir dele. */
+  pizza: PublicPizzaCatalog | null;
+}>();
 defineEmits<{ open: [productId: string] }>();
 </script>
 
 <template>
   <section aria-labelledby="featured-title">
-    <h2 id="featured-title" class="featured__title">Destaques</h2>
-    <template
-      v-for="item in items"
-      :key="item.kind === 'flavor' ? item.flavor.id : item.product.id"
-    >
-      <component
-        :is="item.flavor.soldOut ? 'div' : RouterLink"
-        v-if="item.kind === 'flavor'"
-        class="featured__flavor"
-        v-bind="
-          item.flavor.soldOut
-            ? { 'aria-disabled': 'true' }
-            : { to: { path: '/montar', query: { sabor: item.flavor.id } } }
-        "
+    <h2 id="featured-title" class="featured__title" tabindex="-1">Destaques</h2>
+    <div class="featured__strip">
+      <template
+        v-for="item in items"
+        :key="item.kind === 'flavor' ? item.flavor.id : item.product.id"
       >
-        <span class="featured__text">
-          <span class="featured__heading">
-            <span class="featured__name">{{ item.flavor.name }}</span>
-            <SoldOutBadge v-if="item.flavor.soldOut" />
-          </span>
-          <span v-if="item.flavor.description" class="featured__description">
-            {{ item.flavor.description }}
-          </span>
-        </span>
-        <img
-          v-if="item.flavor.photoUrl"
-          class="featured__photo"
-          :src="item.flavor.photoUrl"
-          alt=""
-          width="80"
-          height="80"
-          loading="lazy"
-        />
-      </component>
-      <ProductCard
-        v-else
-        :catalog="products"
-        :product="item.product"
-        @open="$emit('open', $event)"
-      />
-    </template>
+        <div v-if="item.kind === 'flavor' && pizza" class="featured__item">
+          <FlavorCard :catalog="pizza" :flavor="item.flavor" layout="column" />
+        </div>
+        <div v-else-if="item.kind === 'product'" class="featured__item">
+          <ProductCard
+            :catalog="products"
+            :product="item.product"
+            layout="column"
+            @open="$emit('open', $event)"
+          />
+        </div>
+      </template>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .featured__title {
-  margin: 24px 0 12px;
-  font-size: 1.25rem;
+  /* As abas ficam fixas no topo: o título não pode parar embaixo delas. */
+  scroll-margin-top: 64px;
+  margin: var(--ff-space-6) 0 var(--ff-space-3);
+  color: var(--ff-ink);
+  font-family: var(--ff-font-display);
+  font-size: 24px;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 28px;
 }
-
-.featured__flavor {
+.featured__title:focus {
+  outline: none;
+}
+.featured__strip {
   display: flex;
-  gap: 12px;
-  margin-bottom: 12px;
-  padding: 16px;
-  border: 1px solid var(--ff-color-border);
-  border-radius: 12px;
-  background: var(--ff-color-surface);
-  color: inherit;
-  text-decoration: none;
-  overflow-wrap: anywhere;
+  gap: var(--ff-space-3);
+  /* No celular, a faixa vai até a borda direita: o último card cortado mostra que rola. */
+  margin-right: calc(-1 * var(--ff-space-4));
+  /* Folga para a sombra dos cards não ser cortada. */
+  padding: var(--ff-space-1) var(--ff-space-4) var(--ff-space-2) var(--ff-space-1);
+  margin-left: calc(-1 * var(--ff-space-1));
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
 }
-
-.featured__text {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
+.featured__strip::-webkit-scrollbar {
+  display: none;
 }
-
-.featured__photo {
-  flex: 0 0 auto;
-  width: 80px;
-  height: 80px;
-  border-radius: 12px;
-  object-fit: cover;
+.featured__item {
+  flex: none;
+  width: 200px;
+  scroll-snap-align: start;
 }
-
-.featured__flavor[aria-disabled='true'] {
-  opacity: 0.7;
+.featured__item > :deep(.ui-card) {
+  height: 100%;
 }
-
-.featured__heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.featured__name {
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.5;
-}
-
-.featured__description {
-  color: var(--ff-color-text-muted);
+@media (min-width: 1024px) {
+  .featured__strip {
+    margin-right: calc(-1 * var(--ff-space-1));
+    padding-right: var(--ff-space-1);
+  }
+  .featured__item {
+    width: 240px;
+  }
 }
 </style>

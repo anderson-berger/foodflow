@@ -49,8 +49,9 @@ function card(region: string, name: string) {
   const section = all('section[aria-labelledby]').find(
     (candidate) => text(get('h2', candidate)) === region,
   )!;
-  return [...section.querySelectorAll<HTMLElement>('button')].find((b) =>
-    text(b).startsWith(name),
+  // O nome acessível (aria-labelledby): sem foto, o texto do botão começa pela inicial.
+  return [...section.querySelectorAll<HTMLElement>('button')].find(
+    (b) => text(document.getElementById(b.getAttribute('aria-labelledby') ?? '') ?? b) === name,
   )!;
 }
 

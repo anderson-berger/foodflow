@@ -121,10 +121,10 @@ describe('fotos', () => {
     const img = get('img', calabresa);
     expect(img.getAttribute('src')).toBe(PHOTO);
     expect(img.getAttribute('loading')).toBe('lazy');
-    expect(all('.flavor__dot', calabresa)).toHaveLength(0);
+    expect(all('svg[role="img"]', calabresa)).toHaveLength(0);
     const other = items.find((item) => !text(item).startsWith('Calabresa'))!;
     expect(all('img', other)).toHaveLength(0);
-    expect(all('.flavor__dot', other)).toHaveLength(1);
+    expect(all('svg[role="img"]', other)).toHaveLength(1);
   });
 
   it('L6: o sabor em destaque com photoUrl tem o img; sem foto, nenhum', async () => {

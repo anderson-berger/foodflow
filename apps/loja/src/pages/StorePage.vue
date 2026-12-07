@@ -7,9 +7,12 @@ import {
 import { QIcon } from 'quasar';
 import { computed, onMounted, onUnmounted, shallowRef } from 'vue';
 import ClosedBanner from '../modules/store/components/ClosedBanner.vue';
+import CategoryTabs from '../modules/store/components/CategoryTabs.vue';
 import ConditionsBar from '../modules/store/components/ConditionsBar.vue';
 import HoursDialog from '../modules/store/components/HoursDialog.vue';
 import StoreHeader from '../modules/store/components/StoreHeader.vue';
+import StoreSkeleton from '../modules/store/components/StoreSkeleton.vue';
+import StoreUnits from '../modules/store/components/StoreUnits.vue';
 import BuilderBanner from '../modules/pizza-builder/components/BuilderBanner.vue';
 import CartBar from '../modules/pizza-builder/components/CartBar.vue';
 import FlavorMenuList from '../modules/pizza-builder/components/FlavorMenuList.vue';
@@ -44,8 +47,24 @@ const openProductId = shallowRef<string | null>(null);
 /** Zero sem tamanho ativo: aí nem o banner nem o cardápio de pizzas aparecem. */
 const maxFlavors = computed(() => (storefront.catalog ? maxFlavorsOf(storefront.catalog) : 0));
 
-/** 10 ou 11 dígitos: (11) 3333-4444 ou (11) 98765-4321. */
-const formatPhone = (phone: string) => phone.replace(/^(\d{2})(\d+)(\d{4})$/, '($1) $2-$3');
+/** As seções do cardápio na ordem da página; o id é o do h2 de cada uma. */
+const tabs = computed(() => {
+  const sections: { id: string; label: string }[] = [];
+  if (storefront.products && featured.value.length > 0) {
+    sections.push({ id: 'featured-title', label: 'Destaques' });
+  }
+  if (maxFlavors.value > 0 && storefront.catalog) {
+    const categories = new Set(storefront.catalog.flavors.map((flavor) => flavor.category));
+    if (categories.has('savory')) sections.push({ id: 'pizza-savory-title', label: 'Pizzas' });
+    if (categories.has('sweet')) {
+      sections.push({ id: 'pizza-sweet-title', label: 'Pizzas doces' });
+    }
+  }
+  for (const category of storefront.products?.categories ?? []) {
+    sections.push({ id: `category-${category.id}`, label: category.name });
+  }
+  return sections;
+});
 
 // O estado de aberta vem da API: a página só relê a loja de tempos em tempos.
 const RELOAD_MS = 60_000;
@@ -109,10 +128,12 @@ onUnmounted(() => clearInterval(timer));
           </template>
         </div>
         <div class="store__body">
+          <CategoryTabs :sections="tabs" />
           <FeaturedList
             v-if="storefront.products && featured.length > 0"
             :items="featured"
             :products="storefront.products"
+            :pizza="storefront.catalog"
             @open="openProductId = $event"
           />
           <template v-if="maxFlavors > 0">
@@ -121,37 +142,22 @@ onUnmounted(() => clearInterval(timer));
           </template>
           <template v-if="storefront.products">
             <ProductSection
-              v-for="category in storefront.products.categories"
+              v-for="(category, index) in storefront.products.categories"
               :key="category.id"
               :catalog="storefront.products"
               :category="category"
+              :index="index"
               @open="openProductId = $event"
             />
           </template>
-
-          <h2 class="store__title">Nossas unidades</h2>
-          <p v-if="storefront.store.units.length === 0">Nenhuma unidade disponível no momento.</p>
-          <ul v-else class="store__units">
-            <li v-for="unit in storefront.store.units" :key="unit.id" class="unit">
-              <div class="unit__header">
-                <h2 class="unit__name">{{ unit.name }}</h2>
-                <span :class="['unit__status', unit.isOpen ? 'unit__status--open' : '']">
-                  {{ unit.isOpen ? 'Aberta agora' : 'Fechada' }}
-                </span>
-              </div>
-              <p v-if="unit.addressLine" class="unit__detail">{{ unit.addressLine }}</p>
-              <p v-if="unit.phone" class="unit__detail">
-                <a :href="`tel:+55${unit.phone}`">{{ formatPhone(unit.phone) }}</a>
-              </p>
-            </li>
-          </ul>
+          <StoreUnits :units="storefront.store.units" />
         </div>
         <ProductDialog :product-id="openProductId" @close="openProductId = null" />
       </q-page>
 
       <!-- idle e loading -->
-      <q-page v-else class="flex flex-center">
-        <q-spinner color="primary" size="3em" aria-label="Carregando" />
+      <q-page v-else>
+        <StoreSkeleton />
       </q-page>
     </q-page-container>
     <CartBar v-if="storefront.status === 'ready'" />
@@ -170,10 +176,9 @@ onUnmounted(() => clearInterval(timer));
   margin-bottom: var(--ff-space-5);
 }
 
-/* O corpo (cardápio e unidades) continua estreito até a loja/cardapio. */
+/* No celular o corpo ocupa a largura toda; no desktop, uma coluna de 816 px
+   (1200 menos a coluna do carrinho de 360 px e o vão de 24 px). */
 .store__body {
-  max-width: 640px;
-  margin: 0 auto;
   padding-bottom: var(--ff-space-4);
 }
 
@@ -206,65 +211,10 @@ onUnmounted(() => clearInterval(timer));
   .store {
     padding: 0 var(--ff-space-6);
   }
-}
 
-.store__title {
-  margin: 24px 0 12px;
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.store__units {
-  padding: 0;
-  list-style: none;
-}
-
-.unit {
-  margin-bottom: 12px;
-  padding: 16px;
-  border: 1px solid var(--ff-color-border);
-  border-radius: 8px;
-  background: var(--ff-color-surface);
-  /* Um nome sem espaços não pode alargar a página. */
-  overflow-wrap: anywhere;
-}
-
-.unit__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.unit__name {
-  margin: 0;
-  font-size: 1.15rem;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.unit__status {
-  flex-shrink: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--ff-color-closed-background);
-  color: var(--ff-color-closed-text);
-  font-size: 0.85rem;
-  font-weight: 500;
-}
-
-.unit__status--open {
-  background: var(--ff-color-open-background);
-  color: var(--ff-color-open-text);
-}
-
-.unit__detail {
-  margin: 6px 0 0;
-  color: var(--ff-color-text-muted);
-}
-
-.unit__detail a {
-  color: inherit;
+  .store__body {
+    max-width: 816px;
+    margin: 0 auto;
+  }
 }
 </style>

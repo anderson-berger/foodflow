@@ -1,10 +1,10 @@
 // UiProductCard, UiProductCardSkeleton e UiActionBar (loja/componentes-camadas, C1 a C3).
-import type { App } from 'vue';
+import { h, type App } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import UiActionBar from '../../ui/UiActionBar.vue';
 import UiProductCard from '../../ui/UiProductCard.vue';
 import UiProductCardSkeleton from '../../ui/UiProductCardSkeleton.vue';
-import { all, get, mountUi, text } from '../helpers';
+import { all, get, mountPage, mountUi, text } from '../helpers';
 
 let app: App | undefined;
 afterEach(() => {
@@ -53,6 +53,36 @@ describe('UiProductCard', () => {
     expect(hidden.some((el) => el.querySelector('i') !== null)).toBe(true);
     expect(all('img')).toHaveLength(0);
     expect(text(button)).toContain('desenho');
+  });
+
+  it('K1: com `to`, um link com o href da rota e o nome acessível; sem emitir select', async () => {
+    const onSelect = vi.fn();
+    ({ app } = await mountPage({
+      render: () =>
+        h(UiProductCard, { ...card, to: { path: '/montar', query: { sabor: 'f1' } }, onSelect }),
+    }));
+    const link = get('a');
+    expect(link.getAttribute('href')).toBe('/montar?sabor=f1');
+    const label = document.getElementById(link.getAttribute('aria-labelledby') ?? '');
+    expect(label?.textContent).toBe('Calabresa');
+    expect(all('button')).toHaveLength(0);
+    link.click();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('K1: com `to` e indisponível, nenhum link; aria-disabled com o motivo', async () => {
+    ({ app } = await mountPage({
+      render: () =>
+        h(UiProductCard, {
+          ...card,
+          to: { path: '/montar', query: { sabor: 'f1' } },
+          unavailable: 'Esgotado hoje',
+        }),
+    }));
+    expect(all('a')).toHaveLength(0);
+    const off = get('[aria-disabled="true"]');
+    const details = document.getElementById(off.getAttribute('aria-describedby') ?? '');
+    expect(text(details ?? undefined)).toContain('Esgotado hoje');
   });
 
   it('com foto, a imagem é decorativa e carrega sob demanda', async () => {
