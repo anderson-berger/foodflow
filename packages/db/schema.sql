@@ -82,6 +82,45 @@ ALTER TABLE ONLY public.catalog_settings FORCE ROW LEVEL SECURITY;
 
 
 --
+-- Name: coupons; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.coupons (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    code text NOT NULL,
+    kind text NOT NULL,
+    percent integer,
+    amount_cents integer,
+    min_order_cents integer DEFAULT 0 NOT NULL,
+    starts_on date,
+    ends_on date,
+    max_uses integer,
+    max_uses_per_phone integer,
+    first_order_only boolean DEFAULT false NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    featured boolean DEFAULT false NOT NULL,
+    archived_at timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT coupons_amount_cents_check CHECK (((amount_cents >= 1) AND (amount_cents <= 100000))),
+    CONSTRAINT coupons_code_check CHECK ((code ~ '^[A-Z0-9]{3,20}$'::text)),
+    CONSTRAINT coupons_dates_check CHECK (((starts_on IS NULL) OR (ends_on IS NULL) OR (starts_on <= ends_on))),
+    CONSTRAINT coupons_featured_check CHECK (((NOT featured) OR (archived_at IS NULL))),
+    CONSTRAINT coupons_fixed_min_check CHECK (((kind <> 'fixed'::text) OR (min_order_cents > amount_cents))),
+    CONSTRAINT coupons_kind_check CHECK ((kind = ANY (ARRAY['percent'::text, 'fixed'::text]))),
+    CONSTRAINT coupons_max_uses_check CHECK (((max_uses >= 1) AND (max_uses <= 100000))),
+    CONSTRAINT coupons_max_uses_per_phone_check CHECK (((max_uses_per_phone >= 1) AND (max_uses_per_phone <= 100000))),
+    CONSTRAINT coupons_min_order_cents_check CHECK (((min_order_cents >= 0) AND (min_order_cents <= 10000000))),
+    CONSTRAINT coupons_percent_check CHECK (((percent >= 1) AND (percent <= 99))),
+    CONSTRAINT coupons_rule_check CHECK ((((kind = 'percent'::text) AND (percent IS NOT NULL) AND (amount_cents IS NULL)) OR ((kind = 'fixed'::text) AND (amount_cents IS NOT NULL) AND (percent IS NULL))))
+);
+
+ALTER TABLE ONLY public.coupons FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: membership_units; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -234,16 +273,22 @@ CREATE TABLE public.orders (
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    coupon_id uuid,
+    coupon_code text,
+    discount_cents integer DEFAULT 0 NOT NULL,
     CONSTRAINT orders_accepted_check CHECK (((status = ANY (ARRAY['pending'::text, 'rejected'::text, 'cancelled'::text])) OR (accepted_at IS NOT NULL))),
     CONSTRAINT orders_address_details_check CHECK ((length(address_details) <= 200)),
     CONSTRAINT orders_address_line_check CHECK (((length(address_line) >= 5) AND (length(address_line) <= 200))),
     CONSTRAINT orders_change_check CHECK (((change_for_cents IS NULL) OR ((payment_method = 'cash'::text) AND (change_for_cents >= total_cents)))),
     CONSTRAINT orders_change_for_cents_check CHECK (((change_for_cents >= 0) AND (change_for_cents <= 10000000))),
     CONSTRAINT orders_channel_check CHECK ((channel = ANY (ARRAY['storefront'::text, 'pos'::text, 'whatsapp'::text, 'ifood'::text]))),
+    CONSTRAINT orders_coupon_check CHECK (((coupon_id IS NULL) = (coupon_code IS NULL))),
+    CONSTRAINT orders_coupon_code_check CHECK ((coupon_code ~ '^[A-Z0-9]{3,20}$'::text)),
     CONSTRAINT orders_customer_name_check CHECK (((length(customer_name) >= 2) AND (length(customer_name) <= 80))),
     CONSTRAINT orders_customer_phone_check CHECK ((customer_phone ~ '^\d{10,11}$'::text)),
     CONSTRAINT orders_delivery_address_check CHECK (((fulfillment = 'pickup'::text) OR (address_line IS NOT NULL))),
     CONSTRAINT orders_delivery_fee_cents_check CHECK (((delivery_fee_cents >= 0) AND (delivery_fee_cents <= 100000))),
+    CONSTRAINT orders_discount_check CHECK ((((coupon_id IS NULL) AND (discount_cents = 0)) OR ((coupon_id IS NOT NULL) AND (discount_cents > 0) AND (discount_cents < subtotal_cents)))),
     CONSTRAINT orders_finished_check CHECK (((status = ANY (ARRAY['completed'::text, 'rejected'::text, 'cancelled'::text])) = (finished_at IS NOT NULL))),
     CONSTRAINT orders_fulfillment_check CHECK ((fulfillment = ANY (ARRAY['delivery'::text, 'pickup'::text]))),
     CONSTRAINT orders_minutes_check CHECK ((minutes_min <= minutes_max)),
@@ -263,7 +308,7 @@ CREATE TABLE public.orders (
     CONSTRAINT orders_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text, 'preparing'::text, 'ready'::text, 'out_for_delivery'::text, 'completed'::text, 'rejected'::text, 'cancelled'::text]))),
     CONSTRAINT orders_status_reason_check CHECK (((length(status_reason) >= 3) AND (length(status_reason) <= 200))),
     CONSTRAINT orders_subtotal_cents_check CHECK ((subtotal_cents >= 0)),
-    CONSTRAINT orders_total_check CHECK ((total_cents = (subtotal_cents + delivery_fee_cents))),
+    CONSTRAINT orders_total_check CHECK ((total_cents = ((subtotal_cents + delivery_fee_cents) - discount_cents))),
     CONSTRAINT orders_tracking_token_hash_check CHECK ((length(tracking_token_hash) = 32))
 );
 
@@ -806,6 +851,22 @@ ALTER TABLE ONLY public.catalog_settings
 
 
 --
+-- Name: coupons coupons_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coupons
+    ADD CONSTRAINT coupons_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: coupons coupons_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coupons
+    ADD CONSTRAINT coupons_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
 -- Name: membership_units membership_units_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1222,6 +1283,20 @@ ALTER TABLE ONLY public.units
 
 
 --
+-- Name: coupons_code_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX coupons_code_key ON public.coupons USING btree (tenant_id, code) WHERE (archived_at IS NULL);
+
+
+--
+-- Name: coupons_featured_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX coupons_featured_key ON public.coupons USING btree (tenant_id) WHERE featured;
+
+
+--
 -- Name: option_item_prices_size_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1233,6 +1308,13 @@ CREATE INDEX option_item_prices_size_idx ON public.option_item_prices USING btre
 --
 
 CREATE INDEX option_items_group_idx ON public.option_items USING btree (tenant_id, group_id);
+
+
+--
+-- Name: orders_coupon_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX orders_coupon_idx ON public.orders USING btree (tenant_id, coupon_id) WHERE (coupon_id IS NOT NULL);
 
 
 --
@@ -1328,6 +1410,14 @@ ALTER TABLE ONLY public.catalog_settings
 
 
 --
+-- Name: coupons coupons_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coupons
+    ADD CONSTRAINT coupons_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
 -- Name: membership_units membership_units_tenant_id_membership_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1389,6 +1479,14 @@ ALTER TABLE ONLY public.option_items
 
 ALTER TABLE ONLY public.order_items
     ADD CONSTRAINT order_items_tenant_id_order_id_fkey FOREIGN KEY (tenant_id, order_id) REFERENCES public.orders(tenant_id, id);
+
+
+--
+-- Name: orders orders_coupon_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.orders
+    ADD CONSTRAINT orders_coupon_fkey FOREIGN KEY (tenant_id, coupon_id) REFERENCES public.coupons(tenant_id, id);
 
 
 --
@@ -1646,6 +1744,12 @@ ALTER TABLE ONLY public.units
 ALTER TABLE public.catalog_settings ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: coupons; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.coupons ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: membership_units; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -1765,6 +1869,13 @@ ALTER TABLE public.tenant_appearance ENABLE ROW LEVEL SECURITY;
 --
 
 CREATE POLICY tenant_isolation ON public.catalog_settings USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: coupons tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.coupons USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
 
 
 --
@@ -1989,4 +2100,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261220000001'),
     ('20261230000001'),
     ('20261231000001'),
-    ('20270101000001');
+    ('20270101000001'),
+    ('20270102000001');
