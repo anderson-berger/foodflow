@@ -96,7 +96,7 @@ describe('T8. Pix pendente', () => {
     expect((get('input[readonly]') as HTMLInputElement).value).toBe('000201PIX');
     expect(text()).toContain('Depois de pagar, envie o comprovante pelo WhatsApp do restaurante');
     all('button')
-      .find((b) => text(b) === 'Copiar')!
+      .find((b) => ['Copiar', 'Copiar Enviando'].includes(text(b)))!
       .click();
     await settle();
 

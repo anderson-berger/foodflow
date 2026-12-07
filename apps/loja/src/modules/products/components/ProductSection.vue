@@ -3,6 +3,7 @@
 import type { PublicProductCatalog } from '@foodflow/contracts';
 import { useQuasar } from 'quasar';
 import { computed } from 'vue';
+import { toneOfCategory } from '../tone';
 import ProductCard from './ProductCard.vue';
 
 const props = defineProps<{
@@ -14,9 +15,7 @@ const props = defineProps<{
 defineEmits<{ open: [productId: string] }>();
 
 const $q = useQuasar();
-// A categoria não diz o que é: o tom gira entre bebida, doce e pizza (provisório).
-const TONES = ['drink', 'sweet', 'pizza'] as const;
-const tone = computed(() => TONES[props.index % TONES.length] ?? 'pizza');
+const tone = computed(() => toneOfCategory(props.index));
 </script>
 
 <template>
