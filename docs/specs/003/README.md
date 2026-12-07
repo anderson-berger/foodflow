@@ -83,14 +83,22 @@ Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserç
 | 5 | [`loja/componentes-base`](loja-componentes-base.md) | loja | `UiButton`, `UiIconButton`, `UiQuantity`, `UiField`, `UiTextArea`, `UiChoice`, `UiChip`, `UiSegmented`, `UiBadge`, `UiStatus`, `UiPrice`; página `/_componentes` com os 3 temas | 4 | Sonnet | | 6.4, 6.7 |
 | 6 | [`loja/componentes-camadas`](loja-componentes-camadas.md) | loja | `UiProductCard`, `UiActionBar`, `UiToast`, `UiAlert`, `UiCartBar`, `UiEmpty`, `UiLayer` (sheet, modal, drawer, voltar fecha) | 5 | Sonnet | ✔ | 6.4, 6.7, 8 |
 | 7 | [`loja/topo-loja`](loja-topo-loja.md) | loja | Capa, logo, status, condições, horários em camada, aviso de fechada; loja não encontrada e erro de rede | 6 | Sonnet | | 7.2 |
-| 8 | `loja/cardapio` | loja | Abas de categoria fixas que marcam a seção visível, "Mais pedidos", seções com o card novo, skeleton | 7 | Sonnet | | 7.2 |
-| 9 | `loja/produto` | loja | Produto simples em camada, com quantidade e barra de ação | 3, 6 | Sonnet | | 7.2 |
-| 10 | `loja/montador-sabores` | loja | Página do montador: tamanho, sabores, pizza dividida ao vivo, "escolha qual sabor tirar" | 6 | Sonnet | | 7.2 |
-| 11 | `loja/montador-adicionais` | loja | Borda e adicionais por fração, resumo, barra de ação com o preço vivo | 10 | Sonnet | | 7.2 |
-| 12 | `loja/carrinho` | loja | Barra e sheet no celular, coluna fixa no desktop (loja e montador), quantidade e remover com Desfazer, vazio | 3, 8, 11 | Sonnet | ✔ | 7.1, 7.2 |
-| 13 | `loja/checkout` | loja | Checkout no Balcão; resumo na coluna da direita no desktop | 6 | Sonnet | | 7.2 |
-| 14 | `loja/acompanhamento` | loja | Página do pedido no Balcão: status, linha do tempo, itens, Pix | 6 | Haiku ou Sonnet | | 7.2 |
+| 8 | [`loja/cardapio`](loja-cardapio.md) | loja | Abas de categoria fixas que marcam a seção visível, "Mais pedidos", seções com o card novo, skeleton | 7 | Sonnet | | 7.2 |
+| 9 | [`loja/produto`](loja-produto.md) | loja | Produto simples em camada, com quantidade e barra de ação | 3, 6 | Sonnet | | 7.2 |
+| 10 | [`loja/montador-sabores`](loja-montador-sabores.md) | loja | Página do montador: tamanho, sabores, pizza dividida ao vivo, "escolha qual sabor tirar" | 6 | Sonnet | | 7.2 |
+| 11 | [`loja/montador-adicionais`](loja-montador-adicionais.md) | loja | Borda e adicionais por fração, resumo, barra de ação com o preço vivo | 10 | Sonnet | | 7.2 |
+| 12 | [`loja/carrinho`](loja-carrinho.md) | loja | Barra e sheet no celular, coluna fixa no desktop (loja e montador), quantidade e remover com Desfazer, vazio | 3, 8, 11 | Sonnet | ✔ | 7.1, 7.2 |
+| 13 | [`loja/checkout`](loja-checkout.md) | loja | Checkout no Balcão; resumo na coluna da direita no desktop | 6 | Sonnet | | 7.2 |
+| 14 | [`loja/acompanhamento`](loja-acompanhamento.md) | loja | Página do pedido no Balcão: status, linha do tempo, itens, Pix | 6 | Haiku ou Sonnet | | 7.2 |
 | 15 | `loja/aceite-balcao` | loja | E2E de desktop e do tema; Lighthouse local; apelidos apagados e lint do nome antigo; `iconSet` SVG do Quasar retirado (cerca de 7 KB gzip da primeira carga, medido na `loja/fontes-icones`), se nenhum componente do Quasar além do `QDialog` e do `QIcon` sobrar; `docs/domains/`; guia de demonstração | 7 a 14 | Sonnet | ✔ | 7.3, 9 |
+
+### Ajustes em relação à spec 003 (003c)
+
+1. **"Destaques", e não "Mais pedidos" (7.2).** A faixa mostra o que o dono marcou como destaque, não o que mais vende: a loja ainda não conta vendas. O título continua "Destaques" (`loja/cardapio`).
+2. **Observação do item fica fora da 003c (7.2).** O contrato aceita `notes` no item e a API grava, mas o núcleo não a guarda, e o painel e a comanda não a mostram: o texto do cliente se perderia. Vira uma tarefa própria depois da `pedidos/comanda` (núcleo, loja, painel e comanda juntos).
+3. **Props novas nos componentes, dentro das telas que pedem:** `UiProductCard` ganha `to` e o `priceCents` opcional, e o `UiBadge` ganha o tipo `tier` (`loja/cardapio`); `UiField` e `UiTextArea` ganham `name`, e o `UiChoice` ganha `value` (`loja/checkout`).
+4. **Carrinho no montador, no celular:** sem a barra do carrinho; o rodapé do montador é a ação principal (7.1). No desktop, a coluna aparece (`loja/carrinho`).
+5. **Arquivos escritos juntos.** Os arquivos das tarefas 8 a 14 vão num PR de docs só (`docs/003c-planos`), e não um a um na branch da tarefa anterior (decisão 98): assim as trilhas paralelas começam juntas. O arquivo da `loja/aceite-balcao` continua na branch da última tarefa da 003c.
 
 ### Ordem e paralelismo
 
