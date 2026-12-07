@@ -118,3 +118,4 @@ carrinho/quantidade ────────────────────
 | Recotar a quantidade falhar no meio | `carrinho/quantidade` | A quantidade volta e o erro aparece (spec, 6.6); teste com o `fakeApi` |
 | A camada não prender o foco ou o voltar sair da página | `loja/componentes-camadas` | Testes de foco, Esc e `popstate`; conferido no Chromium; revisão Opus |
 | Navegar com a camada aberta deixa uma entrada a mais no histórico; fechar e reabrir no mesmo instante pode fechar a nova | Telas da 003c que usam `UiLayer` | Regra para as telas: fechar a camada (`v-model` `false`) e só então navegar. O e2e da `loja/produto` confere o voltar com o vue-router |
+| Um `router.replace` com a camada aberta copia o `ffLayer` para a URL nova; fechar depois volta à URL anterior | Telas da 003c que usam `UiLayer` e a query (filtro, busca) | A mesma regra vale para o `replace`: fechar a camada antes de mudar a URL |
