@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { symRoundedArrowBack } from '@quasar/extras/material-symbols-rounded';
+import { symRoundedArrowBack, symRoundedCloudOff } from '@quasar/extras/material-symbols-rounded';
 // O montador (spec 001, 001c, itens 2 a 6). As regras são do usePizzaBuilder.
 import { computed, effectScope, onScopeDispose, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import StoreNotFoundPage from '../../../pages/StoreNotFoundPage.vue';
 import BuilderFooter from '../components/BuilderFooter.vue';
+import BuilderSteps from '../components/BuilderSteps.vue';
 import BuilderSummary from '../components/BuilderSummary.vue';
 import FlavorPicker from '../components/FlavorPicker.vue';
 import OptionGroupPicker from '../components/OptionGroupPicker.vue';
@@ -17,6 +18,9 @@ import {
   type AddToCart,
   type PizzaBuilder,
 } from '@foodflow/store-core';
+import UiButton from '../../../ui/UiButton.vue';
+import UiEmpty from '../../../ui/UiEmpty.vue';
+import UiIconButton from '../../../ui/UiIconButton.vue';
 
 const storefront = useStorefrontStore();
 const route = useRoute();
@@ -109,47 +113,61 @@ void storefront.load();
     <q-page-container>
       <StoreNotFoundPage v-if="storefront.status === 'not-found'" />
 
-      <q-page
-        v-else-if="storefront.status === 'error'"
-        class="column flex-center text-center q-pa-lg"
-      >
-        <p role="alert">Não foi possível carregar a loja.</p>
-        <q-btn color="primary" label="Tentar de novo" @click="storefront.load" />
+      <q-page v-else-if="storefront.status === 'error'" class="builder__state">
+        <div role="alert">
+          <UiEmpty
+            :level="1"
+            :icon="symRoundedCloudOff"
+            title="Algo deu errado"
+            text="Não foi possível carregar a loja."
+          >
+            <template #action>
+              <UiButton @click="storefront.load">Tentar de novo</UiButton>
+            </template>
+          </UiEmpty>
+        </div>
       </q-page>
 
       <q-page v-else-if="builder && storefront.store && storefront.catalog" class="builder">
         <header class="builder__top">
-          <q-btn flat round dense :icon="symRoundedArrowBack" aria-label="Voltar" to="/" />
-          <div class="builder__heading">
-            <p class="builder__store">{{ storefront.store.storeName }}</p>
-            <h1 class="builder__title">Monte sua pizza</h1>
+          <div class="builder__bar">
+            <UiIconButton :icon="symRoundedArrowBack" label="Voltar" @click="router.push('/')" />
+            <div class="builder__heading">
+              <p class="builder__store">{{ storefront.store.storeName }}</p>
+              <h1 class="builder__title">Monte sua pizza</h1>
+            </div>
           </div>
         </header>
 
-        <BuilderSummary class="builder__summary" :catalog="storefront.catalog" :builder="builder" />
-
-        <q-tabs v-model="step" class="steps" align="justify" no-caps indicator-color="transparent">
-          <q-tab :name="1" label="1 · Tamanho e sabores" />
-          <q-tab :name="2" label="2 · Borda e adicionais" :disable="!hasFlavor" />
-        </q-tabs>
-
-        <div v-if="step === 1" class="q-pa-md">
-          <SizePicker
-            class="q-mb-md"
-            :sizes="storefront.catalog.sizes"
-            :selected-id="builder.sizeId.value"
-            @select="selectSize"
-          />
-          <FlavorPicker :catalog="storefront.catalog" :builder="builder" />
-        </div>
-        <div v-else class="q-pa-md">
-          <OptionGroupPicker
-            v-for="group in optionGroups"
-            :key="group.id"
-            :group="group"
+        <div class="builder__grid">
+          <BuilderSummary
+            class="builder__summary"
+            :catalog="storefront.catalog"
             :builder="builder"
-            :flavor-names="flavorNames"
           />
+
+          <div class="builder__main">
+            <BuilderSteps :step="step" :second-disabled="!hasFlavor" @select="step = $event" />
+
+            <div v-if="step === 1" class="builder__step">
+              <SizePicker
+                class="builder__sizes"
+                :sizes="storefront.catalog.sizes"
+                :selected-id="builder.sizeId.value"
+                @select="selectSize"
+              />
+              <FlavorPicker :catalog="storefront.catalog" :builder="builder" />
+            </div>
+            <div v-else class="builder__step">
+              <OptionGroupPicker
+                v-for="group in optionGroups"
+                :key="group.id"
+                :group="group"
+                :builder="builder"
+                :flavor-names="flavorNames"
+              />
+            </div>
+          </div>
         </div>
 
         <RemoveFractionsDialog
@@ -163,8 +181,15 @@ void storefront.load();
       </q-page>
 
       <!-- idle e loading -->
-      <q-page v-else class="flex flex-center">
-        <q-spinner color="primary" size="3em" aria-label="Carregando" />
+      <q-page v-else class="builder">
+        <div class="builder__loading" role="status" aria-busy="true" aria-label="Carregando">
+          <span class="builder__skeleton-pizza"></span>
+          <span class="builder__skeleton-lines">
+            <span class="builder__skeleton-line"></span>
+            <span class="builder__skeleton-line"></span>
+            <span class="builder__skeleton-line builder__skeleton-line--short"></span>
+          </span>
+        </div>
       </q-page>
     </q-page-container>
     <BuilderFooter
@@ -185,16 +210,34 @@ void storefront.load();
 
 <style scoped>
 .builder {
-  max-width: 640px;
-  margin: 0 auto;
+  box-sizing: border-box;
 }
 
+.builder__state {
+  box-sizing: border-box;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--ff-space-7) var(--ff-space-4) 0;
+}
+
+/* Topo fixo: 56 px, fundo surface e borda embaixo. */
 .builder__top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-bottom: 1px solid var(--ff-line);
+  background: var(--ff-surface);
+}
+
+.builder__bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  background: var(--ff-color-header);
+  gap: var(--ff-space-2);
+  box-sizing: border-box;
+  max-width: 1200px;
+  height: 56px;
+  margin: 0 auto;
+  padding: 0 var(--ff-space-4);
 }
 
 .builder__heading {
@@ -204,48 +247,121 @@ void storefront.load();
 
 .builder__store {
   margin: 0;
-  color: var(--ff-color-text-muted);
+  color: var(--ff-ink-2);
+  font-size: 14px;
+  line-height: 16px;
 }
 
 .builder__title {
   margin: 0;
-  font-size: 1.25rem;
+  font-family: var(--ff-font-display);
+  font-size: 22px;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 28px;
 }
 
 .builder__message {
-  background: var(--ff-color-badge-background);
-  color: var(--ff-color-badge-text);
+  background: var(--ff-saffron);
+  color: var(--ff-ink);
+}
+
+/* "summary main": a coluna do carrinho entra depois, na loja/carrinho. */
+.builder__grid {
+  display: grid;
+  grid-template-areas: 'summary' 'main';
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
 .builder__summary {
+  grid-area: summary;
+  /* Abaixo do topo; acima dos botões da lista, que rola por baixo. */
   position: sticky;
-  top: 0;
-  /* Acima dos botões da lista, que rola por baixo. */
+  top: 56px;
   z-index: 1;
 }
 
-.steps {
-  margin: 12px 16px 0;
-}
-
-/* Em 360 px os rótulos quebram em duas linhas, em vez de ganhar a seta de rolagem. */
-.steps :deep(.q-tab) {
-  flex: 1 1 0;
+.builder__main {
+  grid-area: main;
   min-width: 0;
-  padding: 0 8px;
+  padding: var(--ff-space-4);
 }
 
-.steps :deep(.q-tab__label) {
-  line-height: 1.25;
-  text-align: center;
-  white-space: normal;
+.builder__step {
+  margin-top: var(--ff-space-4);
 }
 
-.steps :deep(.q-tab--active) {
-  border-radius: 8px;
-  background: var(--ff-color-dark);
-  color: var(--ff-color-on-dark);
+.builder__sizes {
+  margin-bottom: var(--ff-space-4);
+}
+
+.builder__loading {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-4);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--ff-space-4);
+  animation: builder-pulse 1.4s ease-in-out infinite;
+}
+
+.builder__skeleton-pizza {
+  flex: none;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: var(--ff-surface-sunken);
+}
+
+.builder__skeleton-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ff-space-2);
+}
+
+.builder__skeleton-line {
+  height: 14px;
+  border-radius: var(--ff-radius-xs);
+  background: var(--ff-surface-sunken);
+}
+
+.builder__skeleton-line--short {
+  width: 60%;
+}
+
+@keyframes builder-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .builder__loading {
+    animation: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .builder__bar {
+    padding: 0 var(--ff-space-6);
+  }
+
+  .builder__grid {
+    grid-template-columns: 360px 1fr;
+    grid-template-areas: 'summary main';
+    gap: var(--ff-space-6);
+    padding: var(--ff-space-5) var(--ff-space-6) 0;
+  }
+
+  .builder__summary {
+    top: 72px;
+    align-self: start;
+  }
+
+  .builder__main {
+    padding: 0;
+  }
 }
 </style>

@@ -1,8 +1,11 @@
 <script setup lang="ts">
-// A pergunta da troca para um tamanho menor (spec 001, 001c, item 3). A página monta o
-// componente só enquanto há uma troca pendente, então as marcas começam sempre vazias.
+// A pergunta da troca para um tamanho menor (spec 001, 001c, item 3; spec 003, 7.1). A página
+// monta o componente só enquanto há uma troca pendente, então as marcas começam sempre vazias.
 import type { PublicPizzaCatalog } from '@foodflow/contracts';
 import { computed, shallowRef } from 'vue';
+import UiButton from '../../../ui/UiButton.vue';
+import UiChoice from '../../../ui/UiChoice.vue';
+import UiLayer from '../../../ui/UiLayer.vue';
 
 const props = defineProps<{
   size: PublicPizzaCatalog['sizes'][number];
@@ -19,50 +22,49 @@ const title = computed(() => {
   const flavors = maxFlavors === 1 ? '1 sabor' : `${maxFlavors} sabores`;
   return `A ${name} cabe ${flavors}. Qual quer tirar?`;
 });
+
+function toggle(position: number, event: Event) {
+  const on = (event.target as HTMLInputElement).checked;
+  marked.value = on
+    ? [...marked.value, position]
+    : marked.value.filter((value) => value !== position);
+}
 </script>
 
 <template>
-  <!-- Fechar pelo Esc ou por fora é o mesmo que cancelar. -->
-  <q-dialog :model-value="true" @update:model-value="emit('cancel')">
-    <q-card class="remove">
-      <q-card-section>
-        <h2 class="remove__title">{{ title }}</h2>
-      </q-card-section>
-      <q-card-section class="column q-pt-none">
-        <q-checkbox
-          v-for="(name, position) in flavorNames"
-          :key="position"
-          v-model="marked"
-          :val="position"
-          :label="`${position + 1}ª · ${name}`"
-        />
-      </q-card-section>
-      <q-card-actions align="right">
-        <q-btn flat no-caps color="primary" label="Cancelar" @click="emit('cancel')" />
-        <q-btn
-          unelevated
-          no-caps
-          color="primary"
-          label="Confirmar"
-          :disable="marked.length !== mustRemove"
-          @click="emit('confirm', marked)"
-        />
-      </q-card-actions>
-    </q-card>
-  </q-dialog>
+  <!-- Fechar pelo Esc, pelo Fechar ou pelo voltar do navegador é o mesmo que cancelar. -->
+  <UiLayer :model-value="true" :title="title" @update:model-value="emit('cancel')">
+    <div class="remove">
+      <UiChoice
+        v-for="(name, position) in flavorNames"
+        :key="position"
+        type="checkbox"
+        :checked="marked.includes(position)"
+        :label="`${position + 1}ª · ${name}`"
+        @change="toggle(position, $event)"
+      />
+    </div>
+    <template #footer>
+      <div class="remove__actions">
+        <UiButton variant="secondary" @click="emit('cancel')">Cancelar</UiButton>
+        <UiButton :disabled="marked.length !== mustRemove" @click="emit('confirm', marked)">
+          Confirmar
+        </UiButton>
+      </div>
+    </template>
+  </UiLayer>
 </template>
 
 <style scoped>
 .remove {
-  width: 100%;
-  max-width: 400px;
+  display: grid;
+  gap: var(--ff-space-2);
   overflow-wrap: anywhere;
 }
 
-.remove__title {
-  margin: 0;
-  font-size: 1.15rem;
-  font-weight: 700;
-  line-height: 1.4;
+.remove__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ff-space-3);
 }
 </style>

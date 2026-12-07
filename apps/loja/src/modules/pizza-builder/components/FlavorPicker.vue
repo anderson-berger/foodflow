@@ -7,9 +7,12 @@ import {
 // Os sabores em Salgadas e Doces, com o contador por sabor (spec 001, 001c, item 3).
 import type { PizzaCategory, PublicPizzaCatalog } from '@foodflow/contracts';
 import { computed, shallowRef } from 'vue';
-import SoldOutBadge from '../../../components/SoldOutBadge.vue';
+import UiBadge from '../../../ui/UiBadge.vue';
+import UiIconButton from '../../../ui/UiIconButton.vue';
+import UiPrice from '../../../ui/UiPrice.vue';
 import { flavorColor } from '../colors';
-import { formatCents, tierBadge, type PizzaBuilder } from '@foodflow/store-core';
+import { tierBadge, type PizzaBuilder } from '@foodflow/store-core';
+import PizzaDrawing from './PizzaDrawing.vue';
 
 const props = defineProps<{ catalog: PublicPizzaCatalog; builder: PizzaBuilder }>();
 
@@ -33,6 +36,20 @@ const chosenTab = shallowRef(initialCategory());
 // Um cardápio recarregado pode ficar sem doces: a aba escolhida deixa de existir.
 const tab = computed(() => (hasSweet.value ? chosenTab.value : 'savory'));
 
+/** Setas esquerda e direita levam o foco para a outra categoria, se ela puder ser usada. */
+const list = shallowRef<HTMLElement | null>(null);
+function onKeydown(event: KeyboardEvent) {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  const tabs = [...(list.value?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])];
+  const index = tabs.indexOf(document.activeElement as HTMLButtonElement);
+  if (index < 0) return;
+  const next = tabs[event.key === 'ArrowRight' ? index + 1 : index - 1];
+  if (next && !next.disabled) {
+    event.preventDefault();
+    next.focus();
+  }
+}
+
 const rows = computed(() => {
   const sizeId = props.builder.sizeId.value;
   // A cor de reserva depende da posição em catalog.flavors, antes de filtrar a aba.
@@ -46,9 +63,10 @@ const rows = computed(() => {
         name: flavor.name,
         description: flavor.description,
         soldOut: flavor.soldOut,
+        photoUrl: flavor.photoUrl,
         color: flavorColor(flavor, index),
         badge: tierBadge(props.catalog, flavor),
-        price: price ? formatCents(price.priceCents) : null,
+        priceCents: price ? price.priceCents : null,
         count: props.builder.countOf(flavor.id),
       };
     })
@@ -67,70 +85,84 @@ const rows = computed(() => {
       </p>
     </template>
 
-    <q-tabs
-      :model-value="tab"
-      class="categories"
-      align="justify"
-      indicator-color="primary"
-      no-caps
-      @update:model-value="chosenTab = $event"
-    >
-      <q-tab name="savory" label="Salgadas" :disable="builder.lockedCategory.value === 'savory'" />
-      <q-tab
+    <div ref="list" class="categories" role="tablist" aria-label="Categorias" @keydown="onKeydown">
+      <button
+        type="button"
+        role="tab"
+        class="categories__tab"
+        :aria-selected="tab === 'savory'"
+        :disabled="builder.lockedCategory.value === 'savory'"
+        @click="chosenTab = 'savory'"
+      >
+        Salgadas
+      </button>
+      <button
         v-if="hasSweet"
-        name="sweet"
-        label="Doces"
-        :disable="builder.lockedCategory.value === 'sweet'"
-      />
-    </q-tabs>
+        type="button"
+        role="tab"
+        class="categories__tab"
+        :aria-selected="tab === 'sweet'"
+        :disabled="builder.lockedCategory.value === 'sweet'"
+        @click="chosenTab = 'sweet'"
+      >
+        Doces
+      </button>
+    </div>
     <p v-if="hasSweet && builder.lockedCategory.value" class="locked">
       Esta pizzaria não mistura salgadas e doces na mesma pizza.
     </p>
 
     <ul class="flavors">
       <li v-for="row in rows" :key="row.id" class="flavor">
-        <span class="flavor__dot" :style="{ background: row.color }" />
+        <img
+          v-if="row.photoUrl"
+          class="flavor__photo"
+          :src="row.photoUrl"
+          alt=""
+          width="48"
+          height="48"
+          loading="lazy"
+        />
+        <PizzaDrawing
+          v-else
+          class="flavor__drawing"
+          :slices="[{ color: row.color }]"
+          :label="row.name"
+          aria-hidden="true"
+        />
         <div class="flavor__text">
           <div class="flavor__heading">
             <h3 class="flavor__name">{{ row.name }}</h3>
-            <span v-if="row.badge" class="flavor__badge">{{ row.badge }}</span>
-            <SoldOutBadge v-if="row.soldOut" />
+            <UiBadge v-if="row.badge" kind="popular">{{ row.badge }}</UiBadge>
+            <UiBadge v-if="row.soldOut" kind="soldout">Esgotado hoje</UiBadge>
           </div>
           <p v-if="row.description" class="flavor__description">{{ row.description }}</p>
-          <p v-if="row.price" class="flavor__price">{{ row.price }}</p>
+          <UiPrice v-if="row.priceCents !== null" :cents="row.priceCents" />
         </div>
         <div class="flavor__actions">
-          <q-btn
+          <UiIconButton
             v-if="builder.maxFlavors.value === 1"
-            round
-            :outline="row.count === 0"
-            unelevated
-            color="primary"
+            :variant="row.count > 0 ? 'primary' : 'plain'"
             :icon="symRoundedCheck"
-            :aria-label="`Escolher ${row.name}`"
+            :label="`Escolher ${row.name}`"
             :aria-pressed="row.count > 0"
-            :disable="row.soldOut"
+            :disabled="row.soldOut"
             @click="builder.addFlavor(row.id)"
           />
           <template v-else>
             <template v-if="row.count > 0">
-              <q-btn
-                round
-                outline
-                color="primary"
+              <UiIconButton
                 :icon="symRoundedRemove"
-                :aria-label="`Tirar ${row.name}`"
+                :label="`Tirar ${row.name}`"
                 @click="builder.removeFlavor(row.id)"
               />
               <span class="flavor__count">{{ row.count }}</span>
             </template>
-            <q-btn
-              round
-              unelevated
-              color="primary"
+            <UiIconButton
+              variant="primary"
               :icon="symRoundedAdd"
-              :aria-label="`Adicionar ${row.name}`"
-              :disable="builder.isFull.value || row.soldOut"
+              :label="`Adicionar ${row.name}`"
+              :disabled="builder.isFull.value || row.soldOut"
               @click="builder.addFlavor(row.id)"
             />
           </template>
@@ -143,7 +175,9 @@ const rows = computed(() => {
 <style scoped>
 .rule {
   margin: 0;
-  color: var(--ff-color-text-muted);
+  color: var(--ff-ink-2);
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .rule--count {
@@ -151,16 +185,53 @@ const rows = computed(() => {
 }
 
 .categories {
-  margin-top: 12px;
+  display: flex;
+  box-sizing: border-box;
+  gap: var(--ff-space-1);
+  height: 48px;
+  margin-top: var(--ff-space-3);
+  padding: var(--ff-space-1);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-surface-sunken);
+}
+
+.categories__tab {
+  flex: 1 1 0;
+  min-width: 44px;
+  padding: 0 var(--ff-space-3);
+  border: 0;
+  border-radius: calc(var(--ff-radius-md) - 4px);
+  background: transparent;
+  color: var(--ff-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.categories__tab[aria-selected='true'] {
+  background: var(--ff-surface);
+  box-shadow: var(--ff-shadow-sm);
+  font-weight: 700;
+}
+
+.categories__tab:disabled {
+  color: var(--ff-ink-2);
+  cursor: not-allowed;
+}
+
+.categories__tab:focus-visible {
+  outline: 3px solid var(--ff-ink);
+  outline-offset: 2px;
 }
 
 .locked {
-  margin: 8px 0 0;
-  color: var(--ff-color-text-muted);
+  margin: var(--ff-space-2) 0 0;
+  color: var(--ff-ink-2);
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .flavors {
-  margin: 12px 0 0;
+  margin: var(--ff-space-3) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -168,19 +239,24 @@ const rows = computed(() => {
 .flavor {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-  padding: 12px;
-  border: 1px solid var(--ff-color-border);
-  border-radius: 12px;
-  background: var(--ff-color-surface);
+  gap: var(--ff-space-3);
+  margin-bottom: var(--ff-space-2);
+  padding: var(--ff-space-3);
+  border: 1px solid var(--ff-line);
+  border-radius: var(--ff-radius-md);
+  background: var(--ff-surface);
 }
 
-.flavor__dot {
+.flavor__photo,
+.flavor__drawing {
   flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
+}
+
+.flavor__photo {
+  object-fit: cover;
 }
 
 .flavor__text {
@@ -194,43 +270,31 @@ const rows = computed(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--ff-space-2);
 }
 
 .flavor__name {
   margin: 0;
-  font-size: 1rem;
+  font-size: 16px;
   font-weight: 700;
-  line-height: 1.5;
-}
-
-.flavor__badge {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--ff-color-badge-background);
-  color: var(--ff-color-badge-text);
-  font-size: 0.7rem;
-  font-weight: 700;
+  line-height: 24px;
 }
 
 .flavor__description {
   overflow: hidden;
   margin: 0;
-  color: var(--ff-color-text-muted);
+  color: var(--ff-ink-2);
+  font-size: 14px;
+  line-height: 20px;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.flavor__price {
-  margin: 0;
-  font-weight: 500;
 }
 
 .flavor__actions {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 8px;
+  gap: var(--ff-space-2);
 }
 
 .flavor__count {
