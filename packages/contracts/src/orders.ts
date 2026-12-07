@@ -1,6 +1,7 @@
 // Contratos do pedido (spec 006, seção 8): checkout, acompanhamento, painel e as transições (S1, S2).
 import { z } from 'zod';
 import type { Permission } from './authz.js';
+import { CouponCode } from './coupon-code.js';
 import { PizzaItemInput, PizzaQuote } from './pizza.js';
 import { ProductItemInput, ProductQuote } from './product.js';
 import { inputVersion } from './version.js';
@@ -83,6 +84,7 @@ export const PlaceOrderInput = z.object({
   notes: z.string().trim().max(280).optional(),
   items: z.array(OrderItemInput).min(1).max(30),
   expectedTotalCents: cents,
+  couponCode: CouponCode.optional(),
 });
 export type PlaceOrderInput = z.infer<typeof PlaceOrderInput>;
 
@@ -110,6 +112,8 @@ export const PublicOrder = z.object({
   ),
   subtotalCents: cents,
   deliveryFeeCents: cents,
+  couponCode: z.string().nullable(),
+  discountCents: cents,
   totalCents: cents,
   paymentMethod: PaymentMethod,
   changeForCents: cents.nullable(),

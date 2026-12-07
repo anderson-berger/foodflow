@@ -52,6 +52,67 @@ export function findForUpdate(tx: TenantTx, id: string): Promise<CouponRow | und
     .executeTakeFirst();
 }
 
+/** Decisão 136 e C6: o pedido que conta é o que não foi recusado nem cancelado. */
+const NOT_COUNTED = ['rejected', 'cancelled'] as const;
+
+/** O cupom com esse código, não arquivado e ativo. Com `lock`, trava a linha (decisão 136). */
+export function findByCode(
+  tx: TenantTx,
+  code: string,
+  { lock }: { lock: boolean },
+): Promise<CouponRow | undefined> {
+  const query = tx
+    .selectFrom('coupons')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('code', '=', code)
+    .where('archivedAt', 'is', null)
+    .where('active', '=', true);
+  return (lock ? query.forUpdate() : query).executeTakeFirst();
+}
+
+/** O divulgado e ativo (decisão 142). O índice garante no máximo um. */
+export function findFeatured(tx: TenantTx): Promise<CouponRow | undefined> {
+  return tx
+    .selectFrom('coupons')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('featured', '=', true)
+    .where('archivedAt', 'is', null)
+    .where('active', '=', true)
+    .executeTakeFirst();
+}
+
+/** Os pedidos do telefone com este cupom (regra 5). */
+export async function countPhoneUses(
+  tx: TenantTx,
+  couponId: string,
+  phone: string,
+): Promise<number> {
+  const row = await tx
+    .selectFrom('orders')
+    .select((eb) => eb.fn.countAll().as('uses'))
+    .where('tenantId', '=', tx.tenantId)
+    .where('couponId', '=', couponId)
+    .where('customerPhone', '=', phone)
+    .where('status', 'not in', NOT_COUNTED)
+    .executeTakeFirstOrThrow();
+  return Number(row.uses);
+}
+
+/** C6: o telefone tem algum pedido no tenant, com ou sem cupom (regra 6). */
+export async function hasOrderByPhone(tx: TenantTx, phone: string): Promise<boolean> {
+  const row = await tx
+    .selectFrom('orders')
+    .select('id')
+    .where('tenantId', '=', tx.tenantId)
+    .where('customerPhone', '=', phone)
+    .where('status', 'not in', NOT_COUNTED)
+    .limit(1)
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
 /** Decisão 136: pedido com o cupom que não foi recusado nem cancelado. Sem pedido, 0. */
 export async function countUses(tx: TenantTx, couponIds: string[]): Promise<Map<string, number>> {
   const uses = new Map<string, number>(couponIds.map((id) => [id, 0]));
@@ -61,7 +122,7 @@ export async function countUses(tx: TenantTx, couponIds: string[]): Promise<Map<
     .select(['couponId', (eb) => eb.fn.countAll().as('uses')])
     .where('tenantId', '=', tx.tenantId)
     .where('couponId', 'in', couponIds)
-    .where('status', 'not in', ['rejected', 'cancelled'])
+    .where('status', 'not in', NOT_COUNTED)
     .groupBy('couponId')
     .execute();
   for (const row of rows) if (row.couponId !== null) uses.set(row.couponId, Number(row.uses));

@@ -41,6 +41,8 @@ export function toStaffOrder(
     items: items.map(toItem),
     subtotalCents: row.subtotalCents,
     deliveryFeeCents: row.deliveryFeeCents,
+    couponCode: row.couponCode,
+    discountCents: row.discountCents,
     totalCents: row.totalCents,
     paymentMethod: row.paymentMethod as StaffOrder['paymentMethod'],
     changeForCents: row.changeForCents,

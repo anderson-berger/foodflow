@@ -23,6 +23,8 @@ const trackedOrder = (number: number) => ({
   items: [{ name: 'Calabresa', sizeName: 'Média', quantity: 1, totalCents: 4990 }],
   subtotalCents: 4990,
   deliveryFeeCents: 0,
+  couponCode: null,
+  discountCents: 0,
   totalCents: 4990,
   paymentMethod: 'pix',
   changeForCents: null,
@@ -75,6 +77,7 @@ async function open(path: string, { units = [pickupUnit()], orders, track, quote
       json({
         storeName: 'Forno Alto',
         appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
+        featuredCoupon: null,
         units,
       }),
     '/pizza/catalog': () => json(DEMO_CATALOG),

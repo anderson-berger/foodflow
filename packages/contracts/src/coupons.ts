@@ -1,17 +1,13 @@
 // Cupom de desconto (spec 008): regra, formulário do admin, faixa da loja e cálculo do desconto.
 import { z } from 'zod';
+import { CouponCode } from './coupon-code.js';
 import { CustomerPhone } from './orders.js';
 import { inputVersion } from './version.js';
 
+export { CouponCode } from './coupon-code.js';
+
 const cents = z.number().int().min(0);
 const minOrderCents = cents.max(10_000_000);
-
-/** C1: tira todo espaço e põe em maiúsculas antes de validar. */
-export const CouponCode = z
-  .string()
-  .transform((v) => v.replace(/\s+/g, '').toUpperCase())
-  .pipe(z.string().regex(/^[A-Z0-9]{3,20}$/));
-export type CouponCode = z.infer<typeof CouponCode>;
 
 /** C2, C3 e decisão 135: o desconto fica sempre abaixo do subtotal. */
 export const CouponRule = z

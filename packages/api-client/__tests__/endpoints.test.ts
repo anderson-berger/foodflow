@@ -27,6 +27,7 @@ import type {
   ProductItemInput,
   ProductQuote,
   PutUnitSettingsInput,
+  PublicCoupon,
   PublicOrder,
   StaffOrder,
   PublicPizzaCatalog,
@@ -111,6 +112,7 @@ const meResult: MeResult = {
 const store: PublicStore = {
   storeName: 'Forno Alto',
   appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
+  featuredCoupon: null,
   units: [
     {
       id: ID,
@@ -162,6 +164,13 @@ const placeOrderInput = {
   items: [{ kind: 'pizza' as const, input: pizzaItem }],
   expectedTotalCents: 4990,
 };
+const checkCouponInput = { code: 'ABC10', phone: '11987654321' };
+const publicCoupon: PublicCoupon = {
+  code: 'ABC10',
+  rule: { kind: 'percent', percent: 10, minOrderCents: 0 },
+  firstOrderOnly: false,
+  endsOn: null,
+};
 const placeOrderResult = { number: 7, trackingToken: 'A'.repeat(43) };
 const publicOrder: PublicOrder = {
   number: 7,
@@ -172,6 +181,8 @@ const publicOrder: PublicOrder = {
   items: [{ name: 'Calabresa', sizeName: 'Média', quantity: 1, totalCents: 4990 }],
   subtotalCents: 4990,
   deliveryFeeCents: 0,
+  couponCode: null,
+  discountCents: 0,
   totalCents: 4990,
   paymentMethod: 'pix',
   changeForCents: null,
@@ -656,6 +667,16 @@ const ENDPOINTS: Endpoint[] = [
     response: () => json(placeOrderResult, 201),
     result: placeOrderResult,
     error: [422, 'store_closed'],
+  },
+  {
+    name: 'checkCoupon',
+    call: (api) => api.checkCoupon('forno-alto.loja.localhost', checkCouponInput),
+    method: 'POST',
+    url: '/api/public/stores/by-host/forno-alto.loja.localhost/coupons/check',
+    sent: checkCouponInput,
+    response: () => json(publicCoupon),
+    result: publicCoupon,
+    error: [422, 'coupon_not_found'],
   },
   {
     name: 'getPublicOrder',
@@ -1192,6 +1213,7 @@ describe('endpoints', () => {
     ['getProductCatalog', (api, host) => api.getProductCatalog(host)],
     ['quoteProduct', (api, host) => api.quoteProduct(host, productItem)],
     ['placeOrder', (api, host) => api.placeOrder(host, placeOrderInput)],
+    ['checkCoupon', (api, host) => api.checkCoupon(host, checkCouponInput)],
     ['getPublicOrder', (api, host) => api.getPublicOrder(host, 'A'.repeat(43))],
   ])('%s codifica o host na URL', async (_name, call) => {
     const { api, calls } = clientReturning(() => apiError(404, 'not_found'));

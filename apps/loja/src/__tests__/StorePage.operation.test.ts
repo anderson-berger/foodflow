@@ -42,6 +42,7 @@ const status = (patch: Partial<Unit['status']>): Unit['status'] => ({
 const storeWith = (patch: Partial<Unit>): PublicStore => ({
   storeName: 'Forno Alto',
   appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
+  featuredCoupon: null,
   units: [{ ...base, ...patch }],
 });
 

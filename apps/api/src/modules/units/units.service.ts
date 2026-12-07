@@ -18,6 +18,7 @@ import type { ServiceContext } from '../../platform/http/service-context.js';
 import { newId } from '../../platform/ids.js';
 import { outbox } from '../../platform/outbox/append.js';
 import { findPublicAppearance } from '../appearance/index.js';
+import { findFeaturedCoupon } from '../coupons/index.js';
 import { unitStatusChanged } from './units.events.js';
 import { toOpeningStatus, toPublicUnit, toUnit } from './units.mapper.js';
 import { toShift } from './units.operation.mapper.js';
@@ -123,23 +124,30 @@ export const closeUnit = (ctx: ServiceContext, unitId: string) => setUnitPaused(
 export async function getPublicStore(host: string): Promise<PublicStore> {
   const { tenantId, tenantName } = await resolvePublicTenant(host);
   const timeZone = await tenantTimeZone(tenantId);
-  const { units, appearance } = await withTenant({ tenantId, accountId: null }, async (tx) => {
-    const now = await unitsRepo.dbNow(tx);
-    const result: PublicStore['units'] = [];
-    for (const row of await unitsRepo.listAll(tx)) {
-      const shifts = await operationRepo.listShifts(tx, row.id);
-      const status = toOpeningStatus(
-        openingState(shifts.map(toShift), timeZone, now, row.pausedUntil),
-      );
-      result.push(
-        toPublicUnit(row, status, {
-          shifts,
-          settings: await operationRepo.findSettings(tx, row.id),
-          neighborhoods: await operationRepo.listNeighborhoods(tx, row.id),
-        }),
-      );
-    }
-    return { units: result, appearance: await findPublicAppearance(tx) };
-  });
-  return { storeName: tenantName, units, appearance };
+  const { units, appearance, featuredCoupon } = await withTenant(
+    { tenantId, accountId: null },
+    async (tx) => {
+      const now = await unitsRepo.dbNow(tx);
+      const result: PublicStore['units'] = [];
+      for (const row of await unitsRepo.listAll(tx)) {
+        const shifts = await operationRepo.listShifts(tx, row.id);
+        const status = toOpeningStatus(
+          openingState(shifts.map(toShift), timeZone, now, row.pausedUntil),
+        );
+        result.push(
+          toPublicUnit(row, status, {
+            shifts,
+            settings: await operationRepo.findSettings(tx, row.id),
+            neighborhoods: await operationRepo.listNeighborhoods(tx, row.id),
+          }),
+        );
+      }
+      return {
+        units: result,
+        appearance: await findPublicAppearance(tx),
+        featuredCoupon: await findFeaturedCoupon(tx, now, timeZone),
+      };
+    },
+  );
+  return { storeName: tenantName, units, appearance, featuredCoupon };
 }

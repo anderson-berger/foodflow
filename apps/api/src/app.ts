@@ -1,7 +1,7 @@
 // Ponto único de montagem da aplicação (spec 000, 6.4).
 import { Hono } from 'hono';
 import { registerAppearanceRoutes } from './modules/appearance/index.js';
-import { registerCouponsRoutes } from './modules/coupons/index.js';
+import { registerCouponsPublicRoutes, registerCouponsRoutes } from './modules/coupons/index.js';
 import { registerCatalogAvailabilityRoutes } from './modules/catalog-availability/index.js';
 import { registerOrdersPublicRoutes, registerOrdersStaffRoutes } from './modules/orders/index.js';
 import {
@@ -69,6 +69,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.use('/staff/*', originGuard, session, tenantContext);
   app.use('/public/stores/by-host/:host/orders', noStore, storeOriginGuard);
   app.use('/public/stores/by-host/:host/orders/track', noStore);
+  app.use('/public/stores/by-host/:host/coupons/check', noStore, storeOriginGuard);
   app.onError(onError);
   app.notFound(notFound);
 
@@ -86,6 +87,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   registerPizzaCatalogPublicRoutes(app);
   registerProductCatalogPublicRoutes(app);
   registerOrdersPublicRoutes(app);
+  registerCouponsPublicRoutes(app);
   registerOrdersStaffRoutes(app);
   registerImageRoutes(app);
   // Só em dev, teste e e2e: no Lambda o adaptador é o S3.

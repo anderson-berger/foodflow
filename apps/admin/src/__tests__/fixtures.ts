@@ -373,6 +373,8 @@ export function staffOrder(overrides: Partial<StaffOrder> = {}): StaffOrder {
     items: [],
     subtotalCents: 4990,
     deliveryFeeCents: 0,
+    couponCode: null,
+    discountCents: 0,
     totalCents: 4990,
     paymentMethod: 'cash',
     changeForCents: null,

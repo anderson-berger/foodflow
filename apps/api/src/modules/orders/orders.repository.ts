@@ -15,6 +15,8 @@ export interface PublicOrderRow {
   neighborhoodName: string | null;
   subtotalCents: number;
   deliveryFeeCents: number;
+  couponCode: string | null;
+  discountCents: number;
   totalCents: number;
   paymentMethod: string;
   changeForCents: number | null;
@@ -67,6 +69,8 @@ export const ordersRepo = {
         'orders.neighborhoodName',
         'orders.subtotalCents',
         'orders.deliveryFeeCents',
+        'orders.couponCode',
+        'orders.discountCents',
         'orders.totalCents',
         'orders.paymentMethod',
         'orders.changeForCents',

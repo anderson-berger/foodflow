@@ -14,6 +14,7 @@ const CLOSES_AT = '2026-12-03T23:30:00.000Z';
 const store: PublicStore = {
   storeName: 'Forno Alto',
   appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
+  featuredCoupon: null,
   units: [
     {
       id: '01a227dd-5ac1-7f50-8e7d-ff8cacfb1150',
