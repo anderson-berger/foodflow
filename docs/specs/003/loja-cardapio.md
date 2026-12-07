@@ -1,6 +1,6 @@
 # `loja/cardapio` — O cardápio da loja no Balcão
 
-> Spec [003](../003-loja-standard.md) v2: seções 7.1 e 7.2 · Decisões 124 e 127 · Depende de: `loja/topo-loja` · Modelo: Sonnet · Revisão Opus: não
+> Spec [003](../003-loja-standard.md) v2: seções 7.1 e 7.2 · Decisões 124, 127 e 128 · Depende de: `loja/topo-loja` · Modelo: Sonnet · Revisão Opus: não
 > Branch: `feat/loja-cardapio` · Commit: `feat(loja): cardápio da loja no Balcão (loja/cardapio)`
 > Escrita contra a `main` em `6451801` (PR #108), com a `loja/topo-loja` em execução: o topo, o `UiEmpty` com `level` e o invólucro de 640 px do corpo são os que ela deixa. Antes de começar, confira na `main` que ela entrou como descrita.
 
@@ -64,7 +64,7 @@ Ordem, de cima para baixo (a mesma de hoje): abas, destaques, banner "Monte sua 
 
 ### Destaques (`FeaturedList.vue`)
 
-- Título "Destaques" em H2 (o mesmo texto de hoje; ver "Pergunta em aberto").
+- Título "Destaques" em H2, o mesmo texto de hoje (decisão 128: não "Mais pedidos").
 - **Faixa rolável:** uma linha com `overflow-x: auto`, `scroll-snap-type: x mandatory`, 12 px entre os cards, e no celular a faixa encosta na borda direita da tela (o último card meio cortado mostra que rola). Cards `layout="column"` com 200 px de largura no celular e 240 px no desktop.
 - O sabor vira `UiProductCard` com `to` (ver abaixo); o produto vira o `ProductCard`.
 
@@ -130,10 +130,6 @@ Só estes, e só a busca: o que cada um confere continua igual.
 **O `UiPrice` com `from` hoje monta "a partir deR$ 34,90"**, sem espaço: o Vue descarta o espaço entre dois elementos separados por quebra de linha no template. O leitor de tela lê igual. Os testes esperam "a partir de R$ 34,90". A correção é no `UiPrice` (um espaço no DOM entre o "a partir de" e o valor, por exemplo dentro do `span` do "a partir de"), com um teste no `UiPrice` que confira o texto. Não mude os testes da loja por isso.
 
 Se qualquer outro teste precisar mudar de asserção, pare e relate.
-
-## Pergunta em aberto
-
-A spec (7.2) chama a faixa de "Mais pedidos". Os itens dela são os que o dono marca como destaque (`featured`), não os mais pedidos de verdade: o título "Mais pedidos" afirmaria algo que o sistema não mede. A tarefa mantém "Destaques" até o usuário decidir; se ele escolher "Mais pedidos", a mudança entra aqui, com o L1 do `StorePage.products.test.ts` e o `section('Destaques')` do `StorePage.images.test.ts` na tabela acima.
 
 ## Fora do escopo
 

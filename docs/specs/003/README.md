@@ -83,7 +83,7 @@ Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserç
 | 5 | [`loja/componentes-base`](loja-componentes-base.md) | loja | `UiButton`, `UiIconButton`, `UiQuantity`, `UiField`, `UiTextArea`, `UiChoice`, `UiChip`, `UiSegmented`, `UiBadge`, `UiStatus`, `UiPrice`; página `/_componentes` com os 3 temas | 4 | Sonnet | | 6.4, 6.7 |
 | 6 | [`loja/componentes-camadas`](loja-componentes-camadas.md) | loja | `UiProductCard`, `UiActionBar`, `UiToast`, `UiAlert`, `UiCartBar`, `UiEmpty`, `UiLayer` (sheet, modal, drawer, voltar fecha) | 5 | Sonnet | ✔ | 6.4, 6.7, 8 |
 | 7 | [`loja/topo-loja`](loja-topo-loja.md) | loja | Capa, logo, status, condições, horários em camada, aviso de fechada; loja não encontrada e erro de rede | 6 | Sonnet | | 7.2 |
-| 8 | [`loja/cardapio`](loja-cardapio.md) | loja | Abas de categoria fixas que marcam a seção visível, "Mais pedidos", seções com o card novo, skeleton | 7 | Sonnet | | 7.2 |
+| 8 | [`loja/cardapio`](loja-cardapio.md) | loja | Abas de categoria fixas que marcam a seção visível, "Destaques" em faixa, seções com o card novo, skeleton | 7 | Sonnet | | 7.2 |
 | 9 | `loja/produto` | loja | Produto simples em camada, com quantidade e barra de ação | 3, 6 | Sonnet | | 7.2 |
 | 10 | `loja/montador-sabores` | loja | Página do montador: tamanho, sabores, pizza dividida ao vivo, "escolha qual sabor tirar" | 6 | Sonnet | | 7.2 |
 | 11 | `loja/montador-adicionais` | loja | Borda e adicionais por fração, resumo, barra de ação com o preço vivo | 10 | Sonnet | | 7.2 |
