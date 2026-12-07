@@ -23,8 +23,8 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | 3 | [`cupons/api-admin`](cupons-api-admin.md) | cupons | Módulo `coupons` na API: listar com usos e situação, criar, editar, arquivar e divulgar; `api-client` | 1, 2 | Sonnet | | V2, V3, V12 (admin), V13 |
 | 4 | [`pedidos/cupom`](pedidos-cupom.md) | pedidos | Prévia pública, conferência no `placeInTx` com o lock, `featuredCoupon` no `PublicStore`, desconto no `PublicOrder` e no `StaffOrder`; `api-client` | 3 | Sonnet | ✔ | 4.1, V4 a V11, V12 (loja) |
 | 5 | [`admin/cupons`](admin-cupons.md) | admin | Menu Cupons: lista, formulário com a frase ao vivo, pausar, arquivar e divulgar | 3 | Sonnet | | Seção 8 |
-| 6 | `loja/cupom-checkout` | loja | Campo, chip, recusa, linha de desconto e total no checkout; o `422` no envio; a linha na página do pedido; o código no carrinho (`store-core`) | 4 | Sonnet | | Seção 9 |
-| 7 | `admin/desconto-pedido` | admin | A linha do cupom no detalhe do pedido do painel | 4 | Haiku ou Sonnet | | Seção 10 |
+| 6 | [`loja/cupom-checkout`](loja-cupom-checkout.md) | loja | Campo, chip, recusa, linha de desconto e total no checkout; o `422` no envio; a linha na página do pedido; o código no carrinho (`store-core`) | 4 | Sonnet | | Seção 9 |
+| 7 | [`admin/desconto-pedido`](admin-desconto-pedido.md) | admin | A linha do cupom no detalhe do pedido do painel | 4 | Haiku ou Sonnet | | Seção 10 |
 | 8 | `loja/faixa-cupom` | loja | A faixa no topo do cardápio e o token AA | 6 | Sonnet | | V14 |
 | 9 | `cupons/aceite` | cupons | E2E V15, `docs/domains/cupons.md` e o guia de demonstração | 5, 7, 8 | Sonnet | ✔ | V15 |
 
