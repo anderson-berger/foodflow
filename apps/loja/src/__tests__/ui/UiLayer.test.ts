@@ -125,7 +125,7 @@ describe('UiLayer arrastando a alça', () => {
     Screen.lt.md = true;
   });
 
-  const grip = () => get('.ui-layer__grip');
+  const grip = () => get('[data-grip]');
 
   function pointer(type: string, y: number) {
     const event = new MouseEvent(type, { clientY: y, bubbles: true });
@@ -160,13 +160,13 @@ describe('UiLayer por tamanho de tela', () => {
     Screen.lt.md = true;
     await mountLayer();
     expect(dialog().querySelector('.q-dialog__inner--bottom')).not.toBeNull();
-    expect(dialog().querySelector('.ui-layer__grip')).not.toBeNull();
+    expect(dialog().querySelector('[data-grip]')).not.toBeNull();
   });
 
   it('C12: a partir de 1024 px, o drawer fica à direita, sem alça', async () => {
     await mountLayer({ variant: 'drawer' });
     expect(dialog().querySelector('.q-dialog__inner--right')).not.toBeNull();
-    expect(dialog().querySelector('.ui-layer__grip')).toBeNull();
+    expect(dialog().querySelector('[data-grip]')).toBeNull();
   });
 
   it('C12: a partir de 1024 px, o modal fica centrado', async () => {

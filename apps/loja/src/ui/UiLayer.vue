@@ -82,6 +82,7 @@ function onGripUp() {
       <div
         v-if="sheet"
         class="ui-layer__grip"
+        data-grip
         @pointerdown="onGripDown"
         @pointermove="onGripMove"
         @pointerup="onGripUp"

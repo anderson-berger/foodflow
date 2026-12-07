@@ -2,7 +2,7 @@
 // Card de produto do Balcão, linha ou coluna (spec 003, 6.4).
 import { symRoundedAdd } from '@quasar/extras/material-symbols-rounded';
 import { QIcon } from 'quasar';
-import { computed } from 'vue';
+import { computed, useId } from 'vue';
 import UiBadge from './UiBadge.vue';
 import UiPrice from './UiPrice.vue';
 
@@ -22,6 +22,8 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ select: [] }>();
 
+const nameId = useId();
+const detailsId = useId();
 const initial = computed(() => props.name.trim().charAt(0).toUpperCase());
 
 function onClick() {
@@ -36,6 +38,8 @@ function onClick() {
     class="ui-card"
     :class="[`ui-card--${layout}`, { 'ui-card--off': unavailable }]"
     :aria-disabled="unavailable ? 'true' : undefined"
+    :aria-labelledby="nameId"
+    :aria-describedby="detailsId"
     @click="onClick"
   >
     <span class="ui-card__media" :style="{ background: `var(--ff-photo-${photoTone})` }">
@@ -46,13 +50,16 @@ function onClick() {
       <UiBadge v-if="badge" :kind="badge.kind" class="ui-card__badge">{{ badge.text }}</UiBadge>
     </span>
     <span class="ui-card__body">
-      <span class="ui-card__name">{{ name }}</span>
-      <span v-if="description" class="ui-card__description">{{ description }}</span>
-      <span class="ui-card__foot">
-        <UiPrice :cents="priceCents" :from="from" />
-        <UiBadge v-if="unavailable" kind="soldout">{{ unavailable }}</UiBadge>
-        <span v-else class="ui-card__add" aria-hidden="true">
-          <QIcon :name="symRoundedAdd" size="20px" />
+      <span :id="nameId" class="ui-card__name">{{ name }}</span>
+      <!-- O nome acessível é só o nome; descrição, preço e motivo viram a descrição. -->
+      <span :id="detailsId" class="ui-card__details">
+        <span v-if="description" class="ui-card__description">{{ description }}</span>
+        <span class="ui-card__foot">
+          <UiPrice :cents="priceCents" :from="from" />
+          <UiBadge v-if="unavailable" kind="soldout">{{ unavailable }}</UiBadge>
+          <span v-else class="ui-card__add" aria-hidden="true">
+            <QIcon :name="symRoundedAdd" size="20px" />
+          </span>
         </span>
       </span>
     </span>
@@ -128,6 +135,9 @@ function onClick() {
   flex-direction: column;
   gap: var(--ff-space-1);
   min-width: 0;
+}
+.ui-card__details {
+  display: contents;
 }
 .ui-card__name {
   font-size: 16px;

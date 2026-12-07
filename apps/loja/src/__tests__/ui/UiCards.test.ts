@@ -32,7 +32,8 @@ describe('UiProductCard', () => {
     button.click();
     expect(onSelect).not.toHaveBeenCalled();
     expect(button.getAttribute('aria-disabled')).toBe('true');
-    expect(text(button)).toContain('Esgotado hoje');
+    const details = document.getElementById(button.getAttribute('aria-describedby') ?? '');
+    expect(text(details ?? undefined)).toContain('Esgotado hoje');
   });
 
   it('C2: um botão com o nome do produto, "+" escondido e sem foto nenhuma imagem', async () => {
@@ -42,7 +43,12 @@ describe('UiProductCard', () => {
       { media: '<span data-testid="reserva">desenho</span>' },
     ));
     const button = get('button');
-    expect(button.textContent).toContain('Calabresa');
+    // O nome acessível é só o nome; o resto vai para a descrição.
+    const label = document.getElementById(button.getAttribute('aria-labelledby') ?? '');
+    expect(label?.textContent).toBe('Calabresa');
+    const details = document.getElementById(button.getAttribute('aria-describedby') ?? '');
+    expect(text(details ?? undefined)).toContain('Molho, mussarela e cebola');
+    expect(nbsp(details?.textContent ?? null)).toContain('R$ 39,90');
     const hidden = all('[aria-hidden="true"]', button);
     expect(hidden.some((el) => el.querySelector('i') !== null)).toBe(true);
     expect(all('img')).toHaveLength(0);
