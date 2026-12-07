@@ -59,6 +59,10 @@ async function logout() {
           <q-item-section avatar><q-icon name="palette" /></q-item-section>
           <q-item-section>Aparência</q-item-section>
         </q-item>
+        <q-item v-if="session.can('coupons.manage')" clickable to="/cupons">
+          <q-item-section avatar><q-icon name="sell" /></q-item-section>
+          <q-item-section>Cupons</q-item-section>
+        </q-item>
       </q-list>
     </q-drawer>
 
