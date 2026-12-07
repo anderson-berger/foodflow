@@ -26,7 +26,16 @@ const initials = computed(() =>
 
 <template>
   <header class="header">
-    <img v-if="coverUrl" class="header__cover" :src="coverUrl" alt="" width="1200" height="240" />
+    <img
+      v-if="coverUrl"
+      class="header__cover"
+      :src="coverUrl"
+      alt=""
+      width="1200"
+      height="240"
+      fetchpriority="high"
+      loading="eager"
+    />
     <div v-else class="header__cover header__cover--gradient"></div>
     <div class="header__body">
       <img

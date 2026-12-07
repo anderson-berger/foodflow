@@ -28,7 +28,7 @@ defineEmits<{ select: [sizeId: string] }>();
 <style scoped>
 .sizes {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
   gap: var(--ff-space-2);
 }
 
@@ -46,7 +46,7 @@ defineEmits<{ select: [sizeId: string] }>();
   color: var(--ff-ink);
   font: inherit;
   text-align: left;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   cursor: pointer;
 }
 
@@ -70,11 +70,5 @@ defineEmits<{ select: [sizeId: string] }>();
   color: var(--ff-ink-2);
   font-size: 14px;
   line-height: 20px;
-}
-
-@media (min-width: 1024px) {
-  .sizes {
-    grid-template-columns: repeat(4, 1fr);
-  }
 }
 </style>

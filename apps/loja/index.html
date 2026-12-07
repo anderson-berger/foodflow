@@ -7,6 +7,33 @@
     <meta name="format-detection" content="telephone=no" />
     <!-- Sem favicon por enquanto: evita um pedido que daria 404. -->
     <link rel="icon" href="data:," />
+    <!--
+      LCP da capa (spec 003, seção 9). A URL da capa só existe depois do JS e da API;
+      aqui a loja é pedida antes e a capa vira preload. O endereço é o do storePath em
+      packages/api-client/src/public.ts. O app continua pedindo a loja como sempre.
+      Em qualquer falha, termina em silêncio.
+    -->
+    <script>
+      (function () {
+        try {
+          fetch('/api/public/stores/by-host/' + encodeURIComponent(location.hostname))
+            .then(function (response) {
+              return response.ok ? response.json() : null;
+            })
+            .then(function (store) {
+              var url = store && store.appearance && store.appearance.coverUrl;
+              if (!url) return;
+              var link = document.createElement('link');
+              link.rel = 'preload';
+              link.as = 'image';
+              link.setAttribute('fetchpriority', 'high');
+              link.href = url;
+              document.head.appendChild(link);
+            })
+            .catch(function () {});
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <!-- quasar:entry-point -->
