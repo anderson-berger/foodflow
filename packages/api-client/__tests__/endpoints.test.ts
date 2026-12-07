@@ -1,6 +1,8 @@
 // Cada função: um sucesso e um erro, com fetch falso.
 import type {
   Appearance,
+  StaffCoupon,
+  StaffCouponList,
   AvailabilityResult,
   ImageUploadTicket,
   CatalogSettings,
@@ -373,6 +375,34 @@ const staffProductCatalog: StaffProductCatalog = {
   categories: [productCategory],
   products: [product],
   optionGroups: [productOptionGroup],
+};
+
+const coupon: StaffCoupon = {
+  id: ID,
+  code: 'ABC10',
+  rule: { kind: 'percent', percent: 10, minOrderCents: 0 },
+  startsOn: null,
+  endsOn: '2027-02-28',
+  maxUses: null,
+  maxUsesPerPhone: null,
+  firstOrderOnly: false,
+  active: true,
+  featured: false,
+  uses: 0,
+  situation: 'active',
+  version: 1,
+};
+const couponList: StaffCouponList = { coupons: [coupon] };
+const couponInput = {
+  code: 'abc10',
+  rule: coupon.rule,
+  startsOn: null,
+  endsOn: '2027-02-28',
+  maxUses: null,
+  maxUsesPerPhone: null,
+  firstOrderOnly: false,
+  active: true,
+  featured: false,
 };
 
 const appearance: Appearance = {
@@ -1096,6 +1126,45 @@ const ENDPOINTS: Endpoint[] = [
     response: () => json(appearance),
     result: appearance,
     error: [403, 'forbidden'],
+  },
+  {
+    name: 'listCoupons',
+    call: (api) => api.listCoupons(),
+    method: 'GET',
+    url: '/api/staff/coupons',
+    response: () => json(couponList),
+    result: couponList,
+    error: [403, 'forbidden'],
+  },
+  {
+    name: 'createCoupon',
+    call: (api) => api.createCoupon(couponInput),
+    method: 'POST',
+    url: '/api/staff/coupons',
+    sent: couponInput,
+    response: () => json(coupon),
+    result: coupon,
+    error: [409, 'coupon_code_taken'],
+  },
+  {
+    name: 'updateCoupon',
+    call: (api) => api.updateCoupon(ID, { version: 1, active: false }),
+    method: 'PATCH',
+    url: `/api/staff/coupons/${ID}`,
+    sent: { version: 1, active: false },
+    response: () => json(coupon),
+    result: coupon,
+    error: [409, 'version_conflict'],
+  },
+  {
+    name: 'archiveCoupon',
+    call: (api) => api.archiveCoupon(ID, { version: 1 }),
+    method: 'POST',
+    url: `/api/staff/coupons/${ID}/archive`,
+    sent: { version: 1 },
+    response: noContent,
+    result: undefined,
+    error: [404, 'not_found'],
   },
   {
     name: 'requestImageUpload',

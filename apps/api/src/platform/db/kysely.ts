@@ -12,6 +12,9 @@ export interface DbConfig {
 
 let instance: Kysely<DB> | undefined;
 
+// A coluna date volta como 'YYYY-MM-DD', sem passar por Date (decisão 143).
+pg.types.setTypeParser(pg.types.builtins.DATE, (value: string) => value);
+
 export function initDb(config: DbConfig): Kysely<DB> {
   if (instance) throw new Error('initDb já foi chamado');
   const pool = new pg.Pool(config);
