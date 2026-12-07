@@ -10,7 +10,7 @@
     "db:up": "dbmate --env DATABASE_URL_DIRECT --migrations-dir migrations --schema-file schema.sql --no-dump-schema up && npm run db:dump",
     "db:down": "dbmate --env DATABASE_URL_DIRECT --migrations-dir migrations --schema-file schema.sql --no-dump-schema down && npm run db:dump",
     "db:dump": "dbmate --env DATABASE_URL_DIRECT --migrations-dir migrations --schema-file schema.sql dump && sed -i '/^-- Dumped /d' schema.sql",
-    "db:types": "kysely-codegen --dialect postgres --camel-case --url 'env(DATABASE_URL_DIRECT)' --out-file src/types.ts",
+    "db:types": "kysely-codegen --dialect postgres --camel-case --date-parser string --url 'env(DATABASE_URL_DIRECT)' --out-file src/types.ts",
     "db:check": "npm run db:dump && npm run db:types && git ls-files --error-unmatch schema.sql src/types.ts && git diff --exit-code -- schema.sql src/types.ts"
   },
   "devDependencies": {

@@ -52,7 +52,7 @@ export interface Coupons {
   archivedAt: Timestamp | null;
   code: string;
   createdAt: Generated<Timestamp>;
-  endsOn: Timestamp | null;
+  endsOn: string | null;
   featured: Generated<boolean>;
   firstOrderOnly: Generated<boolean>;
   id: string;
@@ -61,7 +61,7 @@ export interface Coupons {
   maxUsesPerPhone: number | null;
   minOrderCents: Generated<number>;
   percent: number | null;
-  startsOn: Timestamp | null;
+  startsOn: string | null;
   tenantId: string;
   updatedAt: Generated<Timestamp>;
   version: Generated<number>;

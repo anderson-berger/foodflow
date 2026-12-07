@@ -204,6 +204,7 @@ As 130 a 133 saíram do estudo ([`specs/008/estudo.md`](specs/008/estudo.md), se
 | 140 | Permissão nova `coupons.manage` (dono e gerente), que também dá a leitura. Diferente da 122: cupom mexe com dinheiro (07/12/2026) | Aceita | — |
 | 141 | Cupom não é apagado, só arquivado; o código é único entre os não arquivados (07/12/2026) | Aceita | — |
 | 142 | Um cupom divulgado por vez: divulgar outro tira o anterior na mesma transação. A faixa só aparece se o cupom valer agora (07/12/2026) | Aceita | — |
+| 143 | A coluna `date` do Postgres volta como string `YYYY-MM-DD`: o `kysely-codegen` roda com `--date-parser string`, e a API registra o parser do `pg` para o tipo `date`. Sem isso, a data vira `Date` à meia-noite e pode escorregar um dia (07/12/2026, `cupons/api-admin`) | Aceita | — |
 
 ## Ordem de trabalho
 

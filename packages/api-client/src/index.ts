@@ -1,5 +1,6 @@
 // Cliente HTTP tipado dos fronts: uma função por endpoint, sempre na mesma origem, em /api.
 import { appearanceStaffApi } from './appearance-staff.js';
+import { couponsStaffApi } from './coupons-staff.js';
 import { authApi } from './auth.js';
 import { catalogStaffApi } from './catalog-staff.js';
 import { createRequest, type Fetch } from './http.js';
@@ -12,6 +13,7 @@ import { unitsOperationApi } from './units-operation.js';
 
 export { ApiError, toApiError, type ApiErrorCode } from './errors.js';
 export type { Fetch } from './http.js';
+export type { CouponChanges, NewCoupon } from './coupons-staff.js';
 export type { NewUnit } from './units.js';
 export type {
   NewOptionGroup,
@@ -45,6 +47,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
     ...productsStaffApi(request),
     ...catalogStaffApi(request),
     ...appearanceStaffApi(request),
+    ...couponsStaffApi(request),
     ...ordersStaffApi(request),
   };
 }

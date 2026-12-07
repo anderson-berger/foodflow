@@ -104,3 +104,4 @@ export type StaffCouponList = z.infer<typeof StaffCouponList>;
 
 export const ArchiveCouponInput = z.object({ version: inputVersion });
 export type ArchiveCouponInput = z.infer<typeof ArchiveCouponInput>;
+export const CouponIdParams = z.object({ couponId: z.uuid() });
