@@ -1,5 +1,9 @@
 // E5 (spec 004, 14.3): um produto e uma pizza meio a meio no mesmo carrinho, com o cardápio do dev:seed.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+// O Playwright roda em Desktop Chrome: o carrinho é a coluna "Sua sacola".
+const cartColumn = (page: Page) => page.getByRole('complementary', { name: 'Sua sacola' });
+const cartItems = (page: Page) => cartColumn(page).getByRole('listitem');
 
 test('E5: Coca-Cola 2 L e a meio a meio do E2 no forno-alto somam R$ 63,90', async ({
   browser,
@@ -24,8 +28,7 @@ test('E5: Coca-Cola 2 L e a meio a meio do E2 no forno-alto somam R$ 63,90', asy
   await store.getByRole('button', { name: /^Adicionar,?\s+R\$\s49,90$/ }).click();
 
   await expect(store.getByRole('heading', { name: 'Forno Alto' })).toBeVisible();
-  await expect(store.getByRole('button', { name: /Ver carrinho/ })).toHaveText(
-    /^\s*2\s*Ver carrinho\s*R\$\s63,90\s*$/,
-  );
+  await expect(cartItems(store)).toHaveCount(2);
+  await expect(cartColumn(store)).toContainText(/Subtotal\s*R\$\s63,90/);
   await context.close();
 });

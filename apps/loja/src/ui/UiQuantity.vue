@@ -4,7 +4,11 @@ import { symRoundedAdd, symRoundedRemove } from '@quasar/extras/material-symbols
 import UiIconButton from './UiIconButton.vue';
 
 const model = defineModel<number>({ required: true });
-const { min = 1, max = 50 } = defineProps<{ min?: number; max?: number; label: string }>();
+const {
+  min = 1,
+  max = 50,
+  disabled = false,
+} = defineProps<{ min?: number; max?: number; label: string; disabled?: boolean }>();
 </script>
 
 <template>
@@ -12,14 +16,14 @@ const { min = 1, max = 50 } = defineProps<{ min?: number; max?: number; label: s
     <UiIconButton
       :icon="symRoundedRemove"
       label="Diminuir"
-      :disabled="model <= min"
+      :disabled="disabled || model <= min"
       @click="model = Math.max(min, model - 1)"
     />
     <output class="ui-quantity__value" aria-live="polite">{{ model }}</output>
     <UiIconButton
       :icon="symRoundedAdd"
       label="Aumentar"
-      :disabled="model >= max"
+      :disabled="disabled || model >= max"
       @click="model = Math.min(max, model + 1)"
     />
   </div>

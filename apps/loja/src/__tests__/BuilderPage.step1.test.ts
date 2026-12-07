@@ -1,10 +1,11 @@
 // O passo 1 do montador, montado com o Quasar. Só o fetch é falso.
 import type { PublicPizzaCatalog } from '@foodflow/contracts';
+import { Screen } from 'quasar';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import BuilderPage from '../modules/pizza-builder/pages/BuilderPage.vue';
 import { DEMO_CATALOG, FLAVOR, FORNO_ALTO_STORE, SIZE } from '@foodflow/store-core/testing';
-import { all, fakeApi, get, json, mountPage, settle, text } from './helpers';
+import { all, fakeApi, get, json, mountPage, settle, text, setMobile } from './helpers';
 
 let app: App | undefined;
 
@@ -22,11 +23,15 @@ async function openBuilder({
 }
 
 // Um componente não registrado só gera aviso: sem isto, o teste passaria sem montá-lo.
+// Sem itens, o celular não mostra a sacola: a lista de títulos fica a de antes.
+const wide = Screen.lt.md;
 let warnings: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
+  setMobile(true);
   warnings = vi.spyOn(console, 'warn');
 });
 afterEach(() => {
+  Screen.lt.md = wide;
   app?.unmount();
   document.body.innerHTML = '';
   expect(warnings).not.toHaveBeenCalled();

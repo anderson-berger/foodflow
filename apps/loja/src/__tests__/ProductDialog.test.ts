@@ -1,5 +1,6 @@
 // O diálogo do produto, aberto pela página da loja (spec 004, 14.3: L3b, L4, L4b, L4c, L4d).
 import { quoteProduct } from '@foodflow/product-pricing';
+import { Screen } from 'quasar';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StorePage from '../pages/StorePage.vue';
@@ -12,7 +13,7 @@ import {
   fakeApi,
   json,
 } from '@foodflow/store-core/testing';
-import { all, get, mountPage, settle, text } from './helpers';
+import { all, get, mountPage, settle, text, setMobile } from './helpers';
 
 let app: App | undefined;
 
@@ -27,11 +28,15 @@ async function openStore(quote?: () => Response, catalog = DEMO_PRODUCT_CATALOG)
 }
 
 // Um componente não registrado só gera aviso: sem isto, o teste passaria sem montá-lo.
+const wide = Screen.lt.md;
 let warnings: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
+  // A barra do carrinho só existe no celular.
+  setMobile(true);
   warnings = vi.spyOn(console, 'warn');
 });
 afterEach(() => {
+  Screen.lt.md = wide;
   app?.unmount();
   document.body.innerHTML = '';
   expect(warnings).not.toHaveBeenCalled();
