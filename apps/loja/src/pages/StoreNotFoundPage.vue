@@ -4,14 +4,14 @@ import UiEmpty from '../ui/UiEmpty.vue';
 </script>
 
 <template>
-  <q-page class="not-found">
+  <main class="not-found">
     <UiEmpty
       :level="1"
       :icon="symRoundedStorefront"
       title="Loja não encontrada"
       text="Confira o endereço digitado."
     />
-  </q-page>
+  </main>
 </template>
 
 <style scoped>

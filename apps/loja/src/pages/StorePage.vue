@@ -83,91 +83,86 @@ onUnmounted(() => clearInterval(timer));
 </script>
 
 <template>
-  <!-- O F maiúsculo fixa o rodapé na tela; sem isso, ele fica no fim da página. -->
-  <q-layout view="hhh lpr fFf">
-    <q-page-container>
-      <StoreNotFoundPage v-if="storefront.status === 'not-found'" />
+  <StoreNotFoundPage v-if="storefront.status === 'not-found'" />
 
-      <q-page v-else-if="storefront.status === 'error'" class="store__state">
-        <div role="alert">
-          <UiEmpty
-            :level="1"
-            :icon="symRoundedCloudOff"
-            title="Algo deu errado"
-            text="Não foi possível carregar a loja."
-          >
-            <template #action>
-              <UiButton @click="storefront.load">Tentar de novo</UiButton>
-            </template>
-          </UiEmpty>
-        </div>
-      </q-page>
-
-      <q-page
-        v-else-if="storefront.status === 'ready' && storefront.store && storefront.catalog"
-        class="store"
-        :class="{ 'store--bar': barShown }"
+  <main v-else-if="storefront.status === 'error'" class="store__state">
+    <div role="alert">
+      <UiEmpty
+        :level="1"
+        :icon="symRoundedCloudOff"
+        title="Algo deu errado"
+        text="Não foi possível carregar a loja."
       >
-        <div class="store__top">
-          <StoreHeader
-            :store-name="storefront.store.storeName"
-            :is-open="isOpen"
-            :status-text="headerText"
-            :logo-url="storefront.store.appearance.logoUrl"
-            :cover-url="storefront.store.appearance.coverUrl"
-          />
-          <template v-if="main">
-            <ConditionsBar :parts="deliverySummary(main)" @details="hoursOpen = true" />
-            <ClosedBanner v-if="!main.status.open" />
-            <router-link
-              v-if="openOrder.open.value"
-              class="store__track"
-              :to="{ path: '/pedido', hash: `#${openOrder.open.value.token}` }"
-            >
-              <QIcon :name="symRoundedReceiptLong" size="24px" aria-hidden="true" />
-              <span class="store__track-text">
-                Acompanhar pedido #{{ openOrder.open.value.number }}
-              </span>
-              <QIcon :name="symRoundedChevronRight" size="24px" aria-hidden="true" />
-            </router-link>
-            <HoursDialog v-model="hoursOpen" :unit="main" />
-          </template>
-        </div>
-        <div class="store__body">
-          <CategoryTabs :sections="tabs" />
-          <FeaturedList
-            v-if="storefront.products && featured.length > 0"
-            :items="featured"
-            :products="storefront.products"
-            :pizza="storefront.catalog"
-            @open="openProductId = $event"
-          />
-          <template v-if="maxFlavors > 0">
-            <BuilderBanner :max-flavors="maxFlavors" />
-            <FlavorMenuList :catalog="storefront.catalog" />
-          </template>
-          <template v-if="storefront.products">
-            <ProductSection
-              v-for="(category, index) in storefront.products.categories"
-              :key="category.id"
-              :catalog="storefront.products"
-              :category="category"
-              :index="index"
-              @open="openProductId = $event"
-            />
-          </template>
-          <StoreUnits :units="storefront.store.units" />
-        </div>
-        <div class="store__cart"><CartDock /></div>
-        <ProductDialog :product-id="openProductId" @close="openProductId = null" />
-      </q-page>
+        <template #action>
+          <UiButton @click="storefront.load">Tentar de novo</UiButton>
+        </template>
+      </UiEmpty>
+    </div>
+  </main>
 
-      <!-- idle e loading -->
-      <q-page v-else>
-        <StoreSkeleton />
-      </q-page>
-    </q-page-container>
-  </q-layout>
+  <main
+    v-else-if="storefront.status === 'ready' && storefront.store && storefront.catalog"
+    class="store"
+    :class="{ 'store--bar': barShown }"
+  >
+    <div class="store__top">
+      <StoreHeader
+        :store-name="storefront.store.storeName"
+        :is-open="isOpen"
+        :status-text="headerText"
+        :logo-url="storefront.store.appearance.logoUrl"
+        :cover-url="storefront.store.appearance.coverUrl"
+      />
+      <template v-if="main">
+        <ConditionsBar :parts="deliverySummary(main)" @details="hoursOpen = true" />
+        <ClosedBanner v-if="!main.status.open" />
+        <router-link
+          v-if="openOrder.open.value"
+          class="store__track"
+          :to="{ path: '/pedido', hash: `#${openOrder.open.value.token}` }"
+        >
+          <QIcon :name="symRoundedReceiptLong" size="24px" aria-hidden="true" />
+          <span class="store__track-text">
+            Acompanhar pedido #{{ openOrder.open.value.number }}
+          </span>
+          <QIcon :name="symRoundedChevronRight" size="24px" aria-hidden="true" />
+        </router-link>
+        <HoursDialog v-model="hoursOpen" :unit="main" />
+      </template>
+    </div>
+    <div class="store__body">
+      <CategoryTabs :sections="tabs" />
+      <FeaturedList
+        v-if="storefront.products && featured.length > 0"
+        :items="featured"
+        :products="storefront.products"
+        :pizza="storefront.catalog"
+        @open="openProductId = $event"
+      />
+      <template v-if="maxFlavors > 0">
+        <BuilderBanner :max-flavors="maxFlavors" />
+        <FlavorMenuList :catalog="storefront.catalog" />
+      </template>
+      <template v-if="storefront.products">
+        <ProductSection
+          v-for="(category, index) in storefront.products.categories"
+          :key="category.id"
+          :catalog="storefront.products"
+          :category="category"
+          :index="index"
+          @open="openProductId = $event"
+        />
+      </template>
+      <StoreUnits :units="storefront.store.units" />
+    </div>
+    <div class="store__cart"><CartDock /></div>
+    <ProductDialog :product-id="openProductId" @close="openProductId = null" />
+  </main>
+
+  <!-- idle e loading -->
+  <main v-else>
+    <StoreSkeleton />
+  </main>
 </template>
 
 <style scoped>

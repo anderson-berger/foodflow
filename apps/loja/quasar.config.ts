@@ -31,7 +31,6 @@ export default defineConfig(() => ({
   },
   framework: {
     config: {},
-    iconSet: 'svg-material-symbols-rounded',
     lang: 'pt-BR',
     plugins: [],
   },

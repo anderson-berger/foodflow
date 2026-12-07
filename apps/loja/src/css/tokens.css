@@ -1,9 +1,8 @@
 /*
  * Todas as cores da loja, num lugar só (spec 000, 10.7; decisões 66 e 77; spec 003, seção 6).
- * Três blocos: o tema padrão (a loja tem cor antes de carregar), o sistema do Balcão e
- * os apelidos dos nomes antigos. O tema do restaurante sobrescreve o bloco 1 em
- * runtime (applyTheme). Nenhum outro arquivo tem cor literal: o `npm run lint` falha
- * se tiver.
+ * Dois blocos: o tema padrão (a loja tem cor antes de carregar) e o sistema do Balcão.
+ * O tema do restaurante sobrescreve o bloco 1 em runtime (applyTheme).
+ * Nenhum outro arquivo tem cor literal: o `npm run lint` falha se tiver.
  */
 
 /* Tema padrão: igual a deriveTheme(DEFAULT_THEME) (um teste confere). */
@@ -64,7 +63,7 @@
   --ff-duration-price: 320ms;
 
   /* O anel de massa em volta da pizza. */
-  --ff-color-crust: #f2d9a8;
+  --ff-crust: #f2d9a8;
 
   /* Cores dos sabores sem cor no cadastro (decisão 63). */
   --ff-flavor-fallback-1: #2563eb;
@@ -78,26 +77,4 @@
 
   /* Os componentes do Quasar leem esta variável. */
   --q-primary: var(--ff-primary);
-}
-
-/* Apelidos dos nomes antigos (spec 003, 6.5). Apagados na `loja/aceite-balcao`. */
-:root {
-  --ff-color-primary: var(--ff-primary);
-  --ff-color-on-primary: var(--ff-on-primary);
-  --ff-color-background: var(--ff-background);
-  --ff-color-header: var(--ff-primary-soft);
-  --ff-color-surface: var(--ff-surface);
-  --ff-color-text: var(--ff-ink);
-  --ff-color-text-muted: var(--ff-ink-2);
-  --ff-color-border: var(--ff-line);
-  --ff-color-dark: var(--ff-ink);
-  --ff-color-on-dark: var(--ff-surface);
-  --ff-color-badge-background: var(--ff-saffron);
-  --ff-color-badge-text: var(--ff-ink);
-  --ff-color-open-background: var(--ff-success-soft);
-  --ff-color-open-text: var(--ff-success);
-  --ff-color-closed-background: var(--ff-error-soft);
-  --ff-color-closed-text: var(--ff-error);
-  --ff-color-soldout-background: var(--ff-surface-sunken);
-  --ff-color-soldout-text: var(--ff-ink-2);
 }

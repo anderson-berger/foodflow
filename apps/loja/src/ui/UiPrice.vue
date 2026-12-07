@@ -40,6 +40,7 @@ withDefaults(
   font-size: 12px;
   font-weight: 400;
   color: var(--ff-ink-2);
+  white-space: nowrap;
 }
 .ui-price__old {
   font-size: 0.875em;

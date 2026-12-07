@@ -35,6 +35,34 @@ test('V10: logo e foto enviados no admin aparecem na loja', async ({ page, brows
     await expect(logo.getByRole('img', { name: 'Logo', exact: true })).toBeVisible();
   });
 
+  await test.step('troca a cor principal e a loja passa a usar a cor salva', async () => {
+    // Uma cor do PRIMARY_COLORS (packages/contracts) diferente da atual (Manjericão).
+    const color = { label: 'Anil', hex: '#2c3d8d' };
+    await page.getByLabel('Cor', { exact: true }).click();
+    await page.getByRole('option', { name: color.label }).click();
+    const saved = page.waitForResponse(
+      (response) => response.request().method() !== 'GET' && response.url().includes('/api/'),
+    );
+    await page.getByRole('button', { name: 'Salvar tema' }).click();
+    expect((await saved).ok()).toBe(true);
+
+    const store = await visitStore(browser, 'nonna-verde');
+    // Este projeto não tem os tipos do DOM: o que roda no navegador é descrito aqui.
+    type Browserland = {
+      getComputedStyle: (el: unknown) => { getPropertyValue(name: string): string };
+      document: { documentElement: unknown };
+    };
+    const primary = () =>
+      store.evaluate(() => {
+        const page = globalThis as unknown as Browserland;
+        return page
+          .getComputedStyle(page.document.documentElement)
+          .getPropertyValue('--ff-primary');
+      });
+    await expect.poll(async () => (await primary()).trim().toLowerCase()).toBe(color.hex);
+    await store.context().close();
+  });
+
   await test.step('envia a foto do Pudim em Produtos', async () => {
     await page.getByRole('link', { name: 'Produtos' }).click();
     await page.getByRole('button', { name: /^Pudim/ }).click();

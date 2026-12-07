@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { checkColors, findColors } from './colors.js';
+import { checkColors, checkLegacyTokens, findColors, findLegacyTokens } from './colors.js';
 
+const TOKENS_FILE = 'src/css/tokens.css';
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 
 describe('cor literal', () => {
@@ -40,6 +41,32 @@ describe('cor literal', () => {
     expect(findColors('a {\n  color: #fff;\n}', 'src/x.css')).toEqual([
       { file: 'src/x.css', line: 2, color: '#fff' },
     ]);
+  });
+});
+
+describe('nome antigo de token', () => {
+  it('é encontrado, com arquivo e linha', () => {
+    expect(findLegacyTokens('a {\n  color: var(--ff-color-text);\n}', 'src/x.css')).toEqual([
+      { file: 'src/x.css', line: 2, color: '--ff-color-text' },
+    ]);
+  });
+
+  it.each(['color: var(--ff-ink);', '--ff-crust: #f2d9a8;', '/* o --ff-primary vem do tema */'])(
+    'não aparece em %s',
+    (line) => {
+      expect(findLegacyTokens(line, 'x.css')).toEqual([]);
+    },
+  );
+
+  it('vale também no arquivo de tokens', () => {
+    const app = mkdtempSync(join(tmpdir(), 'legado-'));
+    try {
+      mkdirSync(join(app, 'src/css'), { recursive: true });
+      writeFileSync(join(app, TOKENS_FILE), ':root { --ff-color-x: var(--ff-ink); }');
+      expect(checkLegacyTokens(app).map((v) => v.file)).toEqual([TOKENS_FILE]);
+    } finally {
+      rmSync(app, { recursive: true, force: true });
+    }
   });
 });
 
