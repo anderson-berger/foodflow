@@ -90,7 +90,7 @@ Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserç
 | 12 | [`loja/carrinho`](loja-carrinho.md) | loja | Barra e sheet no celular, coluna fixa no desktop (loja e montador), quantidade e remover com Desfazer, vazio | 3, 8, 11 | Sonnet | ✔ | 7.1, 7.2 |
 | 13 | [`loja/checkout`](loja-checkout.md) | loja | Checkout no Balcão; resumo na coluna da direita no desktop | 6 | Sonnet | | 7.2 |
 | 14 | [`loja/acompanhamento`](loja-acompanhamento.md) | loja | Página do pedido no Balcão: status, linha do tempo, itens, Pix | 6 | Haiku ou Sonnet | | 7.2 |
-| 15 | `loja/aceite-balcao` | loja | E2E de desktop e do tema; Lighthouse local; apelidos apagados e lint do nome antigo; `iconSet` SVG do Quasar retirado (cerca de 7 KB gzip da primeira carga, medido na `loja/fontes-icones`), se nenhum componente do Quasar além do `QDialog` e do `QIcon` sobrar; cores do `PizzaDrawing` sem `--ff-color-*` (A8 da `loja/montador-adicionais`); `docs/domains/`; guia de demonstração | 7 a 14 | Sonnet | ✔ | 7.3, 9 |
+| 15 | [`loja/aceite-balcao`](loja-aceite-balcao.md) | loja | E2E de desktop e do tema; Lighthouse local; apelidos apagados e lint do nome antigo; `iconSet` SVG do Quasar retirado (cerca de 7 KB gzip da primeira carga, medido na `loja/fontes-icones`), se nenhum componente do Quasar além do `QDialog` e do `QIcon` sobrar; cores do `PizzaDrawing` sem `--ff-color-*` (A8 da `loja/montador-adicionais`); `docs/domains/`; guia de demonstração | 7 a 14 | Sonnet | ✔ | 7.3, 9 |
 
 ### Ajustes em relação à spec 003 (003c)
 
@@ -98,7 +98,7 @@ Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserç
 2. **Observação do item fica fora da 003c (7.2).** O contrato aceita `notes` no item e a API grava, mas o núcleo não a guarda, e o painel e a comanda não a mostram: o texto do cliente se perderia. Vira uma tarefa própria depois da `pedidos/comanda` (núcleo, loja, painel e comanda juntos).
 3. **Props novas nos componentes, dentro das telas que pedem:** `UiProductCard` ganha `to`, e o `UiPrice` ganha o espaço depois do "a partir de" (`loja/cardapio`); `UiField` e `UiTextArea` ganham `name`, e o `UiChoice` ganha `value` (`loja/checkout`).
 4. **Carrinho no montador, no celular:** sem a barra do carrinho; o rodapé do montador é a ação principal (7.1). No desktop, a coluna aparece (`loja/carrinho`).
-5. **Arquivos escritos juntos.** O arquivo da `loja/cardapio` foi no PR da `loja/topo-loja` (#109); os das tarefas 9 a 14 vão num PR de docs só (`docs/003c-planos`), e não um a um na branch da tarefa anterior (decisão 98): assim as trilhas paralelas começam juntas. O arquivo da `loja/aceite-balcao` continua na branch da última tarefa da 003c.
+5. **Arquivos escritos juntos.** O arquivo da `loja/cardapio` foi no PR da `loja/topo-loja` (#109); os das tarefas 9 a 14 vão num PR de docs só (`docs/003c-planos`), e não um a um na branch da tarefa anterior (decisão 98): assim as trilhas paralelas começam juntas. O arquivo da `loja/aceite-balcao` foi num PR de docs próprio (`docs/003-aceite-balcao`), depois do merge da última tarefa.
 
 ### Ordem e paralelismo
 
