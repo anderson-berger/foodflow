@@ -185,6 +185,26 @@ Da [spec 007](specs/007-aparencia.md), seção 3.2. Aprovadas pelo usuário em 0
 | 122 | Aparência e fotos pedem `catalog.manage` (dono e gerente); sem permissão nova (04/12/2026) | Aceita | — |
 | 123 | As listas de tokens do tema (id, nome e cor) nascem na 007, em `packages/contracts`, com o teste de contraste AA; a `deriveTheme` da 003b parte delas (04/12/2026) | Aceita | — |
 
+## Spec 008 — Cupons
+
+As 130 a 133 saíram do estudo ([`specs/008/estudo.md`](specs/008/estudo.md), seção 6). As 134 a 142 vêm da [spec 008](specs/008-cupons.md), seção 3.2, aprovadas pelo usuário em 07/12/2026.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 130 | Cupom de entrega grátis fica fora da 008: os tipos são percentual e valor fixo. Entra depois, se o piloto pedir (07/12/2026) | Aceita | — |
+| 131 | A 008 é só cupom. Promoção de produto (preço riscado, selo "−15%") vira item futuro (07/12/2026) | Aceita | — |
+| 132 | "Só no primeiro pedido" e "limite por telefone" usam o telefone sem confirmação na v1. O risco de quem troca de número fica aceito, com o throttle; o OTP da 011 pode ser ligado ao cupom depois (07/12/2026) | Aceita | — |
+| 133 | A faixa de divulgação do cupom na loja entra na 008, com o ajuste do token de cor para o AA (pendência da 003, seção 11) (07/12/2026) | Aceita | — |
+| 134 | Cupom do tenant, válido em todas as unidades (07/12/2026) | Aceita | — |
+| 135 | Desconto só no subtotal dos itens. Percentual de 1 a 99%, arredondado para baixo em centavos; valor fixo exige pedido mínimo maior que o desconto. Os mínimos do cupom e da loja comparam com o subtotal antes do desconto. O total nunca chega a zero (07/12/2026) | Aceita | — |
+| 136 | Uso do cupom = pedido com ele que não foi recusado nem cancelado. A contagem sai do `orders`, na hora, com a linha do cupom travada (`for update`); sem contador (07/12/2026) | Aceita | — |
+| 137 | O pedido guarda `coupon_id`, `coupon_code` e `discount_cents` (retrato, decisão 14) (07/12/2026) | Aceita | — |
+| 138 | O cupom é aplicado no checkout, não no carrinho, com uma prévia pública e a conferência final no envio: as regras de telefone precisam do telefone. Corrige o `produto-v1.md` (07/12/2026) | Aceita | — |
+| 139 | A regra pura do desconto (`couponDiscount`) fica em `packages/contracts`, usada pela API e pela loja (07/12/2026) | Aceita | — |
+| 140 | Permissão nova `coupons.manage` (dono e gerente), que também dá a leitura. Diferente da 122: cupom mexe com dinheiro (07/12/2026) | Aceita | — |
+| 141 | Cupom não é apagado, só arquivado; o código é único entre os não arquivados (07/12/2026) | Aceita | — |
+| 142 | Um cupom divulgado por vez: divulgar outro tira o anterior na mesma transação. A faixa só aparece se o cupom valer agora (07/12/2026) | Aceita | — |
+
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |
