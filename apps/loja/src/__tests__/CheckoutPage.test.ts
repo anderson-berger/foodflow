@@ -106,9 +106,7 @@ function type(name: string, value: string) {
   field.dispatchEvent(new Event('input'));
 }
 function choose(name: string, value: string) {
-  const field = get(`select[name="${name}"]`) as HTMLSelectElement;
-  field.value = value;
-  field.dispatchEvent(new Event('change'));
+  (get(`input[name="${name}"][value="${value}"]`) as HTMLInputElement).click();
 }
 const labelled = (selector: string, label: string) =>
   all(selector).find((element) => text(element).includes(label));
@@ -228,11 +226,11 @@ describe('fazer o pedido', () => {
     });
     await fillCustomer();
 
-    labelled('[role="radio"]', 'Entrega')!.click();
+    labelled('label:has(input[type="radio"])', 'Entrega')!.click();
     await settle();
     choose('neighborhood', NEIGHBORHOOD);
     type('addressLine', 'Rua das Flores, 10');
-    labelled('[role="radio"]', 'Dinheiro')!.click();
+    labelled('label:has(input[type="radio"])', 'Dinheiro')!.click();
     await settle();
     type('changeFor', '100');
     await settle();
@@ -325,7 +323,7 @@ describe('erros do envio', () => {
     expect(posts()).toHaveLength(1);
     expect(posts()[0]!.expectedTotalCents).toBe(original.totalCents);
     expect(text()).toContain('Os valores mudaram. Confira o total.');
-    expect(text(submitButton())).toBe('Confirmar pedido');
+    expect(text(submitButton())).toMatch(/^Confirmar pedido(\s|$)/);
     expect(text(get('section.summary'))).toContain('R$ 54,90');
     expect(useCartStore().items[0]!.quote.totalCents).toBe(raised.totalCents);
 

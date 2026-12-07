@@ -1,6 +1,9 @@
 <script setup lang="ts">
-// O resumo do pedido no checkout: itens, subtotal, taxa, total e prazo (spec 006, 10.2).
-import { formatCents, type CartItem } from '@foodflow/store-core';
+// O resumo do pedido no checkout: itens, subtotal, taxa, total e prazo (spec 003, 7.2).
+import type { CartItem } from '@foodflow/store-core';
+import UiAlert from '../../../ui/UiAlert.vue';
+import UiButton from '../../../ui/UiButton.vue';
+import UiPrice from '../../../ui/UiPrice.vue';
 
 defineProps<{
   items: readonly CartItem[];
@@ -22,38 +25,33 @@ defineEmits<{ remove: [id: string] }>();
       <li v-for="item in items" :key="item.id" class="summary__item">
         <div class="summary__row">
           <span class="summary__name">
-            {{ item.quote.summary }}
+            <span class="summary__text">{{ item.quote.summary }}</span>
             <small v-if="item.kind === 'pizza'" class="summary__size">{{ item.sizeName }}</small>
           </span>
-          <span>{{ formatCents(item.quote.totalCents) }}</span>
+          <UiPrice :cents="item.quote.totalCents" />
         </div>
-        <div v-if="itemErrors[item.id]" class="summary__error" role="alert">
-          <span>{{ itemErrors[item.id] }}</span>
-          <q-btn
-            flat
-            dense
-            no-caps
-            color="primary"
-            label="Remover"
-            @click="$emit('remove', item.id)"
-          />
-        </div>
+        <UiAlert v-if="itemErrors[item.id]" kind="error" class="summary__error">
+          {{ itemErrors[item.id] }}
+          <template #action>
+            <UiButton variant="tertiary" @click="$emit('remove', item.id)">Remover</UiButton>
+          </template>
+        </UiAlert>
       </li>
     </ul>
     <dl class="summary__totals">
       <div class="summary__row">
         <dt>Subtotal</dt>
-        <dd>{{ formatCents(subtotalCents) }}</dd>
+        <dd><UiPrice :cents="subtotalCents" /></dd>
       </div>
       <div class="summary__row">
         <dt>Taxa de entrega</dt>
-        <dd>
-          {{ feeCents === null ? 'A definir' : feeCents === 0 ? 'Grátis' : formatCents(feeCents) }}
-        </dd>
+        <dd v-if="feeCents === null">A definir</dd>
+        <dd v-else-if="feeCents === 0">Grátis</dd>
+        <dd v-else><UiPrice :cents="feeCents" /></dd>
       </div>
       <div class="summary__row summary__total">
         <dt>Total</dt>
-        <dd>{{ formatCents(totalCents) }}</dd>
+        <dd><UiPrice :cents="totalCents" size="lg" /></dd>
       </div>
     </dl>
     <p v-if="minutes" class="summary__eta">Prazo: {{ minutes.min }}–{{ minutes.max }} min</p>
@@ -61,10 +59,20 @@ defineEmits<{ remove: [id: string] }>();
 </template>
 
 <style scoped>
+.summary {
+  box-sizing: border-box;
+  padding: var(--ff-space-4);
+  border: 1px solid var(--ff-line);
+  border-radius: var(--ff-radius-lg);
+  background: var(--ff-surface);
+}
+
 .summary__title {
-  margin: 0 0 8px;
-  font-size: 1.15rem;
+  margin: 0 0 var(--ff-space-2);
+  font-family: var(--ff-font-display);
+  font-size: 20px;
   font-weight: 700;
+  line-height: 24px;
 }
 
 .summary__list {
@@ -74,37 +82,43 @@ defineEmits<{ remove: [id: string] }>();
 }
 
 .summary__item {
-  padding: 8px 0;
-  border-top: 1px solid var(--ff-color-border);
+  padding: var(--ff-space-3) 0;
+  border-top: 1px solid var(--ff-line);
 }
 
 .summary__row {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--ff-space-3);
 }
 
 .summary__name {
+  display: grid;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
+.summary__text {
+  font-weight: 700;
+}
+
 .summary__size {
-  display: block;
-  color: var(--ff-color-text-muted);
+  color: var(--ff-ink-2);
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .summary__error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--ff-color-soldout-text);
+  margin-top: var(--ff-space-2);
 }
 
 .summary__totals {
-  margin: 8px 0 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--ff-color-border);
+  display: grid;
+  gap: var(--ff-space-2);
+  margin: 0;
+  padding-top: var(--ff-space-3);
+  border-top: 1px solid var(--ff-line);
 }
 
 .summary__totals dt,
@@ -113,11 +127,22 @@ defineEmits<{ remove: [id: string] }>();
 }
 
 .summary__total {
+  align-items: center;
+  font-family: var(--ff-font-display);
+  font-size: 20px;
   font-weight: 700;
 }
 
 .summary__eta {
-  margin: 8px 0 0;
-  color: var(--ff-color-text-muted);
+  margin: var(--ff-space-3) 0 0;
+  color: var(--ff-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@media (min-width: 1024px) {
+  .summary {
+    padding: var(--ff-space-5);
+  }
 }
 </style>

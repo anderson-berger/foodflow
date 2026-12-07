@@ -175,7 +175,7 @@ Spec v2 aprovada (PR #102). Uma tarefa é liberada quando a spec está aprovada,
 | 10 | [`loja/montador-sabores`](specs/003/loja-montador-sabores.md) | loja | 6 | Sonnet | | **Concluída (PR #112)** |
 | 11 | [`loja/montador-adicionais`](specs/003/loja-montador-adicionais.md) | loja | 10 | Sonnet | | **Concluída (PR #114)** |
 | 12 | [`loja/carrinho`](specs/003/loja-carrinho.md) | loja | 3, 8, 11 | Sonnet | ✔ | Em revisão |
-| 13 | [`loja/checkout`](specs/003/loja-checkout.md) | loja | 6 | Sonnet | | Em execução |
+| 13 | [`loja/checkout`](specs/003/loja-checkout.md) | loja | 6 | Sonnet | | Em revisão |
 | 14 | [`loja/acompanhamento`](specs/003/loja-acompanhamento.md) | loja | 6 | Haiku ou Sonnet | | Liberada |
 | 15 | `loja/aceite-balcao` | loja | 7 a 14 | Sonnet | ✔ | Bloqueada |
 
