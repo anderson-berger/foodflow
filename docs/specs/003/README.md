@@ -91,6 +91,7 @@ Se um teste fora da lista "Testes que mudam" da tarefa precisar mudar de asserç
 | 13 | [`loja/checkout`](loja-checkout.md) | loja | Checkout no Balcão; resumo na coluna da direita no desktop | 6 | Sonnet | | 7.2 |
 | 14 | [`loja/acompanhamento`](loja-acompanhamento.md) | loja | Página do pedido no Balcão: status, linha do tempo, itens, Pix | 6 | Haiku ou Sonnet | | 7.2 |
 | 15 | [`loja/aceite-balcao`](loja-aceite-balcao.md) | loja | E2E de desktop e do tema; Lighthouse local; apelidos apagados e lint do nome antigo; `iconSet` SVG do Quasar retirado (cerca de 7 KB gzip da primeira carga, medido na `loja/fontes-icones`), se nenhum componente do Quasar além do `QDialog` e do `QIcon` sobrar; cores do `PizzaDrawing` sem `--ff-color-*` (A8 da `loja/montador-adicionais`); `docs/domains/`; guia de demonstração | 7 a 14 | Sonnet | ✔ | 7.3, 9 |
+| 16 | `loja/desempenho-capa` | loja | LCP ≤ 2,5 s no forno-alto com capa (hoje 3,4 a 3,8 s): a capa descoberta cedo e com prioridade alta, o CSS do Quasar sem uso fora do caminho crítico; os botões de tamanho do montador sem quebrar o texto em 1280 px | 15 | Sonnet | ✔ | 9 |
 
 ### Ajustes em relação à spec 003 (003c)
 
