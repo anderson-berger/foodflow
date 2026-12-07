@@ -84,7 +84,7 @@ describe('L1. o cabeçalho com cada estado', () => {
 });
 
 describe('L2. a barra de condições', () => {
-  const bar = () => text(get('.conditions'));
+  const bar = () => text(get('[aria-label="Condições da loja"]'));
 
   it('taxa fixa', async () => {
     await openStore(
@@ -176,10 +176,12 @@ describe('L4. o diálogo "Horários e pagamento"', () => {
       }),
     );
 
-    get('.conditions button').click();
+    [...all('button', get('[aria-label="Condições da loja"]'))]
+      .find((button) => text(button).includes('Horários e pagamento'))!
+      .click();
     await settle();
 
-    const dialog = get('.hours');
+    const dialog = get('[role="dialog"]');
     const labels = all('dt', dialog).map((term) => text(term));
     expect(labels).toHaveLength(7);
     expect(labels.slice(0, 2)).toEqual(['Hoje', 'Amanhã']);

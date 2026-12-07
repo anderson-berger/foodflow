@@ -7,7 +7,7 @@ test('E6: forno-alto aberta 24 h, com a barra de condições e o diálogo', asyn
   await store.goto('http://forno-alto.loja.localhost:9002/');
 
   await expect(store.locator('header')).toContainText(/Aberta/);
-  const bar = store.locator('.conditions');
+  const bar = store.getByRole('region', { name: 'Condições da loja' });
   await expect(bar).toContainText(/Entrega a partir de R\$\s3,00/);
   await expect(bar).toContainText(/Pedido mínimo R\$\s20,00/);
   await expect(bar).toContainText('Retirada no balcão');
@@ -26,7 +26,7 @@ test('E6: nonna-verde com taxa fixa e sem retirada', async ({ browser }) => {
 
   // Aberta ou fechada depende da hora em que o teste roda: o relógio não é fixado.
   await expect(store.locator('header')).toContainText(/Aberta|Fechada/);
-  const bar = store.locator('.conditions');
+  const bar = store.getByRole('region', { name: 'Condições da loja' });
   await expect(bar).toContainText(/Entrega R\$\s7,00/);
   await expect(bar).not.toContainText('Retirada');
   await context.close();

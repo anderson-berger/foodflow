@@ -75,7 +75,7 @@ describe('topo', () => {
     await openStore();
 
     expect(all('header img')).toHaveLength(0);
-    expect(text(get('header [aria-hidden="true"]'))).toBe('FA');
+    expect(text(all('header [aria-hidden="true"]')[0])).toBe('FA');
   });
 
   it('L2: com logo, o img no lugar da sigla', async () => {
@@ -85,7 +85,7 @@ describe('topo', () => {
     expect(img.getAttribute('src')).toBe(LOGO);
     expect(img.getAttribute('alt')).toBe('');
     expect(img.hasAttribute('loading')).toBe(false);
-    expect(all('header [aria-hidden="true"]')).toHaveLength(0);
+    expect(all('header [aria-hidden="true"]').map((el) => text(el))).not.toContain('FA');
   });
 
   it('L3: com capa, o img de capa antes do nome; nome e estado seguem', async () => {
@@ -97,7 +97,7 @@ describe('topo', () => {
     expect(img.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(text(name)).toBe(FORNO_ALTO_STORE.storeName);
     expect(text(get('header')).length).toBeGreaterThan(text(name).length);
-    expect(text(get('header [aria-hidden="true"]'))).toBe('FA');
+    expect(text(all('header [aria-hidden="true"]')[0])).toBe('FA');
   });
 });
 

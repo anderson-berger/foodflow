@@ -1,46 +1,57 @@
 <script setup lang="ts">
-// A barra de condições abaixo do cabeçalho (spec 005, seção 11). Sem título: os testes contam os h2.
+// As condições da loja e o botão dos horários, abaixo do topo (spec 003, 7.1).
+import UiButton from '../../../ui/UiButton.vue';
+
 defineProps<{ parts: string[] }>();
 const emit = defineEmits<{ details: [] }>();
 </script>
 
 <template>
-  <div class="conditions">
+  <section class="conditions" aria-label="Condições da loja">
     <ul class="conditions__parts">
       <li v-for="part in parts" :key="part">{{ part }}</li>
     </ul>
-    <q-btn
-      flat
-      dense
-      no-caps
-      color="primary"
-      label="Horários e pagamento"
-      @click="emit('details')"
-    />
-  </div>
+    <UiButton class="conditions__button" variant="tertiary" @click="emit('details')">
+      Horários e pagamento
+    </UiButton>
+  </section>
 </template>
 
 <style scoped>
 .conditions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--ff-color-border);
-  font-size: 0.9rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ff-space-2);
+  margin-top: var(--ff-space-4);
 }
-
 .conditions__parts {
   display: flex;
   flex-wrap: wrap;
   margin: 0;
   padding: 0;
+  color: var(--ff-ink-2);
+  font-size: 14px;
+  line-height: 20px;
   list-style: none;
 }
-
 .conditions__parts li + li::before {
   content: '·';
-  margin: 0 8px;
+  margin: 0 var(--ff-space-2);
+}
+/* O botão tem 16 px de respiro dentro: puxa para o texto alinhar à margem. */
+.conditions__button {
+  margin-left: calc(-1 * var(--ff-space-4));
+}
+@media (min-width: 1024px) {
+  .conditions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ff-space-4);
+  }
+  .conditions__button {
+    margin: 0 calc(-1 * var(--ff-space-4)) 0 0;
+  }
 }
 </style>
