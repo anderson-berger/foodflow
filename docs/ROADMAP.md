@@ -1,7 +1,7 @@
 # FoodFlow — Roadmap até a v1
 
 > Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no arquivo da tarefa; aqui fica só a ordem, a dependência e o status.
-> Atualizado em: 06/12/2026, com a 003b quase concluída (falta a `loja/componentes-camadas`).
+> Atualizado em: 07/12/2026, com a 003b concluída e o arquivo da `loja/topo-loja` escrito.
 
 **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
 
@@ -9,7 +9,7 @@
 
 **Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). A 006a está concluída: do carrinho à página do pedido (PRs #71 a #76 e #78, com a correção #79). Da 006b, estão concluídas a `pedidos/api-painel` (PR #77), a `admin/painel-pedidos` (PR #83), a `admin/acoes-pedido` (PR #85) e a `admin/alarme-pedidos` (PR #87): o painel está completo (o roteiro manual da `admin/alarme-pedidos` está pendente com o usuário). A `pedidos/cancelamento-automatico` está concluída (PR #88). A `pedidos/comanda` segue bloqueada pela H5 (impressão), que espera a mensagem ao dono do piloto; sem ela, a `pedidos/aceite` também não começa. O arquivo de cada tarefa vai no PR da anterior (decisão 98).
 
-**Marco 2 — A loja vende** · a **007** (aparência) está concluída (PR #100). A 003b + 003c (visual Balcão) tem a spec v2 aprovada (PR #102) e 15 tarefas; concluídas a `loja/linha-de-base` e a `loja/tema` (PR #103); concluídas também a `carrinho/quantidade` (PR #104) e a `loja/fontes-icones` (PR #105); concluída também a `loja/componentes-base` (PR #106); em revisão, a `loja/componentes-camadas`, a última da 003b. Os arquivos das tarefas 7 a 14 (003c) ainda não estão escritos. A 003c segue sem as telas do Claude Design (decisão 124).
+**Marco 2 — A loja vende** · a **007** (aparência) está concluída (PR #100). A 003b + 003c (visual Balcão) tem a spec v2 aprovada (PR #102) e 15 tarefas; concluídas a `loja/linha-de-base` e a `loja/tema` (PR #103); concluídas também a `carrinho/quantidade` (PR #104) e a `loja/fontes-icones` (PR #105); concluídas também a `loja/componentes-base` (PR #106) e a `loja/componentes-camadas` (PR #107): **a 003b está concluída**. Da 003c, a `loja/topo-loja` está liberada; os arquivos das tarefas 8 a 14 ainda não estão escritos. A 003c segue sem as telas do Claude Design (decisão 124).
 
 Risco à vista: a **H1** está assumida, não respondida. Se vier "depende", a decisão entre integrar e trocar de piloto é tomada antes do Marco 2 (`produto-v1.md`, H1).
 
@@ -168,8 +168,8 @@ Spec v2 aprovada (PR #102). Uma tarefa é liberada quando a spec está aprovada,
 | 3 | [`carrinho/quantidade`](specs/003/carrinho-quantidade.md) | carrinho | — | Sonnet | ✔ | **Concluída (PR #104)** |
 | 4 | [`loja/fontes-icones`](specs/003/loja-fontes-icones.md) | loja | 1, 2 | Sonnet | | **Concluída (PR #105)** |
 | 5 | [`loja/componentes-base`](specs/003/loja-componentes-base.md) | loja | 4 | Sonnet | | **Concluída (PR #106)** |
-| 6 | [`loja/componentes-camadas`](specs/003/loja-componentes-camadas.md) | loja | 5 | Sonnet | ✔ | Em revisão |
-| 7 | `loja/topo-loja` | loja | 6 | Sonnet | | Bloqueada |
+| 6 | [`loja/componentes-camadas`](specs/003/loja-componentes-camadas.md) | loja | 5 | Sonnet | ✔ | **Concluída (PR #107)** |
+| 7 | [`loja/topo-loja`](specs/003/loja-topo-loja.md) | loja | 6 | Sonnet | | Liberada |
 | 8 | `loja/cardapio` | loja | 7 | Sonnet | | Bloqueada |
 | 9 | `loja/produto` | loja | 3, 6 | Sonnet | | Bloqueada |
 | 10 | `loja/montador-sabores` | loja | 6 | Sonnet | | Bloqueada |
