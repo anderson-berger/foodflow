@@ -29,6 +29,16 @@ describe('UiChoice', () => {
     expect(text(get('label'))).not.toContain('R$ 6,00');
   });
 
+  it('F9: o value vai para o input', async () => {
+    ({ app } = await mountUi(UiChoice, {
+      type: 'radio',
+      name: 'n',
+      value: 'abc',
+      label: 'Centro',
+    }));
+    expect((get('input') as HTMLInputElement).value).toBe('abc');
+  });
+
   it('B7: marcado fica checked, habilitado mesmo no limite, e emite change ao clicar', async () => {
     const onChange = vi.fn();
     ({ app } = await mountUi(UiChoice, {

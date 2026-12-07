@@ -8,6 +8,7 @@ const model = defineModel<string>({ required: true });
 const props = withDefaults(
   defineProps<{
     label: string;
+    name?: string;
     maxlength: number;
     rows?: number;
     placeholder?: string;
@@ -36,6 +37,7 @@ const describedBy = computed(() =>
       v-model="model"
       class="ui-textarea__input"
       :class="{ 'ui-textarea__input--error': error }"
+      :name="name"
       :rows="rows"
       :placeholder="placeholder"
       :autocomplete="autocomplete"

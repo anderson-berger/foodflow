@@ -5,6 +5,7 @@ import { computed } from 'vue';
 const props = defineProps<{
   type: 'radio' | 'checkbox';
   name?: string;
+  value?: string;
   checked?: boolean;
   label: string;
   description?: string;
@@ -35,6 +36,7 @@ const note = computed(() => {
       class="ui-choice__input"
       :type="type"
       :name="name"
+      :value="value"
       :checked="checked"
       :disabled="blocked"
       @change="emit('change', $event)"

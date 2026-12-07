@@ -31,6 +31,11 @@ describe('UiField', () => {
     expect(get('label').getAttribute('for')).toBe(input.id);
   });
 
+  it('F9: o name vai para o input', async () => {
+    ({ app } = await mountUi(UiField, { modelValue: '', label: 'Nome', name: 'name' }));
+    expect(get('input').getAttribute('name')).toBe('name');
+  });
+
   it('sem erro não marca inválido', async () => {
     ({ app } = await mountUi(UiField, { modelValue: '', label: 'Nome' }));
     expect(get('input').getAttribute('aria-invalid')).toBeNull();
@@ -43,6 +48,16 @@ describe('UiField', () => {
 });
 
 describe('UiTextArea', () => {
+  it('F9: o name vai para o textarea', async () => {
+    ({ app } = await mountUi(UiTextArea, {
+      modelValue: '',
+      label: 'Observação',
+      maxlength: 140,
+      name: 'notes',
+    }));
+    expect(get('textarea').getAttribute('name')).toBe('notes');
+  });
+
   it('B6: mostra o contador e o liga por aria-describedby', async () => {
     ({ app } = await mountUi(UiTextArea, {
       modelValue: 'a'.repeat(21),

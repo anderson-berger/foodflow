@@ -8,6 +8,7 @@ const model = defineModel<string>({ required: true });
 const props = withDefaults(
   defineProps<{
     label: string;
+    name?: string;
     type?: 'text' | 'tel' | 'email';
     placeholder?: string;
     autocomplete?: string;
@@ -37,6 +38,7 @@ const describedBy = computed(() => {
       v-model="model"
       class="ui-field__input"
       :class="{ 'ui-field__input--error': error }"
+      :name="name"
       :type="type"
       :placeholder="placeholder"
       :autocomplete="autocomplete"
