@@ -115,5 +115,5 @@ As trilhas 2→3 e 4→5 podem correr em paralelo depois da 1.
 
 ## 9. Pendências
 
-- Escrever a spec 008 (sessão própria), com a seção "Como funciona" para o portão 2.
+- A spec 008 foi escrita a partir deste estudo: [`../008-cupons.md`](../008-cupons.md).
 - A H1 segue assumida (decisão 113). Ela não muda o cupom: se o pedido for para o Consumer, o desconto vai junto.
