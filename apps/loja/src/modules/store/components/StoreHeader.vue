@@ -124,7 +124,6 @@ const initials = computed(() =>
   .header__title {
     flex-direction: row;
     align-items: baseline;
-    justify-content: space-between;
     gap: var(--ff-space-4);
     width: 100%;
   }
