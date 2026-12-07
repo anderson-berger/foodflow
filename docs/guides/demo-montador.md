@@ -146,7 +146,7 @@ Decisão 126: o Lighthouse é um script local, fora do CI. Ele mede o **build** 
 
 O script usa o Chromium do Playwright, no perfil padrão do Lighthouse (celular, CPU 4 vezes mais lenta, rede lenta simulada). A nota varia alguns pontos entre execuções: rode três vezes.
 
-**Estado conhecido (07/12/2026):** com a capa cadastrada no Forno Alto, o LCP é a imagem da capa e passa de 2,5 s (de 3,4 a 3,8 s; nota de 77 a 89), então o script reprova. Sem a capa (arquivo ausente ou loja sem capa), a nota fica em 94 a 96 e o LCP em 1,8 s. Antes da 003c, com a capa, o LCP era de 3,8 a 4,9 s. A correção (a descoberta tardia da capa e o CSS do Quasar) ficou para uma tarefa própria.
+**Estado conhecido (07/12/2026):** com a capa cadastrada no Forno Alto, o LCP é a imagem da capa, pré-carregada por um script inline do `index.html`. Em cinco execuções: LCP de 2,1 s (era 3,8 s) e nota de 87 a 98. Sem a capa, a nota fica em 94 a 96 e o LCP em 1,8 s. O script sai com código 0.
 
 ## 3. O que ainda não existe
 
