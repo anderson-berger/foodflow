@@ -6,6 +6,7 @@ import {
   type MeResult,
   type PizzaSize,
   type Role,
+  type StaffCoupon,
   type StaffOrder,
   type StaffPizzaCatalog,
   type StaffProductCatalog,
@@ -456,4 +457,21 @@ export const appearance = (overrides: Partial<Appearance> = {}): Appearance => (
   coverUrl: null,
   version: 0,
   ...overrides,
+});
+
+export const staffCoupon = (over: Partial<StaffCoupon> = {}): StaffCoupon => ({
+  id: '00000000-0000-4000-8000-0000000000c1',
+  code: 'ABC10',
+  rule: { kind: 'percent', percent: 10, minOrderCents: 0 },
+  startsOn: null,
+  endsOn: null,
+  maxUses: null,
+  maxUsesPerPhone: null,
+  firstOrderOnly: false,
+  active: true,
+  featured: false,
+  uses: 0,
+  situation: 'active',
+  version: 1,
+  ...over,
 });
