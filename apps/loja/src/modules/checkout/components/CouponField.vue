@@ -3,7 +3,6 @@
 // com o código aplicado e "Remover". A recusa aparece abaixo.
 import UiAlert from '../../../ui/UiAlert.vue';
 import UiButton from '../../../ui/UiButton.vue';
-import UiChip from '../../../ui/UiChip.vue';
 import UiField from '../../../ui/UiField.vue';
 
 const input = defineModel<string>({ required: true });
@@ -20,7 +19,7 @@ defineEmits<{ apply: []; remove: [] }>();
   <div class="coupon">
     <template v-if="code">
       <div class="coupon__applied">
-        <UiChip mode="nav" active>{{ code }}</UiChip>
+        <span class="coupon__chip">{{ code }}</span>
         <UiButton
           variant="tertiary"
           :aria-label="`Remover o cupom ${code}`"
@@ -71,6 +70,19 @@ defineEmits<{ apply: []; remove: [] }>();
 /* O botão alinha com o campo, abaixo do rótulo. */
 .coupon__form > :last-child {
   margin-top: 22px;
+}
+
+/* O código aplicado: parece o chip ativo, mas não é botão (não há o que clicar). */
+.coupon__chip {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 var(--ff-space-4);
+  border-radius: var(--ff-radius-pill);
+  background: var(--ff-ink);
+  color: var(--ff-surface);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .coupon__applied {
