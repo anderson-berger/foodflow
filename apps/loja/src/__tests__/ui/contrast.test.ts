@@ -20,6 +20,7 @@ const TEXT: [string, string][] = [
   ['ink-2', 'surface-sunken'],
   ['error', 'surface'],
   ['ink-2', 'surface'],
+  ['paprika-strong', 'paprika-soft'],
 ];
 
 describe('contraste dos tokens', () => {

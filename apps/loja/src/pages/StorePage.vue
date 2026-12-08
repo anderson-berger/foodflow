@@ -8,6 +8,7 @@ import { QIcon, useQuasar } from 'quasar';
 import { computed, onMounted, onUnmounted, shallowRef } from 'vue';
 import ClosedBanner from '../modules/store/components/ClosedBanner.vue';
 import CategoryTabs from '../modules/store/components/CategoryTabs.vue';
+import CouponBanner from '../modules/store/components/CouponBanner.vue';
 import ConditionsBar from '../modules/store/components/ConditionsBar.vue';
 import HoursDialog from '../modules/store/components/HoursDialog.vue';
 import StoreHeader from '../modules/store/components/StoreHeader.vue';
@@ -129,6 +130,11 @@ onUnmounted(() => clearInterval(timer));
         </router-link>
         <HoursDialog v-model="hoursOpen" :unit="main" />
       </template>
+      <CouponBanner
+        v-if="storefront.store.featuredCoupon"
+        :coupon="storefront.store.featuredCoupon"
+        class="store__coupon"
+      />
     </div>
     <div class="store__body">
       <CategoryTabs :sections="tabs" />
@@ -192,6 +198,10 @@ onUnmounted(() => clearInterval(timer));
   max-width: 480px;
   margin: 0 auto;
   padding: var(--ff-space-7) var(--ff-space-4) 0;
+}
+
+.store__coupon {
+  margin-top: var(--ff-space-4);
 }
 
 .store__track {

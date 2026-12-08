@@ -25,6 +25,8 @@
 :root {
   --ff-paprika: #c8441d;
   --ff-paprika-soft: #fbe4d9;
+  /* Texto sobre a Páprica clara: a Páprica dá 4,0:1 e reprova no AA (spec 008, V14). */
+  --ff-paprika-strong: #aa3a19;
   --ff-saffron: #f2b33d;
   --ff-surface: #ffffff;
   --ff-surface-sunken: #ede8e0;
