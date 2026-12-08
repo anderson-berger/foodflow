@@ -8,6 +8,7 @@ import { PAYMENT_LABELS } from '../order-board';
 import { availableActions, paymentAction, refundNotice, STATUS_LABELS } from '../order-actions';
 import type { OrderAction } from '../order-actions';
 import { itemLines } from '../order-items';
+import { couponLine } from '../order-totals';
 import { useOrderActions } from '../useOrderActions';
 import ReasonDialog from './ReasonDialog.vue';
 
@@ -22,6 +23,7 @@ const actions = computed(() => (props.order ? availableActions(props.order, sess
 const payment = computed(() => (props.order ? paymentAction(props.order, session.can) : null));
 const refund = computed(() => (props.order ? refundNotice(props.order) : null));
 const items = computed(() => props.order?.items.map(itemLines) ?? []);
+const coupon = computed(() => (props.order ? couponLine(props.order) : null));
 const time = computed(() =>
   props.order
     ? new Date(props.order.createdAt).toLocaleTimeString('pt-BR', {
@@ -96,6 +98,9 @@ function close() {
         </div>
         <div class="row justify-between">
           <span>Taxa de entrega</span><span>{{ formatCents(order.deliveryFeeCents) }}</span>
+        </div>
+        <div v-if="coupon" class="row justify-between">
+          <span>{{ coupon.label }}</span><span>{{ coupon.value }}</span>
         </div>
         <div class="row justify-between text-weight-bold">
           <span>Total</span><span>{{ formatCents(order.totalCents) }}</span>
