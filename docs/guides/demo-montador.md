@@ -134,6 +134,17 @@ Spec 007. Logado como `dono@forno-alto.test`.
 
 **Depois do ensaio:** remova o logo, a capa e as fotos, se quiser a loja como o seed a deixa.
 
+### Cupons (Forno Alto)
+
+Spec 008. Logado como `dono@forno-alto.test`. Use a Matriz, que o seed deixa aberta 24 h.
+
+23. **Criar e divulgar:** no admin, abra **Cupons** e toque em **Novo cupom**. Digite um código (por exemplo **BEMVINDO10**), deixe **Percentual** com **10** e ligue **Divulgar na loja**. A frase "O cliente vai ler" mostra a oferta. Toque em **Salvar**: a linha ganha o selo **Divulgado**.
+24. **A faixa na loja:** espere uns 10 segundos e recarregue a loja do Forno Alto. A faixa mostra o código e "10% em qualquer pedido". Toque nela: o texto vira **Guardado para o checkout**.
+25. **O desconto no checkout e no pedido:** monte uma pizza, toque em **Finalizar pedido** e preencha os dados. O cupom já entra sozinho: o resumo mostra **Desconto (BEMVINDO10)** e o botão traz o total com o desconto. Toque em **Fazer pedido**: a página do pedido repete a linha do desconto e o total.
+26. **No painel:** no admin, abra **Pedidos** e o pedido novo. O detalhe mostra **Cupom BEMVINDO10** e o valor do desconto.
+
+**Depois do ensaio:** em **Cupons**, toque em **Arquivar** no cupom. A faixa some da loja, o código fica livre e o pedido de teste mantém o desconto.
+
 ### Medir o Lighthouse
 
 Decisão 126: o Lighthouse é um script local, fora do CI. Ele mede o **build** servido como em produção, e não o `npm run dev`. Nota mínima 85, LCP até 2,5 s e CLS até 0,1; o script sai com código 1 se passar de um limite.
@@ -159,6 +170,7 @@ Para responder sem improvisar:
 | "A loja terá as minhas cores e a minha marca?" | Sim. O logo, a capa, as fotos, a cor, o fundo, a fonte e o raio escolhidos no admin aparecem na loja. |
 | "O cliente já consegue pedir e pagar?" | Ele já chega ao checkout (**Finalizar pedido**) e acompanha o pedido em **/pedido**. Não há cobrança online. |
 | "E as bebidas?" | Já existem: bebidas, sobremesas e lanches são produtos, com variações e adicionais, e vão para o carrinho junto com a pizza. |
+| "Tem cupom de entrega grátis?" | Não. A v1 tem só cupom percentual e de valor fixo (decisão 130). |
 
 A demonstração roda neste computador: ainda não há um endereço na internet para o cliente acessar.
 
