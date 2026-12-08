@@ -6,6 +6,7 @@ export {
   useCartQuantity,
   type QuantityOutcome,
 } from './cart/useCartQuantity.js';
+export { couponOffer } from './checkout/coupon.js';
 export { formatCents } from './format.js';
 export { featuredItems, type FeaturedItem } from './menu/featured.js';
 export { fromPriceCents, maxFlavorsOf, tierBadge } from './pizza-builder/menu.js';

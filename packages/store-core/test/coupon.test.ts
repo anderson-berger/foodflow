@@ -1,7 +1,7 @@
 // As mensagens da recusa de cupom (008, loja/cupom-checkout: K1 a K3).
 import { ApiError } from '@foodflow/api-client';
 import { describe, expect, it } from 'vitest';
-import { couponMessage } from '../src/checkout/coupon.js';
+import { couponMessage, couponOffer } from '../src/checkout/coupon.js';
 import { formatCents } from '../src/format.js';
 
 const error = (code: ApiError['code'], issue?: string) =>
@@ -29,5 +29,40 @@ describe('couponMessage', () => {
 
   it('K3: erro que não é de cupom dá null', () => {
     expect(couponMessage(error('order_total_changed'))).toBeNull();
+  });
+});
+
+describe('couponOffer', () => {
+  const reais = (cents: number) => formatCents(cents).replace(/,00$/, '');
+  const base = { endsOn: null, firstOrderOnly: false };
+
+  it('F1: percentual sem mínimo', () => {
+    expect(couponOffer({ ...base, rule: { kind: 'percent', percent: 10, minOrderCents: 0 } })).toBe(
+      '10% em qualquer pedido',
+    );
+  });
+
+  it('F2: valor fixo com mínimo, sem o ,00', () => {
+    expect(
+      couponOffer({ ...base, rule: { kind: 'fixed', amountCents: 1500, minOrderCents: 5000 } }),
+    ).toBe(`${reais(1500)} em pedidos a partir de ${reais(5000)}`);
+  });
+
+  it('F3: valor fixo com centavos mantém o ,50', () => {
+    const phrase = couponOffer({
+      ...base,
+      rule: { kind: 'fixed', amountCents: 1550, minOrderCents: 0 },
+    });
+    expect(phrase.startsWith(formatCents(1550))).toBe(true);
+  });
+
+  it('F4: fim e primeiro pedido', () => {
+    expect(
+      couponOffer({
+        endsOn: '2026-12-31',
+        firstOrderOnly: true,
+        rule: { kind: 'percent', percent: 10, minOrderCents: 0 },
+      }),
+    ).toBe('10% em qualquer pedido, até 31/12, só no primeiro pedido');
   });
 });

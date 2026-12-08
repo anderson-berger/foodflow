@@ -25,8 +25,8 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | 5 | [`admin/cupons`](admin-cupons.md) | admin | Menu Cupons: lista, formulário com a frase ao vivo, pausar, arquivar e divulgar | 3 | Sonnet | | Seção 8 |
 | 6 | [`loja/cupom-checkout`](loja-cupom-checkout.md) | loja | Campo, chip, recusa, linha de desconto e total no checkout; o `422` no envio; a linha na página do pedido; o código no carrinho (`store-core`) | 4 | Sonnet | | Seção 9 |
 | 7 | [`admin/desconto-pedido`](admin-desconto-pedido.md) | admin | A linha do cupom no detalhe do pedido do painel | 4 | Haiku ou Sonnet | | Seção 10 |
-| 8 | `loja/faixa-cupom` | loja | A faixa no topo do cardápio e o token AA | 6 | Sonnet | | V14 |
-| 9 | `cupons/aceite` | cupons | E2E V15, `docs/domains/cupons.md` e o guia de demonstração | 5, 7, 8 | Sonnet | ✔ | V15 |
+| 8 | [`loja/faixa-cupom`](loja-faixa-cupom.md) | loja | A faixa no topo do cardápio e o token AA | 6 | Sonnet | | V14 |
+| 9 | [`cupons/aceite`](cupons-aceite.md) | cupons | E2E V15, `docs/domains/cupons.md` e o guia de demonstração | 5, 7, 8 | Sonnet | ✔ | V15 |
 
 ## Ordem e paralelismo
 
