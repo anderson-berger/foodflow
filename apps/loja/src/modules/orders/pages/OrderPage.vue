@@ -180,6 +180,10 @@ const tone = computed(() => {
           <dd v-if="order.deliveryFeeCents === 0">Grátis</dd>
           <dd v-else><UiPrice :cents="order.deliveryFeeCents" /></dd>
         </div>
+        <div v-if="order.discountCents > 0" class="row">
+          <dt>Desconto ({{ order.couponCode }})</dt>
+          <dd>− <UiPrice :cents="order.discountCents" /></dd>
+        </div>
         <div class="row totals__total">
           <dt>Total</dt>
           <dd><UiPrice :cents="order.totalCents" size="lg" /></dd>

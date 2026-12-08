@@ -61,9 +61,9 @@ export function minutesOf(
   return null;
 }
 
-/** Total = subtotal + taxa. Sem taxa ainda, é só o subtotal. */
-export const totalCents = (subtotalCents: number, fee: number | null): number =>
-  subtotalCents + (fee ?? 0);
+/** Total = subtotal + taxa − desconto. Sem taxa ainda, é o subtotal. */
+export const totalCents = (subtotalCents: number, fee: number | null, discountCents = 0): number =>
+  subtotalCents + (fee ?? 0) - discountCents;
 
 /** Quanto falta para o mínimo; o mínimo vale para o subtotal, sem a taxa (P8). */
 export const shortfallCents = (unit: StoreUnit, subtotalCents: number): number =>
