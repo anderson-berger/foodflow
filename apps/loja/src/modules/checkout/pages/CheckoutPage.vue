@@ -20,6 +20,7 @@ import UiIconButton from '../../../ui/UiIconButton.vue';
 import UiSegmented from '../../../ui/UiSegmented.vue';
 import UiTextArea from '../../../ui/UiTextArea.vue';
 import ClosedBanner from '../../store/components/ClosedBanner.vue';
+import CouponField from '../components/CouponField.vue';
 import OrderSummary from '../components/OrderSummary.vue';
 
 const router = useRouter();
@@ -256,10 +257,21 @@ async function submit() {
         :item-errors="checkout.itemErrors.value"
         :subtotal-cents="checkout.subtotalCents.value"
         :fee-cents="checkout.feeCents.value"
+        :discount-cents="checkout.discountCents.value"
+        :coupon-code="checkout.coupon.value?.code ?? null"
         :total-cents="checkout.totalCents.value"
         :minutes="checkout.minutes.value"
         @remove="checkout.removeItem"
-      />
+      >
+        <CouponField
+          v-model="checkout.couponInput.value"
+          :code="checkout.coupon.value?.code ?? null"
+          :error="checkout.couponError.value"
+          :checking="checkout.couponStatus.value === 'checking'"
+          @apply="checkout.applyCoupon()"
+          @remove="checkout.removeCoupon"
+        />
+      </OrderSummary>
     </div>
   </main>
 

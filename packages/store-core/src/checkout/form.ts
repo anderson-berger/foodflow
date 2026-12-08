@@ -77,6 +77,7 @@ export function toPlaceOrderInput(
   items: readonly CartItem[],
   attempt: Attempt,
   unit: StoreUnit,
+  coupon?: { code: string; discountCents: number },
 ): z.input<typeof PlaceOrderInput> {
   const details = form.addressDetails.trim();
   const notes = form.notes.trim();
@@ -106,9 +107,11 @@ export function toPlaceOrderInput(
         ? { kind: 'pizza' as const, input: item.input }
         : { kind: 'product' as const, input: item.input },
     ),
+    ...(coupon ? { couponCode: coupon.code } : {}),
     expectedTotalCents: totalCents(
       subtotalOf(items),
       feeCents(unit, form.fulfillment, form.neighborhoodId),
+      coupon?.discountCents ?? 0,
     ),
   };
 }
@@ -149,6 +152,7 @@ export function validateForm(
   form: CheckoutForm,
   items: readonly CartItem[],
   unit: StoreUnit,
+  discountCents = 0,
 ): FormErrors {
   const errors: FormErrors = {};
   if (!form.fulfillment) errors.fulfillment = 'Escolha entrega ou retirada';
@@ -185,6 +189,7 @@ export function validateForm(
     const total = totalCents(
       subtotalOf(items),
       feeCents(unit, form.fulfillment, form.neighborhoodId),
+      discountCents,
     );
     if (change === null) {
       errors.changeFor = 'Informe o valor, como 100 ou 100,00, ou marque "Não preciso de troco"';

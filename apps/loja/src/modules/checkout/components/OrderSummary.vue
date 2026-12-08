@@ -12,6 +12,10 @@ defineProps<{
   subtotalCents: number;
   /** Nulo até escolher o bairro. */
   feeCents: number | null;
+  /** Desconto do cupom, em centavos; 0 sem cupom. */
+  discountCents: number;
+  /** O código do cupom aplicado; nulo sem cupom. */
+  couponCode: string | null;
   totalCents: number;
   minutes: { min: number; max: number } | null;
 }>();
@@ -38,6 +42,7 @@ defineEmits<{ remove: [id: string] }>();
         </UiAlert>
       </li>
     </ul>
+    <slot />
     <dl class="summary__totals">
       <div class="summary__row">
         <dt>Subtotal</dt>
@@ -48,6 +53,10 @@ defineEmits<{ remove: [id: string] }>();
         <dd v-if="feeCents === null">A definir</dd>
         <dd v-else-if="feeCents === 0">Grátis</dd>
         <dd v-else><UiPrice :cents="feeCents" /></dd>
+      </div>
+      <div v-if="discountCents > 0" class="summary__row">
+        <dt>Desconto ({{ couponCode }})</dt>
+        <dd>− <UiPrice :cents="discountCents" /></dd>
       </div>
       <div class="summary__row summary__total">
         <dt>Total</dt>

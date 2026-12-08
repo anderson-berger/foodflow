@@ -7,6 +7,7 @@ import type {
 } from '@foodflow/contracts';
 import { defineStore } from 'pinia';
 import { computed, shallowRef } from 'vue';
+import { forgetCoupon, loadCoupon, saveCoupon } from './coupon-storage.js';
 import { loadCart, saveCart } from './storage.js';
 
 // Pizza e produto no mesmo carrinho (spec 004, decisão 91). O item guarda a entrada que
@@ -17,6 +18,8 @@ export type CartItem =
 
 export const useCartStore = defineStore('cart', () => {
   const items = shallowRef<CartItem[]>(loadCart());
+  // O cupom vive à parte do carrinho: clear() não mexe nele (spec 008, 9).
+  const couponCode = shallowRef<string | null>(loadCoupon());
   const count = computed(() => items.value.length);
   const totalCents = computed(() =>
     items.value.reduce((sum, item) => sum + item.quote.totalCents, 0),
@@ -70,8 +73,19 @@ export const useCartStore = defineStore('cart', () => {
     set([]);
   }
 
+  function setCoupon(code: string) {
+    couponCode.value = code;
+    saveCoupon(code);
+  }
+
+  function clearCoupon() {
+    couponCode.value = null;
+    forgetCoupon();
+  }
+
   return {
     items,
+    couponCode,
     count,
     totalCents,
     add,
@@ -81,5 +95,7 @@ export const useCartStore = defineStore('cart', () => {
     replaceItem,
     updateQuote,
     clear,
+    setCoupon,
+    clearCoupon,
   };
 });

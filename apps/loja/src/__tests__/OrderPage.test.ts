@@ -1,6 +1,7 @@
 // A página /pedido e o "Acompanhar pedido #N" da loja (pedidos/acompanhamento: T7 a T11).
 // Só o fetch é falso: o api-client e o store-core são os de verdade.
 import type { PublicOrder } from '@foodflow/contracts';
+import { formatCents } from '@foodflow/store-core';
 import { DEMO_CATALOG, FORNO_ALTO_STORE } from '@foodflow/store-core/testing';
 import { createPinia, setActivePinia } from 'pinia';
 import type { App as VueApp } from 'vue';
@@ -84,6 +85,20 @@ describe('T7. atualiza sozinha', () => {
     const calls = tracks().length;
     await vi.advanceTimersByTimeAsync(60_000);
     expect(tracks()).toHaveLength(calls);
+  });
+});
+
+describe('L6. desconto do cupom', () => {
+  it('com cupom mostra a linha de desconto; sem cupom, nenhuma', async () => {
+    await open(`/pedido#${TOKEN}`, () =>
+      json(order({ couponCode: 'ABC10', discountCents: 600, totalCents: 4990 })),
+    );
+    expect(text()).toContain(`Desconto (ABC10)− ${formatCents(600).replace(/\s/g, ' ')}`);
+    app?.unmount();
+    document.body.innerHTML = '';
+
+    await open(`/pedido#${TOKEN}`, () => json(order()));
+    expect(text()).not.toContain('Desconto');
   });
 });
 

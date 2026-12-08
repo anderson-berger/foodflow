@@ -1,7 +1,13 @@
 // O checkout sem visual (spec 006, 10.2): junta a loja, o carrinho, o formulário e a
 // tentativa, e faz o pedido. A página só desenha.
 import { ApiError, createApiClient } from '@foodflow/api-client';
-import { ERRORS, type ErrorCode } from '@foodflow/contracts';
+import {
+  CouponCode,
+  couponDiscount,
+  ERRORS,
+  type ErrorCode,
+  type PublicCoupon,
+} from '@foodflow/contracts';
 import { computed, reactive, readonly, shallowRef, watch } from 'vue';
 import { useCartStore } from '../cart/cart.js';
 import { formatCents } from '../format.js';
@@ -17,6 +23,7 @@ import {
   type CheckoutForm,
   type FormErrors,
 } from './form.js';
+import { couponMessage, minOrderMessage } from './coupon.js';
 import { addOrder } from './orders-storage.js';
 import {
   feeCents,
@@ -39,6 +46,14 @@ const RELOAD_STORE_CODES: readonly string[] = [
 const TOO_MANY = 'Muitos pedidos seguidos. Tente em alguns minutos.';
 const NETWORK = 'Não foi possível enviar. Tente de novo.';
 const CHANGED = 'Os valores mudaram. Confira o total.';
+const COUPON_TOO_MANY = 'Muitas tentativas. Tente em alguns minutos.';
+const COUPON_FAILED = 'O cupom não pôde ser usado. Confira o total.';
+
+/** Os dígitos do telefone, se ele está completo (10 ou 11); senão null. */
+const completePhone = (phone: string): string | null => {
+  const digits = phone.replace(/\D/g, '');
+  return digits.length === 10 || digits.length === 11 ? digits : null;
+};
 
 const messageOf = (code: string) => (code in ERRORS ? ERRORS[code as ErrorCode].message : NETWORK);
 
@@ -107,7 +122,29 @@ export function useCheckout() {
   const fee = computed(() =>
     unit.value ? feeCents(unit.value, form.fulfillment, form.neighborhoodId) : null,
   );
-  const total = computed(() => totalCents(subtotalCents.value, fee.value));
+
+  // Cupom (spec 008, seção 9). A conta é a do contrato: abaixo do mínimo o desconto é 0 e o
+  // cupom continua aplicado; se o carrinho crescer, ela volta sozinha (decisão 139).
+  const couponInput = shallowRef('');
+  const coupon = shallowRef<PublicCoupon | null>(null);
+  const couponProblem = shallowRef<string | null>(null);
+  const couponStatus = shallowRef<'idle' | 'checking'>('idle');
+  /** O telefone completo da última conferência; null se foi sem telefone. */
+  const checkedPhone = shallowRef<string | null>(null);
+  const couponResult = computed(() =>
+    coupon.value ? couponDiscount(coupon.value.rule, subtotalCents.value) : null,
+  );
+  const discountCents = computed(() =>
+    couponResult.value?.ok ? couponResult.value.discountCents : 0,
+  );
+  const couponError = computed<string | null>(() => {
+    if (couponProblem.value) return couponProblem.value;
+    if (coupon.value && couponResult.value && !couponResult.value.ok) {
+      return minOrderMessage(coupon.value.rule.minOrderCents);
+    }
+    return null;
+  });
+  const total = computed(() => totalCents(subtotalCents.value, fee.value, discountCents.value));
   const minutes = computed(() => (unit.value ? minutesOf(unit.value, form.fulfillment) : null));
 
   const status = shallowRef<'idle' | 'sending'>('idle');
@@ -133,10 +170,61 @@ export function useCheckout() {
   });
   const canSubmit = computed(() => disabledReason.value === null && status.value === 'idle');
 
-  /** Ao abrir a página: carrega a loja e relê o estado dela (pendência 3.2 da 002). */
+  function dropCoupon(problem: string | null) {
+    coupon.value = null;
+    cart.clearCoupon();
+    couponProblem.value = problem;
+  }
+
+  /** Confere o cupom na prévia. Recusa tira o cupom; falha de rede ou limite deixa como está. */
+  async function applyCoupon(code: string = couponInput.value) {
+    const parsed = CouponCode.safeParse(code);
+    if (!parsed.success) {
+      couponProblem.value = ERRORS.coupon_not_found.message;
+      return;
+    }
+    const phone = completePhone(form.phone);
+    couponStatus.value = 'checking';
+    try {
+      const result = await api.checkCoupon(host(), {
+        code: parsed.data,
+        ...(phone ? { phone } : {}),
+      });
+      coupon.value = result;
+      checkedPhone.value = phone;
+      cart.setCoupon(result.code);
+      couponInput.value = '';
+      couponProblem.value = null;
+    } catch (error) {
+      const refusal = error instanceof ApiError ? couponMessage(error) : null;
+      if (refusal !== null) dropCoupon(refusal);
+      else if (error instanceof ApiError && error.status === 429)
+        couponProblem.value = COUPON_TOO_MANY;
+      else couponProblem.value = NETWORK;
+    } finally {
+      couponStatus.value = 'idle';
+    }
+  }
+
+  function removeCoupon() {
+    dropCoupon(null);
+  }
+
+  // O telefone completo e diferente do conferido: confere o cupom de novo (seção 9).
+  watch(
+    () => completePhone(form.phone),
+    (phone) => {
+      if (coupon.value && phone !== null && phone !== checkedPhone.value) {
+        void applyCoupon(coupon.value.code);
+      }
+    },
+  );
+
+  /** Ao abrir a página: carrega a loja, relê o estado dela (pendência 3.2 da 002) e aplica o cupom salvo. */
   async function open() {
     await storefront.load();
     if (storefront.status === 'ready') await storefront.reloadStore();
+    if (cart.couponCode && !coupon.value) await applyCoupon(cart.couponCode);
   }
 
   function selectUnit(id: string) {
@@ -183,6 +271,12 @@ export function useCheckout() {
       message.value = NETWORK;
       return;
     }
+    const refusal = error.status === 422 ? couponMessage(error) : null;
+    if (refusal !== null) {
+      dropCoupon(refusal);
+      notice.value = COUPON_FAILED;
+      return;
+    }
     if (error.code === 'order_total_changed') {
       await storefront.reloadStore();
       await requote();
@@ -207,7 +301,7 @@ export function useCheckout() {
   async function submit(): Promise<string | null> {
     const current = unit.value;
     if (!current || !canSubmit.value) return null;
-    errors.value = validateForm(form, cart.items, current);
+    errors.value = validateForm(form, cart.items, current, discountCents.value);
     message.value = null;
     if (Object.keys(errors.value).length > 0) return null;
 
@@ -219,6 +313,9 @@ export function useCheckout() {
         cart.items,
         sent,
         current,
+        coupon.value && discountCents.value > 0
+          ? { code: coupon.value.code, discountCents: discountCents.value }
+          : undefined,
       );
       const result = await api.placeOrder(host(), input);
       // Nesta ordem (spec 006, 10.2): o aparelho guarda, e só depois a tentativa e o carrinho saem.
@@ -243,6 +340,7 @@ export function useCheckout() {
       attempt.discard();
       placed.value = true;
       cart.clear();
+      cart.clearCoupon();
       return result.trackingToken;
     } catch (error) {
       await fail(error).catch(() => (message.value = NETWORK));
@@ -262,6 +360,11 @@ export function useCheckout() {
     subtotalCents,
     feeCents: fee,
     totalCents: total,
+    couponInput,
+    coupon: readonly(coupon),
+    couponError,
+    couponStatus: readonly(couponStatus),
+    discountCents,
     minutes,
     status: readonly(status),
     errors: readonly(errors),
@@ -276,6 +379,8 @@ export function useCheckout() {
     selectUnit,
     forgetMe,
     removeItem,
+    applyCoupon,
+    removeCoupon,
     submit,
   };
 }
