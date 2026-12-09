@@ -2,7 +2,12 @@
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { BRAND } from '@foodflow/contracts';
-import { loginErrorMessage, NO_COMPANY_MESSAGE, SESSION_EXPIRED_MESSAGE } from '../errors';
+import {
+  loginErrorMessage,
+  NO_COMPANY_MESSAGE,
+  PASSWORD_SET_MESSAGE,
+  SESSION_EXPIRED_MESSAGE,
+} from '../errors';
 import { useSessionStore } from '../stores/session';
 
 const route = useRoute();
@@ -16,7 +21,9 @@ const failure = ref<string | null>(null);
 const WARNINGS: Record<string, string> = {
   'sem-empresa': NO_COMPANY_MESSAGE,
   'sessao-expirada': SESSION_EXPIRED_MESSAGE,
+  'senha-definida': PASSWORD_SET_MESSAGE,
 };
+const isNotice = computed(() => !failure.value && route.query.aviso === 'senha-definida');
 const message = computed(() => failure.value ?? WARNINGS[String(route.query.aviso)] ?? null);
 
 async function submit() {
@@ -48,7 +55,12 @@ async function submit() {
             <h1 class="text-h5 q-my-none">{{ BRAND.name }}</h1>
           </q-card-section>
           <q-card-section>
-            <q-banner v-if="message" class="bg-red-1 text-negative q-mb-md" role="alert">
+            <q-banner
+              v-if="message"
+              class="q-mb-md"
+              :class="isNotice ? 'bg-green-1 text-positive' : 'bg-red-1 text-negative'"
+              :role="isNotice ? 'status' : 'alert'"
+            >
               {{ message }}
             </q-banner>
             <q-form class="column q-gutter-y-md" @submit="submit">

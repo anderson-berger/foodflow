@@ -67,6 +67,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.use('/staff/*', noStore);
   app.use('/auth/login', originGuard);
   app.use('/auth/logout', originGuard);
+  app.use('/auth/invite/*', originGuard);
   app.use('/auth/tenant', originGuard, session);
   app.use('/auth/me', originGuard, session);
   app.use('/staff/*', originGuard, session, tenantContext);

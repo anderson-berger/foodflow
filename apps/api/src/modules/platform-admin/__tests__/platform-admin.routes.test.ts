@@ -337,3 +337,58 @@ describe('isolamento de sessão', () => {
     expect((await t.request('/platform/tenants')).status).toBe(401);
   });
 });
+
+describe('POST /platform/tenants/:id/invite', () => {
+  it('C10: dono sem senha recebe first_access; dono com senha, password_reset', async () => {
+    const t = await setup();
+    const { created } = await t.create();
+    const first = await t.post(`/platform/tenants/${created.tenant.id}/invite`);
+    expect(first.status).toBe(201);
+    const firstBody = (await first.json()) as Created['invite'];
+    expect(firstBody).toMatchObject({ purpose: 'first_access' });
+    expect(firstBody!.url.startsWith(`${ADMIN_URL}/definir-senha?token=`)).toBe(true);
+
+    const owner = await createLogin();
+    const withPassword = await t.create({ ownerEmail: owner.email });
+    const second = await t.post(`/platform/tenants/${withPassword.created.tenant.id}/invite`);
+    expect(second.status).toBe(201);
+    expect(await second.json()).toMatchObject({ purpose: 'password_reset' });
+  });
+
+  it('C11: gerar duas vezes deixa só o último aberto, com uma auditoria por vez e sem o token', async () => {
+    const t = await setup();
+    const { body, created } = await t.create();
+    const path = `/platform/tenants/${created.tenant.id}/invite`;
+    const one = (await (await t.post(path)).json()) as NonNullable<Created['invite']>;
+    const two = (await (await t.post(path)).json()) as NonNullable<Created['invite']>;
+
+    const account = await accountsRepo.findByEmail(body.ownerEmail);
+    const open = await openInvites(account!.id);
+    expect(open).toHaveLength(1);
+    expect(open[0]!.tokenHash.equals(sha256(tokenOf(two.url)))).toBe(true);
+
+    const audits = (await auditOf(created.tenant.id)).filter((a) => a.action === 'invite.create');
+    expect(audits).toHaveLength(2);
+    for (const audit of audits) {
+      expect(audit.details).toEqual({ purpose: 'first_access', accountId: account!.id });
+      const text = JSON.stringify(audit.details);
+      expect(text).not.toContain(tokenOf(one.url));
+      expect(text).not.toContain(tokenOf(two.url));
+    }
+  });
+
+  it('C12: tenant inexistente dá 404 e sessão admin dá 401', async () => {
+    const t = await setup();
+    const missing = await t.post(`/platform/tenants/${newId()}/invite`);
+    expect(missing.status).toBe(404);
+    expect(await errorCode(missing)).toBe('not_found');
+
+    const { created } = await t.create();
+    const adminCookie = await t.signIn(t.operator.email);
+    const res = await t.request(`/platform/tenants/${created.tenant.id}/invite`, {
+      method: 'POST',
+      cookie: adminCookie,
+    });
+    expect(res.status).toBe(401);
+  });
+});

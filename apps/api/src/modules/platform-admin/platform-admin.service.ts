@@ -4,6 +4,7 @@ import {
   CreateTenantInput,
   SLUG_RESERVED_ISSUE,
   type CreateTenantResult,
+  type InviteLink,
   type PlatformTenant,
   type PlatformTenantDetail,
   type UpdateTenantInput,
@@ -176,7 +177,41 @@ export async function getTenant(id: string, env: AppConfig['env']): Promise<Plat
     if (!row) throw new AppError('not_found');
     const owner = await findOwner(tx, id);
     const audit = await auditRepo.listByTenant(tx, id, AUDIT_PAGE);
-    return toDetail(row, env, owner, audit);
+    return toDetail(row, env, owner && { name: owner.name, email: owner.email }, audit);
+  });
+}
+
+/** Outro link para o dono: o primeiro venceu ou ele esqueceu a senha (I2 a I4). */
+export async function createOwnerInvite(
+  operatorAccountId: string,
+  id: string,
+  deps: { clock: Clock; adminUrl: string },
+): Promise<InviteLink> {
+  const now = deps.clock.now();
+  return withTenant({ tenantId: id, accountId: null }, async (tx) => {
+    const owner = await findOwner(tx, id);
+    if (!owner) throw new AppError('not_found');
+    const account = await tx
+      .selectFrom('accounts')
+      .select('passwordHash')
+      .where('id', '=', owner.accountId)
+      .executeTakeFirstOrThrow();
+    const purpose: InvitePurpose =
+      account.passwordHash === null ? 'first_access' : 'password_reset';
+    const created = await invitesRepo.create(tx, {
+      accountId: owner.accountId,
+      purpose,
+      createdBy: operatorAccountId,
+      now,
+    });
+    // Nunca o token nem o link (spec 010, seção 10).
+    await auditRepo.append(tx, {
+      operatorAccountId,
+      tenantId: id,
+      action: 'invite.create',
+      details: { purpose, accountId: owner.accountId },
+    });
+    return toInviteLink(deps.adminUrl, { ...created, purpose });
   });
 }
 

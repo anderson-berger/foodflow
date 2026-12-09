@@ -38,3 +38,18 @@ export const MeResult = z.object({
   unitScope: z.union([z.literal('all'), z.array(z.uuid())]).nullable(),
 });
 export type MeResult = z.infer<typeof MeResult>;
+
+// Convite do dono (spec 010, 4.3). O token tem 43 caracteres em base64url (32 bytes).
+export const InviteTokenInput = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
+export type InviteTokenInput = z.infer<typeof InviteTokenInput>;
+
+export const AcceptInviteInput = InviteTokenInput.extend({
+  password: z.string().min(10).max(200),
+});
+export type AcceptInviteInput = z.infer<typeof AcceptInviteInput>;
+
+export const InviteInfo = z.object({
+  name: z.string(),
+  purpose: z.enum(['first_access', 'password_reset']),
+});
+export type InviteInfo = z.infer<typeof InviteInfo>;
