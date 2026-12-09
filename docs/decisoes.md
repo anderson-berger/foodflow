@@ -226,6 +226,17 @@ Tomadas no [estudo](specs/010/estudo.md) (09/12/2026).
 | 150 | A situação de cada cliente usa só sinais que já existem: último pedido, pedidos no mês, cancelados por falta de aceite e falhas do outbox. Rastreamento de erros fica na prontidão para prod (09/12/2026) | Aceita | — |
 | 151 | O restaurante nasce pela plataforma. O `tenant:create` continua para o ambiente local e para emergência, chamando o mesmo serviço. Revê a decisão 51 (09/12/2026) | Aceita | — |
 
+Aprovadas com a [spec 010](specs/010-admin-plataforma.md) (09/12/2026).
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 152 | Papel novo `support`, com as permissões do dono e escopo de todas as unidades; só a plataforma cria e desliga esse vínculo (09/12/2026) | Aceita | — |
+| 153 | `accounts.password_hash` aceita nulo: a conta do dono nasce sem senha e não entra até usar o link; o login responde `invalid_credentials` (09/12/2026) | Aceita | — |
+| 154 | Os cancelados por falta de aceite são contados pela coluna `orders.auto_cancelled`, gravada pelo cancelamento automático; o texto do motivo vira só exibição (09/12/2026) | Aceita | — |
+| 155 | Variável de ambiente `ADMIN_URL`: a origem do admin usada no link de convite (09/12/2026) | Aceita | — |
+| 156 | `apps/platform` em Quasar puro, sem o kit do admin e sem o tema da loja (09/12/2026) | Aceita | — |
+| 157 | O operador entra no admin com a própria senha, numa sessão `admin` comum; a plataforma só cria o vínculo de suporte. A sessão `platform` nunca vira sessão de tenant (09/12/2026) | Aceita | — |
+
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |
