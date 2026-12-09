@@ -11,6 +11,8 @@
 import { DEMO_PIZZA_SEED, seedPizzaCatalog } from '../modules/pizza-catalog/index.js';
 import { DEMO_PRODUCT_SEED, seedProductCatalog } from '../modules/product-catalog/index.js';
 import { DEMO_OPERATION, seedUnitOperation } from '../modules/units/index.js';
+import { createTenant } from '../modules/platform-admin/index.js';
+import { systemClock } from '../platform/clock.js';
 import { DEFAULT_IMAGE_DIR, clearIncomingImages } from '../platform/images/disk-storage.js';
 import { password } from '../platform/auth/password.js';
 import { accountsRepo } from '../platform/db/global-repos/accounts.repo.js';
@@ -19,7 +21,6 @@ import { withTenant } from '../platform/db/with-tenant.js';
 import { newId } from '../platform/ids.js';
 import type { CliEnv } from './env.js';
 import { runIfMain } from './run.js';
-import { createTenantWithOwner } from './tenant-create.js';
 
 export const DEV_PASSWORD = 'foodflow-dev-123';
 
@@ -67,15 +68,25 @@ async function findOrCreateAccount({ email, name }: Member): Promise<string> {
   return (await accountsRepo.insert({ id: newId(), email, name, passwordHash })).id;
 }
 
-async function seedTenant(seed: (typeof TENANTS)[number], storeBaseDomain: string): Promise<void> {
-  const { tenantId } = await createTenantWithOwner({
-    slug: seed.slug,
-    name: seed.name,
-    ownerEmail: `dono@${seed.slug}.test`,
-    ownerName: `Dono ${seed.name}`,
-    ownerPassword: () => Promise.resolve(DEV_PASSWORD),
-    storeBaseDomain,
-  });
+async function seedTenant(
+  seed: (typeof TENANTS)[number],
+  env: Pick<CliEnv, 'appEnv' | 'storeBaseDomain'>,
+): Promise<void> {
+  const { tenant } = await createTenant(
+    {
+      slug: seed.slug,
+      name: seed.name,
+      plan: null,
+      storeModel: 'standard',
+      notes: null,
+      ownerEmail: `dono@${seed.slug}.test`,
+      ownerName: `Dono ${seed.name}`,
+      operatorAccountId: null,
+      ownerPassword: () => Promise.resolve(DEV_PASSWORD),
+    },
+    { clock: systemClock, storeBaseDomain: env.storeBaseDomain, adminUrl: null, env: env.appEnv },
+  );
+  const tenantId = tenant.id;
 
   // Contas são globais: criadas antes de abrir a transação do tenant.
   const members: (Member & { accountId: string })[] = [];
@@ -141,7 +152,7 @@ export async function runDevSeed(
   if (await tenantsRepo.findBySlug('forno-alto')) {
     return (await seedMissing()) ? 'missing' : 'nothing';
   }
-  for (const seed of TENANTS) await seedTenant(seed, env.storeBaseDomain);
+  for (const seed of TENANTS) await seedTenant(seed, env);
   return 'created';
 }
 

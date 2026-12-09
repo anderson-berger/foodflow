@@ -8,6 +8,7 @@ const env = {
   SESSION_COOKIE_NAME: 'ff_session',
   SESSION_COOKIE_SECURE: 'false',
   STORE_BASE_DOMAIN: 'loja.localhost',
+  ADMIN_URL: 'http://localhost:9000',
   DATABASE_URL: 'postgres://u:p@localhost/db',
 };
 
@@ -18,6 +19,7 @@ describe('loadConfig', () => {
       allowedOrigins: { 'http://localhost:9000': 'admin' },
       sessionCookie: { name: 'ff_session', secure: false },
       storeBaseDomain: 'loja.localhost',
+      adminUrl: 'http://localhost:9000',
       db: { connectionString: env.DATABASE_URL, max: 1, connectionTimeoutMillis: 5000 },
     });
   });
@@ -41,6 +43,8 @@ describe('loadConfig', () => {
     ['ALLOWED_ORIGINS', '{"http://localhost:9000":"loja"}'],
     ['SESSION_COOKIE_SECURE', 'sim'],
     ['ORIGIN_SECRET', ''],
+    ['ADMIN_URL', undefined],
+    ['ADMIN_URL', 'não é url'],
     ['DATABASE_URL', undefined],
   ])('rejeita %s = %s', (name, value) => {
     expect(() => loadConfig({ ...env, [name]: value })).toThrow(name);

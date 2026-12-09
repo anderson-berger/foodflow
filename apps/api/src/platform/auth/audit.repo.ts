@@ -20,6 +20,14 @@ export interface PlatformAuditEntry {
   details: Record<string, unknown>;
 }
 
+export interface AuditRow {
+  id: string;
+  action: string;
+  details: unknown;
+  at: Date;
+  operatorName: string;
+}
+
 export const auditRepo = {
   async append(db: Kysely<DB>, entry: PlatformAuditEntry): Promise<void> {
     await db
@@ -31,6 +39,25 @@ export const auditRepo = {
         action: entry.action,
         details: JSON.stringify(entry.details),
       })
+      .execute();
+  },
+
+  /** As mais recentes do restaurante, com o nome de quem agiu. */
+  async listByTenant(db: Kysely<DB>, tenantId: string, limit: number): Promise<AuditRow[]> {
+    return db
+      .selectFrom('platformAudit')
+      .innerJoin('accounts', 'accounts.id', 'platformAudit.operatorAccountId')
+      .select([
+        'platformAudit.id',
+        'platformAudit.action',
+        'platformAudit.details',
+        'platformAudit.at',
+        'accounts.name as operatorName',
+      ])
+      .where('platformAudit.tenantId', '=', tenantId)
+      .orderBy('platformAudit.at', 'desc')
+      .orderBy('platformAudit.id', 'desc')
+      .limit(limit)
       .execute();
   },
 };

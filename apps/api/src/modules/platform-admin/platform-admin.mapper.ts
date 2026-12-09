@@ -1,0 +1,68 @@
+// Linha do banco para o contrato (spec 010, seção 6).
+import type {
+  InviteLink,
+  PlatformAuditEntry,
+  PlatformTenant,
+  PlatformTenantDetail,
+  StoreModel,
+} from '@foodflow/contracts';
+import type { TenantWithHost } from '../../platform/db/global-repos/tenants.repo.js';
+import type { AppConfig } from '../../platform/config.js';
+import type { AuditRow } from '../../platform/auth/audit.repo.js';
+import type { InvitePurpose } from '../../platform/auth/invites.repo.js';
+import { inviteUrl } from '../../platform/auth/invites.js';
+
+type AppEnvName = AppConfig['env'];
+
+/** A loja é https em stage e prod; local e teste não têm certificado. */
+export function storeUrl(env: AppEnvName, host: string): string {
+  return `${env === 'stage' || env === 'prod' ? 'https' : 'http'}://${host}`;
+}
+
+export function toPlatformTenant(row: TenantWithHost, env: AppEnvName): PlatformTenant {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    status: row.status === 'suspended' ? 'suspended' : 'active',
+    plan: row.plan,
+    storeModel: row.storeModel as StoreModel,
+    storeUrl: storeUrl(env, row.host),
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export function toAuditEntry(row: AuditRow): PlatformAuditEntry {
+  return {
+    id: row.id,
+    action: row.action,
+    operatorName: row.operatorName,
+    details: row.details as Record<string, unknown>,
+    at: row.at.toISOString(),
+  };
+}
+
+export function toDetail(
+  row: TenantWithHost,
+  env: AppEnvName,
+  owner: PlatformTenantDetail['owner'],
+  audit: AuditRow[],
+): PlatformTenantDetail {
+  return {
+    ...toPlatformTenant(row, env),
+    notes: row.notes,
+    owner,
+    audit: audit.map(toAuditEntry),
+  };
+}
+
+export function toInviteLink(
+  adminUrl: string,
+  invite: { token: string; expiresAt: Date; purpose: InvitePurpose },
+): InviteLink {
+  return {
+    url: inviteUrl(adminUrl, invite.token),
+    purpose: invite.purpose,
+    expiresAt: invite.expiresAt.toISOString(),
+  };
+}

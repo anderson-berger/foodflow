@@ -24,6 +24,7 @@ Lida e validada em `apps/api/src/platform/config.ts`. Variável faltando ou inv�
 | `ALLOWED_ORIGINS` | JSON: origem → app (`admin`, `kds`, `platform`) |
 | `SESSION_COOKIE_NAME`, `SESSION_COOKIE_SECURE` | O cookie da sessão |
 | `STORE_BASE_DOMAIN` | O domínio das lojas (`<slug>.<domínio>`) |
+| `ADMIN_URL` | A origem do admin, base do link de primeiro acesso do dono (`<ADMIN_URL>/definir-senha?token=...`). Obrigatória na API |
 | `ORIGIN_SECRET` | O segredo do CloudFront. Obrigatória em `stage` e `prod` |
 | `WORKER_FUNCTION_NAME`, `IMAGE_BUCKET` | Obrigatórias no Lambda |
 | `IMAGE_DISK_DIR` | Pasta das imagens em dev (padrão: `apps/api/.uploads`) |
