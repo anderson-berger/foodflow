@@ -15,7 +15,7 @@ async function choose(tenantId: string) {
   error.value = null;
   try {
     await session.selectTenant(tenantId);
-    await router.push('/unidades');
+    await router.push('/inicio');
   } catch (err) {
     error.value = errorMessage(err);
     // A lista pode estar velha (acesso removido enquanto a tela estava aberta).

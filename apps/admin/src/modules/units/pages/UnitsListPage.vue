@@ -20,7 +20,7 @@ onMounted(() => (session.can('units.read') ? load() : undefined));
         color="primary"
         icon="add"
         label="Nova unidade"
-        to="/unidades/nova"
+        to="/loja/unidades/nova"
       />
     </div>
 
@@ -78,7 +78,7 @@ onMounted(() => (session.can('units.read') ? load() : undefined));
               round
               icon="edit"
               :aria-label="`Editar ${unit.name}`"
-              :to="`/unidades/${unit.id}`"
+              :to="`/loja/unidades/${unit.id}`"
             />
           </q-item-section>
         </q-item>

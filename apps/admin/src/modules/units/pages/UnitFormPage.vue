@@ -7,7 +7,7 @@ import ShiftsTab from '../tabs/ShiftsTab.vue';
 import { useUnitOperation } from '../useUnitOperation';
 import { useUnitForm } from '../useUnits';
 
-/** O :id da rota; ausente em /unidades/nova. */
+/** O :id da rota; ausente em /loja/unidades/nova. */
 const props = defineProps<{ id?: string }>();
 
 const router = useRouter();
@@ -42,7 +42,7 @@ onMounted(() => {
 });
 
 async function submit() {
-  if (await save()) await router.push('/unidades');
+  if (await save()) await router.push('/loja/unidades');
 }
 </script>
 
@@ -112,7 +112,7 @@ async function submit() {
               :loading="saving"
               :disable="loading || !ready()"
             />
-            <q-btn flat label="Cancelar" to="/unidades" />
+            <q-btn flat label="Cancelar" to="/loja/unidades" />
           </div>
         </q-form>
       </q-tab-panel>
