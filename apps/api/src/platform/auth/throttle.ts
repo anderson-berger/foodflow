@@ -10,6 +10,7 @@ export const LIMITS = {
   emailIp: { limit: 5, windowSeconds: 15 * 60 },
   email: { limit: 30, windowSeconds: 60 * 60 },
   ip: { limit: 50, windowSeconds: 60 * 60 },
+  inviteIp: { limit: 20, windowSeconds: 60 * 60 },
 } as const;
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -54,6 +55,11 @@ export const throttle = {
       ],
       now,
     );
+  },
+
+  /** Cobra a tentativa de abrir ou usar um convite, por IP (I6). */
+  reserveInvite(ip: string, now: Date): Promise<void> {
+    return throttle.reserveCharges([{ key: `invite_ip:${ip}`, ...LIMITS.inviteIp }], now);
   },
 
   /** Login certo não consome cota: estorna `email` e `ip` e apaga `email_ip`. */

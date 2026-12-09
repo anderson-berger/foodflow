@@ -11,7 +11,7 @@
 
 **Marco 2 — A loja vende** · a **007** (aparência) está concluída (PR #100). A 003b + 003c (visual Balcão) tem a spec v2 aprovada (PR #102) e 15 tarefas; concluídas a `loja/linha-de-base` e a `loja/tema` (PR #103); concluídas também a `carrinho/quantidade` (PR #104) e a `loja/fontes-icones` (PR #105); concluídas também a `loja/componentes-base` (PR #106) e a `loja/componentes-camadas` (PR #107): **a 003b está concluída**. Da 003c, estão concluídas a `loja/topo-loja` (PR #109), a `loja/montador-sabores` (PR #112), a `loja/cardapio` (PR #113) a `loja/montador-adicionais` (PR #114), a `loja/carrinho` (PR #115), a `loja/checkout` (PR #116), a `loja/produto` (PR #117) e a `loja/acompanhamento` (PR #118). A `loja/aceite-balcao` está concluída (PR #120). A `loja/desempenho-capa` está concluída (PR #122): com a capa pré-carregada, a mediana do LCP caiu de 3,76 s para 2,11 s. **A 003c está concluída.** A **008** (cupons) tem o estudo feito (decisões 130 a 133) e a [spec](specs/008-cupons.md) aprovada (PR #123; decisões 134 a 142), com 9 tarefas ([`specs/008/README.md`](specs/008/README.md)). A `cupons/contratos` (PR #124) e a `cupons/migration` (PR #125) estão concluídas. A `cupons/api-admin` está concluída (PR #126; decisão 143). A `admin/cupons` (PR #127) e a `pedidos/cupom` (PR #128) estão concluídas. A `admin/desconto-pedido` e a `loja/cupom-checkout` estão concluídas (PR #130). A `loja/faixa-cupom` está concluída (PR #131). A `cupons/aceite` está concluída (PR #132): **a 008 está concluída**. A **009** (admin organizado; decisão 144) está concluída (PR #133), numa branch só ([spec](specs/009-admin-organizado.md)). A **009b** (admin com o visual da loja; decisão 145) tem a [spec](specs/009b-admin-visual.md) aprovada e 7 tarefas; a `admin/kit-entrega` está concluída (PR #136) e as outras seis têm arquivo. A 003c segue sem as telas do Claude Design (decisão 124).
 
-**Marco 3 — No ar** · a **010** (admin da plataforma) tem o [estudo](specs/010/estudo.md) feito (decisões 146 a 151) e a [spec](specs/010-admin-plataforma.md) aprovada (decisões 152 a 157), com 7 tarefas. A `plataforma/acesso` está concluída (PR #140). A `plataforma/restaurantes-api` está em revisão; o arquivo da `auth/convite` vai no mesmo PR (a geração do convite passou para a 2).
+**Marco 3 — No ar** · a **010** (admin da plataforma) tem o [estudo](specs/010/estudo.md) feito (decisões 146 a 151) e a [spec](specs/010-admin-plataforma.md) aprovada (decisões 152 a 157), com 7 tarefas. A `plataforma/acesso` (PR #140) e a `plataforma/restaurantes-api` (PR #142) estão concluídas. A `auth/convite` está em revisão; o arquivo da `plataforma/app` vai no mesmo PR.
 
 Risco à vista: a **H1** está assumida, não respondida. Se vier "depende", a decisão entre integrar e trocar de piloto é tomada antes do Marco 2 (`produto-v1.md`, H1).
 
@@ -238,9 +238,9 @@ Uma branch só, em três fases (decisão 144): tema e navegação, telas de Loja
 | Ordem | Tarefa | Módulo | Depende de | Modelo | Revisão Opus | Status |
 |---|---|---|---|---|---|---|
 | 1 | [`plataforma/acesso`](specs/010/plataforma-acesso.md) | plataforma | — | Sonnet | ✔ | **Concluída (PR #140)** |
-| 2 | [`plataforma/restaurantes-api`](specs/010/plataforma-restaurantes-api.md) | plataforma | 1 | Sonnet | ✔ | Em revisão |
-| 3 | [`auth/convite`](specs/010/auth-convite.md) | auth, admin | 2 | Sonnet | ✔ | Bloqueada |
-| 4 | `plataforma/app` | plataforma | 2, 3 | Sonnet | | Sem arquivo |
+| 2 | [`plataforma/restaurantes-api`](specs/010/plataforma-restaurantes-api.md) | plataforma | 1 | Sonnet | ✔ | **Concluída (PR #142)** |
+| 3 | [`auth/convite`](specs/010/auth-convite.md) | auth, admin | 2 | Sonnet | ✔ | Em revisão |
+| 4 | [`plataforma/app`](specs/010/plataforma-app.md) | plataforma | 2, 3 | Sonnet | | Bloqueada |
 | 5 | `plataforma/suporte` | plataforma, admin | 4 | Sonnet | ✔ | Sem arquivo |
 | 6 | `plataforma/situacao` | plataforma, pedidos | 4 | Sonnet | | Sem arquivo |
 | 7 | `plataforma/aceite` | — | todas | Sonnet | | Sem arquivo |

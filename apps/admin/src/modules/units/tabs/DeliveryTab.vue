@@ -23,7 +23,6 @@ import {
   type SaveStep,
 } from '../delivery-form';
 import {
-  AUTO_CANCEL_OPTIONS,
   movedIds,
   neighborhoodError,
   toNeighborhoodForm,
@@ -354,27 +353,6 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
           inputmode="decimal"
           :disable="!canManage"
         />
-      </div>
-    </FfCard>
-
-    <FfCard
-      title="Pedido sem resposta"
-      description="Pedido que ficar em Novos esse tempo é cancelado sozinho."
-    >
-      <div class="delivery__row delivery__row--single">
-        <FfField label="Cancelar pedido sem resposta">
-          <template #default="{ id }">
-            <q-select
-              v-model="form.autoCancelMinutes"
-              :for="id"
-              :options="AUTO_CANCEL_OPTIONS"
-              emit-value
-              map-options
-              outlined
-              :disable="!canManage"
-            />
-          </template>
-        </FfField>
       </div>
     </FfCard>
 

@@ -7,6 +7,8 @@ const names = [
   'selectTenant',
   'me',
   'logout',
+  'checkInvite',
+  'acceptInvite',
   'listUnits',
   'createUnit',
   'getUnit',

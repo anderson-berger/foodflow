@@ -8,6 +8,8 @@ declare module 'vue-router' {
   interface RouteMeta {
     /** Sem ela, a rota volta para o Início. */
     permission?: Permission;
+    /** Abre sem sessão e sem consultar a API (ex.: definir senha). */
+    public?: boolean;
   }
 }
 
@@ -16,6 +18,7 @@ type Target = Pick<RouteLocationNormalized, 'path' | 'meta'>;
 
 export function createSessionGuard(session: Session) {
   return async ({ path, meta }: Target): Promise<true | string> => {
+    if (meta.public) return true;
     try {
       await session.ensureLoaded();
     } catch {

@@ -33,6 +33,13 @@ describe('sem sessão → /login', () => {
   });
 });
 
+describe('rota pública', () => {
+  it('abre sem sessão e sem chamar a API', async () => {
+    await expect(guardFor(null)('/definir-senha', { public: true })).resolves.toBe(true);
+    expect(api.me).not.toHaveBeenCalled();
+  });
+});
+
 describe('sem empresa → /empresa', () => {
   it.each(['/unidades', '/unidades/nova', '/login'])('%s', async (path) => {
     await expect(guardFor(meWithoutCompany())(path)).resolves.toBe('/empresa');
