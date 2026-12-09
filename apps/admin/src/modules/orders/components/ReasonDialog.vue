@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import FfButton from '../../../components/ui/FfButton.vue';
+import FfField from '../../../components/ui/FfField.vue';
 import { REASON_PRESETS } from '../order-actions';
 
 const OTHER = 'other';
@@ -31,26 +33,22 @@ watch(
 
 <template>
   <q-dialog :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)">
-    <q-card style="min-width: 20rem">
-      <q-card-section class="text-h6">{{ title }}</q-card-section>
-      <q-card-section class="q-pt-none">
-        <q-option-group v-model="choice" :options="options" type="radio" />
-        <q-input
-          v-if="choice === OTHER"
-          v-model="custom"
-          label="Motivo"
-          outlined
-          dense
-          autofocus
-          counter
-          maxlength="200"
-        />
+    <q-card class="reason">
+      <q-card-section>
+        <h2 class="reason__title">{{ title }}</h2>
       </q-card-section>
-      <q-card-actions align="right">
-        <q-btn flat label="Voltar" @click="emit('update:modelValue', false)" />
-        <q-btn
-          flat
-          color="negative"
+      <q-card-section class="reason__body">
+        <q-option-group v-model="choice" :options="options" type="radio" />
+        <FfField v-if="choice === OTHER" label="Motivo" help="De 3 a 200 letras.">
+          <template #default="{ id }">
+            <q-input v-model="custom" :for="id" outlined autofocus counter maxlength="200" />
+          </template>
+        </FfField>
+      </q-card-section>
+      <q-card-actions align="right" class="reason__actions">
+        <FfButton variant="secondary" label="Voltar" @click="emit('update:modelValue', false)" />
+        <FfButton
+          variant="danger"
           label="Confirmar"
           :disable="!valid"
           @click="emit('confirm', reason)"
@@ -59,3 +57,28 @@ watch(
     </q-card>
   </q-dialog>
 </template>
+
+<style scoped>
+.reason {
+  width: min(440px, 92vw);
+  border-radius: var(--ff-radius-card);
+}
+
+.reason__title {
+  line-height: 1.3;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.reason__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reason__actions {
+  gap: 8px;
+  padding: 8px 16px 20px;
+}
+</style>
