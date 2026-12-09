@@ -21,7 +21,7 @@ Lida e validada em `apps/api/src/platform/config.ts`. Variável faltando ou inv�
 |---|---|
 | `APP_ENV` | `local`, `test`, `stage` ou `prod` |
 | `DATABASE_URL` | Conexão da API (papel `foodflow_app`). Pool de uma conexão, timeout de 5 s |
-| `ALLOWED_ORIGINS` | JSON: origem → app (`admin`, `kds`) |
+| `ALLOWED_ORIGINS` | JSON: origem → app (`admin`, `kds`, `platform`) |
 | `SESSION_COOKIE_NAME`, `SESSION_COOKIE_SECURE` | O cookie da sessão |
 | `STORE_BASE_DOMAIN` | O domínio das lojas (`<slug>.<domínio>`) |
 | `ORIGIN_SECRET` | O segredo do CloudFront. Obrigatória em `stage` e `prod` |

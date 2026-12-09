@@ -13,6 +13,7 @@ const MIDDLEWARE_PATHS = [
   '/api/auth/logout',
   '/api/auth/me',
   '/api/auth/tenant',
+  '/api/platform/*',
   '/api/public/stores/by-host/:host/coupons/check',
   '/api/public/stores/by-host/:host/orders',
   '/api/public/stores/by-host/:host/orders/track',
@@ -22,12 +23,17 @@ const MIDDLEWARE_PATHS = [
 describe('Z1. rotas registradas', () => {
   const { app } = createTestApp();
 
-  it('toda rota tem permission ou public, e só um dos dois', () => {
+  it('toda rota tem permission, public ou platform, e só um dos três', () => {
     expect(registeredRoutes.length).toBeGreaterThan(0);
     for (const definition of registeredRoutes) {
       expect({
         route: key(definition.method, definition.path),
-        declared: (definition.public === true) !== (definition.permission !== undefined),
+        declared:
+          [
+            definition.public === true,
+            definition.permission !== undefined,
+            definition.platform === true,
+          ].filter(Boolean).length === 1,
       }).toMatchObject({ declared: true });
     }
   });

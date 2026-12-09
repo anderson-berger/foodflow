@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import type { DbConfig } from './db/kysely.js';
 
-const allowedOriginsSchema = z.record(z.url(), z.enum(['admin', 'kds']));
+export type AppName = 'admin' | 'kds' | 'platform';
+
+const allowedOriginsSchema = z.record(z.url(), z.enum(['admin', 'kds', 'platform']));
 
 const jsonString = z.string().transform((value, ctx): unknown => {
   try {
@@ -32,7 +34,7 @@ const envSchema = z
 
 export interface AppConfig {
   env: 'local' | 'test' | 'stage' | 'prod';
-  allowedOrigins: Record<string, 'admin' | 'kds'>;
+  allowedOrigins: Record<string, AppName>;
   sessionCookie: { name: string; secure: boolean };
   /** Ausente: o middleware originSecret fica desligado. */
   originSecret?: string;

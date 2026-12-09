@@ -40,6 +40,23 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: account_invites; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.account_invites (
+    token_hash bytea NOT NULL,
+    account_id uuid NOT NULL,
+    purpose text NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    used_at timestamp with time zone,
+    created_by uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT account_invites_purpose_check CHECK ((purpose = ANY (ARRAY['first_access'::text, 'password_reset'::text]))),
+    CONSTRAINT account_invites_token_hash_check CHECK ((length(token_hash) = 32))
+);
+
+
+--
 -- Name: accounts; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -47,7 +64,7 @@ CREATE TABLE public.accounts (
     id uuid NOT NULL,
     email text NOT NULL,
     name text NOT NULL,
-    password_hash text NOT NULL,
+    password_hash text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT accounts_email_check CHECK ((email = lower(email)))
@@ -276,6 +293,7 @@ CREATE TABLE public.orders (
     coupon_id uuid,
     coupon_code text,
     discount_cents integer DEFAULT 0 NOT NULL,
+    auto_cancelled boolean DEFAULT false NOT NULL,
     CONSTRAINT orders_accepted_check CHECK (((status = ANY (ARRAY['pending'::text, 'rejected'::text, 'cancelled'::text])) OR (accepted_at IS NOT NULL))),
     CONSTRAINT orders_address_details_check CHECK ((length(address_details) <= 200)),
     CONSTRAINT orders_address_line_check CHECK (((length(address_line) >= 5) AND (length(address_line) <= 200))),
@@ -410,6 +428,32 @@ CREATE TABLE public.pizza_sizes (
 );
 
 ALTER TABLE ONLY public.pizza_sizes FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: platform_audit; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.platform_audit (
+    id uuid NOT NULL,
+    operator_account_id uuid NOT NULL,
+    tenant_id uuid,
+    action text NOT NULL,
+    details jsonb DEFAULT '{}'::jsonb NOT NULL,
+    at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT platform_audit_action_check CHECK ((action = ANY (ARRAY['tenant.create'::text, 'tenant.update'::text, 'tenant.suspend'::text, 'tenant.reactivate'::text, 'invite.create'::text, 'support.enter'::text, 'support.leave'::text])))
+);
+
+
+--
+-- Name: platform_operators; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.platform_operators (
+    account_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    revoked_at timestamp with time zone
+);
 
 
 --
@@ -608,7 +652,7 @@ CREATE TABLE public.sessions (
     last_seen_at timestamp with time zone DEFAULT now() NOT NULL,
     expires_at timestamp with time zone NOT NULL,
     revoked_at timestamp with time zone,
-    CONSTRAINT sessions_app_check CHECK ((app = ANY (ARRAY['admin'::text, 'kds'::text])))
+    CONSTRAINT sessions_app_check CHECK ((app = ANY (ARRAY['admin'::text, 'kds'::text, 'platform'::text])))
 );
 
 
@@ -664,7 +708,7 @@ CREATE TABLE public.tenant_memberships (
     status text DEFAULT 'active'::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT tenant_memberships_role_check CHECK ((role = ANY (ARRAY['owner'::text, 'manager'::text, 'attendant'::text, 'kitchen'::text, 'courier'::text]))),
+    CONSTRAINT tenant_memberships_role_check CHECK ((role = ANY (ARRAY['owner'::text, 'manager'::text, 'attendant'::text, 'kitchen'::text, 'courier'::text, 'support'::text]))),
     CONSTRAINT tenant_memberships_status_check CHECK ((status = ANY (ARRAY['active'::text, 'disabled'::text])))
 );
 
@@ -683,9 +727,15 @@ CREATE TABLE public.tenants (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     time_zone text DEFAULT 'America/Sao_Paulo'::text NOT NULL,
+    plan text,
+    store_model text DEFAULT 'standard'::text NOT NULL,
+    notes text,
     CONSTRAINT tenants_name_check CHECK (((length(name) >= 2) AND (length(name) <= 80))),
+    CONSTRAINT tenants_notes_check CHECK ((length(notes) <= 2000)),
+    CONSTRAINT tenants_plan_check CHECK (((length(plan) >= 1) AND (length(plan) <= 40))),
     CONSTRAINT tenants_slug_check CHECK ((slug ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$'::text)),
     CONSTRAINT tenants_status_check CHECK ((status = ANY (ARRAY['active'::text, 'suspended'::text]))),
+    CONSTRAINT tenants_store_model_check CHECK ((store_model = ANY (ARRAY['standard'::text, 'custom'::text]))),
     CONSTRAINT tenants_time_zone_check CHECK ((time_zone = ANY (ARRAY['America/Sao_Paulo'::text, 'America/Manaus'::text, 'America/Cuiaba'::text, 'America/Campo_Grande'::text, 'America/Porto_Velho'::text, 'America/Boa_Vista'::text, 'America/Rio_Branco'::text, 'America/Belem'::text, 'America/Fortaleza'::text, 'America/Recife'::text, 'America/Maceio'::text, 'America/Bahia'::text, 'America/Araguaina'::text, 'America/Noronha'::text])))
 );
 
@@ -816,6 +866,14 @@ CREATE TABLE public.units (
 );
 
 ALTER TABLE ONLY public.units FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: account_invites account_invites_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.account_invites
+    ADD CONSTRAINT account_invites_pkey PRIMARY KEY (token_hash);
 
 
 --
@@ -1024,6 +1082,22 @@ ALTER TABLE ONLY public.pizza_sizes
 
 ALTER TABLE ONLY public.pizza_sizes
     ADD CONSTRAINT pizza_sizes_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: platform_audit platform_audit_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.platform_audit
+    ADD CONSTRAINT platform_audit_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: platform_operators platform_operators_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.platform_operators
+    ADD CONSTRAINT platform_operators_pkey PRIMARY KEY (account_id);
 
 
 --
@@ -1283,6 +1357,13 @@ ALTER TABLE ONLY public.units
 
 
 --
+-- Name: account_invites_open_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX account_invites_open_idx ON public.account_invites USING btree (account_id) WHERE (used_at IS NULL);
+
+
+--
 -- Name: coupons_code_key; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1346,6 +1427,13 @@ CREATE INDEX pizza_flavors_tier_idx ON public.pizza_flavors USING btree (tenant_
 
 
 --
+-- Name: platform_audit_tenant_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX platform_audit_tenant_idx ON public.platform_audit USING btree (tenant_id, at DESC);
+
+
+--
 -- Name: price_tier_prices_size_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1399,6 +1487,22 @@ CREATE INDEX unit_neighborhoods_unit_idx ON public.unit_neighborhoods USING btre
 --
 
 CREATE INDEX unit_shifts_unit_idx ON public.unit_shifts USING btree (tenant_id, unit_id);
+
+
+--
+-- Name: account_invites account_invites_account_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.account_invites
+    ADD CONSTRAINT account_invites_account_id_fkey FOREIGN KEY (account_id) REFERENCES public.accounts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: account_invites account_invites_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.account_invites
+    ADD CONSTRAINT account_invites_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.accounts(id);
 
 
 --
@@ -1543,6 +1647,30 @@ ALTER TABLE ONLY public.pizza_settings
 
 ALTER TABLE ONLY public.pizza_sizes
     ADD CONSTRAINT pizza_sizes_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: platform_audit platform_audit_operator_account_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.platform_audit
+    ADD CONSTRAINT platform_audit_operator_account_id_fkey FOREIGN KEY (operator_account_id) REFERENCES public.accounts(id);
+
+
+--
+-- Name: platform_audit platform_audit_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.platform_audit
+    ADD CONSTRAINT platform_audit_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: platform_operators platform_operators_account_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.platform_operators
+    ADD CONSTRAINT platform_operators_account_id_fkey FOREIGN KEY (account_id) REFERENCES public.accounts(id);
 
 
 --
@@ -2101,4 +2229,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261230000001'),
     ('20261231000001'),
     ('20270101000001'),
-    ('20270102000001');
+    ('20270102000001'),
+    ('20270103000001');

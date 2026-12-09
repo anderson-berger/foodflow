@@ -1,6 +1,6 @@
 import type { Account, Role } from '@foodflow/contracts';
 import type { Clock } from '../clock.js';
-import type { AppConfig } from '../config.js';
+import type { AppConfig, AppName } from '../config.js';
 import type { ImageStorage } from '../images/image-storage.js';
 import type { Logger } from '../log.js';
 import type { WorkerTrigger } from '../outbox/trigger.js';
@@ -9,6 +9,7 @@ import type { WorkerTrigger } from '../outbox/trigger.js';
 export interface SessionContext {
   id: string;
   account: Account;
+  app: AppName;
   activeTenantId: string | null;
 }
 
@@ -33,5 +34,7 @@ export interface AppEnv {
     logger: Logger;
     session: SessionContext;
     auth: AuthContext;
+    /** Montado pelo middleware platformContext, só sob /platform/*. */
+    operator: { accountId: string };
   };
 }

@@ -6,4 +6,7 @@ accounts           # identidade global: uma conta pode ser membro de vários ten
 auth_throttle      # limite de tentativas, usado antes de haver conta ou tenant
 sessions           # sessão pertence à conta, não a um tenant
 outbox_events      # o worker lê eventos de todos os tenants; escrita só via outbox.append(tx)
+platform_operators # operador da plataforma é por conta, sem tenant; consultado antes de haver tenant
+platform_audit     # auditoria do operador, que age sobre vários tenants e às vezes sobre nenhum
+account_invites    # convite pertence à conta, e é resgatado antes de haver sessão ou tenant
 schema_migrations  # controle do dbmate; foodflow_app não tem nenhum privilégio nela
