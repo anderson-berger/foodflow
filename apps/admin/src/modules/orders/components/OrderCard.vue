@@ -2,6 +2,7 @@
 import FfTag from '../../../components/ui/FfTag.vue';
 import { formatCents } from '../../pizza-catalog/money';
 import type { OrderCardView } from '../order-board';
+import { elapsedText } from '../elapsed-text';
 
 defineProps<{ view: OrderCardView }>();
 const emit = defineEmits<{ open: [] }>();
@@ -23,7 +24,7 @@ const emit = defineEmits<{ open: [] }>();
     <div class="order-card__client">{{ view.firstName }}</div>
     <div class="order-card__tags">
       <FfTag tone="neutral" :label="view.place" />
-      <FfTag tone="neutral" :label="`há ${view.minutes} min`" />
+      <FfTag tone="neutral" :label="elapsedText(view.minutes)" />
       <FfTag v-if="view.pixPending" tone="attention" label="Pix pendente" />
       <FfTag
         v-if="view.cancelInMinutes !== null"

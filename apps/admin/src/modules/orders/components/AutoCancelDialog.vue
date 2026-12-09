@@ -40,6 +40,7 @@ onMounted(() => {
     v-if="state.canManage.value && state.operation.value"
     variant="secondary"
     compact
+    class="auto-cancel__open"
     icon="schedule"
     :label="label"
     data-testid="auto-cancel-open"
@@ -76,6 +77,10 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.auto-cancel__open {
+  min-height: 48px;
+}
+
 .dialog-card {
   width: min(440px, 92vw);
   border-radius: var(--ff-radius-card);

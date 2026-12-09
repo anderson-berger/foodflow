@@ -183,13 +183,13 @@ onUnmounted(() => {
 <style scoped>
 .board__tools {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 12px;
   align-items: flex-end;
 }
 
 .board__unit {
-  flex: 0 1 14rem;
+  flex: 0 0 14rem;
 }
 
 .board__columns {
@@ -223,6 +223,7 @@ onUnmounted(() => {
 
 @media (max-width: 599px) {
   .board__tools {
+    flex-wrap: wrap;
     width: 100%;
   }
 
