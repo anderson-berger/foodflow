@@ -9,7 +9,9 @@ import { AppError } from './errors.js';
 export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 export type RouteDefinition = { method: HttpMethod; path: string } & (
-  { public: true; permission?: never } | { permission: Permission; public?: never }
+  | { public: true; permission?: never; platform?: never }
+  | { permission: Permission; public?: never; platform?: never }
+  | { platform: true; public?: never; permission?: never }
 );
 
 export interface RouteSchemas {
@@ -92,11 +94,25 @@ async function validate(
 
 // Só este prefixo passa por session e tenantContext (spec 000, 7.5).
 const PERMISSION_PREFIX = '/staff/';
+// Só este prefixo passa por session e platformContext (spec 010, A3).
+const PLATFORM_PREFIX = '/platform/';
 
-function assertValidDefinition({ method, path, public: isPublic, permission }: RouteDefinition) {
+function assertValidDefinition({
+  method,
+  path,
+  public: isPublic,
+  permission,
+  platform,
+}: RouteDefinition) {
   const name = `${method.toUpperCase()} ${path}`;
-  if ((isPublic === true) === (permission !== undefined)) {
-    throw new Error(`${name}: declare permission ou public: true, e só um dos dois`);
+  const declared = [isPublic === true, permission !== undefined, platform === true];
+  if (declared.filter(Boolean).length !== 1) {
+    throw new Error(
+      `${name}: declare permission, public: true ou platform: true, e só um dos dois`,
+    );
+  }
+  if (platform === true && !path.startsWith(PLATFORM_PREFIX)) {
+    throw new Error(`${name}: rota platform só existe sob /api${PLATFORM_PREFIX}`);
   }
   if (permission !== undefined && !path.startsWith(PERMISSION_PREFIX)) {
     throw new Error(`${name}: rota com permission só existe sob /api${PERMISSION_PREFIX}`);

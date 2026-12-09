@@ -18,6 +18,7 @@ import {
   registerUnitsRoutes,
 } from './modules/units/index.js';
 import { registerAuthRoutes } from './platform/auth/auth.routes.js';
+import { registerPlatformRoutes } from './platform/auth/platform.routes.js';
 import type { Clock } from './platform/clock.js';
 import type { AppConfig } from './platform/config.js';
 import type { AppEnv } from './platform/http/context.js';
@@ -29,6 +30,7 @@ import { notFound, onError } from './platform/http/errors.js';
 import { noStore } from './platform/http/middlewares/no-store.js';
 import { originGuard } from './platform/http/middlewares/origin-guard.js';
 import { originSecret } from './platform/http/middlewares/origin-secret.js';
+import { platformContext } from './platform/http/middlewares/platform-context.js';
 import { requestId } from './platform/http/middlewares/request-id.js';
 import { session } from './platform/http/middlewares/session.js';
 import { storeOriginGuard } from './platform/http/middlewares/store-origin-guard.js';
@@ -67,6 +69,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   app.use('/auth/tenant', originGuard, session);
   app.use('/auth/me', originGuard, session);
   app.use('/staff/*', originGuard, session, tenantContext);
+  app.use('/platform/*', noStore, originGuard, session, platformContext);
   app.use('/public/stores/by-host/:host/orders', noStore, storeOriginGuard);
   app.use('/public/stores/by-host/:host/orders/track', noStore);
   app.use('/public/stores/by-host/:host/coupons/check', noStore, storeOriginGuard);
@@ -76,6 +79,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   route(app, { method: 'get', path: '/health', public: true }, {}, (c) => c.json({ status: 'ok' }));
 
   registerAuthRoutes(app);
+  registerPlatformRoutes(app);
   registerUnitsRoutes(app);
   registerUnitOperationRoutes(app);
   registerPizzaCatalogRoutes(app);

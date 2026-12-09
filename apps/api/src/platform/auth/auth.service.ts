@@ -8,6 +8,7 @@ import {
   type MeResult,
 } from '@foodflow/contracts';
 import type { Clock } from '../clock.js';
+import type { AppName } from '../config.js';
 import { accountsRepo } from '../db/global-repos/accounts.repo.js';
 import { tenantsRepo, type Tenant } from '../db/global-repos/tenants.repo.js';
 import { withAccount } from '../db/with-account.js';
@@ -15,6 +16,7 @@ import { withTenant } from '../db/with-tenant.js';
 import type { AuthContext, SessionContext } from '../http/context.js';
 import { AppError } from '../http/errors.js';
 import { newId } from '../ids.js';
+import { operatorsRepo } from './operators.repo.js';
 import { normalizeIp } from './client-ip.js';
 import { SESSION_TTL_SECONDS } from './cookie.js';
 import { membershipsRepo } from './memberships.repo.js';
@@ -28,7 +30,7 @@ const MAX_USER_AGENT = 500;
 
 export interface LoginContext {
   clock: Clock;
-  app: 'admin' | 'kds';
+  app: AppName;
   /** IP sem normalizar. */
   ip: string | null;
   userAgent: string | null;
@@ -52,12 +54,17 @@ export async function login(
   const valid = await password.verify(input.password, account?.passwordHash ?? null);
   if (!account || !valid) throw new AppError('invalid_credentials');
 
+  // A2: conta que não é operador ativo não entra pela origem platform, e a falha conta no throttle.
+  if (app === 'platform' && !(await operatorsRepo.isActive(account.id))) {
+    throw new AppError('invalid_credentials');
+  }
+
   await throttle.refundOnSuccess(input.email, ipKey);
-  if (password.needsRehash(account.passwordHash)) {
+  if (account.passwordHash !== null && password.needsRehash(account.passwordHash)) {
     await accountsRepo.updatePasswordHash(account.id, await password.rehash(input.password));
   }
 
-  const memberships = await listMemberships(account.id);
+  const memberships = app === 'platform' ? [] : await listMemberships(account.id);
   const token = newToken();
   const now = clock.now();
   await sessionsRepo.create({
@@ -90,7 +97,12 @@ export async function authenticate(
   if (now.getTime() - session.lastSeenAt.getTime() >= TOUCH_INTERVAL_MS) {
     await sessionsRepo.touch(session.id, now);
   }
-  return { id: session.id, account: toAccount(account), activeTenantId: session.activeTenantId };
+  return {
+    id: session.id,
+    account: toAccount(account),
+    app: session.app as AppName,
+    activeTenantId: session.activeTenantId,
+  };
 }
 
 /** Exige empresa ativa e membership ativa; senão devolve undefined. */
@@ -116,6 +128,7 @@ export async function resolveTenantAccess(
 }
 
 export async function selectTenant(session: SessionContext, tenantId: string): Promise<void> {
+  if (session.app === 'platform') throw new AppError('unauthenticated');
   const memberships = await listMemberships(session.account.id);
   // Sem membership ativa, a empresa é tratada como inexistente.
   if (!memberships.some((m) => m.tenantId === tenantId)) throw new AppError('not_found');

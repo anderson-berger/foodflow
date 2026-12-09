@@ -24,6 +24,8 @@
     "perf:lighthouse": "node tools/perf/lighthouse.ts",
     "e2e": "npm run build && npm run e2e -w @foodflow/e2e",
     "tenant:create": "npm run tenant:create -w @foodflow/api --",
+    "platform:operator-add": "npm run platform:operator-add -w @foodflow/api --",
+    "platform:operator-revoke": "npm run platform:operator-revoke -w @foodflow/api --",
     "dev:seed": "npm run dev:seed -w @foodflow/api"
   },
   "devDependencies": {
