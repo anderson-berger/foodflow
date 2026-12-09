@@ -27,7 +27,6 @@ import FfCard from '../../../components/ui/FfCard.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
-import FfTag from '../../../components/ui/FfTag.vue';
 import type { PizzaCatalogState } from '../usePizzaCatalog';
 
 /** O nome de uma opção aceita mais letras que o de uma faixa. */
@@ -166,7 +165,6 @@ async function submit() {
   >
     <template #actions>
       <div class="options__tools">
-        <FfTag v-if="!group.active" tone="neutral" label="Inativo" />
         <q-toggle
           :model-value="group.active"
           color="primary"

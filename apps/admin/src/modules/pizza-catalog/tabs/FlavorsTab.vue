@@ -196,7 +196,12 @@ async function submit() {
               />
             </template>
           </FfField>
-          <FfOptionCards v-model="form.category" label="Categoria" :options="CATEGORIES" />
+          <FfOptionCards
+            v-model="form.category"
+            label="Categoria"
+            show-label
+            :options="CATEGORIES"
+          />
           <FfField label="Faixa" :error="errors.tierId">
             <template #default="{ id }">
               <q-select
@@ -241,7 +246,7 @@ async function submit() {
           </FfField>
         </form>
 
-        <div v-if="editing">
+        <div v-if="editing" class="flavors__photo">
           <p v-if="lock" class="flavors__hint">{{ lock }}</p>
           <ImageSlot
             kind="photo"
@@ -291,6 +296,14 @@ async function submit() {
 
 .flavors__new .flavors__hint {
   margin: 0;
+}
+
+.flavors__photo :deep(h2) {
+  margin: 0 0 8px;
+  font-family: 'DM Sans Variable', system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .flavors__color {

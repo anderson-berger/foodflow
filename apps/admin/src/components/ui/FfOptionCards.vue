@@ -8,7 +8,13 @@ export interface FfOption {
   description?: string;
 }
 
-const props = defineProps<{ options: FfOption[]; label: string; disable?: boolean }>();
+const props = defineProps<{
+  options: FfOption[];
+  label: string;
+  disable?: boolean;
+  /** Mostra o `label` em cima, no estilo do rótulo do FfField. */
+  showLabel?: boolean;
+}>();
 const model = defineModel<string>({ required: true });
 const buttons = ref<HTMLElement[]>([]);
 
@@ -30,6 +36,7 @@ function onKey(event: KeyboardEvent, index: number) {
 
 <template>
   <div class="ff-options" role="radiogroup" :aria-label="label">
+    <span v-if="showLabel" class="ff-options__label" aria-hidden="true">{{ label }}</span>
     <button
       v-for="(option, index) in options"
       :key="option.value"
@@ -57,6 +64,13 @@ function onKey(event: KeyboardEvent, index: number) {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.ff-options__label {
+  flex: 0 0 100%;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ff-text-secondary);
 }
 
 .ff-options__item {

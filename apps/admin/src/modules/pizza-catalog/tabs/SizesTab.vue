@@ -8,7 +8,6 @@ import FfCard from '../../../components/ui/FfCard.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfListRow from '../../../components/ui/FfListRow.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
-import FfTag from '../../../components/ui/FfTag.vue';
 import { sizeCaption, sizeChanges, sizeFormErrors, toSizeForm, toSizeInput } from '../size-form';
 import type { PizzaCatalogState } from '../usePizzaCatalog';
 
@@ -80,12 +79,6 @@ async function submit() {
       icon="straighten"
       @click="canManage ? openDialog(size) : undefined"
     >
-      <template #meta>
-        <FfTag
-          :tone="size.active ? 'success' : 'neutral'"
-          :label="size.active ? 'Ativo' : 'Inativo'"
-        />
-      </template>
       <template v-if="canManage" #actions>
         <q-toggle
           :model-value="size.active"
