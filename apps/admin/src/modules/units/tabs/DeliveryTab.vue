@@ -333,7 +333,7 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
       <FfSwitchRow
         v-model="form.pickupEnabled"
         title="Aceitar retirada"
-        help="Desligada, o cliente só vê a entrega."
+        help="Se desligar, o cliente só vê a entrega."
         :disable="!canManage"
       />
       <fieldset v-if="form.pickupEnabled" class="delivery__time">

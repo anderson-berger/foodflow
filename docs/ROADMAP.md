@@ -208,7 +208,7 @@ Uma branch só, em três fases (decisão 144): tema e navegação, telas de Loja
 
 | Ordem | Tarefa | Módulo | Depende de | Modelo | Revisão Opus | Status |
 |---|---|---|---|---|---|---|
-| 1 | [`admin/kit-entrega`](specs/009b/admin-kit-entrega.md) | admin | — | Sonnet | ✔ | Em andamento |
+| 1 | [`admin/kit-entrega`](specs/009b/admin-kit-entrega.md) | admin | — | Sonnet | ✔ | Revisada; aguarda PR |
 | 2 | `admin/inicio-v3` | admin | 1 | Sonnet | | Sem arquivo |
 | 3 | `admin/loja-v3` | admin | 1 | Sonnet | | Sem arquivo |
 | 4 | `admin/cardapio-v3` | admin | 1 | Sonnet | | Sem arquivo |
