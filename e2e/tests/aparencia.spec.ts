@@ -25,7 +25,7 @@ test('V10: logo e foto enviados no admin aparecem na loja', async ({ page, brows
 
   await test.step('envia o logo em PNG na Aparência', async () => {
     await page.getByText('Loja', { exact: true }).click();
-    await page.getByRole('link', { name: 'Aparência' }).click();
+    await page.getByRole('link', { name: 'Aparência', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Aparência' })).toBeVisible();
     const logo = page
       .locator('section')
