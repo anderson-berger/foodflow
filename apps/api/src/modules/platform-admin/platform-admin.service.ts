@@ -1,0 +1,250 @@
+// Restaurantes da plataforma (spec 010, 4.2 e seção 7). Toda mudança e a auditoria dela
+// valem na mesma transação (A5).
+import {
+  CreateTenantInput,
+  SLUG_RESERVED_ISSUE,
+  type CreateTenantResult,
+  type PlatformTenant,
+  type PlatformTenantDetail,
+  type UpdateTenantInput,
+} from '@foodflow/contracts';
+import { auditRepo } from '../../platform/auth/audit.repo.js';
+import { invitesRepo, type InvitePurpose } from '../../platform/auth/invites.repo.js';
+import { password } from '../../platform/auth/password.js';
+import type { Clock } from '../../platform/clock.js';
+import type { AppConfig } from '../../platform/config.js';
+import { accountsRepo } from '../../platform/db/global-repos/accounts.repo.js';
+import { tenantDomainsRepo } from '../../platform/db/global-repos/tenant-domains.repo.js';
+import { tenantsRepo } from '../../platform/db/global-repos/tenants.repo.js';
+import { withTenant } from '../../platform/db/with-tenant.js';
+import { AppError } from '../../platform/http/errors.js';
+import { newId } from '../../platform/ids.js';
+import { toDetail, toInviteLink, toPlatformTenant } from './platform-admin.mapper.js';
+import { findOwner } from './platform-admin.repository.js';
+
+export type CreateTenantRequest = {
+  [K in keyof CreateTenantInput]?: unknown;
+} & {
+  /** Nulo: CLI, sem auditoria nem convite. */
+  operatorAccountId: string | null;
+  /** Só o CLI e o dev:seed. Sem ele, a conta nova fica sem senha e recebe convite. */
+  ownerPassword?: (() => Promise<string>) | undefined;
+};
+
+export interface CreateTenantDeps {
+  clock: Clock;
+  storeBaseDomain: string;
+  /** Nulo: sem convite (CLI). */
+  adminUrl: string | null;
+  env: AppConfig['env'];
+}
+
+export interface CreatedTenantDetail extends CreateTenantResult {
+  ownerAccountId: string;
+  membershipId: string;
+  reusedAccount: boolean;
+  ownerHasPassword: boolean;
+}
+
+const MAX_PASSWORD_LENGTH = 200;
+const AUDIT_PAGE = 50;
+
+function parseInput(request: CreateTenantRequest): CreateTenantInput {
+  const parsed = CreateTenantInput.safeParse(request);
+  if (parsed.success) return parsed.data;
+  const issues = parsed.error.issues;
+  const others = issues.filter((i) => i.message !== SLUG_RESERVED_ISSUE);
+  if (others.length === 0) {
+    throw new AppError('slug_reserved', [{ path: 'slug', issue: 'reserved' }]);
+  }
+  throw new AppError(
+    'validation_failed',
+    others.map((i) => ({ path: i.path.map(String).join('.'), issue: i.code })),
+  );
+}
+
+const CONFLICTING_CONSTRAINTS = ['tenants_slug_key', 'tenant_domains_pkey'];
+
+function isSlugConflict(err: unknown): boolean {
+  const { code, constraint } = err as { code?: string; constraint?: string };
+  return (
+    code === '23505' && constraint !== undefined && CONFLICTING_CONSTRAINTS.includes(constraint)
+  );
+}
+
+export async function createTenant(
+  request: CreateTenantRequest,
+  deps: CreateTenantDeps,
+): Promise<CreatedTenantDetail> {
+  const { slug, name, plan, storeModel, notes, ownerName, ownerEmail } = parseInput(request);
+  const { operatorAccountId, ownerPassword } = request;
+
+  // A checagem prévia dá a resposta amigável; a garantia é o unique do banco (abaixo).
+  if (await tenantsRepo.findBySlug(slug)) throw new AppError('slug_taken');
+
+  // Só para decidir a conta e o convite; a gravação é toda na transação.
+  const existing = await accountsRepo.findByEmail(ownerEmail);
+  let newAccount: { id: string; passwordHash: string | null } | undefined;
+  if (!existing) {
+    let passwordHash: string | null = null;
+    if (ownerPassword) {
+      const plain = await ownerPassword();
+      if (plain.length > MAX_PASSWORD_LENGTH) {
+        throw new AppError('validation_failed', [{ path: 'ownerPassword', issue: 'too_big' }]);
+      }
+      passwordHash = await password.hash(plain);
+    }
+    newAccount = { id: newId(), passwordHash };
+  }
+  const accountId = existing?.id ?? newAccount!.id;
+  const hasPassword = existing ? existing.passwordHash !== null : newAccount!.passwordHash !== null;
+  const inviteBy =
+    !hasPassword && operatorAccountId !== null && deps.adminUrl !== null
+      ? { operatorAccountId, adminUrl: deps.adminUrl }
+      : null;
+
+  const tenantId = newId();
+  const membershipId = newId();
+  const host = `${slug}.${deps.storeBaseDomain}`.toLowerCase();
+  const now = deps.clock.now();
+
+  try {
+    return await withTenant({ tenantId, accountId: null }, async (tx) => {
+      const tenant = await tenantsRepo.insert(
+        { id: tenantId, slug, name, plan, storeModel, notes },
+        tx,
+      );
+      await tenantDomainsRepo.insert({ host, tenantId, kind: 'platform' }, tx);
+      if (newAccount) {
+        await accountsRepo.insert(
+          {
+            id: accountId,
+            email: ownerEmail,
+            name: ownerName,
+            passwordHash: newAccount.passwordHash,
+          },
+          tx,
+        );
+      }
+      await tx
+        .insertInto('tenantMemberships')
+        .values({ id: membershipId, tenantId, accountId, role: 'owner' })
+        .execute();
+
+      let invite: CreateTenantResult['invite'] = null;
+      if (inviteBy) {
+        const purpose: InvitePurpose = 'first_access';
+        const created = await invitesRepo.create(tx, {
+          accountId,
+          purpose,
+          createdBy: inviteBy.operatorAccountId,
+          now,
+        });
+        invite = toInviteLink(inviteBy.adminUrl, { ...created, purpose });
+      }
+      if (operatorAccountId !== null) {
+        // Nunca o token nem o link (spec 010, seção 10).
+        await auditRepo.append(tx, {
+          operatorAccountId,
+          tenantId,
+          action: 'tenant.create',
+          details: { slug, name, plan, storeModel, ownerEmail },
+        });
+      }
+      return {
+        tenant: toPlatformTenant({ ...tenant, host }, deps.env),
+        invite,
+        ownerAccountId: accountId,
+        membershipId,
+        reusedAccount: existing !== undefined,
+        ownerHasPassword: hasPassword,
+      };
+    });
+  } catch (err) {
+    if (isSlugConflict(err)) throw new AppError('slug_taken');
+    throw err;
+  }
+}
+
+export async function listTenants(env: AppConfig['env']): Promise<PlatformTenant[]> {
+  return (await tenantsRepo.list()).map((row) => toPlatformTenant(row, env));
+}
+
+export async function getTenant(id: string, env: AppConfig['env']): Promise<PlatformTenantDetail> {
+  return withTenant({ tenantId: id, accountId: null }, async (tx) => {
+    const row = await tenantsRepo.findWithHost(id, tx);
+    if (!row) throw new AppError('not_found');
+    const owner = await findOwner(tx, id);
+    const audit = await auditRepo.listByTenant(tx, id, AUDIT_PAGE);
+    return toDetail(row, env, owner, audit);
+  });
+}
+
+const EDITABLE = ['name', 'plan', 'storeModel', 'notes'] as const;
+
+export async function updateTenant(
+  operatorAccountId: string,
+  id: string,
+  patch: UpdateTenantInput,
+  env: AppConfig['env'],
+): Promise<PlatformTenant> {
+  return withTenant({ tenantId: id, accountId: null }, async (tx) => {
+    const before = await tenantsRepo.findWithHost(id, tx);
+    if (!before) throw new AppError('not_found');
+    await tenantsRepo.update(tx, id, patch);
+    const after = (await tenantsRepo.findWithHost(id, tx))!;
+    // Só os campos enviados, com o antes e o depois (R6).
+    const sent = EDITABLE.filter((key) => patch[key] !== undefined);
+    await auditRepo.append(tx, {
+      operatorAccountId,
+      tenantId: id,
+      action: 'tenant.update',
+      details: {
+        before: Object.fromEntries(sent.map((key) => [key, before[key]])),
+        after: Object.fromEntries(sent.map((key) => [key, after[key]])),
+      },
+    });
+    return toPlatformTenant(after, env);
+  });
+}
+
+async function changeStatus(
+  operatorAccountId: string,
+  id: string,
+  change: {
+    from: 'active' | 'suspended';
+    to: 'active' | 'suspended';
+    action: 'tenant.suspend' | 'tenant.reactivate';
+  },
+  env: AppConfig['env'],
+): Promise<PlatformTenant> {
+  return withTenant({ tenantId: id, accountId: null }, async (tx) => {
+    const changed = await tenantsRepo.setStatus(tx, id, change.from, change.to);
+    const row = await tenantsRepo.findWithHost(id, tx);
+    if (!row) throw new AppError('not_found');
+    if (!changed) throw new AppError('invalid_status');
+    await auditRepo.append(tx, {
+      operatorAccountId,
+      tenantId: id,
+      action: change.action,
+      details: { from: change.from, to: change.to },
+    });
+    return toPlatformTenant(row, env);
+  });
+}
+
+export const suspendTenant = (operatorAccountId: string, id: string, env: AppConfig['env']) =>
+  changeStatus(
+    operatorAccountId,
+    id,
+    { from: 'active', to: 'suspended', action: 'tenant.suspend' },
+    env,
+  );
+
+export const reactivateTenant = (operatorAccountId: string, id: string, env: AppConfig['env']) =>
+  changeStatus(
+    operatorAccountId,
+    id,
+    { from: 'suspended', to: 'active', action: 'tenant.reactivate' },
+    env,
+  );

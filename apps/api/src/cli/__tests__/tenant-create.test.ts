@@ -7,7 +7,7 @@ import { tenantsRepo } from '../../platform/db/global-repos/tenants.repo.js';
 import { getDb } from '../../platform/db/kysely.js';
 import { withTenant } from '../../platform/db/with-tenant.js';
 import { newId } from '../../platform/ids.js';
-import { createTenantWithOwner, type NewTenant } from '../tenant-create.js';
+import { createTenantFromCli, type NewTenant } from '../tenant-create.js';
 
 const PASSWORD = 'senha-do-dono-1';
 
@@ -40,7 +40,7 @@ async function expectNothingWritten(data: NewTenant) {
 describe('tenant:create', () => {
   it('cria tenant, domínio, conta e membership de dono', async () => {
     const data = input();
-    const created = await createTenantWithOwner(data);
+    const created = await createTenantFromCli(data);
 
     expect(created).toMatchObject({
       host: `${data.slug}.loja.localhost`,
@@ -65,17 +65,17 @@ describe('tenant:create', () => {
 
   it('grava o e-mail em minúsculas e sem espaços', async () => {
     const data = input();
-    await createTenantWithOwner({ ...data, ownerEmail: `  ${data.ownerEmail.toUpperCase()} ` });
+    await createTenantFromCli({ ...data, ownerEmail: `  ${data.ownerEmail.toUpperCase()} ` });
     await expect(accountsRepo.findByEmail(data.ownerEmail)).resolves.toBeDefined();
   });
 
   it('e-mail existente reaproveita a conta, sem pedir nem mudar a senha', async () => {
     const first = input();
-    const original = await createTenantWithOwner(first);
+    const original = await createTenantFromCli(first);
     const before = await accountsRepo.findByEmail(first.ownerEmail);
     const ownerPassword = vi.fn(() => Promise.resolve('outra-senha-123'));
 
-    const second = await createTenantWithOwner(
+    const second = await createTenantFromCli(
       input({ ownerEmail: first.ownerEmail, ownerName: 'Outro Nome', ownerPassword }),
     );
 
@@ -89,17 +89,17 @@ describe('tenant:create', () => {
     'slug inválido (%s) falha sem gravar nada',
     async (slug) => {
       const data = input({ slug });
-      await expect(createTenantWithOwner(data)).rejects.toThrow('slug');
+      await expect(createTenantFromCli(data)).rejects.toThrow('slug');
       await expectNothingWritten(data);
     },
   );
 
   it('slug repetido falha sem gravar nada', async () => {
     const first = input();
-    await createTenantWithOwner(first);
+    await createTenantFromCli(first);
     const second = input({ slug: first.slug, storeBaseDomain: 'outro.localhost' });
 
-    await expect(createTenantWithOwner(second)).rejects.toThrow('já está em uso');
+    await expect(createTenantFromCli(second)).rejects.toThrow('já está em uso');
     await expect(
       tenantDomainsRepo.findByHost(`${first.slug}.outro.localhost`),
     ).resolves.toBeUndefined();
@@ -108,17 +108,17 @@ describe('tenant:create', () => {
 
   it('senha curta falha sem gravar nada', async () => {
     const data = input({ ownerPassword: () => Promise.resolve('curta') });
-    await expect(createTenantWithOwner(data)).rejects.toThrow('pelo menos 10');
+    await expect(createTenantFromCli(data)).rejects.toThrow('pelo menos 10');
     await expectNothingWritten(data);
   });
 
   it('host já ocupado desfaz o tenant e a conta', async () => {
-    const other = await createTenantWithOwner(input());
+    const other = await createTenantFromCli(input());
     const data = input();
     await sql`update tenant_domains set host = ${`${data.slug}.loja.localhost`}
               where host = ${other.host}`.execute(getDb());
 
-    await expect(createTenantWithOwner(data)).rejects.toMatchObject({ code: '23505' });
+    await expect(createTenantFromCli(data)).rejects.toThrow('já está em uso');
     await expect(tenantsRepo.findBySlug(data.slug)).resolves.toBeUndefined();
     await expect(accountsRepo.findByEmail(data.ownerEmail)).resolves.toBeUndefined();
   });

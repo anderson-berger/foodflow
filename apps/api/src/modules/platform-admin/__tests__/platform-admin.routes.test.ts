@@ -1,0 +1,339 @@
+// Restaurantes da plataforma pela API (spec 010: R1 a R11, P2 a P6 e P9).
+import { createHash } from 'node:crypto';
+import { sql } from 'kysely';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { testConfig } from '../../../../test/http.js';
+import {
+  authApp,
+  createLogin,
+  errorCode,
+  PASSWORD,
+  randomIp,
+} from '../../../platform/auth/__tests__/helpers.js';
+import { auditRepo } from '../../../platform/auth/audit.repo.js';
+import { operatorsRepo } from '../../../platform/auth/operators.repo.js';
+import { accountsRepo } from '../../../platform/db/global-repos/accounts.repo.js';
+import { getDb } from '../../../platform/db/kysely.js';
+import { withTenant } from '../../../platform/db/with-tenant.js';
+import { newId } from '../../../platform/ids.js';
+
+const PLATFORM_ORIGIN = 'http://127.0.0.1:9100';
+const ADMIN_URL = 'http://localhost:9000';
+
+// Copiado do platform-access.test.ts: helper de teste não se importa de outro arquivo de teste.
+function platformApp() {
+  const config = testConfig();
+  const harness = authApp({
+    config: { allowedOrigins: { ...config.allowedOrigins, [PLATFORM_ORIGIN]: 'platform' } },
+  });
+  async function operatorSession() {
+    const account = await createLogin();
+    await operatorsRepo.add(account.id);
+    const res = await harness.login(account.email, PASSWORD, {
+      headers: { origin: PLATFORM_ORIGIN },
+      ip: randomIp(),
+    });
+    if (res.status !== 200) throw new Error(`login platform falhou: ${res.status}`);
+    return { account, cookie: res.headers.get('set-cookie')!.split(';')[0]! };
+  }
+  return { ...harness, operatorSession };
+}
+
+const suffix = () => newId().slice(-12);
+
+function newBody(overrides: Record<string, unknown> = {}) {
+  const s = suffix();
+  return {
+    name: 'Pizzaria Teste',
+    slug: `pt-${s}`,
+    plan: null,
+    storeModel: 'standard',
+    notes: null,
+    ownerName: 'Dona Teste',
+    ownerEmail: `dono-${s}@foodflow.test`,
+    ...overrides,
+  };
+}
+
+interface Created {
+  tenant: { id: string; slug: string; storeUrl: string; status: string; createdAt: string };
+  invite: { url: string; purpose: string; expiresAt: string } | null;
+}
+
+async function setup() {
+  const harness = platformApp();
+  const { account, cookie } = await harness.operatorSession();
+  const post = (path: string, body?: unknown) =>
+    harness.request(path, { method: 'POST', cookie, ...(body === undefined ? {} : { body }) });
+  const create = async (overrides: Record<string, unknown> = {}) => {
+    const body = newBody(overrides);
+    const res = await post('/platform/tenants', body);
+    expect(res.status).toBe(201);
+    return { body, created: (await res.json()) as Created };
+  };
+  return { ...harness, operator: account, cookie, post, create };
+}
+
+const sha256 = (token: string) => createHash('sha256').update(token).digest();
+const tokenOf = (url: string) => new URL(url).searchParams.get('token')!;
+
+async function openInvites(accountId: string) {
+  return getDb()
+    .selectFrom('accountInvites')
+    .selectAll()
+    .where('accountId', '=', accountId)
+    .where('usedAt', 'is', null)
+    .execute();
+}
+
+const auditOf = (tenantId: string) =>
+  getDb().selectFrom('platformAudit').selectAll().where('tenantId', '=', tenantId).execute();
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('POST /platform/tenants', () => {
+  it('R1: slug reservado, slug em uso e criação nova', async () => {
+    const t = await setup();
+
+    const reserved = await t.post('/platform/tenants', newBody({ slug: 'admin' }));
+    expect(reserved.status).toBe(422);
+    const reservedBody = (await reserved.json()) as {
+      error: { code: string; details: { path: string }[] };
+    };
+    expect(reservedBody.error.code).toBe('slug_reserved');
+    expect(reservedBody.error.details[0]!.path).toBe('slug');
+
+    const { body, created } = await t.create();
+    expect(created.invite).toMatchObject({ purpose: 'first_access' });
+    expect(created.invite!.url.startsWith(`${ADMIN_URL}/definir-senha?token=`)).toBe(true);
+    expect(created.tenant.storeUrl).toBe(`http://${body.slug}.loja.localhost`);
+
+    const taken = await t.post('/platform/tenants', newBody({ slug: body.slug }));
+    expect(taken.status).toBe(409);
+    await expect(errorCode(taken)).resolves.toBe('slug_taken');
+  });
+
+  it('R2: grava tenant, domínio, conta sem senha, membership, convite e auditoria sem o token', async () => {
+    const t = await setup();
+    const { body, created } = await t.create({ plan: 'basico', storeModel: 'custom' });
+    const tenantId = created.tenant.id;
+
+    const tenant = await getDb()
+      .selectFrom('tenants')
+      .selectAll()
+      .where('id', '=', tenantId)
+      .executeTakeFirstOrThrow();
+    expect(tenant).toMatchObject({ plan: 'basico', storeModel: 'custom', status: 'active' });
+    const domain = await getDb()
+      .selectFrom('tenantDomains')
+      .selectAll()
+      .where('tenantId', '=', tenantId)
+      .execute();
+    expect(domain).toMatchObject([{ host: `${body.slug}.loja.localhost`, kind: 'platform' }]);
+
+    const account = await accountsRepo.findByEmail(body.ownerEmail);
+    expect(account).toMatchObject({ name: body.ownerName, passwordHash: null });
+    const memberships = await withTenant({ tenantId, accountId: null }, (tx) =>
+      tx.selectFrom('tenantMemberships').select(['accountId', 'role']).execute(),
+    );
+    expect(memberships).toEqual([{ accountId: account!.id, role: 'owner' }]);
+
+    const invites = await openInvites(account!.id);
+    expect(invites).toHaveLength(1);
+    expect(invites[0]!.tokenHash.equals(sha256(tokenOf(created.invite!.url)))).toBe(true);
+    expect(invites[0]!.purpose).toBe('first_access');
+
+    const audit = await auditOf(tenantId);
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ action: 'tenant.create', operatorAccountId: t.operator.id });
+    expect(audit[0]!.details).toEqual({
+      slug: body.slug,
+      name: body.name,
+      plan: 'basico',
+      storeModel: 'custom',
+      ownerEmail: body.ownerEmail,
+    });
+    expect(JSON.stringify(audit[0]!.details)).not.toContain(tokenOf(created.invite!.url));
+  });
+
+  it('R3: falha no meio da transação não grava nada', async () => {
+    const t = await setup();
+    const body = newBody();
+    vi.spyOn(auditRepo, 'append').mockRejectedValueOnce(new Error('falha forçada'));
+
+    const res = await t.post('/platform/tenants', body);
+    expect(res.status).toBe(500);
+
+    const tenants = await getDb()
+      .selectFrom('tenants')
+      .select('id')
+      .where('slug', '=', body.slug)
+      .execute();
+    expect(tenants).toEqual([]);
+    const domains = await getDb()
+      .selectFrom('tenantDomains')
+      .select('host')
+      .where('host', '=', `${body.slug}.loja.localhost`)
+      .execute();
+    expect(domains).toEqual([]);
+    expect(await accountsRepo.findByEmail(body.ownerEmail)).toBeUndefined();
+    const invites = await sql`select 1 from account_invites i join accounts a on a.id = i.account_id
+      where a.email = ${body.ownerEmail}`.execute(getDb());
+    expect(invites.rows).toEqual([]);
+  });
+
+  it('R4: dono com senha tem a conta reaproveitada, sem convite e com a senha intacta', async () => {
+    const t = await setup();
+    const owner = await createLogin();
+    const before = await accountsRepo.findByEmail(owner.email);
+
+    const { created } = await t.create({ ownerEmail: owner.email, ownerName: 'Outro Nome' });
+
+    expect(created.invite).toBeNull();
+    const after = await accountsRepo.findByEmail(owner.email);
+    expect(after).toEqual(before);
+    expect(await openInvites(owner.id)).toEqual([]);
+    const memberships = await withTenant({ tenantId: created.tenant.id, accountId: null }, (tx) =>
+      tx.selectFrom('tenantMemberships').select(['accountId', 'role']).execute(),
+    );
+    expect(memberships).toEqual([{ accountId: owner.id, role: 'owner' }]);
+  });
+
+  it('R5: dono sem senha e com convite aberto recebe convite novo e invalida o anterior', async () => {
+    const t = await setup();
+    const first = await t.create();
+    const ownerEmail = first.body.ownerEmail;
+
+    const second = await t.create({ ownerEmail });
+
+    expect(second.created.invite).not.toBeNull();
+    expect(tokenOf(second.created.invite!.url)).not.toBe(tokenOf(first.created.invite!.url));
+    const account = await accountsRepo.findByEmail(ownerEmail);
+    const open = await openInvites(account!.id);
+    expect(open).toHaveLength(1);
+    expect(open[0]!.tokenHash.equals(sha256(tokenOf(second.created.invite!.url)))).toBe(true);
+    const old = await getDb()
+      .selectFrom('accountInvites')
+      .select('usedAt')
+      .where('tokenHash', '=', sha256(tokenOf(first.created.invite!.url)))
+      .executeTakeFirstOrThrow();
+    expect(old.usedAt).not.toBeNull();
+  });
+
+  it('corpo inválido responde validation_failed', async () => {
+    const t = await setup();
+    const res = await t.post('/platform/tenants', newBody({ ownerEmail: 'nao-e-email' }));
+    expect(res.status).toBe(400);
+    await expect(errorCode(res)).resolves.toBe('validation_failed');
+  });
+});
+
+describe('GET /platform/tenants', () => {
+  it('R6: lista os dois, o mais novo primeiro, com storeUrl', async () => {
+    const t = await setup();
+    const a = await t.create();
+    const b = await t.create();
+
+    const res = await t.request('/platform/tenants', { cookie: t.cookie });
+    expect(res.status).toBe(200);
+    const list = (await res.json()) as Created['tenant'][];
+    const ids = list.map((x) => x.id);
+    expect(ids.indexOf(b.created.tenant.id)).toBeLessThan(ids.indexOf(a.created.tenant.id));
+    const found = list.find((x) => x.id === a.created.tenant.id)!;
+    expect(found.storeUrl).toBe(`http://${a.body.slug}.loja.localhost`);
+    expect(found).not.toHaveProperty('situation');
+  });
+});
+
+describe('GET /platform/tenants/:id', () => {
+  it('R7: dono, observações e auditoria; id inexistente é 404', async () => {
+    const t = await setup();
+    const { body, created } = await t.create({ notes: 'cliente piloto' });
+
+    const res = await t.request(`/platform/tenants/${created.tenant.id}`, { cookie: t.cookie });
+    expect(res.status).toBe(200);
+    const detail = (await res.json()) as {
+      notes: string;
+      owner: { name: string; email: string };
+      audit: { action: string; operatorName: string }[];
+    };
+    expect(detail.notes).toBe('cliente piloto');
+    expect(detail.owner).toEqual({ name: body.ownerName, email: body.ownerEmail });
+    expect(detail.audit).toMatchObject([
+      { action: 'tenant.create', operatorName: t.operator.name },
+    ]);
+
+    const missing = await t.request(`/platform/tenants/${newId()}`, { cookie: t.cookie });
+    expect(missing.status).toBe(404);
+    await expect(errorCode(missing)).resolves.toBe('not_found');
+  });
+});
+
+describe('PATCH /platform/tenants/:id', () => {
+  it('R8: edita plano e modelo com antes e depois; recusa modelo inválido e corpo vazio', async () => {
+    const t = await setup();
+    const { created } = await t.create({ plan: 'basico' });
+    const path = `/platform/tenants/${created.tenant.id}`;
+    const patch = (body: unknown) => t.request(path, { method: 'PATCH', cookie: t.cookie, body });
+
+    const ok = await patch({ plan: 'pro', storeModel: 'custom' });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({ plan: 'pro', storeModel: 'custom' });
+    const update = (await auditOf(created.tenant.id)).find((a) => a.action === 'tenant.update');
+    expect(update!.details).toEqual({
+      before: { plan: 'basico', storeModel: 'standard' },
+      after: { plan: 'pro', storeModel: 'custom' },
+    });
+
+    expect((await patch({ storeModel: 'x' })).status).toBe(400);
+    expect((await patch({})).status).toBe(400);
+    expect((await patch({ slug: 'outro-slug' })).status).toBe(400);
+  });
+});
+
+describe('suspender e reativar', () => {
+  it('R9: cada transição vale uma vez e o repetido é invalid_status', async () => {
+    const t = await setup();
+    const { created } = await t.create();
+    const base = `/platform/tenants/${created.tenant.id}`;
+
+    const suspended = await t.post(`${base}/suspend`);
+    expect(suspended.status).toBe(200);
+    expect(await suspended.json()).toMatchObject({ status: 'suspended' });
+    const again = await t.post(`${base}/suspend`);
+    expect(again.status).toBe(409);
+    await expect(errorCode(again)).resolves.toBe('invalid_status');
+
+    const reactivated = await t.post(`${base}/reactivate`);
+    expect(reactivated.status).toBe(200);
+    expect(await reactivated.json()).toMatchObject({ status: 'active' });
+    expect((await t.post(`${base}/reactivate`)).status).toBe(409);
+
+    const actions = (await auditOf(created.tenant.id)).map((a) => a.action).sort();
+    expect(actions).toEqual(['tenant.create', 'tenant.reactivate', 'tenant.suspend']);
+    expect((await t.post(`/platform/tenants/${newId()}/suspend`)).status).toBe(404);
+  });
+
+  it('R10: a loja pública de um restaurante suspenso responde 404', async () => {
+    const t = await setup();
+    const { body, created } = await t.create();
+    const host = `${body.slug}.loja.localhost`;
+    const store = () => t.request(`/public/stores/by-host/${host}`);
+
+    expect((await store()).status).toBe(200);
+    await t.post(`/platform/tenants/${created.tenant.id}/suspend`);
+    expect((await store()).status).toBe(404);
+  });
+});
+
+describe('isolamento de sessão', () => {
+  it('R11: sessão admin do mesmo operador recebe 401 em /platform/tenants', async () => {
+    const t = await setup();
+    const adminCookie = await t.signIn(t.operator.email);
+
+    const res = await t.request('/platform/tenants', { cookie: adminCookie });
+    expect(res.status).toBe(401);
+    await expect(errorCode(res)).resolves.toBe('unauthenticated');
+    expect((await t.request('/platform/tenants')).status).toBe(401);
+  });
+});

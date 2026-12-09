@@ -25,6 +25,7 @@ const envSchema = z
     IMAGE_BUCKET: z.string().min(1).optional(),
     IMAGE_DISK_DIR: z.string().min(1).optional(),
     STORE_BASE_DOMAIN: z.string().min(1),
+    ADMIN_URL: z.url(),
     DATABASE_URL: z.string().min(1),
   })
   .refine((env) => !['stage', 'prod'].includes(env.APP_ENV) || env.ORIGIN_SECRET !== undefined, {
@@ -45,6 +46,8 @@ export interface AppConfig {
   /** Diretório do adaptador de disco; ausente, o padrão de apps/api/.uploads. */
   imageDiskDir?: string;
   storeBaseDomain: string;
+  /** Origem do admin, base do link de primeiro acesso (decisão 155). */
+  adminUrl: string;
   db: DbConfig;
 }
 
@@ -67,6 +70,7 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     ...(env.IMAGE_BUCKET === undefined ? {} : { imageBucket: env.IMAGE_BUCKET }),
     ...(env.IMAGE_DISK_DIR === undefined ? {} : { imageDiskDir: env.IMAGE_DISK_DIR }),
     storeBaseDomain: env.STORE_BASE_DOMAIN,
+    adminUrl: env.ADMIN_URL,
     db: { connectionString: env.DATABASE_URL, max: 1, connectionTimeoutMillis: 5000 },
   };
 }

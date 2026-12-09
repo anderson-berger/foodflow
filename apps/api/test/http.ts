@@ -17,6 +17,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     SESSION_COOKIE_NAME: 'ff_session',
     SESSION_COOKIE_SECURE: 'false',
     STORE_BASE_DOMAIN: 'loja.localhost',
+    ADMIN_URL: 'http://localhost:9000',
     DATABASE_URL: process.env.DATABASE_URL,
   });
   return { ...config, ...overrides };

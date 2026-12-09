@@ -453,7 +453,7 @@ O caminho é `/foodflow/<stage>/<NOME>`, em que `<stage>` é `stage` ou `prod`.
 
 `ALLOWED_ORIGINS` depende do domínio, e `WORKER_FUNCTION_NAME` do nome da função que a T15b cria. O marcador é inválido de propósito em `ALLOWED_ORIGINS`: a API se recusa a iniciar enquanto ele estiver lá.
 
-A API também usa `APP_ENV`, `SESSION_COOKIE_SECURE` e `STORE_BASE_DOMAIN`. Eles não são segredos nem ficam no SSM: a T15b os define nos parâmetros do Serverless.
+A API também usa `APP_ENV`, `SESSION_COOKIE_SECURE`, `STORE_BASE_DOMAIN` e `ADMIN_URL` (a origem do admin, que monta o link de primeiro acesso). Eles não são segredos nem ficam no SSM: a T15b os define nos parâmetros do Serverless.
 
 **Como conferir:** entrando em cada conta pelo portal, abra o **CloudShell** em `sa-east-1` e rode (com `stage` ou `prod`). O comando mostra nomes e tipos, **sem os valores**:
 

@@ -82,6 +82,10 @@ export const ERRORS = {
   coupon_first_order_only: { status: 422, message: 'Este cupom vale só no primeiro pedido' },
   coupon_min_order: { status: 422, message: 'O pedido não atingiu o mínimo do cupom' },
   coupon_code_taken: { status: 409, message: 'Já existe um cupom com esse código' },
+  // Restaurantes da plataforma (spec 010, 4.2).
+  slug_reserved: { status: 422, message: 'Este endereço é reservado' },
+  slug_taken: { status: 409, message: 'Este endereço já está em uso' },
+  invalid_status: { status: 409, message: 'O restaurante não está neste estado' },
   version_conflict: { status: 409, message: 'O registro foi alterado. Recarregue e tente de novo' },
   too_many_attempts: { status: 429, message: 'Muitas tentativas. Tente mais tarde' },
   internal_error: { status: 500, message: 'Erro interno' },

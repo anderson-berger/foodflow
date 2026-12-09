@@ -22,6 +22,7 @@ const config = loadConfig({
   SESSION_COOKIE_NAME: 'ff_session',
   SESSION_COOKIE_SECURE: 'false',
   STORE_BASE_DOMAIN: 'loja.localhost',
+  ADMIN_URL: 'http://localhost:9000',
   ...process.env,
 });
 initDb(config.db);

@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { registerAppearanceRoutes } from './modules/appearance/index.js';
 import { registerCouponsPublicRoutes, registerCouponsRoutes } from './modules/coupons/index.js';
 import { registerCatalogAvailabilityRoutes } from './modules/catalog-availability/index.js';
+import { registerPlatformAdminRoutes } from './modules/platform-admin/index.js';
 import { registerOrdersPublicRoutes, registerOrdersStaffRoutes } from './modules/orders/index.js';
 import {
   registerPizzaCatalogPublicRoutes,
@@ -80,6 +81,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
 
   registerAuthRoutes(app);
   registerPlatformRoutes(app);
+  registerPlatformAdminRoutes(app);
   registerUnitsRoutes(app);
   registerUnitOperationRoutes(app);
   registerPizzaCatalogRoutes(app);
