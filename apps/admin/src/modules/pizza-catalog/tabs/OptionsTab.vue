@@ -21,6 +21,12 @@ import {
   type EditedRow,
   type PriceRow,
 } from '../price-matrix';
+import EmptyState from '../../../components/EmptyState.vue';
+import FfButton from '../../../components/ui/FfButton.vue';
+import FfCard from '../../../components/ui/FfCard.vue';
+import FfField from '../../../components/ui/FfField.vue';
+import FfNotice from '../../../components/ui/FfNotice.vue';
+import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import type { PizzaCatalogState } from '../usePizzaCatalog';
 
 /** O nome de uma opção aceita mais letras que o de uma faixa. */
@@ -139,70 +145,67 @@ async function submit() {
 </script>
 
 <template>
-  <div v-if="canManage" class="row justify-end q-mb-md">
-    <q-btn color="primary" icon="add" label="Novo grupo" @click="openDialog()" />
+  <div v-if="canManage" class="options__bar">
+    <FfButton icon="add" label="Novo grupo" @click="openDialog()" />
   </div>
 
-  <p v-if="cards.length === 0">Nenhum grupo cadastrado.</p>
-  <q-card
+  <EmptyState
+    v-if="cards.length === 0"
+    icon="tune"
+    title="Nenhum grupo cadastrado"
+    text="Crie um grupo, como Borda ou Adicionais, para pôr as opções."
+  />
+  <FfCard
     v-for="{ group, lines, draft, draftInput, draftTouched } in cards"
     :key="group.id"
-    flat
-    bordered
-    class="q-mb-md"
-    :class="{ 'inactive-card': !group.active }"
+    flush
+    :title="group.name"
+    :description="`${groupRuleText(group.minSelect, group.maxSelect)}${group.allowPerFraction ? ' · Vale por fração' : ''}`"
     :data-group="group.name"
   >
-    <q-card-section class="row items-center q-gutter-sm">
-      <div class="col">
-        <div class="text-h6">
-          {{ group.name }}
-          <q-badge v-if="!group.active" label="Inativo" />
-        </div>
-        <div class="text-caption">
-          {{ groupRuleText(group.minSelect, group.maxSelect) }}
-          <template v-if="group.allowPerFraction"> · Vale por fração</template>
-        </div>
+    <template #actions>
+      <div class="options__tools">
+        <q-toggle
+          :model-value="group.active"
+          color="primary"
+          label="Ativo"
+          :aria-label="`Grupo ${group.name}: ativo`"
+          :disable="!canManage || saving"
+          @update:model-value="(active: boolean) => setGroupActive(group, active)"
+        />
+        <FfButton
+          v-if="canManage"
+          variant="text"
+          icon="edit"
+          icon-only
+          :aria-label="`Editar o grupo ${group.name}`"
+          @click="openDialog(group)"
+        />
       </div>
-      <q-toggle
-        :model-value="group.active"
-        label="Ativo"
-        :aria-label="`Grupo ${group.name}: ativo`"
-        :disable="!canManage || saving"
-        @update:model-value="(active: boolean) => setGroupActive(group, active)"
-      />
-      <q-btn
-        v-if="canManage"
-        flat
-        round
-        icon="edit"
-        :aria-label="`Editar o grupo ${group.name}`"
-        @click="openDialog(group)"
-      />
-    </q-card-section>
+    </template>
 
-    <q-card-section v-if="columns.length === 0">
+    <p v-if="columns.length === 0" class="options__empty">
       Ative um tamanho para preencher os preços.
-    </q-card-section>
-    <!-- A tabela rola dentro do próprio contêiner, sem rolar a página. -->
-    <q-markup-table v-else flat>
+    </p>
+    <table v-else class="matrix">
       <thead>
         <tr>
-          <th class="text-left">Opção</th>
-          <th v-for="size in columns" :key="size.id" class="text-left">
+          <th>Opção</th>
+          <th v-for="size in columns" :key="size.id">
             {{ size.name }}
-            <div v-if="size.diameterCm !== null" class="text-caption">{{ size.diameterCm }} cm</div>
+            <div v-if="size.diameterCm !== null" class="matrix__size">{{ size.diameterCm }} cm</div>
           </th>
-          <th aria-label="Ativo e ações"></th>
+          <th><span class="sr-only">Ativo e ações</span></th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="{ item, row, changes } in lines" :key="item.id">
-          <td>
+          <td data-label="Opção">
             <q-input
               v-model="row.name"
               dense
-              style="min-width: 160px"
+              outlined
+              class="matrix__name"
               :aria-label="`Nome da opção ${item.name}`"
               :readonly="!canManage"
               :error="nameError(row.name, ITEM_NAME_MAX) !== null"
@@ -210,13 +213,14 @@ async function submit() {
               hide-bottom-space
             />
           </td>
-          <td v-for="size in columns" :key="size.id">
+          <td v-for="size in columns" :key="size.id" :data-label="size.name">
             <q-input
               v-model="row.cells[size.id]"
               dense
+              outlined
               prefix="R$"
               inputmode="decimal"
-              style="min-width: 110px"
+              class="matrix__cell"
               :aria-label="`${item.name}, ${size.name}`"
               :readonly="!canManage"
               :error="canManage && cellError(row.cells[size.id] ?? '') !== null"
@@ -224,52 +228,57 @@ async function submit() {
               hide-bottom-space
             />
           </td>
-          <td class="text-right">
-            <q-toggle
-              :model-value="item.active"
-              label="Ativo"
-              :aria-label="`${item.name}: ativo`"
-              :disable="!canManage || saving"
-              @update:model-value="(active: boolean) => setItemActive(item, active)"
-            />
-            <q-btn
-              v-if="canManage"
-              flat
-              color="primary"
-              label="Salvar"
-              :aria-label="`Salvar ${item.name}`"
-              :disable="!changes || saving"
-              @click="changes && updateItem(item, changes)"
-            />
+          <td>
+            <div class="matrix__tools">
+              <q-toggle
+                :model-value="item.active"
+                color="primary"
+                label="Ativo"
+                :aria-label="`${item.name}: ativo`"
+                :disable="!canManage || saving"
+                @update:model-value="(active: boolean) => setItemActive(item, active)"
+              />
+              <FfButton
+                v-if="canManage"
+                variant="tonal"
+                label="Salvar"
+                :aria-label="`Salvar ${item.name}`"
+                :disable="!changes || saving"
+                @click="changes && updateItem(item, changes)"
+              />
+            </div>
           </td>
         </tr>
         <tr v-if="canManage">
-          <td>
+          <td data-label="Nova opção">
             <q-input
               v-model="draft.name"
               dense
+              outlined
               placeholder="Nova opção"
+              class="matrix__name"
               :aria-label="`Nome da nova opção em ${group.name}`"
               :error="draftTouched && nameError(draft.name, ITEM_NAME_MAX) !== null"
               :error-message="nameError(draft.name, ITEM_NAME_MAX) ?? ''"
               hide-bottom-space
             />
           </td>
-          <td v-for="size in columns" :key="size.id">
+          <td v-for="size in columns" :key="size.id" :data-label="size.name">
             <q-input
               v-model="draft.cells[size.id]"
               dense
+              outlined
               prefix="R$"
               inputmode="decimal"
+              class="matrix__cell"
               :aria-label="`Nova opção em ${group.name}, ${size.name}`"
               :error="draftTouched && cellError(draft.cells[size.id] ?? '') !== null"
               error-message="Valor inválido"
               hide-bottom-space
             />
           </td>
-          <td class="text-right">
-            <q-btn
-              color="primary"
+          <td>
+            <FfButton
               label="Criar"
               :aria-label="`Criar opção em ${group.name}`"
               :disable="!draftInput || saving"
@@ -278,63 +287,227 @@ async function submit() {
           </td>
         </tr>
       </tbody>
-    </q-markup-table>
-  </q-card>
+    </table>
+  </FfCard>
 
   <q-dialog v-model="open">
-    <q-card style="width: 480px; max-width: 100%">
-      <q-card-section class="text-h6">
-        {{ editing ? 'Editar grupo' : 'Novo grupo' }}
-      </q-card-section>
+    <q-card class="dialog-card">
       <q-card-section>
+        <h2 class="dialog-card__title">{{ editing ? 'Editar grupo' : 'Novo grupo' }}</h2>
+      </q-card-section>
+      <q-card-section class="dialog-card__body">
         <!-- Os avisos da página ficam atrás do diálogo: aparecem aqui também. -->
-        <q-banner v-if="notice" class="bg-orange-1 q-mb-md" role="alert">{{ notice }}</q-banner>
-        <q-banner v-if="error" class="bg-red-1 text-negative q-mb-md" role="alert">
-          {{ error }}
-        </q-banner>
+        <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
+        <FfNotice v-if="error" tone="error">{{ error }}</FfNotice>
 
-        <q-form class="column q-gutter-y-sm" @submit="submit">
-          <q-input
-            v-model="form.name"
-            label="Nome"
-            :error="errors.name !== undefined"
-            :error-message="errors.name"
-          />
-          <q-input
-            v-model.number="form.minSelect"
-            label="Mínimo de escolhas"
-            inputmode="numeric"
-            :error="errors.minSelect !== undefined"
-            :error-message="errors.minSelect"
-          />
-          <q-input
-            v-model.number="form.maxSelect"
-            label="Máximo de escolhas"
-            inputmode="numeric"
-            :error="errors.maxSelect !== undefined"
-            :error-message="errors.maxSelect"
-          />
-          <q-toggle
+        <form id="group-form" class="dialog-card__body" @submit.prevent="submit">
+          <FfField v-model="form.name" label="Nome" :error="errors.name" />
+          <FfField label="Mínimo de escolhas" :error="errors.minSelect">
+            <template #default="{ id }">
+              <q-input
+                v-model.number="form.minSelect"
+                :for="id"
+                outlined
+                inputmode="numeric"
+                :error="errors.minSelect !== undefined"
+                hide-bottom-space
+              />
+            </template>
+          </FfField>
+          <FfField label="Máximo de escolhas" :error="errors.maxSelect">
+            <template #default="{ id }">
+              <q-input
+                v-model.number="form.maxSelect"
+                :for="id"
+                outlined
+                inputmode="numeric"
+                :error="errors.maxSelect !== undefined"
+                hide-bottom-space
+              />
+            </template>
+          </FfField>
+          <FfSwitchRow
             v-model="form.allowPerFraction"
-            label="O cliente pode pôr esta opção só em parte da pizza"
+            title="O cliente pode pôr esta opção só em parte da pizza"
           />
-          <q-input
-            v-model.number="form.sort"
-            label="Ordem"
-            inputmode="numeric"
-            :error="errors.sort !== undefined"
-            :error-message="errors.sort"
-          />
-          <p class="text-caption">
+          <FfField label="Ordem" :error="errors.sort">
+            <template #default="{ id }">
+              <q-input
+                v-model.number="form.sort"
+                :for="id"
+                outlined
+                inputmode="numeric"
+                :error="errors.sort !== undefined"
+                hide-bottom-space
+              />
+            </template>
+          </FfField>
+          <p class="options__hint">
             Borda: mínimo 1, máximo 1, sem escolha por fração, com uma opção 'Sem borda recheada' de
             preço 0. Adicionais: mínimo 0.
           </p>
-          <div class="row q-gutter-sm justify-end">
-            <q-btn v-close-popup flat label="Cancelar" />
-            <q-btn type="submit" color="primary" label="Salvar" :loading="saving" />
-          </div>
-        </q-form>
+        </form>
       </q-card-section>
+      <q-card-actions align="right" class="dialog-card__actions">
+        <FfButton v-close-popup variant="secondary" label="Cancelar" />
+        <FfButton type="submit" form="group-form" label="Salvar" :loading="saving" />
+      </q-card-actions>
     </q-card>
   </q-dialog>
 </template>
+
+<style scoped>
+.options__bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
+.options__tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.options__empty {
+  margin: 0;
+  padding: 0 28px;
+  color: var(--ff-text-3);
+}
+
+.options__hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ff-text-3);
+}
+
+.dialog-card {
+  width: min(480px, 92vw);
+  border-radius: var(--ff-radius-card);
+}
+
+.dialog-card__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.dialog-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dialog-card__actions {
+  gap: 8px;
+  padding: 8px 16px 20px;
+}
+
+.matrix {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.matrix th {
+  padding: 10px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ff-text-secondary);
+  text-align: left;
+}
+
+.matrix td {
+  padding: 10px 8px;
+  vertical-align: top;
+  border-top: 1px solid var(--ff-divider);
+}
+
+.matrix th:first-child,
+.matrix td:first-child {
+  padding-left: 28px;
+}
+
+.matrix th:last-child,
+.matrix td:last-child {
+  padding-right: 28px;
+  text-align: right;
+}
+
+.matrix__size {
+  font-weight: 400;
+  color: var(--ff-text-3);
+}
+
+.matrix__cell {
+  min-width: 110px;
+}
+
+.matrix__name {
+  min-width: 160px;
+}
+
+.matrix__tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.matrix :deep(.q-field--outlined .q-field__control) {
+  background: var(--ff-surface);
+  border-radius: var(--ff-radius-field);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* No celular, cada linha vira um bloco: os preços um embaixo do outro. */
+@media (max-width: 599px) {
+  .matrix thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .matrix,
+  .matrix tbody,
+  .matrix tr,
+  .matrix td {
+    display: block;
+  }
+
+  .matrix tr {
+    padding: 14px 18px;
+    border-top: 1px solid var(--ff-divider);
+  }
+
+  .matrix td,
+  .matrix td:first-child,
+  .matrix td:last-child {
+    padding: 4px 0;
+    text-align: left;
+    border-top: 0;
+  }
+
+  .matrix td[data-label]::before {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ff-text-secondary);
+    content: attr(data-label);
+  }
+
+  .matrix__tools {
+    justify-content: flex-start;
+  }
+}
+</style>

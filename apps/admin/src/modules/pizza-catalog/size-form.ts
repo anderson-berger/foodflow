@@ -73,6 +73,19 @@ export const SIZE_RULES = {
   sort: [(value: string) => isInt(value, 0, 10_000) || 'De 0 a 10000'],
 };
 
+/** O primeiro erro de cada campo com problema; vazio se o formulário está certo. */
+export function sizeFormErrors(
+  form: SizeFormValues,
+): Partial<Record<keyof typeof SIZE_RULES, string>> {
+  const errors: Partial<Record<keyof typeof SIZE_RULES, string>> = {};
+  for (const key of Object.keys(SIZE_RULES) as (keyof typeof SIZE_RULES)[]) {
+    const results = SIZE_RULES[key].map((rule) => rule(String(form[key])));
+    const failed = results.find((result) => result !== true);
+    if (typeof failed === 'string') errors[key] = failed;
+  }
+  return errors;
+}
+
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** "30 cm · 6 fatias · até 2 sabores". */

@@ -5,7 +5,7 @@ import { useId } from 'vue';
 defineProps<{
   label: string;
   help?: string;
-  error?: string | null;
+  error?: string | null | undefined;
   prefix?: string;
   suffix?: string;
   inputmode?: 'text' | 'numeric' | 'decimal' | 'tel' | 'email';

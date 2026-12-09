@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createApp, defineComponent, h, nextTick, ref, type App, type Component } from 'vue';
 import FfOptionCards from '../components/ui/FfOptionCards.vue';
 import FfSaveBar from '../components/ui/FfSaveBar.vue';
+import FfTabs from '../components/ui/FfTabs.vue';
 
 let app: App | undefined;
 afterEach(() => {
@@ -114,5 +115,41 @@ describe('FfSaveBar', () => {
     button('Descartar').click();
 
     expect(calls).toEqual(['save', 'discard']);
+  });
+});
+
+describe('FfTabs', () => {
+  const Host = defineComponent({
+    setup() {
+      const value = ref('a');
+      return () =>
+        h(FfTabs, {
+          modelValue: value.value,
+          label: 'Seções',
+          tabs: [
+            { value: 'a', label: 'Primeira', count: 3 },
+            { value: 'b', label: 'Segunda' },
+          ],
+          'onUpdate:modelValue': (next?: string) => (value.value = next ?? 'a'),
+        });
+    },
+  });
+  const selected = (root: HTMLElement) =>
+    [...root.querySelectorAll('[role="tab"]')].map((tab) => tab.getAttribute('aria-selected'));
+
+  it('é um tablist e a aba ativa tem aria-selected', async () => {
+    const root = await mountUi(Host);
+
+    expect(root.querySelector('[role="tablist"]')?.getAttribute('aria-label')).toBe('Seções');
+    expect(selected(root)).toEqual(['true', 'false']);
+  });
+
+  it('a seta para a direita muda a aba', async () => {
+    const root = await mountUi(Host);
+
+    key(root.querySelectorAll('[role="tab"]')[0]!, 'ArrowRight');
+    await nextTick();
+
+    expect(selected(root)).toEqual(['false', 'true']);
   });
 });

@@ -14,6 +14,9 @@ import {
   type EditedRow,
   type PriceRow,
 } from '../price-matrix';
+import EmptyState from '../../../components/EmptyState.vue';
+import FfButton from '../../../components/ui/FfButton.vue';
+import FfCard from '../../../components/ui/FfCard.vue';
 import type { PizzaCatalogState } from '../usePizzaCatalog';
 
 const props = defineProps<{ state: PizzaCatalogState }>();
@@ -65,29 +68,37 @@ async function create() {
 </script>
 
 <template>
-  <p v-if="columns.length === 0">Ative um tamanho para preencher os preços.</p>
-  <template v-else>
-    <p>Os valores valem para todos os sabores da faixa. Tamanhos inativos não aparecem.</p>
-
-    <!-- A tabela rola dentro do próprio contêiner, sem rolar a página. -->
-    <q-markup-table flat bordered>
+  <EmptyState
+    v-if="columns.length === 0"
+    icon="payments"
+    title="Ative um tamanho para preencher os preços"
+    text="Os preços de cada faixa são por tamanho."
+  />
+  <FfCard
+    v-else
+    flush
+    title="Preços por faixa"
+    description="Os valores valem para todos os sabores da faixa. Tamanhos inativos não aparecem."
+  >
+    <table class="matrix">
       <thead>
         <tr>
-          <th class="text-left">Faixa</th>
-          <th v-for="size in columns" :key="size.id" class="text-left">
+          <th>Faixa</th>
+          <th v-for="size in columns" :key="size.id">
             {{ size.name }}
-            <div v-if="size.diameterCm !== null" class="text-caption">{{ size.diameterCm }} cm</div>
+            <div v-if="size.diameterCm !== null" class="matrix__size">{{ size.diameterCm }} cm</div>
           </th>
-          <th v-if="canManage" aria-label="Ações"></th>
+          <th v-if="canManage"><span class="sr-only">Ações</span></th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="{ tier, row, changes } in lines" :key="tier.id">
-          <td>
+          <td data-label="Faixa">
             <q-input
               v-model="row.name"
               dense
-              style="min-width: 160px"
+              outlined
+              class="matrix__name"
               :aria-label="`Nome da faixa ${tier.name}`"
               :readonly="!canManage"
               :error="nameError(row.name) !== null"
@@ -95,13 +106,14 @@ async function create() {
               hide-bottom-space
             />
           </td>
-          <td v-for="size in columns" :key="size.id">
+          <td v-for="size in columns" :key="size.id" :data-label="size.name">
             <q-input
               v-model="row.cells[size.id]"
               dense
+              outlined
               prefix="R$"
               inputmode="decimal"
-              style="min-width: 110px"
+              class="matrix__cell"
               :aria-label="`${tier.name}, ${size.name}`"
               :readonly="!canManage"
               :error="canManage && cellError(row.cells[size.id] ?? '') !== null"
@@ -110,9 +122,8 @@ async function create() {
             />
           </td>
           <td v-if="canManage">
-            <q-btn
-              flat
-              color="primary"
+            <FfButton
+              variant="tonal"
               label="Salvar"
               :aria-label="`Salvar ${tier.name}`"
               :disable="!changes || saving"
@@ -121,23 +132,27 @@ async function create() {
           </td>
         </tr>
         <tr v-if="canManage">
-          <td>
+          <td data-label="Nova faixa">
             <q-input
               v-model="draft.name"
               dense
+              outlined
               placeholder="Nova faixa"
+              class="matrix__name"
               aria-label="Nome da nova faixa"
               :error="draftTouched && nameError(draft.name) !== null"
               :error-message="nameError(draft.name) ?? ''"
               hide-bottom-space
             />
           </td>
-          <td v-for="size in columns" :key="size.id">
+          <td v-for="size in columns" :key="size.id" :data-label="size.name">
             <q-input
               v-model="draft.cells[size.id]"
               dense
+              outlined
               prefix="R$"
               inputmode="decimal"
+              class="matrix__cell"
               :aria-label="`Nova faixa, ${size.name}`"
               :error="draftTouched && cellError(draft.cells[size.id] ?? '') !== null"
               error-message="Valor inválido"
@@ -145,10 +160,119 @@ async function create() {
             />
           </td>
           <td>
-            <q-btn color="primary" label="Criar" :disable="!draftInput || saving" @click="create" />
+            <FfButton label="Criar" :disable="!draftInput || saving" @click="create" />
           </td>
         </tr>
       </tbody>
-    </q-markup-table>
-  </template>
+    </table>
+  </FfCard>
 </template>
+
+<style scoped>
+.matrix {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.matrix th {
+  padding: 10px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ff-text-secondary);
+  text-align: left;
+}
+
+.matrix td {
+  padding: 10px 8px;
+  vertical-align: top;
+  border-top: 1px solid var(--ff-divider);
+}
+
+.matrix th:first-child,
+.matrix td:first-child {
+  padding-left: 28px;
+}
+
+.matrix th:last-child,
+.matrix td:last-child {
+  padding-right: 28px;
+  text-align: right;
+}
+
+.matrix__size {
+  font-weight: 400;
+  color: var(--ff-text-3);
+}
+
+.matrix__cell {
+  min-width: 110px;
+}
+
+.matrix__name {
+  min-width: 160px;
+}
+
+.matrix__tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.matrix :deep(.q-field--outlined .q-field__control) {
+  background: var(--ff-surface);
+  border-radius: var(--ff-radius-field);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* No celular, cada linha vira um bloco: os preços um embaixo do outro. */
+@media (max-width: 599px) {
+  .matrix thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .matrix,
+  .matrix tbody,
+  .matrix tr,
+  .matrix td {
+    display: block;
+  }
+
+  .matrix tr {
+    padding: 14px 18px;
+    border-top: 1px solid var(--ff-divider);
+  }
+
+  .matrix td,
+  .matrix td:first-child,
+  .matrix td:last-child {
+    padding: 4px 0;
+    text-align: left;
+    border-top: 0;
+  }
+
+  .matrix td[data-label]::before {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ff-text-secondary);
+    content: attr(data-label);
+  }
+
+  .matrix__tools {
+    justify-content: flex-start;
+  }
+}
+</style>
