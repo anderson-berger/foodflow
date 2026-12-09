@@ -211,6 +211,7 @@ As 130 a 133 saíram do estudo ([`specs/008/estudo.md`](specs/008/estudo.md), se
 | # | Decisão | Status | ADR |
 |---|---|---|---|
 | 144 | O admin do restaurante é reorganizado por tarefa: menu Início · Pedidos · Cardápio · Promoções · Loja, Início com roteiro de implantação e depois a operação, horários, entrega, pagamento e dados movidos de Unidades para Loja, e visual próprio (DM Sans, azul `#2742C9`). Vira a spec 009, no fim do Marco 2; o admin da plataforma, os clientes e relatórios e a fidelidade andam um número (010, 011 e 012). Sem mudança na API: o roteiro sai das chamadas que já existem. Por escolha do usuário, vai numa branch só, sem as tarefas separadas da decisão 98 (09/12/2026) | Aceita | — |
+| 145 | O admin segue a Aparência da loja: a cor principal e a fonte dos títulos vêm do tema; fundo, texto, bordas e estados ficam neutros. Os tons derivam da cor principal por mistura (fundo 96% de branco, suave 92%, suave forte 86%, mouse 20% de preto, pressionada 40%). Estilo v3: cartões brancos de raio 22 px, botões em pílula, um Salvar por tela numa barra fixa. Sem aparência, vale o `DEFAULT_THEME`. Muda o visual da 144 (azul `#2742C9` e tema neutro). Vira a spec 009b, uma tarefa por tela, começando pelo kit e a Entrega (09/12/2026) | Aceita | — |
 
 ## Ordem de trabalho
 

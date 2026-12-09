@@ -1,0 +1,118 @@
+// @vitest-environment happy-dom
+// Montagem do kit: FfOptionCards (teclado e ARIA) e FfSaveBar (some sem mudança) (spec 009b).
+import { Quasar } from 'quasar';
+import { afterEach, describe, expect, it } from 'vitest';
+import { createApp, defineComponent, h, nextTick, ref, type App, type Component } from 'vue';
+import FfOptionCards from '../components/ui/FfOptionCards.vue';
+import FfSaveBar from '../components/ui/FfSaveBar.vue';
+
+let app: App | undefined;
+afterEach(() => {
+  app?.unmount();
+  document.body.innerHTML = '';
+  app = undefined;
+});
+
+async function mountUi(component: Component): Promise<HTMLElement> {
+  const root = document.body.appendChild(document.createElement('div'));
+  app = createApp(component).use(Quasar);
+  app.mount(root);
+  await nextTick();
+  return root;
+}
+
+const options = [
+  { value: 'fixed', title: 'Taxa fixa' },
+  { value: 'neighborhoods', title: 'Por bairro' },
+  { value: 'off', title: 'Não entrego' },
+];
+
+const checked = (root: HTMLElement) =>
+  [...root.querySelectorAll('[role="radio"]')].map((radio) => radio.getAttribute('aria-checked'));
+
+const key = (el: Element, name: string) =>
+  el.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+
+describe('FfOptionCards', () => {
+  const Host = defineComponent({
+    setup() {
+      const value = ref('fixed');
+      return () =>
+        h(FfOptionCards, {
+          modelValue: value.value,
+          options,
+          label: 'Como você entrega',
+          'onUpdate:modelValue': (next: string) => (value.value = next),
+        });
+    },
+  });
+
+  it('é um radiogroup e a opção escolhida tem aria-checked', async () => {
+    const root = await mountUi(Host);
+
+    expect(root.querySelector('[role="radiogroup"]')?.getAttribute('aria-label')).toBe(
+      'Como você entrega',
+    );
+    expect(checked(root)).toEqual(['true', 'false', 'false']);
+  });
+
+  it('a seta do teclado muda a escolha e dá a volta nas pontas', async () => {
+    const root = await mountUi(Host);
+    const radios = () => [...root.querySelectorAll('[role="radio"]')];
+
+    key(radios()[0]!, 'ArrowRight');
+    await nextTick();
+    expect(checked(root)).toEqual(['false', 'true', 'false']);
+
+    key(radios()[1]!, 'ArrowLeft');
+    await nextTick();
+    key(radios()[0]!, 'ArrowLeft');
+    await nextTick();
+    expect(checked(root)).toEqual(['false', 'false', 'true']);
+  });
+
+  it('o clique escolhe', async () => {
+    const root = await mountUi(Host);
+
+    (root.querySelectorAll('[role="radio"]')[1] as HTMLElement).click();
+    await nextTick();
+
+    expect(checked(root)).toEqual(['false', 'true', 'false']);
+  });
+});
+
+describe('FfSaveBar', () => {
+  const host = (props: { dirty: boolean; saving?: boolean }, calls: string[] = []) =>
+    defineComponent({
+      render: () =>
+        h(FfSaveBar, {
+          ...props,
+          onSave: () => calls.push('save'),
+          onDiscard: () => calls.push('discard'),
+        }),
+    });
+
+  it('some quando não há mudança e não está salvando', async () => {
+    const root = await mountUi(host({ dirty: false }));
+
+    expect(root.querySelector('.ff-savebar')).toBeNull();
+  });
+
+  it('fica enquanto salva, mesmo sem mudança', async () => {
+    const root = await mountUi(host({ dirty: false, saving: true }));
+
+    expect(root.querySelector('.ff-savebar')).not.toBeNull();
+  });
+
+  it('com mudança emite save e discard', async () => {
+    const calls: string[] = [];
+    const root = await mountUi(host({ dirty: true }, calls));
+    const button = (text: string) =>
+      [...root.querySelectorAll('button')].find((el) => el.textContent?.trim() === text)!;
+
+    button('Salvar alterações').click();
+    button('Descartar').click();
+
+    expect(calls).toEqual(['save', 'discard']);
+  });
+});

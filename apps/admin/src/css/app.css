@@ -1,20 +1,48 @@
 /* Estilos globais do admin (spec 009). Cores de marca ficam no quasar.config.ts. */
 
 :root {
-  --ff-bg: #f6f6f3;
+  /* Tema: os valores abaixo são o DEFAULT_THEME (Manjericão). O store do tema troca em tempo de execução. */
+  --ff-primary: #1e6b47;
+  --ff-primary-hover: #185639;
+  --ff-primary-pressed: #12402b;
+  --ff-primary-soft-strong: #e0eae5;
+  --ff-primary-soft: #edf3f0;
+  --ff-bg: #f6f9f8;
+  --ff-font-display: 'Bricolage Grotesque Variable', 'DM Sans Variable', sans-serif;
+
+  /* Neutros */
   --ff-surface: #fff;
-  --ff-border: #e4e4df;
-  --ff-text: #1a1a18;
-  --ff-text-secondary: #5e5e58;
-  --ff-primary: #2742c9;
-  --ff-primary-soft: #eef1fd;
-  --ff-attention: #a3360a;
-  --ff-attention-border: #c2410c;
-  --ff-attention-soft: #fff4e0;
-  --ff-attention-soft-text: #7a4800;
-  --ff-positive: #1e7a46;
-  --ff-positive-soft: #e6f4ea;
-  --ff-radius: 12px;
+  --ff-text: #1c1b22;
+  --ff-text-secondary: #4b4a55;
+  --ff-text-3: #6e6d78;
+  --ff-border: #e3e2ea;
+  --ff-divider: #efeef3;
+
+  /* Estados: texto, fundo e ponto */
+  --ff-success: #1e7a46;
+  --ff-success-bg: #e3f6ea;
+  --ff-success-dot: #2fb36b;
+  --ff-warning: #9a4a00;
+  --ff-warning-bg: #fff1e6;
+  --ff-warning-dot: #e8590c;
+  --ff-error: #b42318;
+  --ff-error-bg: #fee4e2;
+  --ff-error-dot: #d92d20;
+
+  /* Nomes da 009, mantidos para as telas que ainda não foram refeitas */
+  --ff-attention: var(--ff-warning);
+  --ff-attention-border: var(--ff-warning-dot);
+  --ff-attention-soft: var(--ff-warning-bg);
+  --ff-attention-soft-text: var(--ff-warning);
+  --ff-positive: var(--ff-success);
+  --ff-positive-soft: var(--ff-success-bg);
+
+  /* Forma */
+  --ff-radius-card: 22px;
+  --ff-radius-field: 14px;
+  --ff-radius-option: 18px;
+  --ff-radius: 18px;
+  --ff-shadow-card: 0 1px 2px rgb(20 20 40 / 4%), 0 8px 24px rgb(20 20 40 / 5%);
 }
 
 body {
@@ -28,17 +56,43 @@ body {
   color: var(--ff-text);
 }
 
-/* Botões sem caixa alta, raio 8 px, altura mínima 40 px. */
+h1,
+h2,
+h3 {
+  font-family: var(--ff-font-display);
+}
+
+/* Botões em pílula, 48 px (dense: 44 px). Botão redondo de ícone fica como está. */
 .q-btn {
-  min-height: 40px;
-  border-radius: 8px;
+  min-height: 48px;
+  border-radius: 999px;
+  padding-inline: 20px;
   text-transform: none;
   font-weight: 600;
 }
 
+.q-btn--dense {
+  min-height: 44px;
+}
+
 .q-btn.q-btn--round {
   min-height: 0;
+  padding-inline: 0;
   border-radius: 50%;
+}
+
+/* Campos outlined com raio de 14 px. */
+.q-field--outlined .q-field__control {
+  border-radius: var(--ff-radius-field);
+}
+
+.q-field--outlined .q-field__control::before {
+  border-color: var(--ff-border);
+  border-radius: var(--ff-radius-field);
+}
+
+.q-field--outlined .q-field__control::after {
+  border-radius: var(--ff-radius-field);
 }
 
 .q-tab {
@@ -47,6 +101,12 @@ body {
 
 .q-drawer {
   background: var(--ff-surface);
+}
+
+.q-drawer--left {
+  overflow: hidden;
+  border-radius: 0 28px 28px 0;
+  box-shadow: var(--ff-shadow-card);
 }
 
 /* A cor do sabor vem do dado e vai em style. Sem cor, fica só a borda. */

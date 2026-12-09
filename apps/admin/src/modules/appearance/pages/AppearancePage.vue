@@ -2,6 +2,7 @@
 import { BACKGROUNDS, FONTS, PRIMARY_COLORS, RADII, type ThemeTokens } from '@foodflow/contracts';
 import { computed, onMounted, ref, watch } from 'vue';
 import ImageSlot from '../../../images/ImageSlot.vue';
+import { useThemeStore } from '../../../stores/theme';
 import { useAppearance } from '../useAppearance';
 import PageHeader from '../../../components/PageHeader.vue';
 import PageShell from '../../../components/PageShell.vue';
@@ -19,11 +20,15 @@ const {
   removeImage,
 } = useAppearance();
 
+const themeStore = useThemeStore();
+
 const draft = ref<ThemeTokens | null>(null);
 watch(
   appearance,
   (value) => {
     draft.value = value ? { ...value.theme } : null;
+    // O logo do menu acompanha a troca de logo.
+    if (value) themeStore.logoUrl = value.logoUrl;
   },
   { immediate: true },
 );
@@ -39,6 +44,12 @@ const backgroundHex = computed(
 );
 const fontLabel = computed(() => FONTS.find((item) => item.id === draft.value?.font)?.label ?? '');
 const radiusPx = computed(() => RADIUS_PX[draft.value?.radius ?? 'reto']);
+
+/** Salvou o tema: o admin passa a usar a cor e a fonte novas na hora. */
+async function onSaveTheme() {
+  if (!draft.value) return;
+  if (await saveTheme(draft.value)) themeStore.apply(draft.value);
+}
 
 onMounted(load);
 </script>
@@ -188,7 +199,7 @@ onMounted(load);
         color="primary"
         label="Salvar tema"
         :loading="saving"
-        @click="saveTheme(draft)"
+        @click="onSaveTheme"
       />
     </template>
   </PageShell>
