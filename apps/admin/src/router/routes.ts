@@ -8,6 +8,11 @@ import { unitsRoutes } from '../modules/units/routes';
 
 export const routes: RouteRecordRaw[] = [
   { path: '/login', component: () => import('../pages/LoginPage.vue') },
+  {
+    path: '/definir-senha',
+    component: () => import('../pages/SetPasswordPage.vue'),
+    meta: { public: true },
+  },
   { path: '/empresa', component: () => import('../pages/SelectTenantPage.vue') },
   {
     path: '/',

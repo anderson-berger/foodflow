@@ -2,7 +2,7 @@
 import type { DB } from '@foodflow/db';
 import type { Kysely } from 'kysely';
 import { INVITE_TTL_HOURS } from './invites.js';
-import { hashToken, newToken } from './token.js';
+import { newToken, hashToken } from './token.js';
 
 export type InvitePurpose = 'first_access' | 'password_reset';
 
@@ -26,5 +26,31 @@ export const invitesRepo = {
       .values({ tokenHash: hashToken(token), accountId, purpose, expiresAt, createdBy })
       .execute();
     return { token, expiresAt };
+  },
+
+  /** Convite não usado e não vencido, com o nome da conta. `for update` segura a linha. */
+  async findOpenForUpdate(
+    db: Kysely<DB>,
+    tokenHash: Buffer,
+    now: Date,
+  ): Promise<{ accountId: string; purpose: InvitePurpose; name: string } | undefined> {
+    const row = await db
+      .selectFrom('accountInvites')
+      .innerJoin('accounts', 'accounts.id', 'accountInvites.accountId')
+      .select(['accountInvites.accountId', 'accountInvites.purpose', 'accounts.name'])
+      .where('accountInvites.tokenHash', '=', tokenHash)
+      .where('accountInvites.usedAt', 'is', null)
+      .where('accountInvites.expiresAt', '>', now)
+      .forUpdate()
+      .executeTakeFirst();
+    return row && { ...row, purpose: row.purpose as InvitePurpose };
+  },
+
+  async markUsed(db: Kysely<DB>, tokenHash: Buffer, now: Date): Promise<void> {
+    await db
+      .updateTable('accountInvites')
+      .set({ usedAt: now })
+      .where('tokenHash', '=', tokenHash)
+      .execute();
   },
 };

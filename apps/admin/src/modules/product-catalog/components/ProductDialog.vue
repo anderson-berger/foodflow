@@ -2,6 +2,10 @@
 import type { Product, ProductVariant } from '@foodflow/contracts';
 import { computed, reactive, ref, watch } from 'vue';
 import { api } from '../../../boot/api';
+import FfButton from '../../../components/ui/FfButton.vue';
+import FfField from '../../../components/ui/FfField.vue';
+import FfNotice from '../../../components/ui/FfNotice.vue';
+import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import ImageSlot from '../../../images/ImageSlot.vue';
 import { photoLock } from '../../../images/photo-lock';
 import {
@@ -163,259 +167,387 @@ const saveGroups = (product: Product) =>
 </script>
 
 <template>
-  <q-dialog v-model="open">
-    <q-card style="width: 640px; max-width: 100%">
-      <q-card-section class="text-h6">
-        {{ current ? `Produto: ${current.name}` : 'Novo produto' }}
+  <q-dialog v-model="open" :maximized="$q.screen.lt.sm">
+    <q-card class="dialog-card">
+      <q-card-section class="dialog-card__head">
+        <h2 class="dialog-card__title">
+          {{ current ? `Produto: ${current.name}` : 'Novo produto' }}
+        </h2>
       </q-card-section>
 
-      <q-card-section class="q-pt-none">
+      <q-card-section class="dialog-card__body">
         <!-- Os avisos da página ficam atrás do diálogo: aparecem aqui também. -->
-        <q-banner v-if="notice" class="bg-orange-1 q-mb-md" role="alert">{{ notice }}</q-banner>
-        <q-banner v-if="error" class="bg-red-1 text-negative q-mb-md" role="alert">
-          {{ error }}
-        </q-banner>
+        <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
+        <FfNotice v-if="error" tone="error">{{ error }}</FfNotice>
 
         <!-- Dados (e, na criação, as variações) -->
-        <div class="text-subtitle2 q-mb-sm">Dados</div>
-        <q-banner v-if="formError" class="bg-red-1 text-negative q-mb-sm" role="alert">
-          {{ formError }}
-        </q-banner>
-        <q-form class="column q-gutter-y-sm" @submit.prevent="creating ? create() : saveData()">
-          <q-select
-            v-model="form.categoryId"
-            label="Categoria"
-            emit-value
-            map-options
-            :options="categoryOptions"
-            :disable="!canManage"
-          />
-          <q-input v-model="form.name" label="Nome" :disable="!canManage" />
-          <q-input
-            v-model="form.description"
-            label="Descrição"
-            type="textarea"
-            autogrow
-            :disable="!canManage"
-          />
-          <q-toggle v-model="form.featured" label="Destaque" :disable="!canManage" />
-          <q-toggle
-            v-if="current"
-            :model-value="current.active"
-            label="Ativo"
-            :disable="!canManage || saving"
-            @update:model-value="(active: boolean) => setActive(current!, active)"
-          />
-
-          <template v-if="creating">
-            <div class="text-subtitle2">Variações</div>
-            <div v-for="(row, index) in form.variants" :key="index" class="row q-gutter-sm no-wrap">
-              <q-input v-model="row.name" dense class="col" label="Nome da variação" />
-              <q-input
-                v-model="row.price"
-                dense
-                style="width: 110px"
-                label="Preço"
-                inputmode="decimal"
-              />
-              <q-btn
-                flat
-                round
-                dense
-                icon="delete"
-                aria-label="Remover variação"
-                :disable="form.variants.length === 1"
-                @click="removeRow(index)"
-              />
-            </div>
-            <div><q-btn flat color="primary" label="+ variação" @click="addRow" /></div>
-          </template>
-
-          <div v-if="canManage" class="row q-gutter-sm justify-end">
-            <q-btn v-close-popup flat label="Fechar" />
-            <q-btn
-              type="submit"
-              color="primary"
-              :label="creating ? 'Criar' : 'Salvar'"
-              :loading="saving"
-            />
-          </div>
-          <div v-else class="row justify-end">
-            <q-btn v-close-popup flat label="Fechar" />
-          </div>
-        </q-form>
-      </q-card-section>
-
-      <q-separator />
-      <q-card-section>
-        <p v-if="lock" class="text-grey-8">{{ lock }}</p>
-        <ImageSlot
-          kind="photo"
-          label="Foto"
-          empty-label="Sem foto"
-          :url="current?.photoUrl ?? null"
-          :can-manage="canManage && lock === null"
-          :busy="saving || lock !== null"
-          :confirm="(key) => save(() => api.putProductPhoto(current!.id, { key }))"
-          :remove="() => save(() => api.deleteProductPhoto(current!.id))"
-        />
-      </q-card-section>
-
-      <template v-if="current">
-        <q-separator />
-        <q-card-section>
-          <div class="text-subtitle2 q-mb-sm">Variações</div>
-          <q-banner v-if="variantMessage" class="bg-red-1 text-negative q-mb-sm" role="alert">
-            {{ variantMessage }}
-          </q-banner>
-          <div
-            v-for="(variant, index) in current.variants"
-            :key="variant.id"
-            class="row items-center q-gutter-sm no-wrap q-mb-xs"
+        <section class="product-section">
+          <h3 class="product-section__title">Dados</h3>
+          <FfNotice v-if="formError" tone="error">{{ formError }}</FfNotice>
+          <form
+            id="product-form"
+            class="product-section__fields"
+            @submit.prevent="creating ? create() : saveData()"
           >
-            <q-input
-              v-model="variantDrafts[variant.id]!.name"
-              dense
-              class="col"
-              label="Nome"
+            <FfField label="Categoria">
+              <template #default="{ id }">
+                <q-select
+                  :for="id"
+                  v-model="form.categoryId"
+                  outlined
+                  emit-value
+                  map-options
+                  :options="categoryOptions"
+                  :disable="!canManage"
+                  hide-bottom-space
+                />
+              </template>
+            </FfField>
+            <FfField v-model="form.name" label="Nome" :disable="!canManage" />
+            <FfField label="Descrição">
+              <template #default="{ id }">
+                <q-input
+                  :for="id"
+                  v-model="form.description"
+                  type="textarea"
+                  outlined
+                  autogrow
+                  :disable="!canManage"
+                  hide-bottom-space
+                />
+              </template>
+            </FfField>
+            <FfSwitchRow
+              v-model="form.featured"
+              title="Destaque"
+              help="Aparece primeiro na loja."
+              :disable="!canManage"
+            />
+            <FfSwitchRow
+              v-if="current"
+              :model-value="current.active"
+              title="Ativo"
+              help="Desativado, o produto some da loja."
               :disable="!canManage || saving"
+              @update:model-value="(active: boolean) => setActive(current!, active)"
             />
-            <q-input
-              v-model="variantDrafts[variant.id]!.price"
-              dense
-              style="width: 100px"
-              label="Preço"
-              inputmode="decimal"
-              :disable="!canManage || saving"
-            />
-            <q-toggle
-              v-model="variantDrafts[variant.id]!.active"
-              label="Ativa"
-              :aria-label="`${variant.name}: ativa`"
-              :disable="!canManage || saving"
-            />
-            <template v-if="canManage">
-              <q-btn
-                dense
-                color="primary"
-                label="Salvar"
-                :aria-label="`Salvar variação ${variant.name}`"
-                :disable="saving"
-                @click="saveVariant(variant)"
-              />
-              <q-btn
-                flat
-                round
-                dense
-                icon="arrow_upward"
-                :aria-label="`Subir ${variant.name}`"
-                :disable="saving || index === 0"
-                @click="
-                  moveVariant(
-                    current,
-                    moveUp(
-                      current.variants.map((v) => v.id),
-                      index,
-                    ),
-                  )
-                "
-              />
-              <q-btn
-                flat
-                round
-                dense
-                icon="arrow_downward"
-                :aria-label="`Descer ${variant.name}`"
-                :disable="saving || index === current.variants.length - 1"
-                @click="
-                  moveVariant(
-                    current,
-                    moveDown(
-                      current.variants.map((v) => v.id),
-                      index,
-                    ),
-                  )
-                "
-              />
-            </template>
-          </div>
-          <div v-if="canManage" class="row items-center q-gutter-sm no-wrap q-mt-sm">
-            <q-input
-              v-model="newVariant.name"
-              dense
-              class="col"
-              label="Nova variação"
-              :disable="saving"
-            />
-            <q-input
-              v-model="newVariant.price"
-              dense
-              style="width: 100px"
-              label="Preço"
-              inputmode="decimal"
-              :disable="saving"
-            />
-            <q-btn dense color="primary" label="Adicionar" :disable="saving" @click="addVariant" />
-          </div>
-        </q-card-section>
 
-        <q-separator />
-        <q-card-section>
-          <div class="text-subtitle2 q-mb-sm">Adicionais do produto</div>
-          <p v-if="linked.length === 0" class="text-grey-8">Nenhum grupo ligado.</p>
-          <div v-for="(id, index) in linked" :key="id" class="row items-center no-wrap">
-            <div class="col">{{ groupName(id) }}</div>
-            <template v-if="canManage">
-              <q-btn
-                flat
-                round
-                dense
-                icon="arrow_upward"
-                :aria-label="`Subir ${groupName(id)}`"
-                :disable="saving || index === 0"
-                @click="linked = moveUp(linked, index)"
-              />
-              <q-btn
-                flat
-                round
-                dense
-                icon="arrow_downward"
-                :aria-label="`Descer ${groupName(id)}`"
-                :disable="saving || index === linked.length - 1"
-                @click="linked = moveDown(linked, index)"
-              />
-              <q-btn
-                flat
-                round
-                dense
-                icon="close"
-                :aria-label="`Remover ${groupName(id)}`"
-                :disable="saving"
-                @click="unlink(id)"
-              />
+            <template v-if="creating">
+              <h3 class="product-section__title">Variações</h3>
+              <div v-for="(row, index) in form.variants" :key="index" class="variant-row">
+                <FfField v-model="row.name" label="Nome da variação" />
+                <FfField v-model="row.price" label="Preço" prefix="R$" inputmode="decimal" />
+                <FfButton
+                  variant="text"
+                  icon="delete"
+                  icon-only
+                  aria-label="Remover variação"
+                  :disable="form.variants.length === 1"
+                  @click="removeRow(index)"
+                />
+              </div>
+              <div><FfButton variant="tonal" icon="add" label="Variação" @click="addRow" /></div>
             </template>
-          </div>
-          <div v-if="canManage" class="row items-center q-gutter-sm q-mt-sm">
-            <q-select
-              v-model="picked"
-              dense
-              class="col"
-              label="Incluir grupo"
-              emit-value
-              map-options
-              :options="availableGroups"
-              :disable="saving || availableGroups.length === 0"
-              @update:model-value="link"
-            />
-            <q-btn
-              color="primary"
-              label="Salvar adicionais"
-              :loading="saving"
-              @click="saveGroups(current)"
-            />
-          </div>
-        </q-card-section>
-      </template>
+          </form>
+        </section>
+
+        <section class="product-section product-photo">
+          <p v-if="lock" class="product-section__hint">{{ lock }}</p>
+          <ImageSlot
+            kind="photo"
+            label="Foto"
+            empty-label="Sem foto"
+            :url="current?.photoUrl ?? null"
+            :can-manage="canManage && lock === null"
+            :busy="saving || lock !== null"
+            :confirm="(key) => save(() => api.putProductPhoto(current!.id, { key }))"
+            :remove="() => save(() => api.deleteProductPhoto(current!.id))"
+          />
+        </section>
+
+        <template v-if="current">
+          <section class="product-section">
+            <h3 class="product-section__title">Variações</h3>
+            <FfNotice v-if="variantMessage" tone="error">{{ variantMessage }}</FfNotice>
+            <div
+              v-for="(variant, index) in current.variants"
+              :key="variant.id"
+              class="variant-card"
+            >
+              <div class="variant-row">
+                <FfField
+                  v-model="variantDrafts[variant.id]!.name"
+                  label="Nome"
+                  :disable="!canManage || saving"
+                />
+                <FfField
+                  v-model="variantDrafts[variant.id]!.price"
+                  label="Preço"
+                  prefix="R$"
+                  inputmode="decimal"
+                  :disable="!canManage || saving"
+                />
+              </div>
+              <div class="variant-card__tools">
+                <q-toggle
+                  v-model="variantDrafts[variant.id]!.active"
+                  color="primary"
+                  label="Ativa"
+                  :aria-label="`${variant.name}: ativa`"
+                  :disable="!canManage || saving"
+                />
+                <template v-if="canManage">
+                  <FfButton
+                    variant="tonal"
+                    label="Salvar"
+                    :aria-label="`Salvar variação ${variant.name}`"
+                    :disable="saving"
+                    @click="saveVariant(variant)"
+                  />
+                  <FfButton
+                    variant="text"
+                    icon="arrow_upward"
+                    icon-only
+                    :aria-label="`Subir ${variant.name}`"
+                    :disable="saving || index === 0"
+                    @click="
+                      moveVariant(
+                        current,
+                        moveUp(
+                          current.variants.map((v) => v.id),
+                          index,
+                        ),
+                      )
+                    "
+                  />
+                  <FfButton
+                    variant="text"
+                    icon="arrow_downward"
+                    icon-only
+                    :aria-label="`Descer ${variant.name}`"
+                    :disable="saving || index === current.variants.length - 1"
+                    @click="
+                      moveVariant(
+                        current,
+                        moveDown(
+                          current.variants.map((v) => v.id),
+                          index,
+                        ),
+                      )
+                    "
+                  />
+                </template>
+              </div>
+            </div>
+            <div v-if="canManage" class="variant-card">
+              <div class="variant-row">
+                <FfField v-model="newVariant.name" label="Nova variação" :disable="saving" />
+                <FfField
+                  v-model="newVariant.price"
+                  label="Preço"
+                  prefix="R$"
+                  inputmode="decimal"
+                  :disable="saving"
+                />
+              </div>
+              <div class="variant-card__tools">
+                <FfButton variant="tonal" label="Adicionar" :disable="saving" @click="addVariant" />
+              </div>
+            </div>
+          </section>
+
+          <section class="product-section">
+            <h3 class="product-section__title">Adicionais do produto</h3>
+            <p v-if="linked.length === 0" class="product-section__hint">Nenhum grupo ligado.</p>
+            <div v-for="(id, index) in linked" :key="id" class="linked-row">
+              <span class="linked-row__name">{{ groupName(id) }}</span>
+              <template v-if="canManage">
+                <FfButton
+                  variant="text"
+                  icon="arrow_upward"
+                  icon-only
+                  :aria-label="`Subir ${groupName(id)}`"
+                  :disable="saving || index === 0"
+                  @click="linked = moveUp(linked, index)"
+                />
+                <FfButton
+                  variant="text"
+                  icon="arrow_downward"
+                  icon-only
+                  :aria-label="`Descer ${groupName(id)}`"
+                  :disable="saving || index === linked.length - 1"
+                  @click="linked = moveDown(linked, index)"
+                />
+                <FfButton
+                  variant="text"
+                  icon="close"
+                  icon-only
+                  :aria-label="`Remover ${groupName(id)}`"
+                  :disable="saving"
+                  @click="unlink(id)"
+                />
+              </template>
+            </div>
+            <template v-if="canManage">
+              <FfField label="Incluir grupo">
+                <template #default="{ id }">
+                  <q-select
+                    :for="id"
+                    v-model="picked"
+                    outlined
+                    emit-value
+                    map-options
+                    :options="availableGroups"
+                    :disable="saving || availableGroups.length === 0"
+                    hide-bottom-space
+                    @update:model-value="link"
+                  />
+                </template>
+              </FfField>
+              <div>
+                <FfButton
+                  variant="tonal"
+                  label="Salvar adicionais"
+                  :loading="saving"
+                  @click="saveGroups(current)"
+                />
+              </div>
+            </template>
+          </section>
+        </template>
+      </q-card-section>
+
+      <q-card-actions align="right" class="dialog-card__actions">
+        <FfButton v-close-popup variant="secondary" label="Fechar" />
+        <FfButton
+          v-if="canManage"
+          type="submit"
+          form="product-form"
+          :label="creating ? 'Criar' : 'Salvar'"
+          :loading="saving"
+        />
+      </q-card-actions>
     </q-card>
   </q-dialog>
 </template>
+
+<style scoped>
+.dialog-card {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 94vw);
+  max-height: 92vh;
+  border-radius: var(--ff-radius-card);
+}
+
+.dialog-card__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.dialog-card__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 28px;
+  overflow-y: auto;
+}
+
+.dialog-card__actions {
+  flex: 0 0 auto;
+  gap: 8px;
+  padding: 12px 16px 20px;
+  border-top: 1px solid var(--ff-divider);
+}
+
+.product-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.product-section__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.product-section__title {
+  margin: 0;
+  font-family: 'DM Sans Variable', system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.product-section__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ff-text-3);
+}
+
+.product-photo :deep(h2) {
+  margin: 0 0 8px;
+  font-family: 'DM Sans Variable', system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.variant-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.variant-card .variant-row {
+  grid-template-columns: minmax(0, 1fr) 140px;
+}
+
+.variant-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--ff-divider);
+  border-radius: 14px;
+}
+
+.variant-card__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.linked-row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.linked-row__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+@media (max-width: 599px) {
+  .dialog-card {
+    width: 100%;
+    max-height: none;
+  }
+
+  .variant-row,
+  .variant-card .variant-row {
+    grid-template-columns: minmax(0, 1fr) 110px;
+  }
+
+  .variant-row > :last-child:not(.ff-field) {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+</style>

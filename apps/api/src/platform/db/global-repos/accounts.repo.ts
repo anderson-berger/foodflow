@@ -23,8 +23,12 @@ export const accountsRepo = {
     return getDb().selectFrom('accounts').selectAll().where('email', '=', email).executeTakeFirst();
   },
 
-  async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
-    await getDb()
+  async updatePasswordHash(
+    id: string,
+    passwordHash: string,
+    db: Kysely<DB> = getDb(),
+  ): Promise<void> {
+    await db
       .updateTable('accounts')
       .set({ passwordHash, updatedAt: sql<Date>`now()` })
       .where('id', '=', id)
