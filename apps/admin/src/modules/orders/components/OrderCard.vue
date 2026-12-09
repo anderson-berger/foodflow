@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FfTag from '../../../components/ui/FfTag.vue';
 import { formatCents } from '../../pizza-catalog/money';
 import type { OrderCardView } from '../order-board';
 
@@ -7,30 +8,82 @@ const emit = defineEmits<{ open: [] }>();
 </script>
 
 <template>
-  <q-card
-    flat
-    bordered
+  <div
     v-ripple
     role="button"
     tabindex="0"
-    class="q-mb-sm cursor-pointer"
+    class="order-card"
     @click="emit('open')"
     @keydown.enter="emit('open')"
   >
-    <q-card-section class="q-pa-sm">
-      <div class="row items-baseline justify-between">
-        <span class="text-h5 text-weight-bold">#{{ view.number }}</span>
-        <span class="text-caption text-grey-8">há {{ view.minutes }} min</span>
-      </div>
-      <div>{{ view.firstName }} · {{ view.place }}</div>
-      <div class="row items-center justify-between">
-        <span class="text-weight-medium">{{ formatCents(view.totalCents) }}</span>
-        <span class="text-caption">{{ view.payment }}</span>
-      </div>
-      <q-badge v-if="view.pixPending" color="orange" class="q-mt-xs q-mr-xs">Pix pendente</q-badge>
-      <q-badge v-if="view.cancelInMinutes !== null" color="red" class="q-mt-xs">
-        cancela em {{ view.cancelInMinutes }} min
-      </q-badge>
-    </q-card-section>
-  </q-card>
+    <div class="order-card__top">
+      <span class="order-card__number">#{{ view.number }}</span>
+      <span class="order-card__total">{{ formatCents(view.totalCents) }}</span>
+    </div>
+    <div class="order-card__client">{{ view.firstName }}</div>
+    <div class="order-card__tags">
+      <FfTag tone="neutral" :label="view.place" />
+      <FfTag tone="neutral" :label="`há ${view.minutes} min`" />
+      <FfTag v-if="view.pixPending" tone="attention" label="Pix pendente" />
+      <FfTag
+        v-if="view.cancelInMinutes !== null"
+        tone="attention"
+        :label="`cancela em ${view.cancelInMinutes} min`"
+      />
+    </div>
+    <div class="order-card__payment">{{ view.payment }}</div>
+  </div>
 </template>
+
+<style scoped>
+.order-card {
+  margin-bottom: 12px;
+  padding: 16px 18px;
+  cursor: pointer;
+  background: var(--ff-surface);
+  border-radius: var(--ff-radius-option);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.order-card:focus-visible {
+  outline: 2px solid var(--ff-primary);
+  outline-offset: 2px;
+}
+
+.order-card__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.order-card__number {
+  font-family: var(--ff-font-display);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.order-card__total {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.order-card__client {
+  margin-top: 2px;
+  font-size: 15px;
+  color: var(--ff-text);
+}
+
+.order-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.order-card__payment {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--ff-text-3);
+}
+</style>
