@@ -8,6 +8,7 @@ import { api } from '../boot/api';
 import { INVITE_INVALID_MESSAGE, loginErrorMessage } from '../errors';
 
 const MIN_LENGTH = 10;
+const PASSWORD_RANGE_MESSAGE = 'A senha precisa ter de 10 a 200 caracteres.';
 const MISMATCH_MESSAGE = 'As senhas não são iguais.';
 
 const route = useRoute();
@@ -58,8 +59,10 @@ async function submit() {
     await api.acceptInvite({ token, password: password.value });
     await router.push({ path: '/login', query: { aviso: 'senha-definida' } });
   } catch (error) {
-    if (isInvalidLink(error)) state.value = 'invalid';
-    else failure.value = loginErrorMessage(error);
+    if (error instanceof ApiError && error.code === 'invite_invalid') state.value = 'invalid';
+    else if (error instanceof ApiError && error.code === 'validation_failed') {
+      failure.value = PASSWORD_RANGE_MESSAGE;
+    } else failure.value = loginErrorMessage(error);
   } finally {
     sending.value = false;
   }
@@ -96,6 +99,7 @@ async function submit() {
                 label="Senha nova"
                 type="password"
                 autocomplete="new-password"
+                maxlength="200"
                 :hint="`Mínimo de ${MIN_LENGTH} caracteres`"
                 :error="short"
                 :error-message="`Use pelo menos ${MIN_LENGTH} caracteres.`"
@@ -106,6 +110,7 @@ async function submit() {
                 label="Repita a senha"
                 type="password"
                 autocomplete="new-password"
+                maxlength="200"
                 :error="mismatch"
                 :error-message="MISMATCH_MESSAGE"
                 @update:model-value="mismatch = false"

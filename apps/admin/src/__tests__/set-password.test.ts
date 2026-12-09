@@ -132,4 +132,18 @@ describe('SetPasswordPage', () => {
 
     expect(root.textContent).toContain('Muitas tentativas. Tente de novo em alguns minutos.');
   });
+
+  it('validation_failed no accept mostra a mensagem de senha e mantém o formulário', async () => {
+    api.checkInvite.mockResolvedValue({ name: 'Dona Maria', purpose: 'first_access' });
+    api.acceptInvite.mockRejectedValue(apiError(400, 'validation_failed'));
+    const root = await open();
+
+    await type(root, 'Senha nova', GOOD);
+    await type(root, 'Repita a senha', GOOD);
+    await submit(root);
+
+    expect(root.textContent).toContain('A senha precisa ter de 10 a 200 caracteres.');
+    expect(root.textContent).not.toContain('Este link não vale mais');
+    expect(root.querySelector('form')).not.toBeNull();
+  });
 });
