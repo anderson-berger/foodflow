@@ -18,7 +18,7 @@ export interface MenuGroup {
   prefix?: string;
 }
 
-// A ordem do menu (spec 009). Loja ganha Dados, Horários, Entrega e Pagamento na fase B.
+// A ordem do menu (spec 009).
 export const MENU: MenuGroup[] = [
   { label: 'Início', icon: 'home', to: '/inicio' },
   { label: 'Pedidos', icon: 'receipt_long', to: '/pedidos', permission: 'orders.read' },
@@ -29,6 +29,10 @@ export const MENU: MenuGroup[] = [
     icon: 'storefront',
     prefix: '/loja',
     children: [
+      { label: 'Dados', icon: 'badge', to: '/loja/dados', permission: 'units.read' },
+      { label: 'Horários', icon: 'schedule', to: '/loja/horarios', permission: 'units.read' },
+      { label: 'Entrega', icon: 'two_wheeler', to: '/loja/entrega', permission: 'units.read' },
+      { label: 'Pagamento', icon: 'payments', to: '/loja/pagamento', permission: 'units.read' },
       { label: 'Aparência', icon: 'palette', to: '/loja/aparencia', permission: 'catalog.read' },
       { label: 'Unidades', icon: 'store', to: '/loja/unidades', permission: 'units.read' },
     ],

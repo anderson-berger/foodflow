@@ -90,6 +90,10 @@ describe('tabela de rotas', () => {
       'loja/unidades': undefined,
       'loja/unidades/nova': 'units.create',
       'loja/unidades/:id': 'units.update',
+      'loja/dados': 'units.read',
+      'loja/horarios': 'units.read',
+      'loja/entrega': 'units.read',
+      'loja/pagamento': 'units.read',
       'loja/aparencia': 'catalog.read',
       cupons: 'coupons.manage',
     });
