@@ -211,7 +211,7 @@ Uma branch só, em três fases (decisão 144): tema e navegação, telas de Loja
 | 1 | [`admin/kit-entrega`](specs/009b/admin-kit-entrega.md) | admin | — | Sonnet | ✔ | Concluída (PR #136) |
 | 2 | [`admin/inicio-v3`](specs/009b/admin-inicio-v3.md) | admin | 1 | Sonnet | | Liberada |
 | 3 | [`admin/loja-v3`](specs/009b/admin-loja-v3.md) | admin | 1 | Sonnet | | Liberada |
-| 4 | [`admin/pizzas-v3`](specs/009b/admin-pizzas-v3.md) | admin | 1 | Sonnet | | Liberada |
+| 4 | [`admin/pizzas-v3`](specs/009b/admin-pizzas-v3.md) | admin | 1 | Sonnet | ✔ | Em revisão |
 | 5 | [`admin/produtos-v3`](specs/009b/admin-produtos-v3.md) | admin | 4 | Sonnet | | Bloqueada |
 | 6 | [`admin/pedidos-v3`](specs/009b/admin-pedidos-v3.md) | admin | 1 | Sonnet | | Liberada |
 | 7 | [`admin/promocoes-v3`](specs/009b/admin-promocoes-v3.md) | admin | 4 | Sonnet | | Bloqueada |

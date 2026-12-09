@@ -34,6 +34,8 @@ Se o `depcruise` reclamar do lugar de algum arquivo, ajuste e diga no relatório
 - **Produtos**: um `FfCard` `flush` por categoria (título = nome da categoria), com "Novo produto" (`primary`) no cabeçalho da tela. Cada produto é um `FfListRow`: foto, nome, descrição curta, preço ("R$ 8,00" com uma variação; "R$ 8,00 a R$ 14,00" com várias) e o estado em `FfTag` ("À venda", "Esgotado hoje", "Desativado"), com o que o contrato de staff já traz. Subir e descer continuam como hoje (botões só ícone, com `aria-label`).
 - **Categorias** e **Adicionais**: listas com `FfListRow` sem foto, diálogos com o kit. Mesmo comportamento de hoje.
 - **`ProductDialog`**: título h2; os blocos de hoje (dados, foto, variações, adicionais) viram seções com subtítulo (17 px), campos `FfField`, chaves `FfSwitchRow`, botões `FfButton`. No celular, o diálogo ocupa a tela inteira (`maximized` abaixo de 600 px) com os botões presos embaixo.
+- O título "Foto" do `ImageSlot` sai como h2 grande dentro do diálogo. Faça como a `FlavorsTab` (`admin/pizzas-v3`): um wrapper com `:deep(h2)` em 17 px/700 DM Sans, sem mudar o `ImageSlot` (a Aparência também usa).
+- Escolha única em cartões dentro do diálogo leva rótulo visível: `FfOptionCards` com `show-label`.
 - A regra dos grupos, do estado e do preço fica em `product-list.ts`. As regras de formulário (`product-form.ts`, `variant-form.ts`, `group-form.ts`, `reorder.ts`) não mudam.
 
 ### 2. Disponibilidade hoje
