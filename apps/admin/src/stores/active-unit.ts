@@ -64,5 +64,37 @@ export const useActiveUnitStore = defineStore('active-unit', () => {
     remember(id);
   }
 
-  return { units, activeId, active, loading, loaded, error, showSelector, load, select };
+  const toggling = ref(false);
+  const toggleError = ref<string | null>(null);
+
+  /** Pausar e retomar: a tela muda só quando a API responde. */
+  async function setPaused(paused: boolean) {
+    const current = active.value;
+    if (!current || toggling.value) return;
+    toggling.value = true;
+    toggleError.value = null;
+    try {
+      const updated = await (paused ? api.closeUnit(current.id) : api.openUnit(current.id));
+      units.value = units.value.map((item) => (item.id === updated.id ? updated : item));
+    } catch (err) {
+      toggleError.value = errorMessage(err);
+    } finally {
+      toggling.value = false;
+    }
+  }
+
+  return {
+    units,
+    activeId,
+    active,
+    loading,
+    loaded,
+    error,
+    showSelector,
+    toggling,
+    toggleError,
+    load,
+    select,
+    setPaused,
+  };
 });

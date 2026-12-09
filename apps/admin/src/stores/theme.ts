@@ -9,6 +9,7 @@ import { adminThemeVars } from '../theme/admin-theme';
 export const useThemeStore = defineStore('theme', () => {
   const tokens = ref<ThemeTokens>({ ...DEFAULT_THEME });
   const logoUrl = ref<string | null>(null);
+  const coverUrl = ref<string | null>(null);
 
   /** Grava as variáveis no :root e troca a cor principal do Quasar. */
   function apply(next: ThemeTokens) {
@@ -25,12 +26,14 @@ export const useThemeStore = defineStore('theme', () => {
     try {
       const appearance = await api.getAppearance();
       logoUrl.value = appearance.logoUrl;
+      coverUrl.value = appearance.coverUrl;
       apply(appearance.theme);
     } catch {
       logoUrl.value = null;
+      coverUrl.value = null;
       apply(DEFAULT_THEME);
     }
   }
 
-  return { tokens, logoUrl, apply, load };
+  return { tokens, logoUrl, coverUrl, apply, load };
 });
