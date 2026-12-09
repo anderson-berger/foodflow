@@ -1,0 +1,159 @@
+# FoodFlow — Banco de dados
+
+O modelo de dados **de hoje**, conferido no `packages/db/schema.sql`. Esse arquivo é gerado: ele é a referência de colunas, checks e índices. Aqui fica o mapa. Como criar uma tabela nova está no [guia de módulo](guides/novo-modulo.md), seção 1.
+
+## Ferramentas
+
+| O quê | Onde |
+|---|---|
+| Postgres 18 | Devcontainer e CI. Em stage e prod, Neon ([runbook](runbooks/bootstrap-aws-neon.md)) |
+| Migrations em SQL puro, com o dbmate | `packages/db/migrations/` |
+| Schema gerado | `packages/db/schema.sql` (`npm run db:dump`) |
+| Tipos do Kysely gerados | `packages/db/src/types.ts` (`npm run db:types`) |
+| Lint das migrations | squawk (`npm run lint:sql`) |
+| Conferência no CI | `npm run db:check`: o schema e os tipos commitados batem com as migrations |
+
+## Convenções
+
+- Toda tabela de restaurante tem `tenant_id`, chave única `(tenant_id, id)` e chaves estrangeiras compostas `(tenant_id, x_id)`. Assim, uma linha não aponta para outra empresa.
+- Toda tabela de restaurante tem RLS **forçado**, com a política `tenant_isolation` (`tenant_id = app_current_tenant()`). O tenant vem do `app.tenant_id`, que só vale dentro da transação. Veja [plataforma](domains/platform.md#isolamento-entre-empresas).
+- As tabelas sem RLS estão em `packages/db/global-tables.txt`, cada uma com o motivo.
+- Dois papéis: `foodflow_owner` roda as migrations; `foodflow_app` é a API e não ignora o RLS. Os guardrails de `packages/db/__tests__/guardrails.test.ts` conferem isso em toda tabela.
+- Dinheiro em centavos (`integer`, `*_cents`). Datas em `timestamptz`.
+- Enumerações são `text` com `check`, não tipos do Postgres.
+- Linha editável tem `version`. A API confere e sobe o `version` e o `updated_at` na gravação; não há gatilho no banco.
+- Nada é apagado nas tabelas de negócio: item sai com `active = false`, cupom com `archived_at`.
+- Regras que o banco consegue garantir viram `check` (total do pedido, Pix só com Pix, motivo na recusa...). Os testes de `packages/db/__tests__/*.constraints.test.ts` conferem cada uma.
+
+## Migrations
+
+| Arquivo | O que cria |
+|---|---|
+| `20261201000001_platform_globals.sql` | `tenants`, `tenant_domains`, `accounts`, `sessions`, `auth_throttle`, `outbox_events` e as funções `app_current_tenant()` e `app_current_account()` |
+| `20261201000002_tenant_tables.sql` | `tenant_memberships`, `units`, `membership_units` |
+| `20261210000001_pizza_catalog.sql` | O catálogo de pizza |
+| `20261220000001_product_catalog.sql` | O catálogo geral |
+| `20261230000001_unit_operation.sql` | Funcionamento da unidade: configurações, turnos e bairros |
+| `20261231000001_orders.sql` | Pedidos |
+| `20270101000001_appearance.sql` | Aparência da loja |
+| `20270102000001_coupons.sql` | Cupons e as colunas do cupom no pedido |
+
+As datas no nome só ordenam as migrations; não são datas reais.
+
+## As tabelas
+
+### Plataforma (globais, sem RLS)
+
+| Tabela | O que guarda | Relações |
+|---|---|---|
+| `tenants` | A empresa: `slug`, nome, `status` (`active`, `suspended`) e fuso (`time_zone`) | — |
+| `tenant_domains` | Endereço da loja (`host`, minúsculo) → empresa. `kind`: `platform` ou `custom` | `tenant_id` → `tenants` |
+| `accounts` | A conta: e-mail (único), nome e hash da senha | — |
+| `sessions` | Sessão da equipe: hash do token, app (`admin`, `kds`), empresa ativa, validade | `account_id` → `accounts` (cascade); `active_tenant_id` → `tenants` |
+| `auth_throttle` | Limite de tentativas por chave e janela (login, pedido, prévia de cupom) | — |
+| `outbox_events` | Eventos de domínio: tipo, payload, status (`pending`, `processed`, `dead`), tentativas e próxima tentativa | `tenant_id` → `tenants` |
+| `schema_migrations` | Controle do dbmate | — |
+
+### Empresa e equipe
+
+| Tabela | O que guarda | Relações |
+|---|---|---|
+| `tenant_memberships` | O membro: papel (`owner`, `manager`, `attendant`, `kitchen`, `courier`) e `status` | → `tenants`, → `accounts`. Única por `(tenant_id, account_id)` |
+| `units` | A unidade: nome, telefone, endereço, `is_open` e `paused_until` | → `tenants` |
+| `membership_units` | Quais unidades o membro vê | → `tenant_memberships`, → `units` (cascade) |
+
+### Funcionamento da unidade ([unidades](domains/unidades.md))
+
+| Tabela | O que guarda | Relações |
+|---|---|---|
+| `unit_settings` | Entrega (`delivery_mode`: `fixed`, `neighborhoods`, `off`), retirada, pedido mínimo, prazos, formas de pagamento, chave Pix e `auto_cancel_minutes` | 1 por unidade (cascade) |
+| `unit_shifts` | Turnos: dia da semana, abre e fecha | N por unidade (cascade) |
+| `unit_neighborhoods` | Bairros com taxa | N por unidade |
+| `unit_order_counters` | O último número de pedido da unidade | 1 por unidade |
+
+### Catálogo de pizza ([catálogo](domains/catalogo.md))
+
+| Tabela | O que guarda | Relações |
+|---|---|---|
+| `pizza_settings` | Regra de preço das frações e das opções | 1 por empresa |
+| `pizza_sizes` | Tamanhos: diâmetro, fatias, máximo de sabores | — |
+| `price_tiers` | Faixas de preço dos sabores | — |
+| `price_tier_prices` | Preço de cada faixa em cada tamanho | → `price_tiers`, → `pizza_sizes` (cascade) |
+| `pizza_flavors` | Sabores: faixa, categoria, destaque, foto e esgotado | → `price_tiers` |
+| `option_groups` | Grupos de opções da pizza (borda, adicionais) | — |
+| `option_items` | Itens de cada grupo, com esgotado | → `option_groups` |
+| `option_item_prices` | Preço do item em cada tamanho | → `option_items`, → `pizza_sizes` (cascade) |
+
+### Catálogo geral ([produtos](domains/produtos.md))
+
+| Tabela | O que guarda | Relações |
+|---|---|---|
+| `product_categories` | Categorias | — |
+| `products` | Produtos: descrição, destaque, foto e esgotado | → `product_categories` |
+| `product_variants` | Variações com preço (ex.: 350 ml, 2 L) | → `products` |
+| `product_option_groups` | Grupos de opções | — |
+| `product_option_items` | Itens com preço | → `product_option_groups` |
+| `product_option_group_links` | Quais grupos cada produto usa, em que ordem | → `products`, → `product_option_groups` |
+| `catalog_settings` | Como o esgotado volta (`sold_out_mode`: `next_day` ou `manual`) | 1 por empresa |
+
+### Aparência ([aparência](domains/aparencia.md))
+
+| Tabela | O que guarda | Relações |
+|---|---|---|
+| `tenant_appearance` | Cor, fundo, fonte, cantos, logo e capa (chaves no armazenamento de imagens) | 1 por empresa |
+
+### Pedidos e cupons ([pedidos](domains/pedidos.md), [cupons](domains/cupons.md))
+
+| Tabela | O que guarda | Relações |
+|---|---|---|
+| `orders` | O pedido: número, status, pagamento, cliente, endereço, valores, prazo, Pix, cupom, hash do token e chave de idempotência | → `units`, → `unit_neighborhoods`, → `coupons` |
+| `order_items` | Os itens: nome, tamanho, preços, `input` e `quote` (JSON) | → `orders`. Até 30 por pedido |
+| `coupons` | O cupom: código, tipo, valor, datas, limites, `featured` e `archived_at` | — |
+
+Chaves únicas que valem regra de negócio:
+
+- `orders (tenant_id, unit_id, number)`: número sequencial por unidade.
+- `orders (tenant_id, idempotency_key)`: a repetição do envio.
+- `orders (tracking_token_hash)`: um token por pedido.
+- `coupons_code_key`: código único entre os não arquivados.
+- `coupons_featured_key`: um cupom divulgado por empresa.
+
+## O diagrama
+
+Só as tabelas de negócio. Todas, menos as globais, também apontam para `tenants`.
+
+```mermaid
+erDiagram
+  tenants ||--o{ tenant_domains : ""
+  tenants ||--o{ tenant_memberships : ""
+  accounts ||--o{ tenant_memberships : ""
+  accounts ||--o{ sessions : ""
+  tenants ||--o{ units : ""
+  tenant_memberships ||--o{ membership_units : ""
+  units ||--o{ membership_units : ""
+  units ||--|| unit_settings : ""
+  units ||--o{ unit_shifts : ""
+  units ||--o{ unit_neighborhoods : ""
+  units ||--|| unit_order_counters : ""
+  price_tiers ||--o{ pizza_flavors : ""
+  price_tiers ||--o{ price_tier_prices : ""
+  pizza_sizes ||--o{ price_tier_prices : ""
+  option_groups ||--o{ option_items : ""
+  option_items ||--o{ option_item_prices : ""
+  pizza_sizes ||--o{ option_item_prices : ""
+  product_categories ||--o{ products : ""
+  products ||--o{ product_variants : ""
+  products ||--o{ product_option_group_links : ""
+  product_option_groups ||--o{ product_option_group_links : ""
+  product_option_groups ||--o{ product_option_items : ""
+  units ||--o{ orders : ""
+  unit_neighborhoods |o--o{ orders : ""
+  coupons |o--o{ orders : ""
+  orders ||--|{ order_items : ""
+```
+
+## O que ainda não existe
+
+- Tabela de clientes: nome e telefone ficam no pedido (decisão 109; a 010 cria os clientes).
+- Histórico de mudanças de status: o pedido guarda só os instantes (`accepted_at`, `finished_at`, `paid_at`). Os eventos do outbox registram cada mudança.
+- Backup e restauração: veja [operação](operacao.md).

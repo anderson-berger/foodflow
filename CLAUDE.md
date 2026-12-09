@@ -19,6 +19,9 @@ SaaS multi-tenant de delivery para restaurantes; a v1 substitui o MenuDino numa 
 | Escopo da v1                      | `docs/produto-v1.md`                                                                    |
 | O que o código faz hoje           | `docs/domains/`                                                                         |
 | Como criar um módulo              | `docs/guides/novo-modulo.md`                                                            |
+| Banco de dados                    | `docs/database.md`                                                                      |
+| Integrações externas              | `docs/integracoes.md`                                                                   |
+| Logs, falhas, backup, monitoração | `docs/operacao.md`                                                                      |
 
 ## Regras que não se negociam
 

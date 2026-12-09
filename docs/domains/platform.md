@@ -2,7 +2,7 @@
 
 O que a base do FoodFlow faz **hoje**: empresas, unidades, contas, permissões, sessões e outbox. Foi conferido no código. Onde ele difere da [spec 000](../specs/000-base-ponta-a-ponta.md), este documento segue o código.
 
-O sistema roda **só em ambiente local e no CI**. Não há deploy (decisão 62): o código do Lambda existe, mas não há pasta `infra/` nem workflows de deploy. Para criar um módulo, veja o [guia](../guides/novo-modulo.md). O catálogo de pizza tem [documento próprio](catalogo.md).
+O sistema roda **só em ambiente local e no CI**. Não há deploy (decisão 62): o código do Lambda existe, mas não há pasta `infra/` nem workflows de deploy. Para criar um módulo, veja o [guia](../guides/novo-modulo.md). O catálogo de pizza tem [documento próprio](catalogo.md), e o pedido também ([pedidos](pedidos.md)). Veja também o [banco de dados](../database.md), as [integrações](../integracoes.md) e a [operação](../operacao.md).
 
 ## As partes
 
