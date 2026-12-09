@@ -155,7 +155,7 @@ describe('A3e. hash fraco', () => {
     expect((await authApp().login(account.email)).status).toBe(200);
 
     const { passwordHash } = (await accountsRepo.findById(account.id))!;
-    expect(password.needsRehash(passwordHash)).toBe(false);
+    expect(password.needsRehash(passwordHash!)).toBe(false);
     await expect(password.verify(PASSWORD, passwordHash)).resolves.toBe(true);
   });
 

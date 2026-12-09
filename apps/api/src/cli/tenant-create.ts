@@ -2,8 +2,6 @@
 //   npm run tenant:create -- --slug forno-alto --name "Forno Alto" \
 //     --owner-email dono@exemplo.com --owner-name "Nome do Dono"
 // A senha vem de FOODFLOW_OWNER_PASSWORD ou de um prompt sem eco; nunca de um argumento.
-import { createInterface } from 'node:readline';
-import { Writable } from 'node:stream';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { password } from '../platform/auth/password.js';
@@ -13,6 +11,7 @@ import { tenantsRepo } from '../platform/db/global-repos/tenants.repo.js';
 import { getDb } from '../platform/db/kysely.js';
 import { withTenant } from '../platform/db/with-tenant.js';
 import { newId } from '../platform/ids.js';
+import { promptHidden } from './prompt.js';
 import { runIfMain } from './run.js';
 
 const inputSchema = z.object({
@@ -85,28 +84,6 @@ export async function createTenantWithOwner(input: NewTenant): Promise<CreatedTe
   return { tenantId, host, accountId, membershipId, reusedAccount: existing !== undefined };
 }
 
-function promptHidden(question: string): Promise<string> {
-  if (!process.stdin.isTTY) {
-    throw new Error('Sem terminal interativo: defina FOODFLOW_OWNER_PASSWORD.');
-  }
-  process.stdout.write(question);
-  // O que o readline ecoaria vai para uma saída que descarta tudo.
-  const muted = new Writable({ write: (_chunk, _encoding, done) => done() });
-  const readline = createInterface({ input: process.stdin, output: muted, terminal: true });
-  return new Promise((resolve, reject) => {
-    let answered = false;
-    readline.question('', (answer) => {
-      answered = true;
-      readline.close();
-      resolve(answer);
-    });
-    readline.on('close', () => {
-      process.stdout.write('\n');
-      if (!answered) reject(new Error('Cancelado.'));
-    });
-  });
-}
-
 await runIfMain(import.meta.url, async (env) => {
   const { values } = parseArgs({
     options: {
@@ -122,7 +99,8 @@ await runIfMain(import.meta.url, async (env) => {
     ownerEmail: values['owner-email'] ?? '',
     ownerName: values['owner-name'] ?? '',
     ownerPassword: async () =>
-      process.env.FOODFLOW_OWNER_PASSWORD ?? (await promptHidden('Senha do dono: ')),
+      process.env.FOODFLOW_OWNER_PASSWORD ??
+      (await promptHidden('Senha do dono: ', 'FOODFLOW_OWNER_PASSWORD')),
     storeBaseDomain: env.storeBaseDomain,
   });
   process.stdout.write(`Empresa criada: ${created.tenantId}\nLoja: ${created.host}\n`);

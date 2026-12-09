@@ -23,12 +23,22 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface AccountInvites {
+  accountId: string;
+  createdAt: Generated<Timestamp>;
+  createdBy: string;
+  expiresAt: Timestamp;
+  purpose: string;
+  tokenHash: Buffer;
+  usedAt: Timestamp | null;
+}
+
 export interface Accounts {
   createdAt: Generated<Timestamp>;
   email: string;
   id: string;
   name: string;
-  passwordHash: string;
+  passwordHash: string | null;
   updatedAt: Generated<Timestamp>;
 }
 
@@ -133,6 +143,7 @@ export interface Orders {
   addressDetails: string | null;
   addressLine: string | null;
   autoCancelAt: Timestamp | null;
+  autoCancelled: Generated<boolean>;
   changeForCents: number | null;
   channel: Generated<string>;
   couponCode: string | null;
@@ -223,6 +234,21 @@ export interface PizzaSizes {
   tenantId: string;
   updatedAt: Generated<Timestamp>;
   version: Generated<number>;
+}
+
+export interface PlatformAudit {
+  action: string;
+  at: Generated<Timestamp>;
+  details: Generated<Json>;
+  id: string;
+  operatorAccountId: string;
+  tenantId: string | null;
+}
+
+export interface PlatformOperators {
+  accountId: string;
+  createdAt: Generated<Timestamp>;
+  revokedAt: Timestamp | null;
 }
 
 export interface PriceTierPrices {
@@ -375,8 +401,11 @@ export interface Tenants {
   createdAt: Generated<Timestamp>;
   id: string;
   name: string;
+  notes: string | null;
+  plan: string | null;
   slug: string;
   status: Generated<string>;
+  storeModel: Generated<string>;
   timeZone: Generated<string>;
   updatedAt: Generated<Timestamp>;
 }
@@ -450,6 +479,7 @@ export interface UnitShifts {
 }
 
 export interface DB {
+  accountInvites: AccountInvites;
   accounts: Accounts;
   authThrottle: AuthThrottle;
   catalogSettings: CatalogSettings;
@@ -464,6 +494,8 @@ export interface DB {
   pizzaFlavors: PizzaFlavors;
   pizzaSettings: PizzaSettings;
   pizzaSizes: PizzaSizes;
+  platformAudit: PlatformAudit;
+  platformOperators: PlatformOperators;
   priceTierPrices: PriceTierPrices;
   priceTiers: PriceTiers;
   productCategories: ProductCategories;

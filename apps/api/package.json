@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "tsx watch src/local.ts",
     "tenant:create": "tsx src/cli/tenant-create.ts",
+    "platform:operator-add": "tsx src/cli/platform-operator.ts add",
+    "platform:operator-revoke": "tsx src/cli/platform-operator.ts revoke",
     "dev:seed": "tsx src/cli/dev-seed.ts"
   },
   "dependencies": {
