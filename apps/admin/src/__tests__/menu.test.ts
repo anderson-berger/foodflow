@@ -37,16 +37,16 @@ describe('menu', () => {
     expect(visibleMenu(nothing).map((group) => group.label)).toEqual(['Início']);
   });
 
-  it('só com units.read, Loja mostra as telas da unidade e Unidades', () => {
-    const onlyUnits = (permission: Permission) => permission === 'units.read';
-    const loja = visibleMenu(onlyUnits).find((group) => group.label === 'Loja');
+  it('as telas da unidade pedem units.update, como as abas de antes', () => {
+    const readOnly = (permission: Permission) => permission === 'units.read';
+    const canEdit = (permission: Permission) =>
+      permission === 'units.read' || permission === 'units.update';
+    const children = (can: (permission: Permission) => boolean) =>
+      visibleMenu(can)
+        .find((group) => group.label === 'Loja')
+        ?.children?.map((child) => child.label);
 
-    expect(loja?.children?.map((child) => child.label)).toEqual([
-      'Dados',
-      'Horários',
-      'Entrega',
-      'Pagamento',
-      'Unidades',
-    ]);
+    expect(children(readOnly)).toEqual(['Unidades']);
+    expect(children(canEdit)).toEqual(['Dados', 'Horários', 'Entrega', 'Pagamento', 'Unidades']);
   });
 });

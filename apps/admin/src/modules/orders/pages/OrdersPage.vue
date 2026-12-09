@@ -6,6 +6,9 @@ import OrderDetailDialog from '../components/OrderDetailDialog.vue';
 import { cardView, COLUMN_TITLES, type BoardColumn } from '../order-board';
 import { useOrderAlarm } from '../useOrderAlarm';
 import { OFFLINE_MESSAGE, useOrderBoard } from '../useOrderBoard';
+import PageHeader from '../../../components/PageHeader.vue';
+import PageShell from '../../../components/PageShell.vue';
+import EmptyState from '../../../components/EmptyState.vue';
 
 const $q = useQuasar();
 const {
@@ -55,10 +58,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <q-page padding>
-    <div class="row items-center q-col-gutter-md q-mb-md">
-      <h1 class="text-h5 q-my-none col-auto">Pedidos</h1>
-      <div class="col-auto">
+  <PageShell full>
+    <PageHeader title="Pedidos" description="O painel do balcão: aceite, prepare e entregue.">
+      <template #actions>
         <q-select
           v-if="units.length > 1"
           :model-value="unitId"
@@ -72,8 +74,8 @@ onUnmounted(() => {
           @update:model-value="selectUnit"
         />
         <span v-else>{{ unitName }}</span>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <q-banner
       v-if="!alarm.shiftStarted.value && !askShift"
@@ -151,9 +153,12 @@ onUnmounted(() => {
         </q-tab-panels>
       </div>
     </template>
-    <p v-else-if="!loading && !error && units.length === 0" class="text-grey-7">
-      Nenhuma unidade disponível.
-    </p>
+    <EmptyState
+      v-else-if="!loading && !error && units.length === 0"
+      icon="store"
+      title="Nenhuma unidade disponível"
+      text="Crie uma unidade em Loja para receber pedidos."
+    />
     <q-dialog :model-value="askShift && !alarm.shiftStarted.value" persistent maximized>
       <q-card class="flex flex-center column q-pa-lg text-center">
         <q-btn
@@ -168,5 +173,5 @@ onUnmounted(() => {
       </q-card>
     </q-dialog>
     <OrderDetailDialog :order="openOrder" :upsert="upsert" @close="openId = null" />
-  </q-page>
+  </PageShell>
 </template>

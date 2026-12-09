@@ -17,10 +17,13 @@ test('E1: criar e abrir uma unidade no admin e vê-la na loja', async ({ page, b
     await page.getByLabel('E-mail').fill('dono@forno-alto.test');
     await page.getByLabel('Senha').fill(PASSWORD);
     await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page.getByRole('heading', { name: 'Unidades' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
   });
 
   await test.step('cria a unidade Centro', async () => {
+    await page.getByText('Loja', { exact: true }).click();
+    await page.getByRole('link', { name: 'Unidades' }).click();
+    await expect(page.getByRole('heading', { name: 'Unidades' })).toBeVisible();
     await page.getByRole('link', { name: 'Nova unidade' }).click();
     await page.getByLabel('Nome').fill('Centro');
     await page.getByRole('button', { name: 'Salvar' }).click();
@@ -28,8 +31,11 @@ test('E1: criar e abrir uma unidade no admin e vê-la na loja', async ({ page, b
   });
 
   await test.step('põe um turno 24 horas no domingo e copia para todos os dias', async () => {
-    await page.getByRole('listitem').filter({ hasText: 'Centro' }).getByRole('link').click();
-    await page.getByRole('tab', { name: 'Horários' }).click();
+    await page.getByRole('link', { name: 'Horários' }).click();
+    await expect(page.getByRole('heading', { name: 'Horários' })).toBeVisible();
+    // Com duas unidades há o seletor; a Centro é a que recebe o turno.
+    await page.getByLabel('Unidade').click();
+    await page.getByRole('option', { name: 'Centro' }).click();
     const sunday = page.getByRole('group', { name: 'domingo' });
     await sunday.getByRole('button', { name: '+ turno' }).click();
     await sunday.getByLabel('Abre, turno 1').fill('00:00');

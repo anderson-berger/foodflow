@@ -20,10 +20,11 @@ test('V10: logo e foto enviados no admin aparecem na loja', async ({ page, brows
     await page.getByLabel('E-mail').fill('dono@nonna-verde.test');
     await page.getByLabel('Senha').fill(PASSWORD);
     await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page.getByRole('heading', { name: 'Unidades' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
   });
 
   await test.step('envia o logo em PNG na Aparência', async () => {
+    await page.getByText('Loja', { exact: true }).click();
     await page.getByRole('link', { name: 'Aparência' }).click();
     await expect(page.getByRole('heading', { name: 'Aparência' })).toBeVisible();
     const logo = page
@@ -64,7 +65,8 @@ test('V10: logo e foto enviados no admin aparecem na loja', async ({ page, brows
   });
 
   await test.step('envia a foto do Pudim em Produtos', async () => {
-    await page.getByRole('link', { name: 'Produtos' }).click();
+    await page.getByRole('link', { name: 'Cardápio' }).click();
+    await page.getByRole('tab', { name: 'Produtos' }).click();
     await page.getByRole('button', { name: /^Pudim/ }).click();
     const dialog = page.getByRole('dialog');
     const photo = dialog

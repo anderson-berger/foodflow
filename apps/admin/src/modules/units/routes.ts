@@ -5,13 +5,13 @@ export const unitsRoutes: RouteRecordRaw[] = [
   {
     path: 'loja/dados',
     component: () => import('./pages/StoreDataPage.vue'),
-    meta: { permission: 'units.read' },
+    meta: { permission: 'units.update' },
   },
   ...(['horarios', 'entrega', 'pagamento'] as const).map((tab) => ({
     path: `loja/${tab}`,
     component: () => import('./pages/StoreOperationPage.vue'),
     props: { tab },
-    meta: { permission: 'units.read' as const },
+    meta: { permission: 'units.update' as const },
   })),
   // Sem meta.permission: é o destino dos redirecionamentos, e a própria tela trata quem não lê.
   { path: 'loja/unidades', component: () => import('./pages/UnitsListPage.vue') },
