@@ -1,4 +1,53 @@
-/* Estilos globais do admin. O tema entra com a ADR-001. */
+/* Estilos globais do admin (spec 009). Cores de marca ficam no quasar.config.ts. */
+
+:root {
+  --ff-bg: #f6f6f3;
+  --ff-surface: #fff;
+  --ff-border: #e4e4df;
+  --ff-text: #1a1a18;
+  --ff-text-secondary: #5e5e58;
+  --ff-primary: #2742c9;
+  --ff-primary-soft: #eef1fd;
+  --ff-attention: #a3360a;
+  --ff-attention-border: #c2410c;
+  --ff-attention-soft: #fff4e0;
+  --ff-attention-soft-text: #7a4800;
+  --ff-positive: #1e7a46;
+  --ff-positive-soft: #e6f4ea;
+  --ff-radius: 12px;
+}
+
+body {
+  font-family:
+    'DM Sans Variable',
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  background: var(--ff-bg);
+  color: var(--ff-text);
+}
+
+/* Botões sem caixa alta, raio 8 px, altura mínima 40 px. */
+.q-btn {
+  min-height: 40px;
+  border-radius: 8px;
+  text-transform: none;
+  font-weight: 600;
+}
+
+.q-btn.q-btn--round {
+  min-height: 0;
+  border-radius: 50%;
+}
+
+.q-tab {
+  text-transform: none;
+}
+
+.q-drawer {
+  background: var(--ff-surface);
+}
 
 /* A cor do sabor vem do dado e vai em style. Sem cor, fica só a borda. */
 .flavor-dot {

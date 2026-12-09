@@ -14,9 +14,9 @@ test('E7: cupom divulgado no admin, aplicado na loja e visto no painel (V15)', a
     await page.getByLabel('E-mail').fill('dono@forno-alto.test');
     await page.getByLabel('Senha').fill(PASSWORD);
     await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page.getByRole('heading', { name: 'Unidades' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
 
-    await page.getByRole('link', { name: 'Cupons' }).click();
+    await page.getByRole('link', { name: 'Promoções' }).click();
     await expect(page.getByRole('heading', { name: 'Cupons' })).toBeVisible();
     await page.getByRole('button', { name: 'Novo cupom' }).click();
     await page.getByLabel('Código').fill('E2E10');

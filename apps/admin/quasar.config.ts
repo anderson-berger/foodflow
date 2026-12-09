@@ -3,8 +3,8 @@ import { defineConfig } from '#q-app';
 
 export default defineConfig(() => ({
   boot: ['api'],
-  css: ['app.css'],
-  extras: ['roboto-font', 'material-icons'],
+  css: ['fonts.css', 'app.css'],
+  extras: ['material-icons'],
   build: {
     typescript: { strict: true, vueShim: true },
     // Rotas sem '#': o servidor devolve o index.html nelas (CloudFront e e2e/serve.ts).
@@ -23,7 +23,19 @@ export default defineConfig(() => ({
     },
   },
   framework: {
-    config: {},
+    config: {
+      // Cores do admin (spec 009): sóbrio, com um azul de destaque.
+      brand: {
+        primary: '#2742C9',
+        secondary: '#5E5E58',
+        accent: '#2742C9',
+        dark: '#1A1A18',
+        positive: '#1E7A46',
+        negative: '#B42318',
+        info: '#2742C9',
+        warning: '#C2410C',
+      },
+    },
     lang: 'pt-BR',
     plugins: [],
   },

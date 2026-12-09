@@ -206,6 +206,12 @@ As 130 a 133 saíram do estudo ([`specs/008/estudo.md`](specs/008/estudo.md), se
 | 142 | Um cupom divulgado por vez: divulgar outro tira o anterior na mesma transação. A faixa só aparece se o cupom valer agora (07/12/2026) | Aceita | — |
 | 143 | A coluna `date` do Postgres volta como string `YYYY-MM-DD`: o `kysely-codegen` roda com `--date-parser string`, e a API registra o parser do `pg` para o tipo `date`. Sem isso, a data vira `Date` à meia-noite e pode escorregar um dia (07/12/2026, `cupons/api-admin`) | Aceita | — |
 
+## Spec 009 — Admin organizado
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 144 | O admin do restaurante é reorganizado por tarefa: menu Início · Pedidos · Cardápio · Promoções · Loja, Início com roteiro de implantação e depois a operação, horários, entrega, pagamento e dados movidos de Unidades para Loja, e visual próprio (DM Sans, azul `#2742C9`). Vira a spec 009, no fim do Marco 2; o admin da plataforma, os clientes e relatórios e a fidelidade andam um número (010, 011 e 012). Sem mudança na API: o roteiro sai das chamadas que já existem. Por escolha do usuário, vai numa branch só, sem as tarefas separadas da decisão 98 (09/12/2026) | Aceita | — |
+
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |

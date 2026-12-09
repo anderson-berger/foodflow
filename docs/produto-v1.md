@@ -72,16 +72,16 @@ Coluna "Hoje": o que já está na `main` em 02/12/2026.
 
 | Item | O que a v1 tem | Hoje |
 |---|---|---|
-| **Painel de pedidos** | Pedidos por status, alerta sonoro e notificação do navegador, aceitar (com tempo) ou recusar (com motivo), avançar status, detalhe completo, imprimir comanda | Não existe |
+| **Painel de pedidos** | Pedidos por status, alerta sonoro e notificação do navegador, aceitar (com tempo) ou recusar (com motivo), avançar status, detalhe completo, imprimir comanda | Pronto, menos a comanda (spec 006) |
 | Cardápio de pizza | Tamanhos, sabores, faixas, bordas, adicionais, regras | **Pronto** (spec 001) |
-| Cardápio geral | Categorias, produtos, variações, adicionais, ordem, pausar item | Não existe |
-| Cupons e promoções | Ver H3 | Não existe |
+| Cardápio geral | Categorias, produtos, variações, adicionais, ordem, pausar item | **Pronto** (spec 004) |
+| Cupons e promoções | Ver H3 | **Pronto** (spec 008) |
 | Fidelidade | Percentual do cashback, produtos que rendem, saldo de cada cliente (H10) | Não existe |
-| Entrega | Taxa fixa ou por bairro, à escolha do restaurante; retirada ligada ou desligada (H4) | Não existe |
-| Horários | Por dia da semana; pausar a loja na hora (ex.: forno cheio) | Não existe |
-| Pagamento | Formas aceitas e a chave Pix | Não existe |
+| Entrega | Taxa fixa ou por bairro, à escolha do restaurante; retirada ligada ou desligada (H4) | **Pronto** (spec 005) |
+| Horários | Por dia da semana; pausar a loja na hora (ex.: forno cheio) | **Pronto** (spec 005) |
+| Pagamento | Formas aceitas e a chave Pix | **Pronto** (spec 005) |
 | Dados da loja | Nome, telefone, endereço, tempo estimado padrão, pedido mínimo | Parcial |
-| Aparência | Logo, capa, fotos e tema por tokens | Não existe |
+| Aparência | Logo, capa, fotos e tema por tokens | **Pronto** (spec 007) |
 | Unidades | Cadastro | **Pronto** (spec 000) |
 | Clientes | Lista por telefone, com os pedidos de cada um | Não existe |
 | Relatórios | Histórico de pedidos com filtro; vendas por dia, ticket médio, mais vendidos | Não existe |

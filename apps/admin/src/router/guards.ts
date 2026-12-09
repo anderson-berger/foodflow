@@ -6,7 +6,7 @@ import type { useSessionStore } from '../stores/session';
 
 declare module 'vue-router' {
   interface RouteMeta {
-    /** Sem ela, a rota volta para a lista de unidades. */
+    /** Sem ela, a rota volta para o Início. */
     permission?: Permission;
   }
 }
@@ -26,10 +26,10 @@ export function createSessionGuard(session: Session) {
     const { me } = session;
     if (!me) return path === '/login' ? true : '/login';
     if (!me.activeTenant) return path === '/empresa' ? true : '/empresa';
-    if (path === '/login') return '/unidades';
+    if (path === '/login') return '/inicio';
     // A escolha só aparece para quem tem mais de uma empresa.
-    if (path === '/empresa' && session.memberships.length <= 1) return '/unidades';
-    if (meta.permission && !session.can(meta.permission)) return '/unidades';
+    if (path === '/empresa' && session.memberships.length <= 1) return '/inicio';
+    if (meta.permission && !session.can(meta.permission)) return '/inicio';
     return true;
   };
 }

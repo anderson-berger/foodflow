@@ -6,6 +6,8 @@ import CategoriesTab from '../tabs/CategoriesTab.vue';
 import ProductsTab from '../tabs/ProductsTab.vue';
 import { TABS, tabFrom, type TabName } from '../tabs';
 import { useProductCatalog } from '../useProductCatalog';
+import PageHeader from '../../../components/PageHeader.vue';
+import PageShell from '../../../components/PageShell.vue';
 
 const state = useProductCatalog();
 const { catalog, loading, error, notice, canManage, load } = state;
@@ -21,8 +23,8 @@ onMounted(load);
 </script>
 
 <template>
-  <q-page padding>
-    <h1 class="text-h5 q-mt-none">Cardápio de produtos</h1>
+  <PageShell>
+    <PageHeader title="Cardápio de produtos" description="Categorias, produtos e adicionais." />
 
     <q-banner v-if="notice" class="bg-orange-1 q-mb-md" role="alert">{{ notice }}</q-banner>
     <q-banner v-if="error" class="bg-red-1 text-negative q-mb-md" role="alert">
@@ -46,5 +48,5 @@ onMounted(load);
         <q-tab-panel name="adicionais"><AddonsTab :state="state" /></q-tab-panel>
       </q-tab-panels>
     </template>
-  </q-page>
+  </PageShell>
 </template>

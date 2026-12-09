@@ -8,6 +8,8 @@ import SizesTab from '../tabs/SizesTab.vue';
 import TiersTab from '../tabs/TiersTab.vue';
 import { TABS, tabFrom, type TabName } from '../tabs';
 import { usePizzaCatalog } from '../usePizzaCatalog';
+import PageHeader from '../../../components/PageHeader.vue';
+import PageShell from '../../../components/PageShell.vue';
 
 const state = usePizzaCatalog();
 const { catalog, loading, error, notice, load } = state;
@@ -23,8 +25,11 @@ onMounted(load);
 </script>
 
 <template>
-  <q-page padding>
-    <h1 class="text-h5 q-mt-none">Cardápio de pizzas</h1>
+  <PageShell>
+    <PageHeader
+      title="Cardápio de pizzas"
+      description="Tamanhos, preços, sabores e regras da montagem."
+    />
 
     <q-banner v-if="notice" class="bg-orange-1 q-mb-md" role="alert">{{ notice }}</q-banner>
     <q-banner v-if="error" class="bg-red-1 text-negative q-mb-md" role="alert">
@@ -49,5 +54,5 @@ onMounted(load);
         <q-tab-panel name="regras"><RulesTab :state="state" /></q-tab-panel>
       </q-tab-panels>
     </template>
-  </q-page>
+  </PageShell>
 </template>

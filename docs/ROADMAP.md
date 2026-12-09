@@ -1,7 +1,7 @@
 # FoodFlow — Roadmap até a v1
 
 > Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no arquivo da tarefa; aqui fica só a ordem, a dependência e o status.
-> Atualizado em: 08/12/2026, com a `loja/faixa-cupom` concluída e a `cupons/aceite` em revisão.
+> Atualizado em: 09/12/2026, com a 008 concluída e a 009 (admin organizado) em revisão.
 
 **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
 
@@ -9,7 +9,7 @@
 
 **Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). A 006a está concluída: do carrinho à página do pedido (PRs #71 a #76 e #78, com a correção #79). Da 006b, estão concluídas a `pedidos/api-painel` (PR #77), a `admin/painel-pedidos` (PR #83), a `admin/acoes-pedido` (PR #85) e a `admin/alarme-pedidos` (PR #87): o painel está completo (o roteiro manual da `admin/alarme-pedidos` está pendente com o usuário). A `pedidos/cancelamento-automatico` está concluída (PR #88). A `pedidos/comanda` segue bloqueada pela H5 (impressão), que espera a mensagem ao dono do piloto; sem ela, a `pedidos/aceite` também não começa. O arquivo de cada tarefa vai no PR da anterior (decisão 98).
 
-**Marco 2 — A loja vende** · a **007** (aparência) está concluída (PR #100). A 003b + 003c (visual Balcão) tem a spec v2 aprovada (PR #102) e 15 tarefas; concluídas a `loja/linha-de-base` e a `loja/tema` (PR #103); concluídas também a `carrinho/quantidade` (PR #104) e a `loja/fontes-icones` (PR #105); concluídas também a `loja/componentes-base` (PR #106) e a `loja/componentes-camadas` (PR #107): **a 003b está concluída**. Da 003c, estão concluídas a `loja/topo-loja` (PR #109), a `loja/montador-sabores` (PR #112), a `loja/cardapio` (PR #113) a `loja/montador-adicionais` (PR #114), a `loja/carrinho` (PR #115), a `loja/checkout` (PR #116), a `loja/produto` (PR #117) e a `loja/acompanhamento` (PR #118). A `loja/aceite-balcao` está concluída (PR #120). A `loja/desempenho-capa` está concluída (PR #122): com a capa pré-carregada, a mediana do LCP caiu de 3,76 s para 2,11 s. **A 003c está concluída.** A **008** (cupons) tem o estudo feito (decisões 130 a 133) e a [spec](specs/008-cupons.md) aprovada (PR #123; decisões 134 a 142), com 9 tarefas ([`specs/008/README.md`](specs/008/README.md)). A `cupons/contratos` (PR #124) e a `cupons/migration` (PR #125) estão concluídas. A `cupons/api-admin` está concluída (PR #126; decisão 143). A `admin/cupons` (PR #127) e a `pedidos/cupom` (PR #128) estão concluídas. A `admin/desconto-pedido` e a `loja/cupom-checkout` estão concluídas (PR #130). A `loja/faixa-cupom` está concluída (PR #131). A `cupons/aceite`, a última da 008, está em revisão. A 003c segue sem as telas do Claude Design (decisão 124).
+**Marco 2 — A loja vende** · a **007** (aparência) está concluída (PR #100). A 003b + 003c (visual Balcão) tem a spec v2 aprovada (PR #102) e 15 tarefas; concluídas a `loja/linha-de-base` e a `loja/tema` (PR #103); concluídas também a `carrinho/quantidade` (PR #104) e a `loja/fontes-icones` (PR #105); concluídas também a `loja/componentes-base` (PR #106) e a `loja/componentes-camadas` (PR #107): **a 003b está concluída**. Da 003c, estão concluídas a `loja/topo-loja` (PR #109), a `loja/montador-sabores` (PR #112), a `loja/cardapio` (PR #113) a `loja/montador-adicionais` (PR #114), a `loja/carrinho` (PR #115), a `loja/checkout` (PR #116), a `loja/produto` (PR #117) e a `loja/acompanhamento` (PR #118). A `loja/aceite-balcao` está concluída (PR #120). A `loja/desempenho-capa` está concluída (PR #122): com a capa pré-carregada, a mediana do LCP caiu de 3,76 s para 2,11 s. **A 003c está concluída.** A **008** (cupons) tem o estudo feito (decisões 130 a 133) e a [spec](specs/008-cupons.md) aprovada (PR #123; decisões 134 a 142), com 9 tarefas ([`specs/008/README.md`](specs/008/README.md)). A `cupons/contratos` (PR #124) e a `cupons/migration` (PR #125) estão concluídas. A `cupons/api-admin` está concluída (PR #126; decisão 143). A `admin/cupons` (PR #127) e a `pedidos/cupom` (PR #128) estão concluídas. A `admin/desconto-pedido` e a `loja/cupom-checkout` estão concluídas (PR #130). A `loja/faixa-cupom` está concluída (PR #131). A `cupons/aceite` está concluída (PR #132): **a 008 está concluída**. A **009** (admin organizado; decisão 144) está em revisão, numa branch só ([spec](specs/009-admin-organizado.md)). A 003c segue sem as telas do Claude Design (decisão 124).
 
 Risco à vista: a **H1** está assumida, não respondida. Se vier "depende", a decisão entre integrar e trocar de piloto é tomada antes do Marco 2 (`produto-v1.md`, H1).
 
@@ -196,9 +196,13 @@ Spec aprovada em 07/12/2026 (PR #123). Uma tarefa é liberada quando a spec est�
 | 6 | [`loja/cupom-checkout`](specs/008/loja-cupom-checkout.md) | loja | 4 | Sonnet | | **Concluída (PR #130)** |
 | 7 | [`admin/desconto-pedido`](specs/008/admin-desconto-pedido.md) | admin | 4 | Haiku ou Sonnet | | **Concluída (PR #130)** |
 | 8 | [`loja/faixa-cupom`](specs/008/loja-faixa-cupom.md) | loja | 6 | Sonnet | | **Concluída (PR #131)** |
-| 9 | [`cupons/aceite`](specs/008/cupons-aceite.md) | cupons | 5, 7, 8 | Sonnet | ✔ | Em revisão |
+| 9 | [`cupons/aceite`](specs/008/cupons-aceite.md) | cupons | 5, 7, 8 | Sonnet | ✔ | **Concluída (PR #132)** |
 
 **A 008 termina quando:** os critérios da seção 12 da spec passam.
+
+### 009 — Admin organizado · [spec](specs/009-admin-organizado.md)
+
+Uma branch só, em três fases (decisão 144): tema e navegação, telas de Loja, Início e padrão nas telas. **Em revisão.**
 
 **Reunião de venda** no fim do Marco 2.
 
@@ -208,9 +212,9 @@ Spec aprovada em 07/12/2026 (PR #123). Uma tarefa é liberada quando a spec est�
 
 | Ordem | Spec | Entrega | Status |
 |---|---|---|---|
-| 9 | **009** — Admin da plataforma | Cadastrar restaurantes, primeiro usuário, plano, modelo da loja, ativar e suspender, situação de cada cliente | Não especificada |
-| 10 | **010** — Clientes e relatórios | Clientes com histórico; histórico de pedidos com filtro, vendas por dia, ticket médio, mais vendidos; repetir pedido na loja (H6) | Não especificada |
-| 11 | **011** — Fidelidade (cashback) | Regra no admin, saldo por telefone, uso do saldo com código por SMS (H10) | Não especificada |
+| 9 | **010** — Admin da plataforma | Cadastrar restaurantes, primeiro usuário, plano, modelo da loja, ativar e suspender, situação de cada cliente | Não especificada |
+| 10 | **011** — Clientes e relatórios | Clientes com histórico; histórico de pedidos com filtro, vendas por dia, ticket médio, mais vendidos; repetir pedido na loja (H6) | Não especificada |
+| 11 | **012** — Fidelidade (cashback) | Regra no admin, saldo por telefone, uso do saldo com código por SMS (H10) | Não especificada |
 | 12 | **002** — Hardening de sessão e isolamento | 4 tarefas independentes ([README](specs/002/README.md)) | Especificada, com tarefas · não iniciada |
 | 13 | **Prontidão para prod** | Deploy de prod (000-T16), preview do link com a marca, termos e privacidade (LGPD), backup, monitoramento e alerta de erro, equipe (dono e atendente) | Não especificada |
 | 14 | **Implantação do piloto** | Cadastro do cardápio real, treino do atendente, uma noite acompanhada de perto | — |

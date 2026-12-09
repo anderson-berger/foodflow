@@ -5,6 +5,9 @@ import { formatCents } from '../../pizza-catalog/money';
 import CouponDialog from '../components/CouponDialog.vue';
 import { discountText, SITUATION_LABEL, usesText, validityText } from '../coupon-text';
 import { useCoupons } from '../useCoupons';
+import PageHeader from '../../../components/PageHeader.vue';
+import PageShell from '../../../components/PageShell.vue';
+import EmptyState from '../../../components/EmptyState.vue';
 
 const state = useCoupons();
 const { coupons, loading, saving, error, load, setActive, archive } = state;
@@ -34,11 +37,12 @@ onMounted(load);
 </script>
 
 <template>
-  <q-page padding>
-    <div class="row items-center q-mb-md">
-      <h1 class="text-h5 q-my-none col">Cupons</h1>
-      <q-btn color="primary" icon="add" label="Novo cupom" @click="openDialog(null)" />
-    </div>
+  <PageShell>
+    <PageHeader title="Cupons" description="Descontos com validade e limite de uso.">
+      <template v-if="coupons.length > 0" #actions>
+        <q-btn color="primary" icon="add" label="Novo cupom" @click="openDialog(null)" />
+      </template>
+    </PageHeader>
 
     <q-banner v-if="error && !dialogOpen" class="bg-red-1 text-negative q-mb-md" role="alert">
       {{ error }}
@@ -48,7 +52,14 @@ onMounted(load);
     </q-banner>
 
     <q-linear-progress v-if="loading" indeterminate />
-    <p v-else-if="coupons.length === 0 && !error">Nenhum cupom ainda</p>
+    <EmptyState
+      v-else-if="coupons.length === 0 && !error"
+      icon="sell"
+      title="Crie o seu primeiro cupom"
+      text="Um cupom dá um desconto em porcentagem ou em reais, com validade e limite de uso. Você pode divulgar um cupom numa faixa no topo da loja."
+    >
+      <q-btn color="primary" label="Criar cupom" @click="openDialog(null)" />
+    </EmptyState>
 
     <q-markup-table v-if="coupons.length > 0" flat bordered>
       <thead>
@@ -130,5 +141,5 @@ onMounted(load);
         </q-card-actions>
       </q-card>
     </q-dialog>
-  </q-page>
+  </PageShell>
 </template>

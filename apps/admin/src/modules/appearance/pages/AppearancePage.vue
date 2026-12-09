@@ -3,6 +3,8 @@ import { BACKGROUNDS, FONTS, PRIMARY_COLORS, RADII, type ThemeTokens } from '@fo
 import { computed, onMounted, ref, watch } from 'vue';
 import ImageSlot from '../../../images/ImageSlot.vue';
 import { useAppearance } from '../useAppearance';
+import PageHeader from '../../../components/PageHeader.vue';
+import PageShell from '../../../components/PageShell.vue';
 
 const {
   appearance,
@@ -42,8 +44,12 @@ onMounted(load);
 </script>
 
 <template>
-  <q-page padding>
-    <h1 class="text-h5 q-mt-none">Aparência</h1>
+  <PageShell narrow>
+    <PageHeader
+      eyebrow="Loja"
+      title="Aparência"
+      description="Logo, capa e cores da sua loja online."
+    />
 
     <q-banner v-if="notice" class="bg-orange-1 q-mb-md" role="alert">{{ notice }}</q-banner>
     <q-banner v-if="error" class="bg-red-1 text-negative q-mb-md" role="alert">
@@ -185,7 +191,7 @@ onMounted(load);
         @click="saveTheme(draft)"
       />
     </template>
-  </q-page>
+  </PageShell>
 </template>
 
 <style scoped>

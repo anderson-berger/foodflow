@@ -30,7 +30,7 @@ async function submit() {
       return;
     }
     // Com uma empresa só, a API já a deixa ativa.
-    await router.push(session.me?.activeTenant ? '/unidades' : '/empresa');
+    await router.push(session.me?.activeTenant ? '/inicio' : '/empresa');
   } catch (error) {
     failure.value = loginErrorMessage(error);
   } finally {

@@ -3,6 +3,8 @@ import type { SoldOutMode } from '@foodflow/contracts';
 import { computed, onMounted, ref } from 'vue';
 import { availabilityLabel, filterRows, groupBySection } from '../availability';
 import { useAvailability } from '../useAvailability';
+import PageHeader from '../../../components/PageHeader.vue';
+import PageShell from '../../../components/PageShell.vue';
 
 const {
   settings,
@@ -33,8 +35,8 @@ onMounted(load);
 </script>
 
 <template>
-  <q-page padding>
-    <h1 class="text-h5 q-mt-none">Disponibilidade</h1>
+  <PageShell>
+    <PageHeader title="Disponibilidade" description="Ligue e desligue itens só por hoje." />
 
     <q-banner v-if="notice" class="bg-orange-1 q-mb-md" role="alert">{{ notice }}</q-banner>
     <q-banner v-if="error" class="bg-red-1 text-negative q-mb-md" role="alert">
@@ -94,5 +96,5 @@ onMounted(load);
         </q-list>
       </section>
     </template>
-  </q-page>
+  </PageShell>
 </template>

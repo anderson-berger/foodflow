@@ -1,0 +1,52 @@
+// Menu do admin: grupos, ordem e itens escondidos sem permissão.
+import { ROLE_PERMISSIONS, type Permission, type Role } from '@foodflow/contracts';
+import { describe, expect, it } from 'vitest';
+import { visibleMenu } from '../layouts/menu';
+
+const canAs = (role: Role) => (permission: Permission) =>
+  ROLE_PERMISSIONS[role].includes(permission);
+
+const labels = (role: Role) => visibleMenu(canAs(role)).map((group) => group.label);
+
+describe('menu', () => {
+  it('o dono vê os cinco grupos, na ordem', () => {
+    expect(labels('owner')).toEqual(['Início', 'Pedidos', 'Cardápio', 'Promoções', 'Loja']);
+  });
+
+  it('Loja é um grupo com os subitens e abre nas rotas /loja', () => {
+    const loja = visibleMenu(canAs('owner')).find((group) => group.label === 'Loja');
+
+    expect(loja?.prefix).toBe('/loja');
+    expect(loja?.children?.map((child) => child.to)).toEqual([
+      '/loja/dados',
+      '/loja/horarios',
+      '/loja/entrega',
+      '/loja/pagamento',
+      '/loja/aparencia',
+      '/loja/unidades',
+    ]);
+  });
+
+  it('o Início aparece para todo mundo', () => {
+    expect(labels('attendant')).toContain('Início');
+  });
+
+  it('nenhum item aparece sem a permissão dele', () => {
+    const nothing = () => false;
+
+    expect(visibleMenu(nothing).map((group) => group.label)).toEqual(['Início']);
+  });
+
+  it('as telas da unidade pedem units.update, como as abas de antes', () => {
+    const readOnly = (permission: Permission) => permission === 'units.read';
+    const canEdit = (permission: Permission) =>
+      permission === 'units.read' || permission === 'units.update';
+    const children = (can: (permission: Permission) => boolean) =>
+      visibleMenu(can)
+        .find((group) => group.label === 'Loja')
+        ?.children?.map((child) => child.label);
+
+    expect(children(readOnly)).toEqual(['Unidades']);
+    expect(children(canEdit)).toEqual(['Dados', 'Horários', 'Entrega', 'Pagamento', 'Unidades']);
+  });
+});
