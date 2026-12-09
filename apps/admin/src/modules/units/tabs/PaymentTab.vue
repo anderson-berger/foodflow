@@ -1,11 +1,20 @@
 <script setup lang="ts">
+// Pagamento (spec 009b): um cartão por forma e um Salvar só, na barra presa no rodapé.
 import { copyToClipboard } from 'quasar';
-import { ref } from 'vue';
-import { PAYMENT_LABELS, PIX_KEY_TYPES } from '../settings-form';
+import { computed, ref } from 'vue';
+import LeaveDialog from '../../../components/LeaveDialog.vue';
+import FfButton from '../../../components/ui/FfButton.vue';
+import FfCard from '../../../components/ui/FfCard.vue';
+import FfField from '../../../components/ui/FfField.vue';
+import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
+import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
+import { useLeaveGuard } from '../../../composables/useLeaveGuard';
+import { settingsDirty } from '../delivery-form';
+import { PAYMENT_LABELS, PIX_KEY_TYPES, toSettingsForm } from '../settings-form';
 import type { UnitOperationState } from '../useUnitOperation';
 
 const props = defineProps<{ unitId: string; state: UnitOperationState }>();
-const { form, preview, saving, canManage, saveSettings, previewPix } = props.state;
+const { operation, form, preview, saving, canManage, saveSettings, previewPix } = props.state;
 
 const copied = ref(false);
 
@@ -18,71 +27,125 @@ async function generate() {
   copied.value = false;
   await previewPix();
 }
+
+const dirty = computed(() =>
+  operation.value && canManage.value ? settingsDirty(operation.value.settings, form) : false,
+);
+const { leaveOpen, answer } = useLeaveGuard(dirty);
+
+function discard() {
+  if (operation.value) Object.assign(form, toSettingsForm(operation.value.settings));
+}
+
+const HELP: Record<(typeof PAYMENT_LABELS)[number]['key'], string> = {
+  cash: 'O cliente paga na entrega ou na retirada.',
+  pix: 'O cliente paga pelo app do banco.',
+  credit: 'Maquininha na entrega ou na retirada.',
+  debit: 'Maquininha na entrega ou na retirada.',
+  mealVoucher: 'Maquininha na entrega ou na retirada.',
+};
 </script>
 
 <template>
-  <div style="max-width: 640px">
-    <q-form class="column q-gutter-y-sm" @submit="saveSettings">
-      <h2 class="text-subtitle1 q-mt-none q-mb-none">Formas de pagamento</h2>
-      <q-toggle
+  <div>
+    <FfCard
+      title="Formas de pagamento"
+      description="As formas que o cliente pode escolher ao fechar o pedido."
+    >
+      <FfSwitchRow
         v-for="payment in PAYMENT_LABELS"
         :key="payment.key"
         v-model="form.payments[payment.key]"
-        :label="payment.label"
+        :title="payment.label"
+        :help="HELP[payment.key]"
         :disable="!canManage"
       />
+    </FfCard>
 
-      <template v-if="form.payments.pix">
-        <h2 class="text-subtitle1 q-mb-none">Chave Pix</h2>
-        <q-select
-          v-model="form.pix.keyType"
-          :options="PIX_KEY_TYPES"
-          label="Tipo de chave"
-          emit-value
-          map-options
-          :disable="!canManage"
-        />
-        <q-input v-model="form.pix.key" label="Chave Pix" maxlength="77" :disable="!canManage" />
-        <q-input
+    <FfCard
+      v-if="form.payments.pix"
+      title="Chave Pix"
+      description="Para onde o dinheiro do Pix vai."
+    >
+      <div class="pay__grid">
+        <FfField label="Tipo de chave">
+          <template #default="{ id }">
+            <q-select
+              v-model="form.pix.keyType"
+              :for="id"
+              :options="PIX_KEY_TYPES"
+              emit-value
+              map-options
+              outlined
+              :disable="!canManage"
+            />
+          </template>
+        </FfField>
+        <FfField v-model="form.pix.key" label="Chave Pix" :disable="!canManage" />
+        <FfField
           v-model="form.pix.merchantName"
           label="Nome do recebedor"
-          hint="Até 25 caracteres"
-          maxlength="25"
+          help="Até 25 caracteres"
           :disable="!canManage"
         />
-        <q-input
+        <FfField
           v-model="form.pix.merchantCity"
           label="Cidade do recebedor"
-          hint="Até 15 caracteres"
-          maxlength="15"
+          help="Até 15 caracteres"
           :disable="!canManage"
         />
-      </template>
-
-      <div v-if="canManage" class="row">
-        <q-btn type="submit" color="primary" label="Salvar" :loading="saving" />
       </div>
-    </q-form>
+    </FfCard>
 
-    <section v-if="form.payments.pix && canManage" class="q-mt-lg">
-      <h2 class="text-subtitle1 q-mt-none q-mb-sm">Como o cliente vai ver</h2>
-      <p class="text-caption">
-        Gera o "copia e cola" de R$ 1,00 com a chave gravada. Cole no app do banco para testar. Se
-        mudou a chave, salve antes.
-      </p>
-      <q-btn outline label="Gerar prévia de R$ 1,00" @click="generate" />
-      <div v-if="preview" class="row items-center q-gutter-sm q-mt-sm">
-        <q-input
-          :model-value="preview"
-          readonly
-          outlined
-          dense
-          label="Pix copia e cola"
-          class="col"
-        />
-        <q-btn outline label="Copiar" @click="copy" />
+    <FfCard
+      v-if="form.payments.pix && canManage"
+      title="Como o cliente vai ver"
+      description="Gera o “copia e cola” de R$ 1,00 com a chave gravada. Cole no app do banco para testar. Se mudou a chave, salve antes."
+    >
+      <div>
+        <FfButton variant="secondary" label="Gerar prévia de R$ 1,00" @click="generate" />
+      </div>
+      <div v-if="preview" class="pay__preview">
+        <FfField label="Pix copia e cola">
+          <template #default="{ id }">
+            <q-input :model-value="preview" :for="id" readonly outlined />
+          </template>
+        </FfField>
+        <FfButton variant="secondary" label="Copiar" @click="copy" />
         <span v-if="copied" role="status">Copiado.</span>
       </div>
-    </section>
+    </FfCard>
+
+    <FfSaveBar
+      v-if="canManage"
+      :dirty="dirty"
+      :saving="saving"
+      @save="saveSettings"
+      @discard="discard"
+    />
+
+    <LeaveDialog v-model="leaveOpen" @answer="answer" />
   </div>
 </template>
+
+<style scoped>
+.pay__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pay__preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: end;
+}
+
+@media (max-width: 599px) {
+  .pay__grid,
+  .pay__preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

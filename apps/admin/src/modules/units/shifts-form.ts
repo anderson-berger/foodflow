@@ -67,3 +67,16 @@ export function isAllDay(row: ShiftRow): boolean {
   const opens = toMinutes(row.opens);
   return opens !== null && opens === toMinutes(row.closes);
 }
+
+/** A semana editada difere da gravada? */
+export function weekDirty(saved: Shift[], week: WeekForm): boolean {
+  return JSON.stringify(week) !== JSON.stringify(toWeekForm(saved));
+}
+
+/** Liga o dia (com um turno vazio para preencher) ou desliga (limpa os turnos). */
+export function setDayOpen(week: WeekForm, day: number, open: boolean): void {
+  const rows = week[day];
+  if (!rows) return;
+  if (!open) rows.splice(0, rows.length);
+  else if (rows.length === 0) rows.push({ opens: '', closes: '' });
+}
