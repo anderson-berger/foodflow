@@ -455,6 +455,8 @@ O caminho é `/foodflow/<stage>/<NOME>`, em que `<stage>` é `stage` ou `prod`.
 
 A API também usa `APP_ENV`, `SESSION_COOKIE_SECURE`, `STORE_BASE_DOMAIN` e `ADMIN_URL` (a origem do admin, que monta o link de primeiro acesso). Eles não são segredos nem ficam no SSM: a T15b os define nos parâmetros do Serverless.
 
+**Pendência (plataforma):** quando o domínio da plataforma sair (decisão 147, fora do `STORE_BASE_DOMAIN`), a origem dele entra no `ALLOWED_ORIGINS` com o valor `platform`, e na CSP do ambiente. Até lá, o `apps/platform` só roda em `http://127.0.0.1:9100`.
+
 **Como conferir:** entrando em cada conta pelo portal, abra o **CloudShell** em `sa-east-1` e rode (com `stage` ou `prod`). O comando mostra nomes e tipos, **sem os valores**:
 
 ```bash

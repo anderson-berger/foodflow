@@ -1,7 +1,7 @@
 // Sobe o ambiente local com um comando só: npm run dev
 // 1. migrations do banco; 2. dev:seed (não faz nada se os dados já existirem);
-// 3. API, loja e admin no mesmo terminal, cada linha com o nome de quem a escreveu.
-// Ctrl+C encerra os três; se um deles cair, os outros também são encerrados.
+// 3. API, loja, admin e plataforma no mesmo terminal, cada linha com o nome de quem a escreveu.
+// Ctrl+C encerra todos; se um deles cair, os outros também são encerrados.
 // Antes de tudo, confere se as portas estão livres: a API roda com tsx watch, que fica
 // vivo mesmo quando ela cai por porta ocupada, e o terminal pareceria normal.
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -11,6 +11,7 @@ const SERVERS = [
   { name: 'api', color: 36, workspace: '@foodflow/api', port: 3000 },
   { name: 'loja', color: 35, workspace: '@foodflow/loja', port: 9002 },
   { name: 'admin', color: 33, workspace: '@foodflow/admin', port: 9000 },
+  { name: 'platform', color: 32, workspace: '@foodflow/platform', port: 9100 },
 ];
 
 const WIDTH = Math.max(...SERVERS.map(({ name }) => name.length));

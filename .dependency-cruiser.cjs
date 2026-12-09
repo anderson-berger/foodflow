@@ -16,7 +16,7 @@ module.exports = {
       severity: 'error',
       from: { path: '^apps/([^/]+)/' },
       to: {
-        path: '^apps/|^@foodflow/(api|admin|loja)(/|$)',
+        path: '^apps/|^@foodflow/(api|admin|loja|platform)(/|$)',
         pathNot: '^apps/$1/|^@foodflow/$1(/|$)',
       },
     },
@@ -132,9 +132,9 @@ module.exports = {
     },
     {
       name: 'frontends-no-backend',
-      comment: 'Os fronts (admin e todo apps/loja*) não importam o banco nem a API.',
+      comment: 'Os fronts (admin, platform e todo apps/loja*) não importam o banco nem a API.',
       severity: 'error',
-      from: { path: '^apps/(admin|loja[^/]*)/' },
+      from: { path: '^apps/(admin|platform|loja[^/]*)/' },
       // O prefixo ../ aparece nas fixtures do teste, que resolvem para o pacote real.
       to: { path: '^(\\.\\./)*(packages/db|apps/api)/|^@foodflow/(db|api)(/|$)' },
     },

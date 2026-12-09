@@ -1,0 +1,18 @@
+// Texto de um erro para a tela.
+import { ApiError } from '@foodflow/api-client';
+
+export const errorMessage = (error: unknown): string =>
+  error instanceof ApiError
+    ? `${error.message}.`
+    : // Falha de rede chega como o erro do próprio fetch.
+      'Não foi possível falar com o servidor. Tente de novo.';
+
+const LOGIN_MESSAGES: Partial<Record<ApiError['code'], string>> = {
+  invalid_credentials: 'E-mail ou senha incorretos.',
+  too_many_attempts: 'Muitas tentativas. Tente de novo em alguns minutos.',
+};
+
+export const loginErrorMessage = (error: unknown): string =>
+  (error instanceof ApiError ? LOGIN_MESSAGES[error.code] : undefined) ?? errorMessage(error);
+
+export const SESSION_EXPIRED_MESSAGE = 'Sessão expirada. Entre de novo.';
