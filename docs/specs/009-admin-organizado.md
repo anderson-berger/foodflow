@@ -1,6 +1,6 @@
 # 009 — Admin organizado
 
-Status: em execução, numa branch só (`feat/admin-organizado`), por escolha do usuário em 09/12/2026 (decisão 144). Maquete aprovada: https://claude.ai/artifact/Cftedvt2aKqrzTXMXL7zRb
+Status: concluída (PR #133), numa branch só (`feat/admin-organizado`), por escolha do usuário em 09/12/2026 (decisão 144). Maquete aprovada: https://claude.ai/artifact/Cftedvt2aKqrzTXMXL7zRb
 
 ## Como funciona
 
