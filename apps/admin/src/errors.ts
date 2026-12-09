@@ -16,4 +16,6 @@ export const loginErrorMessage = (error: unknown): string =>
   (error instanceof ApiError ? LOGIN_MESSAGES[error.code] : undefined) ?? errorMessage(error);
 
 export const NO_COMPANY_MESSAGE = 'Sua conta não tem acesso a nenhuma empresa.';
+export const PASSWORD_SET_MESSAGE = 'Senha definida. Entre com o seu e-mail e a senha nova.';
+export const INVITE_INVALID_MESSAGE = 'Este link não vale mais. Peça um novo ao suporte.';
 export const SESSION_EXPIRED_MESSAGE = 'Sessão expirada. Entre de novo.';

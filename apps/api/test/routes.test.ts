@@ -9,6 +9,7 @@ const key = (method: string, path: string) => `${method.toUpperCase()} ${path}`;
 const MIDDLEWARE_PATHS = [
   '/api/*',
   '/api/auth/*',
+  '/api/auth/invite/*',
   '/api/auth/login',
   '/api/auth/logout',
   '/api/auth/me',
