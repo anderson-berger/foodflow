@@ -19,7 +19,12 @@ onMounted(() => void store.load());
 
 <template>
   <PageShell narrow>
-    <PageHeader eyebrow="Loja" :title="title" :description="description">
+    <PageHeader
+      class="store-screen__header"
+      eyebrow="Loja"
+      :title="title"
+      :description="description"
+    >
       <template v-if="store.showSelector" #actions>
         <FfField label="Unidade" class="store-screen__unit">
           <template #default="{ id }">
@@ -64,6 +69,10 @@ onMounted(() => void store.load());
 }
 
 @media (max-width: 599px) {
+  .store-screen__header :deep(.page-header__actions) {
+    width: 100%;
+  }
+
   .store-screen__unit {
     width: 100%;
   }
