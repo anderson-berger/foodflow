@@ -24,15 +24,15 @@ export default defineConfig(() => ({
   },
   framework: {
     config: {
-      // Cores do admin (spec 009): sóbrio, com um azul de destaque.
+      // A cor principal é a do DEFAULT_THEME; o store do tema troca em tempo de execução (spec 009b).
       brand: {
-        primary: '#2742C9',
+        primary: '#1E6B47',
         secondary: '#5E5E58',
-        accent: '#2742C9',
+        accent: '#1E6B47',
         dark: '#1A1A18',
         positive: '#1E7A46',
         negative: '#B42318',
-        info: '#2742C9',
+        info: '#1E6B47',
         warning: '#C2410C',
       },
     },

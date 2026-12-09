@@ -5,7 +5,7 @@ defineProps<{ icon: string; title: string; text?: string }>();
 
 <template>
   <div class="empty-state">
-    <q-icon :name="icon" size="40px" color="grey-6" />
+    <span class="empty-state__icon"><q-icon :name="icon" size="32px" /></span>
     <h2 class="empty-state__title">{{ title }}</h2>
     <p v-if="text" class="empty-state__text">{{ text }}</p>
     <div v-if="$slots.default" class="empty-state__action"><slot /></div>
@@ -17,20 +17,32 @@ defineProps<{ icon: string; title: string; text?: string }>();
   padding: 40px 24px;
   text-align: center;
   background: var(--ff-surface);
-  border: 1px solid var(--ff-border);
-  border-radius: var(--ff-radius);
+  border-radius: var(--ff-radius-card);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.empty-state__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  color: var(--ff-primary);
+  background: var(--ff-primary-soft);
+  border-radius: var(--ff-radius-option);
 }
 
 .empty-state__title {
   margin: 12px 0 0;
-  font-size: 18px;
+  font-family: var(--ff-font-display);
+  font-size: 20px;
   font-weight: 700;
 }
 
 .empty-state__text {
   max-width: 440px;
   margin: 8px auto 0;
-  color: var(--ff-text-secondary);
+  color: var(--ff-text-3);
 }
 
 .empty-state__action {

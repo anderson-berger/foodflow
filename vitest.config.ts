@@ -69,6 +69,10 @@ export default defineConfig({
         },
       },
       {
+        // Os testes do kit montam componentes: compilam .vue e pedem o DOM por arquivo
+        // (`// @vitest-environment happy-dom`). Os demais ficam em node.
+        plugins: [vue({ template: { transformAssetUrls } }), quasar()],
+        resolve: { alias: [{ find: /^quasar$/, replacement: 'quasar/dist/quasar.client.js' }] },
         test: {
           name: 'admin',
           root: 'apps/admin',

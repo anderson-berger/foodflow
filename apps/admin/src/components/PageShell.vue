@@ -17,16 +17,16 @@ defineProps<{ narrow?: boolean; full?: boolean }>();
 
 <style scoped>
 .page-shell {
-  padding: 32px 40px;
+  padding: 40px 40px 32px;
 }
 
 .page-shell__content {
-  max-width: 1040px;
+  max-width: 1120px;
   margin: 0 auto;
 }
 
 .page-shell__content--narrow {
-  max-width: 760px;
+  max-width: 800px;
 }
 
 .page-shell__content--full {
@@ -35,7 +35,7 @@ defineProps<{ narrow?: boolean; full?: boolean }>();
 
 @media (max-width: 599px) {
   .page-shell {
-    padding: 20px 16px;
+    padding: 20px 16px 16px;
   }
 }
 </style>

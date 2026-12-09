@@ -1,18 +1,30 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { errorMessage } from '../errors';
 import { useSessionStore } from '../stores/session';
+import { useThemeStore } from '../stores/theme';
 import { visibleMenu } from './menu';
 
 const router = useRouter();
 const route = useRoute();
 const session = useSessionStore();
+const theme = useThemeStore();
 
 const drawer = ref(false);
+/** Logo que não carrega cai na inicial do nome. */
+const logoBroken = ref(false);
 const error = ref<string | null>(null);
 
 const menu = computed(() => visibleMenu(session.can));
+const tenantName = computed(() => session.me?.activeTenant?.name ?? '');
+const initial = computed(() => tenantName.value.trim().charAt(0).toUpperCase() || 'F');
+
+onMounted(() => void theme.load());
+watch(
+  () => theme.logoUrl,
+  () => (logoBroken.value = false),
+);
 
 async function logout() {
   error.value = null;
@@ -37,14 +49,26 @@ function viewKey(): string {
     <q-header class="main-header lt-md">
       <q-toolbar>
         <q-btn flat round icon="menu" aria-label="Menu" @click="drawer = !drawer" />
-        <q-toolbar-title>{{ session.me?.activeTenant?.name }}</q-toolbar-title>
+        <q-toolbar-title>{{ tenantName }}</q-toolbar-title>
       </q-toolbar>
     </q-header>
 
-    <q-drawer v-model="drawer" show-if-above bordered :width="248" class="main-drawer">
+    <q-drawer v-model="drawer" show-if-above :width="264" class="main-drawer">
       <div class="column no-wrap full-height">
-        <div class="main-drawer__tenant">{{ session.me?.activeTenant?.name }}</div>
-        <q-list class="col" padding>
+        <div class="main-drawer__tenant">
+          <img
+            v-if="theme.logoUrl && !logoBroken"
+            :src="theme.logoUrl"
+            alt=""
+            class="main-drawer__logo"
+            @error="logoBroken = true"
+          />
+          <span v-else class="main-drawer__logo main-drawer__logo--initial" aria-hidden="true">
+            {{ initial }}
+          </span>
+          <span class="main-drawer__name">{{ tenantName }}</span>
+        </div>
+        <q-list class="col main-list" padding>
           <template v-for="group in menu" :key="group.label">
             <q-expansion-item
               v-if="group.children"
@@ -52,10 +76,12 @@ function viewKey(): string {
               :icon="group.icon"
               :default-opened="!!group.prefix && route.path.startsWith(group.prefix)"
               :content-inset-level="0.5"
+              class="main-group"
             >
               <q-item
                 v-for="child in group.children"
                 :key="child.to"
+                class="main-item"
                 clickable
                 :to="child.to"
                 active-class="main-item--active"
@@ -63,14 +89,20 @@ function viewKey(): string {
                 <q-item-section>{{ child.label }}</q-item-section>
               </q-item>
             </q-expansion-item>
-            <q-item v-else clickable :to="group.to" active-class="main-item--active">
+            <q-item
+              v-else
+              clickable
+              class="main-item"
+              :to="group.to"
+              active-class="main-item--active"
+            >
               <q-item-section avatar><q-icon :name="group.icon" /></q-item-section>
               <q-item-section>{{ group.label }}</q-item-section>
             </q-item>
           </template>
         </q-list>
-        <q-list padding>
-          <q-item clickable @click="logout">
+        <q-list class="main-list" padding>
+          <q-item clickable class="main-item" @click="logout">
             <q-item-section avatar><q-icon name="logout" /></q-item-section>
             <q-item-section>Sair</q-item-section>
           </q-item>
@@ -89,13 +121,55 @@ function viewKey(): string {
 .main-header {
   background: var(--ff-surface);
   color: var(--ff-text);
-  border-bottom: 1px solid var(--ff-border);
+  box-shadow: var(--ff-shadow-card);
 }
 
 .main-drawer__tenant {
-  padding: 20px 16px 8px;
-  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 20px 12px;
+}
+
+.main-drawer__logo {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
+.main-drawer__logo--initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--ff-font-display);
+  font-size: 20px;
   font-weight: 700;
+  color: var(--ff-primary);
+  background: var(--ff-primary-soft);
+}
+
+.main-drawer__name {
+  min-width: 0;
+  font-family: var(--ff-font-display);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.main-list {
+  padding-inline: 12px;
+}
+
+.main-item,
+.main-group :deep(.q-item) {
+  min-height: 48px;
+  margin-bottom: 2px;
+  font-size: 15px;
+  color: var(--ff-text-secondary);
+  border-radius: var(--ff-radius-field);
 }
 
 .main-item--active {

@@ -1,33 +1,68 @@
 <script setup lang="ts">
-import type { Neighborhood } from '@foodflow/contracts';
-import { reactive, ref, watch } from 'vue';
+// Entrega (spec 009b): cinco cartões e um Salvar só, na barra presa no rodapé.
+import { useQuasar } from 'quasar';
+import { computed, reactive, ref, watch } from 'vue';
+import { onBeforeRouteLeave } from 'vue-router';
 import { api } from '../../../boot/api';
+import FfButton from '../../../components/ui/FfButton.vue';
+import FfCard from '../../../components/ui/FfCard.vue';
+import FfField from '../../../components/ui/FfField.vue';
+import FfNotice from '../../../components/ui/FfNotice.vue';
+import FfOptionCards, { type FfOption } from '../../../components/ui/FfOptionCards.vue';
+import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
+import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
+import FfTag from '../../../components/ui/FfTag.vue';
 import { parseReais } from '../../pizza-catalog/money';
+import {
+  discardedForms,
+  failureText,
+  isDirty,
+  planSave,
+  runSteps,
+  type NeighborhoodRows,
+  type SaveStep,
+} from '../delivery-form';
 import {
   AUTO_CANCEL_OPTIONS,
   movedIds,
   neighborhoodError,
   toNeighborhoodForm,
+  toPutSettings,
   type NeighborhoodForm,
 } from '../settings-form';
 import type { UnitOperationState } from '../useUnitOperation';
 
 const props = defineProps<{ unitId: string; state: UnitOperationState }>();
-const { operation, form, saving, error, canManage, save, saveSettings } = props.state;
+const { operation, form, saving, error, canManage, save } = props.state;
+const $q = useQuasar();
+const mobile = computed(() => $q.screen.lt.sm);
 
-const MODES = [
-  { value: 'fixed', label: 'Taxa fixa' },
-  { value: 'neighborhoods', label: 'Por bairro' },
-  { value: 'off', label: 'Sem entrega' },
+const MODES: FfOption[] = [
+  { value: 'fixed', title: 'Taxa fixa', description: 'Um valor para qualquer endereço.' },
+  { value: 'neighborhoods', title: 'Por bairro', description: 'Cada bairro com a sua taxa.' },
+  { value: 'off', title: 'Não entrego', description: 'Só retirada no balcão.' },
 ];
 
-/** O que está sendo editado em cada bairro, pelo id. Recarrega quando os gravados mudam. */
-const rows = reactive<Record<string, NeighborhoodForm>>({});
+/** O que está sendo editado em cada bairro, pelo id. */
+const rows = reactive<NeighborhoodRows>({});
+/** A versão gravada de cada bairro: só o que mudou no servidor volta ao gravado. */
+const seenVersions = new Map<string, number>();
 watch(
   () => operation.value?.neighborhoods,
   (list) => {
-    for (const key of Object.keys(rows)) delete rows[key];
-    for (const row of list ?? []) rows[row.id] = toNeighborhoodForm(row);
+    const ids = new Set((list ?? []).map((row) => row.id));
+    for (const key of Object.keys(rows)) {
+      if (!ids.has(key)) {
+        delete rows[key];
+        seenVersions.delete(key);
+      }
+    }
+    for (const row of list ?? []) {
+      if (!rows[row.id] || seenVersions.get(row.id) !== row.version) {
+        rows[row.id] = toNeighborhoodForm(row);
+        seenVersions.set(row.id, row.version);
+      }
+    }
   },
   { immediate: true },
 );
@@ -35,24 +70,69 @@ watch(
 const created = reactive({ name: '', fee: '' });
 const formError = ref<string | null>(null);
 
+const dirty = computed(() =>
+  operation.value && canManage.value ? isDirty(operation.value, form, rows) : false,
+);
+
+const counts = computed(() => {
+  const list = operation.value?.neighborhoods ?? [];
+  const active = list.filter((row) => rows[row.id]?.active ?? row.active).length;
+  return `${list.length} ${list.length === 1 ? 'bairro' : 'bairros'} · ${active} ${active === 1 ? 'ativo' : 'ativos'}`;
+});
+
+async function runStep(step: SaveStep): Promise<boolean> {
+  const current = operation.value;
+  if (!current) return false;
+  if (step.kind === 'settings') {
+    return save(
+      () => api.putUnitSettings(props.unitId, toPutSettings(form, current.settings.version)),
+      'Configurações salvas.',
+    );
+  }
+  const saved = current.neighborhoods.find((row) => row.id === step.id);
+  const edited = rows[step.id];
+  if (!saved || !edited) return false;
+  return save(
+    () =>
+      api.updateNeighborhood(props.unitId, step.id, {
+        version: saved.version,
+        name: edited.name.trim(),
+        feeCents: parseReais(edited.fee) ?? 0,
+        active: edited.active,
+      }),
+    'Configurações salvas.',
+  );
+}
+
+async function submit() {
+  formError.value = null;
+  const current = operation.value;
+  if (!current || saving.value) return;
+  const plan = planSave(current, form, rows);
+  if (plan.error !== null) {
+    formError.value = plan.error;
+    return;
+  }
+  // Os valores dos bairros são lidos de `rows` a cada passo, que o `save` preserva.
+  const result = await runSteps(plan.steps, runStep);
+  if (!result.ok) formError.value = failureText(result.failed);
+}
+
+function discard() {
+  const current = operation.value;
+  if (!current) return;
+  const back = discardedForms(current);
+  Object.assign(form, back.form);
+  for (const key of Object.keys(rows)) delete rows[key];
+  Object.assign(rows, back.rows);
+  formError.value = null;
+}
+
 /** Valida no navegador antes de ir à API; true: pode seguir. */
 function valid(input: Pick<NeighborhoodForm, 'name' | 'fee'>): boolean {
   const message = neighborhoodError(input);
   formError.value = message === null ? null : `${message}.`;
   return message === null;
-}
-
-async function saveRow(row: Neighborhood) {
-  const edited = rows[row.id];
-  if (!edited || !valid(edited)) return;
-  await save(() =>
-    api.updateNeighborhood(props.unitId, row.id, {
-      version: row.version,
-      name: edited.name.trim(),
-      feeCents: parseReais(edited.fee) ?? 0,
-      active: edited.active,
-    }),
-  );
 }
 
 async function addRow() {
@@ -71,172 +151,423 @@ async function move(index: number, by: -1 | 1) {
   if (ids) await save(() => api.reorderNeighborhoods(props.unitId, ids));
 }
 
-async function submit() {
+// ── Celular: o bairro abre num diálogo; ele só muda o formulário em memória ──
+const editingId = ref<string | null>(null);
+const draft = reactive({ name: '', fee: '', active: true });
+const dialogOpen = computed({
+  get: () => editingId.value !== null,
+  set: (open) => {
+    if (!open) editingId.value = null;
+  },
+});
+
+function openRow(id: string) {
+  const row = rows[id];
+  if (!row) return;
+  Object.assign(draft, row);
   formError.value = null;
-  await saveSettings();
+  editingId.value = id;
 }
+
+function confirmRow() {
+  const id = editingId.value;
+  if (!id || !valid(draft)) return;
+  rows[id] = { ...draft };
+  editingId.value = null;
+}
+
+// ── Sair com mudança não salva ──
+const leaveOpen = ref(false);
+let answerLeave: ((leave: boolean) => void) | null = null;
+
+onBeforeRouteLeave(() => {
+  if (!dirty.value) return true;
+  leaveOpen.value = true;
+  return new Promise<boolean>((resolve) => {
+    answerLeave = resolve;
+  });
+});
+
+function answer(leave: boolean) {
+  leaveOpen.value = false;
+  answerLeave?.(leave);
+  answerLeave = null;
+}
+
+const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
 </script>
 
 <template>
-  <div>
-    <q-banner v-if="formError && !error" class="bg-red-1 text-negative q-mb-md" role="alert">
-      {{ formError }}
-    </q-banner>
+  <div class="delivery">
+    <FfNotice v-if="formError && !error" tone="error">{{ formError }}</FfNotice>
 
-    <q-form class="column q-gutter-y-md" style="max-width: 640px" @submit="submit">
-      <section>
-        <h2 class="text-subtitle1 q-mt-none q-mb-sm">Entrega</h2>
-        <q-option-group
-          v-model="form.deliveryMode"
-          :options="MODES"
-          :disable="!canManage"
-          aria-label="Modo de entrega"
-        />
-        <q-input
-          v-if="form.deliveryMode === 'fixed'"
+    <FfCard title="Como você entrega" description="O cliente vê a taxa antes de fechar o pedido.">
+      <FfOptionCards
+        v-model="form.deliveryMode"
+        :options="MODES"
+        label="Como você entrega"
+        :disable="!canManage"
+      />
+      <div v-if="form.deliveryMode === 'fixed'" class="delivery__row delivery__row--single">
+        <FfField
           v-model="form.deliveryFee"
-          label="Taxa de entrega (R$)"
-          inputmode="decimal"
-          :disable="!canManage"
-        />
-        <div v-if="form.deliveryMode !== 'off'" class="row q-gutter-sm q-mt-sm">
-          <q-input
-            v-model="form.deliveryMin"
-            label="Entrega: de (min)"
-            inputmode="numeric"
-            :disable="!canManage"
-          />
-          <q-input
-            v-model="form.deliveryMax"
-            label="Entrega: até (min)"
-            inputmode="numeric"
-            :disable="!canManage"
-          />
-        </div>
-      </section>
-
-      <section>
-        <h2 class="text-subtitle1 q-mt-none q-mb-sm">Retirada</h2>
-        <q-toggle v-model="form.pickupEnabled" label="Retirada no balcão" :disable="!canManage" />
-        <div v-if="form.pickupEnabled" class="row q-gutter-sm">
-          <q-input
-            v-model="form.pickupMin"
-            label="Retirada: de (min)"
-            inputmode="numeric"
-            :disable="!canManage"
-          />
-          <q-input
-            v-model="form.pickupMax"
-            label="Retirada: até (min)"
-            inputmode="numeric"
-            :disable="!canManage"
-          />
-        </div>
-      </section>
-
-      <q-input
-        v-model="form.minOrder"
-        label="Pedido mínimo (R$)"
-        hint="0,00 = sem mínimo"
-        inputmode="decimal"
-        :disable="!canManage"
-      />
-
-      <q-select
-        v-model="form.autoCancelMinutes"
-        :options="AUTO_CANCEL_OPTIONS"
-        emit-value
-        map-options
-        label="Cancelar pedido sem resposta"
-        hint="Pedido que ficar em Novos esse tempo é cancelado sozinho."
-        :disable="!canManage"
-      />
-
-      <div v-if="canManage" class="row">
-        <q-btn type="submit" color="primary" label="Salvar" :loading="saving" />
-      </div>
-    </q-form>
-
-    <section class="q-mt-lg" style="max-width: 640px">
-      <h2 class="text-subtitle1 q-mt-none q-mb-sm">Bairros</h2>
-      <p class="text-caption">Cada bairro tem o seu Salvar. Bairro nunca se apaga: desative.</p>
-      <p v-if="operation?.neighborhoods.length === 0" class="text-caption">
-        Nenhum bairro cadastrado.
-      </p>
-      <q-list v-else bordered separator>
-        <q-item v-for="(row, index) in operation?.neighborhoods" :key="row.id">
-          <q-item-section v-if="rows[row.id]">
-            <div class="row items-center q-gutter-sm">
-              <q-input
-                v-model="rows[row.id]!.name"
-                dense
-                outlined
-                :aria-label="`Nome do bairro ${row.name}`"
-                :disable="!canManage"
-                class="col"
-              />
-              <q-input
-                v-model="rows[row.id]!.fee"
-                dense
-                outlined
-                prefix="R$"
-                inputmode="decimal"
-                :aria-label="`Taxa do bairro ${row.name}`"
-                :disable="!canManage"
-                style="width: 7rem"
-              />
-              <q-toggle
-                v-model="rows[row.id]!.active"
-                label="Ativo"
-                :aria-label="`${row.name}: ativo`"
-                :disable="!canManage"
-              />
-              <template v-if="canManage">
-                <q-btn
-                  flat
-                  dense
-                  label="Salvar"
-                  :aria-label="`Salvar ${row.name}`"
-                  :disable="saving"
-                  @click="saveRow(row)"
-                />
-                <q-btn
-                  flat
-                  round
-                  dense
-                  icon="arrow_upward"
-                  :aria-label="`Subir ${row.name}`"
-                  :disable="saving || index === 0"
-                  @click="move(index, -1)"
-                />
-                <q-btn
-                  flat
-                  round
-                  dense
-                  icon="arrow_downward"
-                  :aria-label="`Descer ${row.name}`"
-                  :disable="saving || index === (operation?.neighborhoods.length ?? 0) - 1"
-                  @click="move(index, 1)"
-                />
-              </template>
-            </div>
-          </q-item-section>
-        </q-item>
-      </q-list>
-
-      <form v-if="canManage" class="row items-center q-gutter-sm q-mt-sm" @submit.prevent="addRow">
-        <q-input v-model="created.name" dense outlined label="Novo bairro" class="col" />
-        <q-input
-          v-model="created.fee"
-          dense
-          outlined
-          label="Taxa"
+          label="Taxa de entrega"
           prefix="R$"
           inputmode="decimal"
-          style="width: 8rem"
+          :disable="!canManage"
         />
-        <q-btn type="submit" color="primary" label="Adicionar bairro" :disable="saving" />
+      </div>
+      <fieldset v-if="form.deliveryMode !== 'off'" class="delivery__time">
+        <legend class="delivery__legend">Tempo de entrega</legend>
+        <div class="delivery__row">
+          <FfField
+            v-model="form.deliveryMin"
+            label="De"
+            suffix="min"
+            inputmode="numeric"
+            :disable="!canManage"
+          />
+          <FfField
+            v-model="form.deliveryMax"
+            label="Até"
+            suffix="min"
+            inputmode="numeric"
+            :disable="!canManage"
+          />
+        </div>
+      </fieldset>
+    </FfCard>
+
+    <FfCard
+      v-if="form.deliveryMode === 'neighborhoods'"
+      title="Bairros atendidos"
+      :description="`${counts}. Bairro nunca se apaga: desligue o “Atende”.`"
+    >
+      <p v-if="operation?.neighborhoods.length === 0" class="delivery__empty">
+        Nenhum bairro cadastrado.
+      </p>
+
+      <ul v-else-if="mobile" class="touch-list">
+        <li v-for="row in operation?.neighborhoods" :key="row.id">
+          <button
+            v-if="rows[row.id]"
+            type="button"
+            class="touch-list__row"
+            :disabled="!canManage"
+            @click="openRow(row.id)"
+          >
+            <span class="touch-list__name">{{ rows[row.id]!.name }}</span>
+            <span class="touch-list__fee">{{ feeLabel(rows[row.id]!.fee) }}</span>
+            <FfTag
+              :tone="rows[row.id]!.active ? 'success' : 'neutral'"
+              :label="rows[row.id]!.active ? 'Atende' : 'Pausado'"
+            />
+          </button>
+        </li>
+      </ul>
+
+      <div v-else class="hoods">
+        <div class="hoods__head" aria-hidden="true">
+          <span>Bairro</span><span>Taxa</span><span>Atende</span><span />
+        </div>
+        <div v-for="(row, index) in operation?.neighborhoods" :key="row.id" class="hoods__row">
+          <template v-if="rows[row.id]">
+            <q-input
+              v-model="rows[row.id]!.name"
+              outlined
+              :aria-label="`Nome do bairro ${row.name}`"
+              :disable="!canManage"
+            />
+            <q-input
+              v-model="rows[row.id]!.fee"
+              outlined
+              prefix="R$"
+              inputmode="decimal"
+              :aria-label="`Taxa do bairro ${row.name}`"
+              :disable="!canManage"
+            />
+            <q-toggle
+              v-model="rows[row.id]!.active"
+              color="primary"
+              :aria-label="`${row.name}: atende`"
+              :disable="!canManage"
+            />
+            <div v-if="canManage" class="hoods__moves">
+              <FfButton
+                variant="text"
+                compact
+                icon-only
+                icon="arrow_upward"
+                :aria-label="`Subir ${row.name}`"
+                :disable="saving || index === 0"
+                @click="move(index, -1)"
+              />
+              <FfButton
+                variant="text"
+                compact
+                icon-only
+                icon="arrow_downward"
+                :aria-label="`Descer ${row.name}`"
+                :disable="saving || index === (operation?.neighborhoods.length ?? 0) - 1"
+                @click="move(index, 1)"
+              />
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <form v-if="canManage" class="hoods__new" @submit.prevent="addRow">
+        <FfField v-model="created.name" label="Novo bairro" />
+        <FfField v-model="created.fee" label="Taxa" prefix="R$" inputmode="decimal" />
+        <FfButton
+          type="submit"
+          variant="tonal"
+          icon="add"
+          label="Adicionar bairro"
+          :disable="saving"
+        />
       </form>
-    </section>
+    </FfCard>
+
+    <FfCard title="Retirada no balcão" description="O cliente busca o pedido na loja, sem taxa.">
+      <FfSwitchRow
+        v-model="form.pickupEnabled"
+        title="Aceitar retirada"
+        help="Desligada, o cliente só vê a entrega."
+        :disable="!canManage"
+      />
+      <fieldset v-if="form.pickupEnabled" class="delivery__time">
+        <legend class="delivery__legend">Tempo até ficar pronto</legend>
+        <div class="delivery__row">
+          <FfField
+            v-model="form.pickupMin"
+            label="De"
+            suffix="min"
+            inputmode="numeric"
+            :disable="!canManage"
+          />
+          <FfField
+            v-model="form.pickupMax"
+            label="Até"
+            suffix="min"
+            inputmode="numeric"
+            :disable="!canManage"
+          />
+        </div>
+      </fieldset>
+    </FfCard>
+
+    <FfCard
+      title="Pedido mínimo"
+      description="Vale para entrega e retirada. Deixe 0,00 para não ter mínimo."
+    >
+      <div class="delivery__row delivery__row--single">
+        <FfField
+          v-model="form.minOrder"
+          label="Valor mínimo"
+          prefix="R$"
+          inputmode="decimal"
+          :disable="!canManage"
+        />
+      </div>
+    </FfCard>
+
+    <FfCard
+      title="Pedido sem resposta"
+      description="Pedido que ficar em Novos esse tempo é cancelado sozinho."
+    >
+      <div class="delivery__row delivery__row--single">
+        <FfField label="Cancelar pedido sem resposta">
+          <template #default="{ id }">
+            <q-select
+              v-model="form.autoCancelMinutes"
+              :for="id"
+              :options="AUTO_CANCEL_OPTIONS"
+              emit-value
+              map-options
+              outlined
+              :disable="!canManage"
+            />
+          </template>
+        </FfField>
+      </div>
+    </FfCard>
+
+    <FfSaveBar v-if="canManage" :dirty="dirty" :saving="saving" @save="submit" @discard="discard" />
+
+    <q-dialog v-model="dialogOpen">
+      <q-card class="dialog-card">
+        <q-card-section>
+          <h2 class="dialog-card__title">Editar bairro</h2>
+        </q-card-section>
+        <q-card-section class="dialog-card__body">
+          <FfField v-model="draft.name" label="Nome do bairro" />
+          <FfField v-model="draft.fee" label="Taxa" prefix="R$" inputmode="decimal" />
+          <FfSwitchRow v-model="draft.active" title="Atende" help="Desligado, o bairro pausa." />
+          <FfNotice v-if="formError" tone="error">{{ formError }}</FfNotice>
+        </q-card-section>
+        <q-card-actions align="right" class="dialog-card__actions">
+          <FfButton variant="secondary" label="Cancelar" @click="dialogOpen = false" />
+          <FfButton label="Pronto" @click="confirmRow" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="leaveOpen" persistent>
+      <q-card class="dialog-card">
+        <q-card-section>
+          <h2 class="dialog-card__title">Sair sem salvar?</h2>
+          <p class="dialog-card__text">As alterações desta tela serão perdidas.</p>
+        </q-card-section>
+        <q-card-actions align="right" class="dialog-card__actions">
+          <FfButton variant="secondary" label="Continuar editando" @click="answer(false)" />
+          <FfButton variant="danger" label="Sair sem salvar" @click="answer(true)" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
   </div>
 </template>
+
+<style scoped>
+.delivery__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 480px;
+}
+
+.delivery__row--single {
+  grid-template-columns: minmax(0, 320px);
+}
+
+.delivery__time {
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.delivery__legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ff-text-secondary);
+}
+
+.delivery__empty {
+  margin: 0;
+  color: var(--ff-text-3);
+}
+
+.hoods {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hoods__head,
+.hoods__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 72px 100px;
+  gap: 12px;
+  align-items: center;
+}
+
+.hoods__head {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ff-text-3);
+}
+
+.hoods :deep(.q-field--outlined .q-field__control) {
+  height: 48px;
+  min-height: 48px;
+}
+
+.hoods__moves {
+  display: flex;
+}
+
+.hoods__new {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px auto;
+  gap: 12px;
+  align-items: end;
+  padding-top: 8px;
+}
+
+.touch-list {
+  padding: 0;
+  margin: 0 -18px;
+  list-style: none;
+}
+
+.touch-list__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name tag'
+    'fee tag';
+  gap: 2px 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 18px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ff-divider);
+}
+
+.touch-list__name {
+  grid-area: name;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.touch-list__fee {
+  grid-area: fee;
+  font-size: 13px;
+  color: var(--ff-text-3);
+}
+
+.touch-list__row > :last-child {
+  grid-area: tag;
+}
+
+.dialog-card {
+  width: min(440px, 92vw);
+  border-radius: var(--ff-radius-card);
+}
+
+.dialog-card__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.dialog-card__text {
+  margin: 8px 0 0;
+  color: var(--ff-text-secondary);
+}
+
+.dialog-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dialog-card__actions {
+  gap: 8px;
+  padding: 8px 16px 20px;
+}
+
+@media (max-width: 599px) {
+  .hoods__new {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
