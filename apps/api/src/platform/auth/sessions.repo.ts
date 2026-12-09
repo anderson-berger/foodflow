@@ -1,6 +1,6 @@
 // Tabela global sessions. Toda coluna de tempo comparada por regra vem do relógio injetado (6.3).
 import type { DB } from '@foodflow/db';
-import type { Insertable, Selectable } from 'kysely';
+import type { Kysely, Insertable, Selectable } from 'kysely';
 import { getDb } from '../db/kysely.js';
 
 export type Session = Selectable<DB['sessions']>;
@@ -27,6 +27,16 @@ export const sessionsRepo = {
 
   async revoke(id: string, now: Date): Promise<void> {
     await getDb().updateTable('sessions').set({ revokedAt: now }).where('id', '=', id).execute();
+  },
+
+  /** Revoga as sessões ainda abertas da conta. Recebe a transação de quem chama. */
+  async revokeAllForAccount(db: Kysely<DB>, accountId: string, now: Date): Promise<void> {
+    await db
+      .updateTable('sessions')
+      .set({ revokedAt: now })
+      .where('accountId', '=', accountId)
+      .where('revokedAt', 'is', null)
+      .execute();
   },
 
   async setActiveTenant(id: string, tenantId: string): Promise<void> {

@@ -5,11 +5,11 @@ import type { TenantTx } from '../../platform/db/with-tenant.js';
 export async function findOwner(
   tx: TenantTx,
   tenantId: string,
-): Promise<{ name: string; email: string } | null> {
+): Promise<{ accountId: string; name: string; email: string } | null> {
   const row = await tx
     .selectFrom('tenantMemberships')
     .innerJoin('accounts', 'accounts.id', 'tenantMemberships.accountId')
-    .select(['accounts.name', 'accounts.email'])
+    .select(['accounts.id as accountId', 'accounts.name', 'accounts.email'])
     .where('tenantMemberships.tenantId', '=', tenantId)
     .where('tenantMemberships.role', '=', 'owner')
     .where('tenantMemberships.status', '=', 'active')

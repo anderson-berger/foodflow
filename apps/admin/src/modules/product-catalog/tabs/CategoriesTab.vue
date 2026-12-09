@@ -1,124 +1,178 @@
 <script setup lang="ts">
 import type { ProductCategory } from '@foodflow/contracts';
-import { reactive, ref, watch } from 'vue';
+import { computed, ref, shallowRef } from 'vue';
 import { api } from '../../../boot/api';
+import EmptyState from '../../../components/EmptyState.vue';
+import FfButton from '../../../components/ui/FfButton.vue';
+import FfCard from '../../../components/ui/FfCard.vue';
+import FfField from '../../../components/ui/FfField.vue';
+import FfListRow from '../../../components/ui/FfListRow.vue';
+import FfNotice from '../../../components/ui/FfNotice.vue';
 import { moveDown, moveUp } from '../reorder';
 import type { ProductCatalogState } from '../useProductCatalog';
 
 const props = defineProps<{ state: ProductCatalogState }>();
-const { catalog, saving, error, canManage, save } = props.state;
+const { catalog, saving, error, notice, canManage, save } = props.state;
 
-/** O rascunho de cada linha; recomeça do gravado quando a versão muda. */
-const drafts = reactive<Record<string, { version: number; name: string; active: boolean }>>({});
-watch(
-  catalog,
-  (value) => {
-    for (const category of value?.categories ?? []) {
-      if (drafts[category.id]?.version === category.version) continue;
-      const { version, name, active } = category;
-      drafts[category.id] = { version, name, active };
-    }
-  },
-  { immediate: true },
-);
+const categories = computed(() => catalog.value?.categories ?? []);
+const productCount = (category: ProductCategory) =>
+  catalog.value?.products.filter((product) => product.categoryId === category.id).length ?? 0;
+const countText = (category: ProductCategory) => {
+  const count = productCount(category);
+  return count === 1 ? '1 produto' : `${count} produtos`;
+};
 
-const newName = ref('');
+const open = ref(false);
+/** null: o diálogo está criando. */
+const editing = shallowRef<ProductCategory | null>(null);
+const name = ref('');
+const nameError = ref<string | null>(null);
 
-const ids = () => catalog.value?.categories.map((category) => category.id) ?? [];
-const move = (list: string[]) => save(() => api.reorderProductCategories(list));
-
-function saveRow(category: ProductCategory) {
-  const draft = drafts[category.id]!;
-  const name = draft.name.trim();
-  if (name === '') {
-    error.value = 'Informe o nome';
-    return;
-  }
-  const changes = {
-    ...(name !== category.name && { name }),
-    ...(draft.active !== category.active && { active: draft.active }),
-  };
-  if (Object.keys(changes).length === 0) return;
-  void save(() =>
-    api.updateProductCategory(category.id, { version: category.version, ...changes }),
-  );
+function openDialog(category?: ProductCategory) {
+  // Um aviso de uma ação anterior não é deste diálogo.
+  error.value = null;
+  notice.value = null;
+  editing.value = category ?? null;
+  name.value = category?.name ?? '';
+  nameError.value = null;
+  open.value = true;
 }
 
-async function create() {
-  const name = newName.value.trim();
-  if (name === '') {
-    error.value = 'Informe o nome';
+const ids = () => categories.value.map((category) => category.id);
+const move = (list: string[]) => save(() => api.reorderProductCategories(list));
+
+const setActive = (category: ProductCategory, active: boolean) =>
+  save(() => api.updateProductCategory(category.id, { version: category.version, active }));
+
+async function submit() {
+  const text = name.value.trim();
+  if (text === '') {
+    nameError.value = 'Informe o nome';
     return;
   }
-  if (await save(() => api.createProductCategory({ name }))) newName.value = '';
+  const original = editing.value;
+  if (!original) {
+    if (await save(() => api.createProductCategory({ name: text }))) open.value = false;
+    return;
+  }
+  if (
+    text === original.name ||
+    (await save(() =>
+      api.updateProductCategory(original.id, { version: original.version, name: text }),
+    ))
+  ) {
+    open.value = false;
+    return;
+  }
+  // Depois de um conflito, o campo passa a mostrar o que está gravado.
+  const current = categories.value.find((category) => category.id === original.id);
+  if (current && current.version !== original.version) openDialog(current);
 }
 </script>
 
 <template>
-  <p v-if="catalog?.categories.length === 0">Nenhuma categoria cadastrada.</p>
-  <q-list v-else bordered separator>
-    <q-item v-for="(category, index) in catalog?.categories" :key="category.id">
-      <q-item-section>
-        <q-input
-          v-model="drafts[category.id]!.name"
-          dense
-          label="Nome"
-          :disable="!canManage || saving"
-          @keyup.enter="saveRow(category)"
-        />
-      </q-item-section>
-      <q-item-section side>
+  <div v-if="canManage" class="categories__bar">
+    <FfButton icon="add" label="Nova categoria" @click="openDialog()" />
+  </div>
+
+  <EmptyState
+    v-if="categories.length === 0"
+    icon="category"
+    title="Nenhuma categoria cadastrada"
+    text="Crie a primeira categoria, como Bebidas ou Sobremesas."
+  />
+  <FfCard v-else flush>
+    <FfListRow
+      v-for="(category, index) in categories"
+      :key="category.id"
+      :title="category.name"
+      :subtitle="countText(category)"
+      icon="category"
+      @click="canManage ? openDialog(category) : undefined"
+    >
+      <template v-if="canManage" #actions>
         <q-toggle
-          v-model="drafts[category.id]!.active"
+          :model-value="category.active"
+          color="primary"
           label="Ativa"
           :aria-label="`${category.name}: ativa`"
-          :disable="!canManage || saving"
-        />
-      </q-item-section>
-      <q-item-section v-if="canManage" side>
-        <q-btn
-          color="primary"
-          dense
-          label="Salvar"
-          :aria-label="`Salvar ${category.name}`"
           :disable="saving"
-          @click="saveRow(category)"
+          @update:model-value="(active: boolean) => setActive(category, active)"
         />
-      </q-item-section>
-      <q-item-section v-if="canManage" side>
-        <div class="row no-wrap">
-          <q-btn
-            flat
-            round
-            dense
-            icon="arrow_upward"
-            :aria-label="`Subir ${category.name}`"
-            :disable="saving || index === 0"
-            @click="move(moveUp(ids(), index))"
-          />
-          <q-btn
-            flat
-            round
-            dense
-            icon="arrow_downward"
-            :aria-label="`Descer ${category.name}`"
-            :disable="saving || index === (catalog?.categories.length ?? 0) - 1"
-            @click="move(moveDown(ids(), index))"
-          />
-        </div>
-      </q-item-section>
-    </q-item>
-  </q-list>
+        <FfButton
+          variant="text"
+          icon="edit"
+          icon-only
+          :aria-label="`Editar ${category.name}`"
+          @click="openDialog(category)"
+        />
+        <FfButton
+          variant="text"
+          icon="arrow_upward"
+          icon-only
+          :aria-label="`Subir ${category.name}`"
+          :disable="saving || index === 0"
+          @click="move(moveUp(ids(), index))"
+        />
+        <FfButton
+          variant="text"
+          icon="arrow_downward"
+          icon-only
+          :aria-label="`Descer ${category.name}`"
+          :disable="saving || index === categories.length - 1"
+          @click="move(moveDown(ids(), index))"
+        />
+      </template>
+    </FfListRow>
+  </FfCard>
 
-  <div v-if="canManage" class="row items-center q-gutter-sm q-mt-md">
-    <q-input
-      v-model="newName"
-      dense
-      outlined
-      label="Nova categoria"
-      :disable="saving"
-      @keyup.enter="create"
-    />
-    <q-btn color="primary" icon="add" label="Criar" :disable="saving" @click="create" />
-  </div>
+  <q-dialog v-model="open">
+    <q-card class="dialog-card">
+      <q-card-section>
+        <h2 class="dialog-card__title">{{ editing ? 'Editar categoria' : 'Nova categoria' }}</h2>
+      </q-card-section>
+      <q-card-section class="dialog-card__body">
+        <!-- Os avisos da página ficam atrás do diálogo: aparecem aqui também. -->
+        <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
+        <FfNotice v-if="error" tone="error">{{ error }}</FfNotice>
+        <form id="category-form" class="dialog-card__body" @submit.prevent="submit">
+          <FfField v-model="name" label="Nome" :error="nameError" />
+        </form>
+      </q-card-section>
+      <q-card-actions align="right" class="dialog-card__actions">
+        <FfButton v-close-popup variant="secondary" label="Cancelar" />
+        <FfButton type="submit" form="category-form" label="Salvar" :loading="saving" />
+      </q-card-actions>
+    </q-card>
+  </q-dialog>
 </template>
+
+<style scoped>
+.categories__bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
+.dialog-card {
+  width: min(480px, 92vw);
+  border-radius: var(--ff-radius-card);
+}
+
+.dialog-card__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.dialog-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dialog-card__actions {
+  gap: 8px;
+  padding: 8px 16px 20px;
+}
+</style>

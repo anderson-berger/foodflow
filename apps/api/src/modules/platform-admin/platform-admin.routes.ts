@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { AppEnv } from '../../platform/http/context.js';
 import { route } from '../../platform/http/route.js';
 import {
+  createOwnerInvite,
   createTenant,
   getTenant,
   listTenants,
@@ -60,6 +61,19 @@ export function registerPlatformAdminRoutes(app: Hono<AppEnv>): void {
     { params: PlatformTenantIdParams, body: UpdateTenantInput },
     async (c, { params, body }) =>
       c.json(await updateTenant(operatorId(c), params.id, body, envOf(c))),
+  );
+
+  route(
+    app,
+    { method: 'post', path: '/platform/tenants/:id/invite', platform: true },
+    { params: PlatformTenantIdParams },
+    async (c, { params }) => {
+      const link = await createOwnerInvite(operatorId(c), params.id, {
+        clock: c.get('clock'),
+        adminUrl: c.get('config').adminUrl,
+      });
+      return c.json(link, 201);
+    },
   );
 
   route(

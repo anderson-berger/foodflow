@@ -1,5 +1,10 @@
 // As rotas de /api/auth/* (spec 000, 7.3). Os middlewares de cada uma ficam em app.ts (7.5).
-import { LoginInput, SelectTenantInput } from '@foodflow/contracts';
+import {
+  AcceptInviteInput,
+  InviteTokenInput,
+  LoginInput,
+  SelectTenantInput,
+} from '@foodflow/contracts';
 import type { Hono } from 'hono';
 import type { AppEnv } from '../http/context.js';
 import { AppError } from '../http/errors.js';
@@ -7,6 +12,7 @@ import { route } from '../http/route.js';
 import { login, logout, me, selectTenant } from './auth.service.js';
 import { clientIp } from './client-ip.js';
 import { sessionCookie } from './cookie.js';
+import { acceptInvite, checkInvite } from './invite.service.js';
 
 export function registerAuthRoutes(app: Hono<AppEnv>): void {
   route(
@@ -34,6 +40,24 @@ export function registerAuthRoutes(app: Hono<AppEnv>): void {
     { body: SelectTenantInput },
     async (c, { body }) => {
       await selectTenant(c.get('session'), body.tenantId);
+      return c.body(null, 204);
+    },
+  );
+
+  route(
+    app,
+    { method: 'post', path: '/auth/invite/check', public: true },
+    { body: InviteTokenInput },
+    async (c, { body }) => c.json(await checkInvite(body, clientIp(c), c.get('clock'))),
+  );
+
+  // Não abre sessão nem grava cookie: o dono entra pelo login, com a senha nova.
+  route(
+    app,
+    { method: 'post', path: '/auth/invite/accept', public: true },
+    { body: AcceptInviteInput },
+    async (c, { body }) => {
+      await acceptInvite(body, clientIp(c), c.get('clock'));
       return c.body(null, 204);
     },
   );
