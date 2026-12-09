@@ -1,7 +1,7 @@
 // Estado e chamadas das telas de Unidades (spec 000, 10.6): o gabarito das próximas telas.
 import { ApiError } from '@foodflow/api-client';
 import type { ErrorDetail, Unit, UpdateUnitInput } from '@foodflow/contracts';
-import { reactive, ref, shallowRef } from 'vue';
+import { computed, reactive, ref, shallowRef } from 'vue';
 import { api } from '../../boot/api';
 import { errorMessage } from '../../errors';
 
@@ -105,6 +105,15 @@ export function useUnitForm(unitId?: string) {
   const error = ref<string | null>(null);
   const notice = ref<string | null>(null);
   const fieldErrors = ref<Partial<Record<Field, string>>>({});
+  /** Na edição: o formulário difere do que a API devolveu? */
+  const dirty = computed(
+    () => original.value !== null && changesFrom(original.value, form) !== null,
+  );
+  /** Descartar: o que a API devolveu volta para o formulário. */
+  function discard() {
+    if (original.value) Object.assign(form, toFormValues(original.value));
+    fieldErrors.value = {};
+  }
   /** Na edição, só depois de carregar: sem isso não há o que salvar. */
   const ready = () => unitId === undefined || original.value !== null;
 
@@ -167,5 +176,5 @@ export function useUnitForm(unitId?: string) {
     }
   }
 
-  return { form, loading, saving, error, notice, fieldErrors, ready, load, save };
+  return { form, loading, saving, error, notice, fieldErrors, dirty, ready, load, save, discard };
 }

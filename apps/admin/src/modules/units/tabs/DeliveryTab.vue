@@ -2,8 +2,8 @@
 // Entrega (spec 009b): cinco cartões e um Salvar só, na barra presa no rodapé.
 import { useQuasar } from 'quasar';
 import { computed, reactive, ref, watch } from 'vue';
-import { onBeforeRouteLeave } from 'vue-router';
 import { api } from '../../../boot/api';
+import { useLeaveGuard } from '../../../composables/useLeaveGuard';
 import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfField from '../../../components/ui/FfField.vue';
@@ -177,22 +177,7 @@ function confirmRow() {
 }
 
 // ── Sair com mudança não salva ──
-const leaveOpen = ref(false);
-let answerLeave: ((leave: boolean) => void) | null = null;
-
-onBeforeRouteLeave(() => {
-  if (!dirty.value) return true;
-  leaveOpen.value = true;
-  return new Promise<boolean>((resolve) => {
-    answerLeave = resolve;
-  });
-});
-
-function answer(leave: boolean) {
-  leaveOpen.value = false;
-  answerLeave?.(leave);
-  answerLeave = null;
-}
+const { leaveOpen, answer } = useLeaveGuard(dirty);
 
 const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
 </script>
