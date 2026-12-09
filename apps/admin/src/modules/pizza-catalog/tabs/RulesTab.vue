@@ -9,6 +9,11 @@ import {
   type Preview,
   type Settings,
 } from '../rules-preview';
+import FfButton from '../../../components/ui/FfButton.vue';
+import FfCard from '../../../components/ui/FfCard.vue';
+import FfOptionCards from '../../../components/ui/FfOptionCards.vue';
+import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
+import FfTag from '../../../components/ui/FfTag.vue';
 import type { PizzaCatalogState } from '../usePizzaCatalog';
 
 const props = defineProps<{ state: PizzaCatalogState }>();
@@ -60,8 +65,8 @@ const rules = computed(() => {
       key: 'pricingRule' as const,
       title: 'Preço com mais de um sabor',
       options: [
-        { value: 'highest', label: 'Cobra o sabor mais caro' },
-        { value: 'average', label: 'Cobra a média dos sabores' },
+        { value: 'highest', title: 'Cobra o sabor mais caro' },
+        { value: 'average', title: 'Cobra a média dos sabores' },
       ],
       preview: preview(pricingRulePreview),
       selected: form.pricingRule === 'highest' ? 0 : 1,
@@ -70,8 +75,8 @@ const rules = computed(() => {
       key: 'fractionOptionPricing' as const,
       title: 'Adicional em parte da pizza',
       options: [
-        { value: 'full', label: 'Cobra o preço cheio' },
-        { value: 'proportional', label: 'Cobra pela parte da pizza' },
+        { value: 'full', title: 'Cobra o preço cheio' },
+        { value: 'proportional', title: 'Cobra pela parte da pizza' },
       ],
       preview: preview(optionPricingPreview),
       selected: form.fractionOptionPricing === 'full' ? 0 : 1,
@@ -88,57 +93,116 @@ const rules = computed(() => {
 </script>
 
 <template>
-  <q-form @submit="submit">
-    <q-card v-for="rule in rules" :key="rule.key" flat bordered class="q-mb-md">
-      <q-card-section class="row q-col-gutter-md">
-        <div class="col-12 col-md-6">
-          <h2 class="text-subtitle1 q-mt-none q-mb-sm">{{ rule.title }}</h2>
-          <q-option-group
-            v-if="rule.key !== 'allowMixedCategories'"
-            v-model="form[rule.key]"
+  <form @submit.prevent="submit">
+    <FfCard v-for="rule in rules" :key="rule.key" :title="rule.title">
+      <div class="rule">
+        <div class="rule__control">
+          <FfOptionCards
+            v-if="rule.key === 'pricingRule'"
+            v-model="form.pricingRule"
             :options="rule.options ?? []"
+            :label="rule.title"
             :disable="!canManage"
           />
-          <q-toggle
+          <FfOptionCards
+            v-else-if="rule.key === 'fractionOptionPricing'"
+            v-model="form.fractionOptionPricing"
+            :options="rule.options ?? []"
+            :label="rule.title"
+            :disable="!canManage"
+          />
+          <FfSwitchRow
             v-else
             v-model="form.allowMixedCategories"
-            label="Permitir salgada e doce na mesma pizza"
+            title="Permitir salgada e doce na mesma pizza"
             :disable="!canManage"
           />
         </div>
-        <div class="col-12 col-md-6" :data-preview="rule.key">
+        <div class="rule__preview" :data-preview="rule.key">
           <template v-if="rule.preview.ok">
-            <div class="text-caption q-mb-xs">Exemplo: {{ rule.preview.title }}</div>
-            <q-list bordered separator>
-              <q-item
+            <div class="rule__caption">Exemplo: {{ rule.preview.title }}</div>
+            <ul class="rule__lines">
+              <li
                 v-for="(line, index) in rule.preview.lines"
                 :key="line.label"
-                :class="{ 'text-weight-bold': index === rule.selected }"
+                class="rule__line"
+                :class="{ 'rule__line--on': index === rule.selected }"
                 :aria-current="index === rule.selected ? 'true' : undefined"
               >
-                <q-item-section>
-                  <q-item-label>
-                    {{ line.label }}
-                    <q-badge v-if="index === rule.selected" label="Escolhida" />
-                  </q-item-label>
-                </q-item-section>
-                <q-item-section side>{{ line.text }}</q-item-section>
-              </q-item>
-            </q-list>
+                <span class="rule__label">
+                  {{ line.label }}
+                  <FfTag v-if="index === rule.selected" tone="primary" label="Escolhida" />
+                </span>
+                <span class="rule__value">{{ line.text }}</span>
+              </li>
+            </ul>
           </template>
-          <p v-else class="text-caption">{{ rule.preview.reason }}</p>
+          <p v-else class="rule__caption">{{ rule.preview.reason }}</p>
         </div>
-      </q-card-section>
-    </q-card>
+      </div>
+    </FfCard>
 
-    <div v-if="canManage" class="row justify-end">
-      <q-btn
-        type="submit"
-        color="primary"
-        label="Salvar"
-        :loading="saving"
-        :disable="!changed || saving"
-      />
+    <div v-if="canManage" class="rules__save">
+      <FfButton type="submit" label="Salvar" :loading="saving" :disable="!changed || saving" />
     </div>
-  </q-form>
+  </form>
 </template>
+
+<style scoped>
+.rule {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.rule__caption {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--ff-text-3);
+}
+
+.rule__lines {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-radius: var(--ff-radius-option);
+  box-shadow: inset 0 0 0 1.5px var(--ff-border);
+}
+
+.rule__line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-top: 1px solid var(--ff-divider);
+}
+
+.rule__line:first-child {
+  border-top: 0;
+}
+
+.rule__line--on {
+  font-weight: 700;
+  background: var(--ff-primary-soft);
+  border-radius: inherit;
+}
+
+.rule__label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.rules__save {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 899px) {
+  .rule {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

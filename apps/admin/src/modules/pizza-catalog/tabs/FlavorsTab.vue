@@ -2,22 +2,42 @@
 import type { PizzaFlavor } from '@foodflow/contracts';
 import { computed, reactive, ref, shallowRef } from 'vue';
 import { api } from '../../../boot/api';
+import EmptyState from '../../../components/EmptyState.vue';
+import FfButton from '../../../components/ui/FfButton.vue';
+import FfCard from '../../../components/ui/FfCard.vue';
+import FfField from '../../../components/ui/FfField.vue';
+import FfListRow from '../../../components/ui/FfListRow.vue';
+import FfNotice from '../../../components/ui/FfNotice.vue';
+import FfOptionCards from '../../../components/ui/FfOptionCards.vue';
+import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
+import FfTabs from '../../../components/ui/FfTabs.vue';
+import FfTag from '../../../components/ui/FfTag.vue';
 import ImageSlot from '../../../images/ImageSlot.vue';
 import { photoLock } from '../../../images/photo-lock';
 import {
   PICKER_START,
   flavorChanges,
   flavorFormErrors,
-  flavorSections,
   toCreateFlavor,
   toFlavorForm,
 } from '../flavor-form';
+import { flavorFilters, flavorRows, type FlavorFilter } from '../flavor-list';
 import type { PizzaCatalogState } from '../usePizzaCatalog';
 
 const props = defineProps<{ state: PizzaCatalogState }>();
 const { catalog, saving, error, notice, canManage, save } = props.state;
 
-const sections = computed(() => (catalog.value ? flavorSections(catalog.value) : []));
+const filter = ref<FlavorFilter>('all');
+const filters = computed(() => (catalog.value ? flavorFilters(catalog.value) : []));
+// Se a categoria escolhida esvaziar, a lista volta a mostrar tudo.
+const activeFilter = computed(() =>
+  filters.value.some((entry) => entry.value === filter.value) ? filter.value : 'all',
+);
+const rows = computed(() => (catalog.value ? flavorRows(catalog.value, activeFilter.value) : []));
+const CATEGORIES = [
+  { value: 'savory', title: 'Salgada' },
+  { value: 'sweet', title: 'Doce' },
+];
 const tierOptions = computed(() =>
   (catalog.value?.tiers ?? []).map((tier) => ({ value: tier.id, label: tier.name })),
 );
@@ -89,141 +109,227 @@ async function submit() {
 </script>
 
 <template>
-  <div v-if="canManage" class="row items-center justify-end q-gutter-sm q-mb-md">
-    <span v-if="!hasTier">Cadastre uma faixa de preço antes do primeiro sabor.</span>
-    <q-btn
-      color="primary"
-      icon="add"
-      label="Novo sabor"
-      :disable="!hasTier"
-      @click="openDialog()"
+  <div class="flavors__bar">
+    <FfTabs
+      v-if="filters.length > 2"
+      v-model="filter"
+      :tabs="filters"
+      label="Filtrar sabores por categoria"
     />
+    <span v-else class="flavors__spacer" />
+    <div v-if="canManage" class="flavors__new">
+      <span v-if="!hasTier" class="flavors__hint">
+        Cadastre uma faixa de preço antes do primeiro sabor.
+      </span>
+      <FfButton icon="add" label="Novo sabor" :disable="!hasTier" @click="openDialog()" />
+    </div>
   </div>
 
-  <p v-if="sections.length === 0">Nenhum sabor cadastrado.</p>
-  <section v-for="section in sections" :key="section.category">
-    <h2 class="text-h6 q-mb-sm">{{ section.title }}</h2>
-    <q-list bordered separator>
-      <q-item v-for="{ flavor, tierName } in section.rows" :key="flavor.id">
-        <q-item-section avatar>
-          <span class="flavor-dot" :style="{ background: flavor.color ?? undefined }" />
-        </q-item-section>
-        <q-item-section>
-          <q-item-label>
-            {{ flavor.name }}
-            <q-badge v-if="flavor.featured" color="amber-8" class="q-ml-sm" label="Destaque" />
-          </q-item-label>
-          <q-item-label caption>{{ tierName }}</q-item-label>
-          <q-item-label v-if="flavor.description" caption lines="1">
-            {{ flavor.description }}
-          </q-item-label>
-        </q-item-section>
-        <q-item-section side>
-          <q-toggle
-            :model-value="flavor.active"
-            label="Ativo"
-            :aria-label="`${flavor.name}: ativo`"
-            :disable="!canManage || saving"
-            @update:model-value="(active: boolean) => setActive(flavor, active)"
-          />
-        </q-item-section>
-        <q-item-section v-if="canManage" side>
-          <q-btn
-            flat
-            round
-            icon="edit"
-            :aria-label="`Editar ${flavor.name}`"
-            @click="openDialog(flavor)"
-          />
-        </q-item-section>
-      </q-item>
-    </q-list>
-  </section>
+  <EmptyState
+    v-if="rows.length === 0"
+    icon="local_pizza"
+    title="Nenhum sabor cadastrado"
+    text="Cadastre o primeiro sabor para ele aparecer na loja."
+  />
+  <FfCard v-else flush>
+    <FfListRow
+      v-for="{ flavor, tierName, status } in rows"
+      :key="flavor.id"
+      :title="flavor.name"
+      :subtitle="flavor.description || undefined"
+      :photo-url="flavor.photoUrl"
+      icon="local_pizza"
+      @click="canManage ? openDialog(flavor) : undefined"
+    >
+      <template #meta>
+        <FfTag v-if="flavor.featured" tone="primary" label="Destaque" />
+        <FfTag v-if="tierName" tone="neutral" :label="tierName" />
+        <FfTag :tone="status.tone" :label="status.label" />
+      </template>
+      <template v-if="canManage" #actions>
+        <q-toggle
+          :model-value="flavor.active"
+          color="primary"
+          label="Ativo"
+          :aria-label="`${flavor.name}: ativo`"
+          :disable="saving"
+          @update:model-value="(active: boolean) => setActive(flavor, active)"
+        />
+        <FfButton
+          variant="text"
+          icon="edit"
+          icon-only
+          :aria-label="`Editar ${flavor.name}`"
+          @click="openDialog(flavor)"
+        />
+      </template>
+    </FfListRow>
+  </FfCard>
 
   <q-dialog v-model="open">
-    <q-card style="width: 480px; max-width: 100%">
-      <q-card-section class="text-h6">
-        {{ editing ? 'Editar sabor' : 'Novo sabor' }}
-      </q-card-section>
+    <q-card class="dialog-card">
       <q-card-section>
+        <h2 class="dialog-card__title">{{ editing ? 'Editar sabor' : 'Novo sabor' }}</h2>
+      </q-card-section>
+      <q-card-section class="dialog-card__body">
         <!-- Os avisos da página ficam atrás do diálogo: aparecem aqui também. -->
-        <q-banner v-if="notice" class="bg-orange-1 q-mb-md" role="alert">{{ notice }}</q-banner>
-        <q-banner v-if="error" class="bg-red-1 text-negative q-mb-md" role="alert">
-          {{ error }}
-        </q-banner>
+        <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
+        <FfNotice v-if="error" tone="error">{{ error }}</FfNotice>
 
-        <q-form class="column q-gutter-y-sm" @submit="submit">
-          <q-input
-            v-model="form.name"
-            label="Nome"
-            :error="errors.name !== undefined"
-            :error-message="errors.name"
-          />
-          <q-input
-            v-model="form.description"
+        <form id="flavor-form" class="dialog-card__body" @submit.prevent="submit">
+          <FfField v-model="form.name" label="Nome" :error="errors.name" />
+          <FfField
             label="Descrição"
-            type="textarea"
-            autogrow
-            counter
-            maxlength="300"
-            :error="errors.description !== undefined"
-            :error-message="errors.description"
-          />
-          <q-btn-toggle
-            v-model="form.category"
-            toggle-color="primary"
-            aria-label="Categoria"
-            :options="[
-              { value: 'savory', label: 'Salgada' },
-              { value: 'sweet', label: 'Doce' },
-            ]"
-          />
-          <q-select
-            v-model="form.tierId"
-            label="Faixa"
-            emit-value
-            map-options
-            :options="tierOptions"
-            :error="errors.tierId !== undefined"
-            :error-message="errors.tierId"
-          />
-          <div class="row items-center q-gutter-sm q-pb-sm">
-            <span>Cor</span>
+            help="Os ingredientes, até 300 letras."
+            :error="errors.description"
+          >
+            <template #default="{ id }">
+              <q-input
+                :for="id"
+                v-model="form.description"
+                type="textarea"
+                outlined
+                autogrow
+                maxlength="300"
+                :error="errors.description !== undefined"
+                hide-bottom-space
+              />
+            </template>
+          </FfField>
+          <FfOptionCards v-model="form.category" label="Categoria" :options="CATEGORIES" />
+          <FfField label="Faixa" :error="errors.tierId">
+            <template #default="{ id }">
+              <q-select
+                :for="id"
+                v-model="form.tierId"
+                outlined
+                emit-value
+                map-options
+                :options="tierOptions"
+                :error="errors.tierId !== undefined"
+                hide-bottom-space
+              />
+            </template>
+          </FfField>
+          <div class="flavors__color">
+            <span class="flavors__color-label">Cor</span>
             <template v-if="form.color !== null">
               <input v-model="form.color" type="color" aria-label="Cor do sabor" />
-              <span class="flavor-dot" :style="{ background: form.color }" />
-              <q-btn flat dense label="Sem cor" @click="form.color = null" />
+              <FfButton variant="text" compact label="Sem cor" @click="form.color = null" />
             </template>
-            <q-btn v-else flat dense label="Escolher cor" @click="form.color = PICKER_START" />
-            <span v-if="errors.color" class="text-negative">{{ errors.color }}</span>
+            <FfButton
+              v-else
+              variant="text"
+              compact
+              label="Escolher cor"
+              @click="form.color = PICKER_START"
+            />
+            <span v-if="errors.color" class="flavors__error">{{ errors.color }}</span>
           </div>
-          <q-toggle v-model="form.featured" label="Destaque" />
-          <q-input
-            v-model.number="form.sort"
-            label="Ordem"
-            inputmode="numeric"
-            :error="errors.sort !== undefined"
-            :error-message="errors.sort"
+          <FfSwitchRow v-model="form.featured" title="Destaque" help="Aparece primeiro na loja." />
+          <FfField label="Ordem" :error="errors.sort">
+            <template #default="{ id }">
+              <q-input
+                :for="id"
+                v-model.number="form.sort"
+                outlined
+                inputmode="numeric"
+                :error="errors.sort !== undefined"
+                hide-bottom-space
+              />
+            </template>
+          </FfField>
+        </form>
+
+        <div v-if="editing">
+          <p v-if="lock" class="flavors__hint">{{ lock }}</p>
+          <ImageSlot
+            kind="photo"
+            label="Foto"
+            empty-label="Sem foto"
+            :url="currentFlavor?.photoUrl ?? null"
+            :can-manage="canManage && lock === null"
+            :busy="saving || lock !== null"
+            :confirm="(key) => savePhoto(() => api.putFlavorPhoto(editing!.id, { key }))"
+            :remove="() => savePhoto(() => api.deleteFlavorPhoto(editing!.id))"
           />
-          <div class="row q-gutter-sm justify-end">
-            <q-btn v-close-popup flat label="Cancelar" />
-            <q-btn type="submit" color="primary" label="Salvar" :loading="saving" />
-          </div>
-        </q-form>
+        </div>
       </q-card-section>
-      <q-card-section v-if="editing">
-        <p v-if="lock" class="text-grey-8">{{ lock }}</p>
-        <ImageSlot
-          kind="photo"
-          label="Foto"
-          empty-label="Sem foto"
-          :url="currentFlavor?.photoUrl ?? null"
-          :can-manage="canManage && lock === null"
-          :busy="saving || lock !== null"
-          :confirm="(key) => savePhoto(() => api.putFlavorPhoto(editing!.id, { key }))"
-          :remove="() => savePhoto(() => api.deleteFlavorPhoto(editing!.id))"
-        />
-      </q-card-section>
+      <q-card-actions align="right" class="dialog-card__actions">
+        <FfButton v-close-popup variant="secondary" label="Cancelar" />
+        <FfButton type="submit" form="flavor-form" label="Salvar" :loading="saving" />
+      </q-card-actions>
     </q-card>
   </q-dialog>
 </template>
+
+<style scoped>
+.flavors__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.flavors__spacer {
+  flex: 1;
+}
+
+.flavors__new {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.flavors__hint {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--ff-text-3);
+}
+
+.flavors__new .flavors__hint {
+  margin: 0;
+}
+
+.flavors__color {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.flavors__color-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ff-text-secondary);
+}
+
+.flavors__error {
+  font-size: 13px;
+  color: var(--ff-error);
+}
+
+.dialog-card {
+  width: min(480px, 92vw);
+  border-radius: var(--ff-radius-card);
+}
+
+.dialog-card__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.dialog-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dialog-card__actions {
+  gap: 8px;
+  padding: 8px 16px 20px;
+}
+</style>
