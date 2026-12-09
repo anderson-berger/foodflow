@@ -6,7 +6,6 @@ import { useAvailability } from '../useAvailability';
 import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfField from '../../../components/ui/FfField.vue';
-import FfListRow from '../../../components/ui/FfListRow.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfOptionCards from '../../../components/ui/FfOptionCards.vue';
 import FfTag from '../../../components/ui/FfTag.vue';
@@ -83,27 +82,25 @@ onMounted(load);
 
       <p v-if="sections.length === 0" class="availability__empty">Nenhum item encontrado.</p>
       <FfCard v-for="section in sections" :key="section.title" flush :title="section.title">
-        <FfListRow
-          v-for="row in section.rows"
-          :key="`${row.target}:${row.id}`"
-          :title="row.name"
-          :subtitle="row.parent ?? undefined"
-          icon="restaurant"
-        >
-          <template v-if="availabilityLabel(row)" #meta>
-            <FfTag tone="attention" :label="`Esgotado · ${availabilityLabel(row)}`" />
-          </template>
-          <template #actions>
-            <q-toggle
-              :model-value="row.soldOut"
-              color="primary"
-              label="Esgotado"
-              :aria-label="`${row.parent ? `${row.parent} ${row.name}` : row.name}: esgotado`"
-              :disable="!canToggle || saving"
-              @update:model-value="() => toggle(row)"
+        <div v-for="row in section.rows" :key="`${row.target}:${row.id}`" class="av-row">
+          <div class="av-row__text">
+            <div class="av-row__name">{{ row.name }}</div>
+            <div v-if="row.parent" class="av-row__parent">{{ row.parent }}</div>
+            <FfTag
+              v-if="availabilityLabel(row)"
+              tone="attention"
+              :label="`Esgotado · ${availabilityLabel(row)}`"
+              class="av-row__tag"
             />
-          </template>
-        </FfListRow>
+          </div>
+          <q-toggle
+            :model-value="row.soldOut"
+            color="primary"
+            :aria-label="`${row.parent ? `${row.parent} ${row.name}` : row.name}: esgotado`"
+            :disable="!canToggle || saving"
+            @update:model-value="() => toggle(row)"
+          />
+        </div>
       </FfCard>
     </div>
   </PageShell>
@@ -120,5 +117,43 @@ onMounted(load);
 .availability__empty {
   margin: 0;
   color: var(--ff-text-3);
+}
+
+.av-row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 8px 28px;
+  border-top: 1px solid var(--ff-divider);
+}
+
+.av-row:first-child {
+  border-top: 0;
+}
+
+.av-row__text {
+  min-width: 0;
+}
+
+.av-row__name {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.av-row__parent {
+  font-size: 13px;
+  color: var(--ff-text-3);
+}
+
+.av-row__tag {
+  margin-top: 4px;
+}
+
+@media (max-width: 599px) {
+  .av-row {
+    padding-inline: 18px;
+  }
 }
 </style>
