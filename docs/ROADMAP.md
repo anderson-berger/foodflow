@@ -223,7 +223,7 @@ Uma branch só, em três fases (decisão 144): tema e navegação, telas de Loja
 
 | Ordem | Spec | Entrega | Status |
 |---|---|---|---|
-| 9 | **010** — Admin da plataforma | Cadastrar restaurantes, primeiro usuário, plano, modelo da loja, ativar e suspender, situação de cada cliente | Não especificada |
+| 9 | **010** — Admin da plataforma | Cadastrar restaurantes, primeiro usuário, plano, modelo da loja, ativar e suspender, situação de cada cliente | [Estudo](specs/010/estudo.md) feito (decisões 146 a 151); spec a escrever |
 | 10 | **011** — Clientes e relatórios | Clientes com histórico; histórico de pedidos com filtro, vendas por dia, ticket médio, mais vendidos; repetir pedido na loja (H6) | Não especificada |
 | 11 | **012** — Fidelidade (cashback) | Regra no admin, saldo por telefone, uso do saldo com código por SMS (H10) | Não especificada |
 | 12 | **002** — Hardening de sessão e isolamento | 4 tarefas independentes ([README](specs/002/README.md)) | Especificada, com tarefas · não iniciada |

@@ -28,7 +28,7 @@ Status: **Travada** = decidida · **Proposta** = recomendada, falta confirmar.
 | 14 | Pedido com snapshot de produtos e preços; status comercial, de pagamento e de produção separados | Travada | — |
 | 15 | Outbox transacional para eventos (sem SQS no início) | Proposta | — |
 | 16 | Loja em domínio registrável separado do admin (ex.: `foodflow.menu`); cookies do admin host-only com prefixo `__Host-` | Proposta | — |
-| 17 | Identidade: `accounts` global; `tenant_memberships` (papel + status); `membership_units`; `customers` por tenant (login por telefone + OTP, sem conta global); acesso de suporte por impersonação auditada | Proposta | — |
+| 17 | Identidade: `accounts` global; `tenant_memberships` (papel + status); `membership_units`; `customers` por tenant (login por telefone + OTP, sem conta global); acesso de suporte por impersonação auditada. Revista pela 149: o suporte entra por vínculo de suporte, sem impersonação | Proposta | — |
 | 18 | Papéis fixos no código (owner, gerente, atendente, cozinha, entregador); papéis customizáveis depois | Proposta | — |
 | 19 | Infra: Lambda + Postgres gerenciado com pooler, em vez de ECS Fargate + ALB | Proposta | — |
 | 20 | KDS por polling (~2s) com cursor `updated_since`; WebSocket fica como otimização futura | Proposta | — |
@@ -53,7 +53,7 @@ Detalhe e justificativa em [`specs/000-base-ponta-a-ponta.md`](specs/000-base-po
 | 48 | IaC com Serverless Framework 4 + Compose; artefato gerado uma vez e promovido | Proposta | — |
 | 49 | CI e deploy em GitHub Actions | Proposta | — |
 | 50 | Vitest contra Postgres real; guardrails genéricos pelo catálogo do Postgres; um smoke E2E com Playwright | Travada | — |
-| 51 | Tenant e dono criados por CLI (`tenant:create`); sem cadastro self-service no MVP | Travada | — |
+| 51 | Tenant e dono criados por CLI (`tenant:create`); sem cadastro self-service no MVP. Revista pela 151: o tenant nasce pela plataforma | Travada | — |
 | 52 | Postgres no Neon, um projeto por ambiente; API pelo pooler, migrations pela conexão direta, do CI | Proposta | — |
 | 53 | Região `sa-east-1` (certificados do CloudFront em `us-east-1`) | Proposta | — |
 | 54 | Domínios só depois de fechar o nome (INPI + Registro.br); DNS no Route 53 | Proposta | — |
@@ -212,6 +212,19 @@ As 130 a 133 saíram do estudo ([`specs/008/estudo.md`](specs/008/estudo.md), se
 |---|---|---|---|
 | 144 | O admin do restaurante é reorganizado por tarefa: menu Início · Pedidos · Cardápio · Promoções · Loja, Início com roteiro de implantação e depois a operação, horários, entrega, pagamento e dados movidos de Unidades para Loja, e visual próprio (DM Sans, azul `#2742C9`). Vira a spec 009, no fim do Marco 2; o admin da plataforma, os clientes e relatórios e a fidelidade andam um número (010, 011 e 012). Sem mudança na API: o roteiro sai das chamadas que já existem. Por escolha do usuário, vai numa branch só, sem as tarefas separadas da decisão 98 (09/12/2026) | Aceita | — |
 | 145 | O admin segue a Aparência da loja: a cor principal e a fonte dos títulos vêm do tema; fundo, texto, bordas e estados ficam neutros. Os tons derivam da cor principal por mistura (fundo 96% de branco, suave 92%, suave forte 86%, mouse 20% de preto, pressionada 40%). Estilo v3: cartões brancos de raio 22 px, botões em pílula, um Salvar por tela numa barra fixa. Sem aparência, vale o `DEFAULT_THEME`. Muda o visual da 144 (azul `#2742C9` e tema neutro). Vira a spec 009b, uma tarefa por tela, começando pelo kit e a Entrega (09/12/2026) | Aceita | — |
+
+## Spec 010 — Admin da plataforma
+
+Tomadas no [estudo](specs/010/estudo.md) (09/12/2026).
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 146 | A plataforma é um app separado (`apps/platform`), com sessão própria (`platform`) e rotas `/api/platform/*`; não é área dentro do admin do restaurante (09/12/2026) | Aceita | — |
+| 147 | O endereço da plataforma fica fora do domínio das lojas (`STORE_BASE_DOMAIN`): um subdomínio ali disputaria espaço com os slugs dos tenants. O endereço exato sai com o nome e o domínio do produto (09/12/2026) | Aceita | — |
+| 148 | O dono recebe o acesso por link de uso único (72 h) e define a própria senha; o mesmo link serve para o suporte redefinir a senha. Ninguém além do dono conhece a senha (09/12/2026) | Aceita | — |
+| 149 | Na implantação, o operador entra no admin do restaurante por um vínculo de suporte (membership visível e removível), sem impersonação na v1. Revê a parte de suporte da decisão 17 (09/12/2026) | Aceita | — |
+| 150 | A situação de cada cliente usa só sinais que já existem: último pedido, pedidos no mês, cancelados por falta de aceite e falhas do outbox. Rastreamento de erros fica na prontidão para prod (09/12/2026) | Aceita | — |
+| 151 | O restaurante nasce pela plataforma. O `tenant:create` continua para o ambiente local e para emergência, chamando o mesmo serviço. Revê a decisão 51 (09/12/2026) | Aceita | — |
 
 ## Ordem de trabalho
 
