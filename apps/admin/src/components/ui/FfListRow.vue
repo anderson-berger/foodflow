@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Linha de lista: foto (ou ícone), título, linha de baixo, selos e ações.
-// Com `@click` na linha, ela inteira é um botão para o teclado.
+// Com `@click` na linha, ela inteira é um botão para o teclado, com o título como nome.
 import { useAttrs } from 'vue';
 
 defineProps<{
@@ -21,6 +21,7 @@ const press = (event: KeyboardEvent) => (event.currentTarget as HTMLElement).cli
     :class="{ 'ff-row--click': clickable() }"
     :role="clickable() ? 'button' : undefined"
     :tabindex="clickable() ? 0 : undefined"
+    :aria-label="clickable() ? title : undefined"
     @keydown.enter.self="press"
     @keydown.space.self.prevent="press"
   >
