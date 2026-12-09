@@ -3,21 +3,89 @@ import { computed, onMounted, ref } from 'vue';
 import EmptyState from '../../../components/EmptyState.vue';
 import PageHeader from '../../../components/PageHeader.vue';
 import PageShell from '../../../components/PageShell.vue';
-import { unitStatusText } from '../../units/unit-status';
+import FfButton from '../../../components/ui/FfButton.vue';
+import FfCard from '../../../components/ui/FfCard.vue';
+import FfListRow from '../../../components/ui/FfListRow.vue';
+import { formatCents } from '../../pizza-catalog/money';
+import { useSessionStore } from '../../../stores/session';
+import { useThemeStore } from '../../../stores/theme';
 import { currentStep, doneCount, setupComplete } from '../setup-steps';
+import {
+  deliveryShortcutText,
+  greeting,
+  menuShortcutText,
+  pendingSentence,
+  waitingText,
+} from '../home-view';
 import { useHome } from '../useHome';
 
 const home = useHome();
+const session = useSessionStore();
+const theme = useThemeStore();
 const now = new Date();
 /** "Ver o roteiro" na operação: abre o roteiro mesmo com tudo pronto. */
 const forceRoadmap = ref(false);
+const coverBroken = ref(false);
 
 const done = computed(() => doneCount(home.steps));
 const current = computed(() => currentStep(home.steps));
 const showRoadmap = computed(
   () => home.canConfigure && (forceRoadmap.value || !setupComplete(home.steps)),
 );
-const tone = computed(() => (home.unit?.status.open ? 'positive' : 'grey'));
+
+const tenantName = computed(() => session.me?.activeTenant?.name ?? '');
+const headline = computed(() => `${greeting(now.getHours())}, ${tenantName.value}`);
+
+const flavorCount = computed(() =>
+  home.pizzas?.status === 'ok' ? home.pizzas.data.flavors.filter((f) => f.active).length : null,
+);
+const productCount = computed(() =>
+  home.products?.status === 'ok'
+    ? home.products.data.products.filter((p) => p.active).length
+    : null,
+);
+const deliveryInput = computed(() => {
+  if (home.operation?.status !== 'ok') return null;
+  const { settings, neighborhoods } = home.operation.data;
+  return {
+    mode: settings.deliveryMode,
+    neighborhoods: neighborhoods.filter((n) => n.active).length,
+    pickup: settings.pickupEnabled,
+  };
+});
+
+const shortcuts = computed(() =>
+  [
+    {
+      title: 'Cardápio',
+      icon: 'local_pizza',
+      to: '/cardapio',
+      allowed: session.can('catalog.read'),
+      text: menuShortcutText(flavorCount.value, productCount.value),
+    },
+    {
+      title: 'Promoções',
+      icon: 'sell',
+      to: '/cupons',
+      allowed: session.can('coupons.manage'),
+      text: 'Cupons e faixa da loja',
+    },
+    {
+      title: 'Entrega',
+      icon: 'two_wheeler',
+      to: '/loja/entrega',
+      allowed: session.can('units.update'),
+      text: deliveryShortcutText(deliveryInput.value),
+    },
+    {
+      title: 'Aparência',
+      icon: 'palette',
+      to: '/loja/aparencia',
+      allowed: session.can('catalog.read'),
+      text: 'Logo, capa e cores',
+    },
+  ].filter((item) => item.allowed),
+);
 
 onMounted(() => void home.load());
 </script>
@@ -34,7 +102,7 @@ onMounted(() => void home.load());
     <q-linear-progress v-if="home.loading" indeterminate />
 
     <template v-else-if="showRoadmap">
-      <section class="roadmap" aria-label="Roteiro de configuração">
+      <FfCard title="Deixe a loja pronta" aria-label="Roteiro de configuração">
         <div class="roadmap__progress">
           <strong>{{ done }} de {{ home.steps.length }} passos concluídos</strong>
           <q-linear-progress
@@ -68,31 +136,28 @@ onMounted(() => void home.load());
               </div>
             </div>
             <div class="step__action">
-              <q-btn
+              <FfButton
                 v-if="step.state === 'unknown'"
-                flat
-                color="primary"
+                variant="text"
                 label="Tentar de novo"
                 @click="home.retry(step.sources)"
               />
-              <q-btn
+              <FfButton
                 v-else-if="step === current"
-                color="primary"
+                variant="primary"
                 :label="step.action"
                 :to="step.to"
               />
-              <q-btn
+              <FfButton
                 v-else-if="step.state === 'done'"
-                flat
-                color="primary"
+                variant="text"
                 label="Revisar"
                 :aria-label="`Revisar ${step.title}`"
                 :to="step.to"
               />
-              <q-btn
+              <FfButton
                 v-else
-                outline
-                color="primary"
+                variant="secondary"
                 label="Configurar"
                 :aria-label="`Configurar ${step.title}`"
                 :to="step.to"
@@ -100,7 +165,7 @@ onMounted(() => void home.load());
             </div>
           </li>
         </ol>
-      </section>
+      </FfCard>
     </template>
 
     <template v-else>
@@ -111,57 +176,77 @@ onMounted(() => void home.load());
         text="Uma unidade é o endereço que recebe os pedidos."
       />
       <template v-else>
-        <q-banner v-if="home.toggleError" class="bg-red-1 text-negative q-mb-md" role="alert">
-          {{ home.toggleError }}
-        </q-banner>
-
-        <section class="card" aria-label="Estado da loja">
-          <div>
-            <div class="card__label">{{ home.unit.name }}</div>
-            <q-badge :color="tone" class="q-mt-xs" data-testid="store-status">
-              {{ unitStatusText(home.unit.status, now) }}
-            </q-badge>
+        <section class="hero">
+          <div class="hero__text">
+            <h2 class="hero__title">{{ headline }}</h2>
+            <p v-if="home.canSeeOrders && home.orders?.status === 'ok'" class="hero__sentence">
+              {{ pendingSentence(home.pending.length) }}
+            </p>
+            <FfButton
+              v-if="home.canSeeOrders"
+              variant="primary"
+              label="Abrir o painel de pedidos"
+              to="/pedidos"
+            />
           </div>
-          <template v-if="home.canToggle">
-            <q-btn
-              v-if="home.unit.status.open"
-              outline
-              color="primary"
-              label="Pausar a loja"
-              :disable="home.toggling"
-              @click="home.setPaused(true)"
-            />
-            <q-btn
-              v-else-if="home.unit.status.paused"
-              color="primary"
-              label="Retomar a loja"
-              :disable="home.toggling"
-              @click="home.setPaused(false)"
-            />
-          </template>
+          <img
+            v-if="theme.coverUrl && !coverBroken"
+            :src="theme.coverUrl"
+            alt=""
+            class="hero__media"
+            @error="coverBroken = true"
+          />
+          <span v-else class="hero__media hero__media--empty" aria-hidden="true">
+            <q-icon name="storefront" size="56px" />
+          </span>
         </section>
 
-        <section v-if="home.canSeeOrders" class="card card--block" aria-label="Esperando aceite">
-          <div class="card__label">Esperando aceite</div>
-          <p v-if="home.orders?.status === 'error'" class="q-my-sm">
+        <FfCard v-if="home.canSeeOrders" title="Esperando aceite" flush class="pending-card">
+          <template #actions>
+            <FfButton variant="text" compact label="Ver todos" to="/pedidos" />
+          </template>
+          <p v-if="home.orders?.status === 'error'" class="pending__note">
             Não foi possível verificar os pedidos.
-            <q-btn flat color="primary" label="Tentar de novo" @click="home.retry(['units'])" />
+            <FfButton
+              variant="text"
+              compact
+              label="Tentar de novo"
+              @click="home.retry(['units'])"
+            />
           </p>
-          <p v-else-if="home.pending.length === 0" class="q-my-sm text-grey-7">
+          <p v-else-if="home.pending.length === 0" class="pending__note pending__note--muted">
             Nenhum pedido esperando aceite.
           </p>
-          <ul v-else class="pending-list">
-            <li v-for="order in home.pending" :key="order.id">
-              <strong>Pedido {{ order.number }}</strong> · {{ order.customer.name }}
-            </li>
-          </ul>
-          <q-btn color="primary" label="Abrir o painel de pedidos" to="/pedidos" />
-        </section>
+          <template v-else>
+            <FfListRow
+              v-for="order in home.pending"
+              :key="order.id"
+              :title="`Pedido ${order.number} · ${order.customer.name}`"
+              :subtitle="`${formatCents(order.totalCents)} · ${waitingText(order.createdAt, now)}`"
+              icon="receipt_long"
+            >
+              <template #actions>
+                <FfButton variant="secondary" compact label="Abrir" to="/pedidos" />
+              </template>
+            </FfListRow>
+          </template>
+        </FfCard>
 
-        <q-btn
+        <ul v-if="shortcuts.length > 0" class="shortcuts">
+          <li v-for="item in shortcuts" :key="item.title">
+            <router-link :to="item.to" class="shortcut">
+              <span class="shortcut__icon" aria-hidden="true">
+                <q-icon :name="item.icon" size="24px" />
+              </span>
+              <span class="shortcut__title">{{ item.title }}</span>
+              <span class="shortcut__text">{{ item.text }}</span>
+            </router-link>
+          </li>
+        </ul>
+
+        <FfButton
           v-if="home.canConfigure"
-          flat
-          color="primary"
+          variant="text"
           label="Ver o roteiro"
           @click="forceRoadmap = true"
         />
@@ -172,7 +257,7 @@ onMounted(() => void home.load());
 
 <style scoped>
 .roadmap__progress {
-  margin-bottom: 16px;
+  margin-bottom: 4px;
 }
 
 .roadmap__list {
@@ -192,7 +277,7 @@ onMounted(() => void home.load());
   padding: 14px 16px;
   background: var(--ff-surface);
   border: 1px solid var(--ff-border);
-  border-radius: var(--ff-radius);
+  border-radius: var(--ff-radius-option);
 }
 
 .step--current {
@@ -233,29 +318,151 @@ onMounted(() => void home.load());
   font-size: 14px;
 }
 
-.card {
+.hero {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  gap: 24px;
+  align-items: stretch;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
-  padding: 16px 20px;
+  margin-bottom: 24px;
+  padding: 28px;
   background: var(--ff-surface);
-  border: 1px solid var(--ff-border);
-  border-radius: var(--ff-radius);
+  border-radius: var(--ff-radius-card);
+  box-shadow: var(--ff-shadow-card);
 }
 
-.card--block {
-  display: block;
+.hero__text {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
 }
 
-.card__label {
+.hero__title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.hero__sentence {
+  margin: 0 0 4px;
+  color: var(--ff-text-secondary);
+}
+
+.hero__media {
+  flex: 0 0 280px;
+  width: 280px;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 18px;
+}
+
+.hero__media--empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ff-primary);
+  background: var(--ff-primary-soft);
+}
+
+.pending-card :deep(.ff-card__header) {
+  align-items: center;
+}
+
+.pending__note {
+  margin: 0;
+  padding: 0 28px;
+}
+
+.pending__note--muted {
+  color: var(--ff-text-3);
+}
+
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.shortcut {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 18px;
+  color: inherit;
+  text-decoration: none;
+  background: var(--ff-surface);
+  border-radius: var(--ff-radius-option);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.shortcut:hover {
+  background: var(--ff-bg);
+}
+
+.shortcut:focus-visible {
+  outline: 2px solid var(--ff-primary);
+  outline-offset: 2px;
+}
+
+.shortcut__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
+  color: var(--ff-primary);
+  background: var(--ff-primary-soft);
+  border-radius: 14px;
+}
+
+.shortcut__title {
+  font-size: 16px;
   font-weight: 700;
 }
 
-.pending-list {
-  margin: 8px 0 16px;
-  padding-left: 20px;
+.shortcut__text {
+  font-size: 13px;
+  color: var(--ff-text-3);
+}
+
+@media (max-width: 1023px) {
+  .shortcuts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
+  .hero {
+    flex-direction: column-reverse;
+    padding: 18px;
+  }
+
+  .hero__media {
+    flex: none;
+    width: 100%;
+    height: 120px;
+  }
+
+  .hero__title {
+    font-size: 22px;
+  }
+
+  .pending__note {
+    padding: 0 18px;
+  }
+
+  .shortcuts {
+    gap: 12px;
+  }
 }
 </style>

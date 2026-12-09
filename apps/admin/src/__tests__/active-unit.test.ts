@@ -108,3 +108,49 @@ describe('?aba= da unidade', () => {
     expect(storage.has(KEY)).toBe(false);
   });
 });
+
+describe('pausar e retomar', () => {
+  const paused = unit({
+    id: 'a',
+    name: 'Centro',
+    status: { open: false, paused: true, closesAt: null, opensAt: null },
+  });
+
+  it('setPaused(true) chama closeUnit e troca a unidade', async () => {
+    api.listUnits.mockResolvedValue([a]);
+    api.closeUnit.mockResolvedValue(paused);
+    const store = useActiveUnitStore();
+    await store.load();
+
+    await store.setPaused(true);
+
+    expect(api.closeUnit).toHaveBeenCalledWith('a');
+    expect(store.active?.status.paused).toBe(true);
+    expect(store.toggling).toBe(false);
+  });
+
+  it('setPaused(false) chama openUnit', async () => {
+    api.listUnits.mockResolvedValue([paused]);
+    api.openUnit.mockResolvedValue(a);
+    const store = useActiveUnitStore();
+    await store.load();
+
+    await store.setPaused(false);
+
+    expect(api.openUnit).toHaveBeenCalledWith('a');
+    expect(store.active?.status.paused).toBe(false);
+  });
+
+  it('erro preenche toggleError e solta toggling', async () => {
+    api.listUnits.mockResolvedValue([a]);
+    api.closeUnit.mockRejectedValue(new TypeError('sem rede'));
+    const store = useActiveUnitStore();
+    await store.load();
+
+    await store.setPaused(true);
+
+    expect(store.toggleError).not.toBeNull();
+    expect(store.toggling).toBe(false);
+    expect(store.active?.status.paused).toBe(false);
+  });
+});
