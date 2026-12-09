@@ -138,7 +138,12 @@ export function currentStep(steps: readonly SetupStep[]): SetupStep | null {
   return steps.find((step) => step.state === 'pending') ?? null;
 }
 
-/** Todos prontos: o Início passa a mostrar a operação. Com dúvida, ainda não. */
+/**
+ * Nenhum passo pendente: o Início mostra a operação. Um passo que só falhou ao verificar
+ * não tira da operação uma loja que já funciona; o aviso de falha aparece no roteiro.
+ */
 export function setupComplete(steps: readonly SetupStep[]): boolean {
-  return steps.every((step) => step.state === 'done');
+  return (
+    steps.some((step) => step.state === 'done') && !steps.some((step) => step.state === 'pending')
+  );
 }

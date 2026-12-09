@@ -168,7 +168,21 @@ describe('roteiro do Início', () => {
     expect(steps.find((step) => step.id === 'aparencia')?.state).toBe('unknown');
     expect(doneCount(steps)).toBe(5);
     expect(currentStep(steps)).toBeNull();
-    expect(setupComplete(steps)).toBe(false);
+    // Falha ao verificar não é pendência: a loja segue na operação.
+    expect(setupComplete(steps)).toBe(true);
+  });
+
+  it('tudo sem verificar não conta como completo', () => {
+    const input = {
+      ...full(),
+      unit: failed,
+      operation: failed,
+      pizzas: failed,
+      products: failed,
+      appearance: failed,
+    };
+
+    expect(setupComplete(setupSteps(input))).toBe(false);
   });
 
   it('operação com falha: horários, entrega e pagamento sem verificar', () => {
