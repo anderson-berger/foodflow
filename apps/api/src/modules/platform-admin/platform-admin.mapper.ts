@@ -16,9 +16,16 @@ import { inviteUrl } from '../../platform/auth/invites.js';
 
 type AppEnvName = AppConfig['env'];
 
-/** A loja é https em stage e prod; local e teste não têm certificado. */
+/** Porta da loja no ambiente local: a do `npm run dev` (tools/dev.ts) e a do e2e (e2e/serve.ts). */
+export const LOCAL_STORE_PORT = 9002;
+
+/**
+ * A loja é https em stage e prod; local e teste não têm certificado.
+ * Em local, a loja não está na porta 80: sem a porta, o "Abrir loja" não abre nada.
+ */
 export function storeUrl(env: AppEnvName, host: string): string {
-  return `${env === 'stage' || env === 'prod' ? 'https' : 'http'}://${host}`;
+  if (env === 'stage' || env === 'prod') return `https://${host}`;
+  return env === 'local' ? `http://${host}:${LOCAL_STORE_PORT}` : `http://${host}`;
 }
 
 export function toPlatformTenant(

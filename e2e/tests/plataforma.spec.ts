@@ -45,6 +45,11 @@ test('E8: operador cria o restaurante, o dono entra, o suporte implanta e a susp
     const row = platform.getByRole('row').filter({ hasText: 'Cantina Aceite' });
     await expect(row).toBeVisible();
     await expect(row).toContainText('Acesso pendente');
+    // O "Abrir loja" leva à loja local, na porta dela.
+    await expect(row.getByRole('link', { name: 'Abrir loja' })).toHaveAttribute(
+      'href',
+      STORE.replace(/\/$/, ''),
+    );
   });
 
   await test.step('3. Senha: a dona abre o link e define a senha', async () => {

@@ -1,9 +1,9 @@
 // O endereço da loja, mostrado ao vivo no cadastro.
 // O domínio sai do `storeUrl` de um restaurante da lista: a API é quem sabe o esquema, o domínio e a porta.
-// Sem nenhum restaurante ainda, vale o domínio do ambiente local (a API monta o `storeUrl` sem porta).
+// Sem nenhum restaurante ainda, vale o domínio do ambiente local, com a porta da loja.
 import type { PlatformTenant } from '@foodflow/contracts';
 
-export const FALLBACK_STORE_DOMAIN = 'loja.localhost';
+export const FALLBACK_STORE_DOMAIN = 'loja.localhost:9002';
 
 /** "http://cap-forno.loja.localhost:9002" com slug "cap-forno" → "loja.localhost:9002". */
 export function storeDomain(tenants: Pick<PlatformTenant, 'slug' | 'storeUrl'>[]): string {
