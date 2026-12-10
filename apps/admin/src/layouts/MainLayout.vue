@@ -87,7 +87,7 @@ function viewKey(): string {
               :label="group.label"
               :icon="group.icon"
               :default-opened="!!group.prefix && route.path.startsWith(group.prefix)"
-              :content-inset-level="0.5"
+              :content-inset-level="1"
               class="main-group"
             >
               <q-item

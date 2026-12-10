@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Abas em pílula. Com `to` em cada aba, vira navegação por rota (aria-current).
+// Abas em três variantes, uma por nível de navegação: `underline` (abas da tela),
+// `segmented` (sub-abas) e `pill` (filtro, o padrão). Com `to` em cada aba, vira navegação por rota (aria-current).
 // Sem `to`, é um tablist: setas mudam a aba e só a ativa entra no Tab.
 import { ref } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -11,7 +12,10 @@ export interface FfTab {
   to?: string | undefined;
 }
 
-const props = defineProps<{ tabs: FfTab[]; label: string }>();
+const props = withDefaults(
+  defineProps<{ tabs: FfTab[]; label: string; variant?: 'underline' | 'segmented' | 'pill' }>(),
+  { variant: 'pill' },
+);
 const model = defineModel<string>();
 const items = ref<HTMLElement[]>([]);
 
@@ -31,7 +35,12 @@ function onKey(event: KeyboardEvent, index: number) {
 </script>
 
 <template>
-  <div class="ff-tabs" :role="byRoute() ? undefined : 'tablist'" :aria-label="label">
+  <div
+    class="ff-tabs"
+    :class="`ff-tabs--${variant}`"
+    :role="byRoute() ? undefined : 'tablist'"
+    :aria-label="label"
+  >
     <template v-for="(tab, index) in tabs" :key="tab.value">
       <RouterLink
         v-if="tab.to"
@@ -118,5 +127,63 @@ function onKey(event: KeyboardEvent, index: number) {
   text-align: center;
   background: var(--ff-surface);
   border-radius: 999px;
+}
+
+/* Abas da tela: texto com sublinhado. */
+.ff-tabs--underline {
+  gap: 24px;
+  padding: 0;
+  border-bottom: 1px solid var(--ff-border);
+}
+
+.ff-tabs--underline .ff-tabs__item {
+  padding: 0;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+
+.ff-tabs--underline .ff-tabs__item:hover {
+  background: transparent;
+}
+
+.ff-tabs--underline .ff-tabs__item--on {
+  background: transparent;
+  border-bottom-color: var(--ff-primary);
+}
+
+.ff-tabs--underline .ff-tabs__count {
+  background: var(--ff-divider);
+}
+
+/* Sub-abas: trilho neutro com a ativa num botão branco. */
+.ff-tabs--segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--ff-divider);
+  border-radius: 999px;
+}
+
+.ff-tabs--segmented .ff-tabs__item {
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.ff-tabs--segmented .ff-tabs__item:hover {
+  background: var(--ff-border);
+}
+
+.ff-tabs--segmented .ff-tabs__item--on,
+.ff-tabs--segmented .ff-tabs__item--on:hover {
+  color: var(--ff-primary);
+  background: var(--ff-surface);
+  box-shadow: 0 1px 3px rgb(28 27 34 / 14%);
+}
+
+.ff-tabs--segmented .ff-tabs__count {
+  background: var(--ff-divider);
 }
 </style>

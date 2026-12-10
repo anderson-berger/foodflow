@@ -48,7 +48,7 @@ onMounted(load);
 </script>
 
 <template>
-  <PageShell>
+  <PageShell framed>
     <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
     <FfNotice v-if="error" tone="error">
       {{ error }}

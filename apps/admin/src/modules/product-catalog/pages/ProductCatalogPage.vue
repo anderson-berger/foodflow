@@ -38,7 +38,7 @@ onMounted(load);
 </script>
 
 <template>
-  <PageShell>
+  <PageShell framed>
     <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
     <FfNotice v-if="error" tone="error">
       {{ error }}
@@ -50,6 +50,7 @@ onMounted(load);
     <!-- Só some se a carga falhar: recriar as abas perderia o que está sendo editado. -->
     <template v-if="catalog">
       <FfTabs
+        variant="segmented"
         :model-value="tab"
         :tabs="tabs"
         label="Partes do cardápio de produtos"
