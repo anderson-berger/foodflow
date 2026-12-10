@@ -6,6 +6,7 @@ export * from './brand.js';
 export * from './catalog.js';
 export * from './coupons.js';
 export * from './errors.js';
+export * from './menu.js';
 export * from './operation.js';
 export * from './orders.js';
 export * from './pizza.js';

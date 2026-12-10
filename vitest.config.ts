@@ -38,6 +38,13 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'menu-pricing',
+          root: 'packages/menu-pricing',
+          include: ['test/**/*.test.ts'],
+        },
+      },
+      {
+        test: {
           name: 'opening-hours',
           root: 'packages/opening-hours',
           include: ['test/**/*.test.ts'],
