@@ -203,7 +203,6 @@ describe('categoria com grade: faixa ou preço próprio', () => {
   });
 
   it.each([
-    ['prices sem tierId', (s: Awaited<ReturnType<typeof gridStore>>) => ({ prices: s.prices(1) })],
     ['tierId: null sem prices', () => ({ tierId: null })],
     [
       'tierId e prices',
@@ -221,6 +220,37 @@ describe('categoria com grade: faixa ou preço próprio', () => {
 
     expect((await errorOf(res)).code).toBe('price_mode_invalid');
     expect((await staffMenuOf(s.send)).products).toEqual([product]);
+  });
+
+  it('PATCH só com prices: troca os preços de quem já tem preço próprio; com faixa → price_mode_invalid', async () => {
+    const s = await gridStore();
+    const own = await s.createProduct({
+      categoryId: s.salgadas.id,
+      name: 'Portuguesa',
+      prices: s.prices(5000),
+    });
+    const byTier = await s.createProduct({
+      categoryId: s.salgadas.id,
+      name: 'Calabresa',
+      tierId: s.tier.id,
+    });
+
+    const ok = await patch(s.send, own, { prices: s.prices(5300) });
+    const incomplete = await patch(
+      s.send,
+      { ...own, version: 2 },
+      {
+        prices: [{ sizeId: s.sizes[0]!.id, priceCents: 1 }],
+      },
+    );
+    const withTier = await patch(s.send, byTier, { prices: s.prices(5300) });
+
+    const body = (await ok.json()) as MenuProduct;
+    expect(ok.status).toBe(200);
+    expect(body.prices.map((p) => p.priceCents)).toEqual([5300, 5300]);
+    expect(body).toMatchObject({ tierId: null, version: 2 });
+    expect((await errorOf(incomplete)).code).toBe('prices_incomplete');
+    expect((await errorOf(withTier)).code).toBe('price_mode_invalid');
   });
 
   it('PATCH com a faixa de outra grade → tier_not_found; preço próprio incompleto → prices_incomplete', async () => {

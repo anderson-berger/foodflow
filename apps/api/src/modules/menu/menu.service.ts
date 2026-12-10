@@ -463,8 +463,12 @@ export function updateProduct(
         await assertTierInGrid(tx, tierId, target.gridId);
         changes.tierId = tierId;
         newPrices = [];
-      } else if (tierId === null && prices !== undefined) {
-        // Preço próprio: tierId nulo e prices, juntos.
+      } else if (
+        prices !== undefined &&
+        (tierId === null || (tierId === undefined && current.tierId === null))
+      ) {
+        // Preço próprio: na troca de faixa, tierId nulo e prices juntos; num produto que já
+        // tem preço próprio, só prices.
         await assertCoversActiveSizes(tx, target.gridId, prices);
         changes.tierId = null;
         newPrices = prices;
