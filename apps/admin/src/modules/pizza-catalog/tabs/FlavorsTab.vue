@@ -135,14 +135,7 @@ async function submit() {
         Cadastre uma faixa de preço antes do primeiro sabor.
       </span>
       <!-- No celular, o botão fica só com o "+" para caber na linha do filtro. -->
-      <FfButton
-        icon="add"
-        label="Novo sabor"
-        :icon-only="$q.screen.lt.sm"
-        :aria-label="$q.screen.lt.sm ? 'Novo sabor' : undefined"
-        :disable="!hasTier"
-        @click="openDialog()"
-      />
+      <FfButton icon="add" label="Novo sabor" collapse :disable="!hasTier" @click="openDialog()" />
     </div>
   </div>
 
@@ -336,12 +329,6 @@ async function submit() {
 
   .flavors__new {
     flex: none;
-  }
-
-  /* O "+" sozinho: alvo de toque de 44 px. */
-  .flavors__new :deep(.q-btn--round) {
-    width: 44px;
-    height: 44px;
   }
 }
 

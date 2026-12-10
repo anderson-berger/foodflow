@@ -3,6 +3,7 @@
 import { Quasar } from 'quasar';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp, defineComponent, h, nextTick, ref, type App, type Component } from 'vue';
+import FfButton from '../components/ui/FfButton.vue';
 import FfOptionCards from '../components/ui/FfOptionCards.vue';
 import FfSaveBar from '../components/ui/FfSaveBar.vue';
 import FfTable from '../components/ui/FfTable.vue';
@@ -226,5 +227,41 @@ describe('FfTable', () => {
     expect(
       [...root.querySelectorAll('td[data-label]')].map((td) => td.getAttribute('data-label')),
     ).toEqual(['Nome', 'Fatias']);
+  });
+});
+
+describe('FfButton collapse', () => {
+  const Host = defineComponent({
+    setup: () => () => h(FfButton, { icon: 'add', label: 'Novo tamanho', collapse: true }),
+  });
+
+  /** O Screen do Quasar só lê a largura nova no evento resize. */
+  async function resize(width: number) {
+    const dom = (window as unknown as { happyDOM?: { setInnerWidth(width: number): void } })
+      .happyDOM;
+    dom?.setInnerWidth(width);
+    window.dispatchEvent(new Event('resize'));
+    await new Promise((done) => setTimeout(done, 50));
+    await nextTick();
+  }
+
+  afterEach(() => resize(1024));
+
+  it('no desktop, mostra o rótulo', async () => {
+    const root = await mountUi(Host);
+    await resize(1024);
+
+    expect(root.querySelector('button')?.textContent).toContain('Novo tamanho');
+    expect(root.querySelector('.ff-btn--collapsed')).toBeNull();
+  });
+
+  it('no celular, só o ícone, com o rótulo no aria-label', async () => {
+    const root = await mountUi(Host);
+    await resize(390);
+    const button = root.querySelector('button');
+
+    expect(button?.textContent).not.toContain('Novo tamanho');
+    expect(button?.getAttribute('aria-label')).toBe('Novo tamanho');
+    expect(button?.classList.contains('ff-btn--collapsed')).toBe(true);
   });
 });

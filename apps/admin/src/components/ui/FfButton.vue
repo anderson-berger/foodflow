@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // Pílula sobre o q-btn (foco, teclado e loading do Quasar). Sem confirmação: quem usa decide.
+// `collapse`: abaixo de 600 px, vira só o ícone (44 px), com o rótulo no aria-label.
+import { useQuasar } from 'quasar';
 import { computed } from 'vue';
 
 const props = withDefaults(
@@ -13,18 +15,24 @@ const props = withDefaults(
     /** Só ícone: exige `ariaLabel`. */
     iconOnly?: boolean;
     ariaLabel?: string;
+    /** No celular, só o ícone; o `label` vira o aria-label. */
+    collapse?: boolean;
     type?: 'button' | 'submit' | 'reset';
   }>(),
   { variant: 'primary', type: 'button' },
 );
 
-const label = computed(() => (props.iconOnly ? undefined : props.label));
+const $q = useQuasar();
+const collapsed = computed(() => props.collapse && $q.screen.lt.sm);
+const iconOnly = computed(() => props.iconOnly || collapsed.value);
+const label = computed(() => (iconOnly.value ? undefined : props.label));
+const ariaLabel = computed(() => props.ariaLabel ?? (collapsed.value ? props.label : undefined));
 </script>
 
 <template>
   <q-btn
     class="ff-btn"
-    :class="`ff-btn--${variant}`"
+    :class="[`ff-btn--${variant}`, { 'ff-btn--collapsed': collapsed }]"
     :type="type"
     :label="label"
     :icon="icon"
@@ -41,6 +49,12 @@ const label = computed(() => (props.iconOnly ? undefined : props.label));
 </template>
 
 <style scoped>
+/* Só o ícone, no celular: alvo de toque de 44 px. */
+.ff-btn--collapsed {
+  width: 44px;
+  height: 44px;
+}
+
 .ff-btn--primary {
   background: var(--ff-primary);
   color: #fff;
