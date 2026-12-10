@@ -24,7 +24,7 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | 2 | [`cardapio/migration`](cardapio-migration.md) | cardápio | Migration `menu` (seção 5), RLS, guardrails, tipos do banco e `order_items.kind = 'item'` | 1 | Sonnet | ✔ | Seção 5 |
 | 3 | [`cardapio/api-admin-base`](cardapio-api-admin-base.md) | cardápio | Contratos do admin, módulo `menu`: grades, tamanhos, faixas, categorias e ingredientes, com a trava, os preços completos e o `api-client` | 2 | Sonnet | ✔ | C3, C7 (API) |
 | 4 | [`cardapio/api-admin-produtos`](cardapio-api-admin-produtos.md) | cardápio | Produtos, variações, preço próprio ou faixa, ingredientes do produto, foto e as regras de categoria e grade | 3 | Sonnet | ✔ | 4.3, C7 (API) |
-| 5 | [`cardapio/api-admin-opcoes`](cardapio-api-admin-opcoes.md) | cardápio | Grupos, opções, preços por tamanho, ligações, combo, mínimo atendível e modelo de pizzaria | 4 | Sonnet | ✔ | C4, C8 (API) |
+| 5 | `cardapio/api-admin-opcoes` | cardápio | Grupos, opções, preços por tamanho, ligações, combo, mínimo atendível e modelo de pizzaria | 4 | Sonnet | ✔ | C4, C8 (API) |
 | 6 | `cardapio/api-publica` | cardápio, pedidos | Leitura e cotação públicas, `kind: 'item'` no `placeOrder` e no painel, seed novo | 5 | Sonnet | ✔ | C2, C5 (API), C9 (API) |
 | 7 | `admin/cardapio-configuracao` | admin | Configuração: Categorias, Tamanhos, Faixas, Adicionais e Ingredientes | 5 | Sonnet | | Seção 8, C11 |
 | 8 | `admin/cardapio-produtos` | admin | Lista por categoria, formulário do produto, cardápio vazio com o modelo e o menu lateral novo | 7 | Sonnet | ✔ | C6 (admin), C7, C8, C11 |
