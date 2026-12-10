@@ -126,9 +126,12 @@ async function submitItem() {
 </script>
 
 <template>
-  <div v-if="canManage" class="addons__bar">
-    <FfButton icon="add" label="Novo grupo" @click="openGroup()" />
-  </div>
+  <header class="addons__head">
+    <h2 class="addons__head-title">Grupos</h2>
+    <div v-if="canManage" class="addons__head-action">
+      <FfButton icon="add" label="Novo grupo" @click="openGroup()" />
+    </div>
+  </header>
 
   <EmptyState
     v-if="catalog?.optionGroups.length === 0"
@@ -320,10 +323,25 @@ async function submitItem() {
 </template>
 
 <style scoped>
-.addons__bar {
+.addons__head {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 16px;
+}
+
+.addons__head-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.addons__head-action {
+  display: flex;
+  gap: 12px;
+  align-items: center;
 }
 
 .addons__group + .addons__group {

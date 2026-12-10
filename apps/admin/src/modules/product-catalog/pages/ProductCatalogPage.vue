@@ -21,11 +21,12 @@ const tab = computed<TabName>({
   set: (aba: TabName) => void router.replace({ query: { ...route.query, aba } }),
 });
 
-/** Contador de categorias e de produtos. */
+/** Contador em toda aba que é lista. */
 const tabs = computed<FfTab[]>(() => {
   const counts: Partial<Record<TabName, number | undefined>> = {
     categorias: catalog.value?.categories.length,
     produtos: catalog.value?.products.length,
+    adicionais: catalog.value?.optionGroups.length,
   };
   return TABS.map((entry) => ({
     value: entry.name,
