@@ -54,6 +54,16 @@ export type UpdateTenantInput = z.infer<typeof UpdateTenantInput>;
 
 export const PlatformTenantIdParams = z.object({ id: z.uuid() });
 
+export const TenantSituation = z.object({
+  lastOrderAt: z.iso.datetime().nullable(),
+  ordersThisMonth: z.number().int(),
+  autoCancelledThisMonth: z.number().int(),
+  failures7d: z.number().int(),
+  ownerAccess: z.enum(['pending', 'active']),
+  activeSupport: z.array(z.object({ accountId: z.uuid(), name: z.string() })),
+});
+export type TenantSituation = z.infer<typeof TenantSituation>;
+
 export const PlatformTenant = z.object({
   id: z.uuid(),
   slug: z.string(),
@@ -63,6 +73,7 @@ export const PlatformTenant = z.object({
   storeModel: StoreModel,
   storeUrl: z.url(),
   createdAt: z.iso.datetime(),
+  situation: TenantSituation,
 });
 export type PlatformTenant = z.infer<typeof PlatformTenant>;
 

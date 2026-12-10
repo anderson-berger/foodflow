@@ -41,6 +41,33 @@ describe('detalhe', () => {
     expect(hasText(root, 'Ana Operadora')).toBe(true);
   });
 
+  it('o cartão Situação traz os números e os operadores do suporte', async () => {
+    api.getTenant.mockResolvedValue(
+      detail({
+        situation: {
+          lastOrderAt: null,
+          ordersThisMonth: 7,
+          autoCancelledThisMonth: 2,
+          failures7d: 1,
+          ownerAccess: 'pending',
+          activeSupport: [
+            { accountId: 'x', name: 'Ana Operadora' },
+            { accountId: 'y', name: 'Beto Suporte' },
+          ],
+        },
+      }),
+    );
+    const { root } = await openDetail();
+
+    const card = root.querySelector('[data-test="situation"]')!;
+    expect(card.textContent).toContain('nunca');
+    expect(card.textContent).toContain('Pedidos no mês');
+    expect(card.textContent).toContain('Acesso pendente');
+    expect(root.querySelector('[data-test="support-names"]')!.textContent).toBe(
+      'Ana Operadora, Beto Suporte',
+    );
+  });
+
   it('editar envia só o contrato do PATCH e recarrega', async () => {
     api.getTenant.mockResolvedValue(detail());
     api.updateTenant.mockResolvedValue(tenant({ name: 'Forno Alto 2' }));

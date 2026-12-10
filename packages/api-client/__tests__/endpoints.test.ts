@@ -427,6 +427,14 @@ const platformTenant: PlatformTenant = {
   storeModel: 'standard',
   storeUrl: 'http://cap-forno.loja.localhost:9002',
   createdAt: '2026-12-09T12:00:00.000Z',
+  situation: {
+    lastOrderAt: '2026-12-09T23:15:00.000Z',
+    ordersThisMonth: 12,
+    autoCancelledThisMonth: 1,
+    failures7d: 0,
+    ownerAccess: 'active',
+    activeSupport: [{ accountId: ID, name: 'Ana Operadora' }],
+  },
 };
 const platformDetail: PlatformTenantDetail = {
   ...platformTenant,

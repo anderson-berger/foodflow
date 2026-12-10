@@ -36,6 +36,43 @@ describe('lista de restaurantes', () => {
     ).not.toBeNull();
   });
 
+  it('mostra os números da situação e os selos', async () => {
+    api.listTenants.mockResolvedValue([
+      tenant({
+        id: 'a',
+        name: 'Forno Alto',
+        situation: {
+          lastOrderAt: null,
+          ordersThisMonth: 12,
+          autoCancelledThisMonth: 3,
+          failures7d: 2,
+          ownerAccess: 'pending',
+          activeSupport: [{ accountId: 'x', name: 'Ana Operadora' }],
+        },
+      }),
+      tenant({ id: 'b', name: 'Pizzaria do Zé' }),
+    ]);
+    const { root } = await open(TenantListPage, '/restaurantes');
+
+    expect(hasText(root, 'Último pedido')).toBe(true);
+    expect(hasText(root, 'nunca')).toBe(true);
+    expect(hasText(root, '12 no mês')).toBe(true);
+    expect(hasText(root, '0 no mês')).toBe(true);
+    expect(root.querySelectorAll('[data-test="badge-pending"]')).toHaveLength(1);
+    expect(root.querySelectorAll('[data-test="badge-support"]')).toHaveLength(1);
+    // Maior que zero fica em destaque; zero, não.
+    const rows = root.querySelectorAll('tbody tr');
+    expect(rows[0]!.querySelector('[data-test="cell-auto-cancelled"]')!.className).toContain(
+      'text-negative',
+    );
+    expect(rows[0]!.querySelector('[data-test="cell-failures"]')!.className).toContain(
+      'text-negative',
+    );
+    expect(rows[1]!.querySelector('[data-test="cell-failures"]')!.className).not.toContain(
+      'text-negative',
+    );
+  });
+
   it('busca por nome (sem acento) ou slug', async () => {
     api.listTenants.mockResolvedValue(list);
     const { root } = await open(TenantListPage, '/restaurantes');

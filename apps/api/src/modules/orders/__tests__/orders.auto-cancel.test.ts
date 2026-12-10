@@ -34,6 +34,7 @@ describe('N1. pedido pending vence o prazo', () => {
     expect(after).toMatchObject({
       status: 'cancelled',
       statusReason: AUTO_CANCEL_REASON,
+      autoCancelled: true,
       version: order.version + 1,
     });
     expect(after!.finishedAt).not.toBeNull();

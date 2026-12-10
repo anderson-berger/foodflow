@@ -91,7 +91,7 @@ Quem pode o quê:
 
 ## Cancelamento automático
 
-Com `auto_cancel_minutes` na unidade, o pedido nasce com `auto_cancel_at` e um evento `order.auto_cancel_due` agendado para essa hora. O worker cancela o pedido que ainda está `pending`, com o motivo "O restaurante não confirmou o pedido a tempo". Pedido que já saiu de `pending` fica como está. Sem o campo, nada é agendado.
+Com `auto_cancel_minutes` na unidade, o pedido nasce com `auto_cancel_at` e um evento `order.auto_cancel_due` agendado para essa hora. O worker cancela o pedido que ainda está `pending`, com o motivo "O restaurante não confirmou o pedido a tempo". O cancelamento grava também `orders.auto_cancelled = true` (decisão 154): é essa coluna, e não o texto do motivo, que conta os cancelados por falta de aceite na situação da plataforma. Pedido que já saiu de `pending` fica como está. Sem o campo, nada é agendado.
 
 ## Eventos
 

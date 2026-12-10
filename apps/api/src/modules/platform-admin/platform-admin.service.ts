@@ -22,6 +22,7 @@ import { AppError } from '../../platform/http/errors.js';
 import { newId } from '../../platform/ids.js';
 import { toDetail, toInviteLink, toPlatformTenant } from './platform-admin.mapper.js';
 import { findOwner } from './platform-admin.repository.js';
+import { tenantSituation } from './platform-admin.situation.js';
 
 export type CreateTenantRequest = {
   [K in keyof CreateTenantInput]?: unknown;
@@ -153,7 +154,11 @@ export async function createTenant(
         });
       }
       return {
-        tenant: toPlatformTenant({ ...tenant, host }, deps.env),
+        tenant: toPlatformTenant(
+          { ...tenant, host },
+          deps.env,
+          await tenantSituation(tx, tenant, deps.clock),
+        ),
         invite,
         ownerAccountId: accountId,
         membershipId,
@@ -167,17 +172,31 @@ export async function createTenant(
   }
 }
 
-export async function listTenants(env: AppConfig['env']): Promise<PlatformTenant[]> {
-  return (await tenantsRepo.list()).map((row) => toPlatformTenant(row, env));
+/** Um `withTenant` por restaurante (spec 010, 4.5); com dezenas, o laço cabe. */
+export async function listTenants(env: AppConfig['env'], clock: Clock): Promise<PlatformTenant[]> {
+  const rows = await tenantsRepo.list();
+  const list: PlatformTenant[] = [];
+  for (const row of rows) {
+    const situation = await withTenant({ tenantId: row.id, accountId: null }, (tx) =>
+      tenantSituation(tx, row, clock),
+    );
+    list.push(toPlatformTenant(row, env, situation));
+  }
+  return list;
 }
 
-export async function getTenant(id: string, env: AppConfig['env']): Promise<PlatformTenantDetail> {
+export async function getTenant(
+  id: string,
+  env: AppConfig['env'],
+  clock: Clock,
+): Promise<PlatformTenantDetail> {
   return withTenant({ tenantId: id, accountId: null }, async (tx) => {
     const row = await tenantsRepo.findWithHost(id, tx);
     if (!row) throw new AppError('not_found');
     const owner = await findOwner(tx, id);
     const audit = await auditRepo.listByTenant(tx, id, AUDIT_PAGE);
-    return toDetail(row, env, owner && { name: owner.name, email: owner.email }, audit);
+    const situation = await tenantSituation(tx, row, clock);
+    return toDetail(row, env, situation, owner && { name: owner.name, email: owner.email }, audit);
   });
 }
 
@@ -222,6 +241,7 @@ export async function updateTenant(
   id: string,
   patch: UpdateTenantInput,
   env: AppConfig['env'],
+  clock: Clock,
 ): Promise<PlatformTenant> {
   return withTenant({ tenantId: id, accountId: null }, async (tx) => {
     const before = await tenantsRepo.findWithHost(id, tx);
@@ -239,7 +259,7 @@ export async function updateTenant(
         after: Object.fromEntries(sent.map((key) => [key, after[key]])),
       },
     });
-    return toPlatformTenant(after, env);
+    return toPlatformTenant(after, env, await tenantSituation(tx, after, clock));
   });
 }
 
@@ -252,6 +272,7 @@ async function changeStatus(
     action: 'tenant.suspend' | 'tenant.reactivate';
   },
   env: AppConfig['env'],
+  clock: Clock,
 ): Promise<PlatformTenant> {
   return withTenant({ tenantId: id, accountId: null }, async (tx) => {
     const changed = await tenantsRepo.setStatus(tx, id, change.from, change.to);
@@ -264,22 +285,34 @@ async function changeStatus(
       action: change.action,
       details: { from: change.from, to: change.to },
     });
-    return toPlatformTenant(row, env);
+    return toPlatformTenant(row, env, await tenantSituation(tx, row, clock));
   });
 }
 
-export const suspendTenant = (operatorAccountId: string, id: string, env: AppConfig['env']) =>
+export const suspendTenant = (
+  operatorAccountId: string,
+  id: string,
+  env: AppConfig['env'],
+  clock: Clock,
+) =>
   changeStatus(
     operatorAccountId,
     id,
     { from: 'active', to: 'suspended', action: 'tenant.suspend' },
     env,
+    clock,
   );
 
-export const reactivateTenant = (operatorAccountId: string, id: string, env: AppConfig['env']) =>
+export const reactivateTenant = (
+  operatorAccountId: string,
+  id: string,
+  env: AppConfig['env'],
+  clock: Clock,
+) =>
   changeStatus(
     operatorAccountId,
     id,
     { from: 'suspended', to: 'active', action: 'tenant.reactivate' },
     env,
+    clock,
   );

@@ -19,6 +19,7 @@ export function autoCancelDue(
     await repo.update(tx, order.id, order.version, {
       status: 'cancelled',
       statusReason: AUTO_CANCEL_REASON,
+      autoCancelled: true,
       finishedAt,
     });
     await outbox.append(tx, orderStatusChanged(order, 'pending', 'cancelled'), clock);

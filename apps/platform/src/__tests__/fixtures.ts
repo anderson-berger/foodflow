@@ -22,6 +22,14 @@ export const tenant = (overrides: Partial<PlatformTenant> = {}): PlatformTenant 
   storeModel: 'standard',
   storeUrl: 'http://cap-forno-alto.loja.localhost:9002',
   createdAt: '2026-12-09T12:00:00.000Z',
+  situation: {
+    lastOrderAt: null,
+    ordersThisMonth: 0,
+    autoCancelledThisMonth: 0,
+    failures7d: 0,
+    ownerAccess: 'active',
+    activeSupport: [],
+  },
   ...overrides,
 });
 

@@ -5,6 +5,7 @@ import type {
   PlatformTenant,
   PlatformTenantDetail,
   StoreModel,
+  TenantSituation,
 } from '@foodflow/contracts';
 import type { TenantWithHost } from '../../platform/db/global-repos/tenants.repo.js';
 import type { AppConfig } from '../../platform/config.js';
@@ -19,7 +20,11 @@ export function storeUrl(env: AppEnvName, host: string): string {
   return `${env === 'stage' || env === 'prod' ? 'https' : 'http'}://${host}`;
 }
 
-export function toPlatformTenant(row: TenantWithHost, env: AppEnvName): PlatformTenant {
+export function toPlatformTenant(
+  row: TenantWithHost,
+  env: AppEnvName,
+  situation: TenantSituation,
+): PlatformTenant {
   return {
     id: row.id,
     slug: row.slug,
@@ -29,6 +34,7 @@ export function toPlatformTenant(row: TenantWithHost, env: AppEnvName): Platform
     storeModel: row.storeModel as StoreModel,
     storeUrl: storeUrl(env, row.host),
     createdAt: row.createdAt.toISOString(),
+    situation,
   };
 }
 
@@ -45,11 +51,12 @@ export function toAuditEntry(row: AuditRow): PlatformAuditEntry {
 export function toDetail(
   row: TenantWithHost,
   env: AppEnvName,
+  situation: TenantSituation,
   owner: PlatformTenantDetail['owner'],
   audit: AuditRow[],
 ): PlatformTenantDetail {
   return {
-    ...toPlatformTenant(row, env),
+    ...toPlatformTenant(row, env, situation),
     notes: row.notes,
     owner,
     audit: audit.map(toAuditEntry),

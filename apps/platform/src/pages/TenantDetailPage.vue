@@ -7,6 +7,7 @@ import InviteBox from '../components/InviteBox.vue';
 import { errorMessage } from '../errors';
 import { auditText, modelLabel } from '../tenants/audit-text';
 import { formatDateTime } from '../tenants/format';
+import { lastOrderText } from '../tenants/situation-text';
 import {
   apiFieldErrors,
   editFormOf,
@@ -290,6 +291,69 @@ async function generateInvite() {
               @click="confirming = true"
             />
           </q-card-actions>
+        </q-card>
+
+        <q-card flat bordered class="q-mb-md" data-test="situation">
+          <q-card-section>
+            <div class="text-subtitle1 text-weight-medium">Situação</div>
+            <q-list dense class="q-mt-xs">
+              <q-item class="q-px-none">
+                <q-item-section>
+                  <q-item-label caption>Último pedido</q-item-label>
+                  <q-item-label>{{
+                    lastOrderText(tenant.situation.lastOrderAt, new Date())
+                  }}</q-item-label>
+                </q-item-section>
+              </q-item>
+              <q-item class="q-px-none">
+                <q-item-section>
+                  <q-item-label caption>Pedidos no mês</q-item-label>
+                  <q-item-label>{{ tenant.situation.ordersThisMonth }}</q-item-label>
+                </q-item-section>
+              </q-item>
+              <q-item class="q-px-none">
+                <q-item-section>
+                  <q-item-label caption>Sem aceite no mês</q-item-label>
+                  <q-item-label
+                    :class="{
+                      'text-negative text-weight-bold': tenant.situation.autoCancelledThisMonth > 0,
+                    }"
+                    >{{ tenant.situation.autoCancelledThisMonth }}</q-item-label
+                  >
+                </q-item-section>
+              </q-item>
+              <q-item class="q-px-none">
+                <q-item-section>
+                  <q-item-label caption>Falhas do sistema (7 dias)</q-item-label>
+                  <q-item-label
+                    :class="{ 'text-negative text-weight-bold': tenant.situation.failures7d > 0 }"
+                    >{{ tenant.situation.failures7d }}</q-item-label
+                  >
+                </q-item-section>
+              </q-item>
+              <q-item class="q-px-none">
+                <q-item-section>
+                  <q-item-label caption>Acesso do dono</q-item-label>
+                  <q-item-label>
+                    <q-badge
+                      v-if="tenant.situation.ownerAccess === 'pending'"
+                      color="warning"
+                      label="Acesso pendente"
+                    />
+                    <template v-else>Ativo</template>
+                  </q-item-label>
+                </q-item-section>
+              </q-item>
+              <q-item class="q-px-none">
+                <q-item-section>
+                  <q-item-label caption>Suporte ativo</q-item-label>
+                  <q-item-label data-test="support-names">{{
+                    tenant.situation.activeSupport.map((op) => op.name).join(', ') || 'Ninguém'
+                  }}</q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-card-section>
         </q-card>
 
         <q-card flat bordered>
