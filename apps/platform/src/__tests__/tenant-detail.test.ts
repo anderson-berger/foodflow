@@ -41,6 +41,33 @@ describe('detalhe', () => {
     expect(hasText(root, 'Ana Operadora')).toBe(true);
   });
 
+  it('o cartão Situação traz os números e os operadores do suporte', async () => {
+    api.getTenant.mockResolvedValue(
+      detail({
+        situation: {
+          lastOrderAt: null,
+          ordersThisMonth: 7,
+          autoCancelledThisMonth: 2,
+          failures7d: 1,
+          ownerAccess: 'pending',
+          activeSupport: [
+            { accountId: 'x', name: 'Ana Operadora' },
+            { accountId: 'y', name: 'Beto Suporte' },
+          ],
+        },
+      }),
+    );
+    const { root } = await openDetail();
+
+    const card = root.querySelector('[data-test="situation"]')!;
+    expect(card.textContent).toContain('nunca');
+    expect(card.textContent).toContain('Pedidos no mês');
+    expect(card.textContent).toContain('Acesso pendente');
+    expect(root.querySelector('[data-test="support-names"]')!.textContent).toBe(
+      'Ana Operadora, Beto Suporte',
+    );
+  });
+
   it('editar envia só o contrato do PATCH e recarrega', async () => {
     api.getTenant.mockResolvedValue(detail());
     api.updateTenant.mockResolvedValue(tenant({ name: 'Forno Alto 2' }));
@@ -101,6 +128,52 @@ describe('detalhe', () => {
     expect(hasText(root, 'Redefinição de senha')).toBe(true);
     expect(hasText(root, 'Olá, Maria! Segue o link para redefinir a sua senha')).toBe(true);
     expect(byText(root, 'button', 'Copiar mensagem')).not.toBeNull();
+  });
+
+  it('suporte: entra, mostra o link do admin e sai', async () => {
+    api.getTenant.mockResolvedValueOnce(detail());
+    api.enterSupport.mockResolvedValue({ active: true, adminUrl: 'http://localhost:9000' });
+    const { root } = await openDetail();
+
+    expect(root.querySelector('[data-test="admin-link"]')).toBeNull();
+    api.getTenant.mockResolvedValueOnce(
+      detail({ support: { active: true, adminUrl: 'http://localhost:9000' } }),
+    );
+    await click(root.querySelector('[data-test="support-enter"]'));
+
+    expect(api.enterSupport).toHaveBeenCalledWith(ID);
+    expect(hasText(root, 'Você está em modo suporte')).toBe(true);
+    expect(root.querySelector('[data-test="admin-link"]')?.getAttribute('href')).toBe(
+      'http://localhost:9000',
+    );
+
+    api.leaveSupport.mockResolvedValue({ active: false, adminUrl: 'http://localhost:9000' });
+    api.getTenant.mockResolvedValueOnce(detail());
+    await click(root.querySelector('[data-test="support-leave"]'));
+
+    expect(api.leaveSupport).toHaveBeenCalledWith(ID);
+    expect(root.querySelector('[data-test="support-enter"]')).not.toBeNull();
+  });
+
+  it('suspenso: o botão de suporte fica desligado e explica', async () => {
+    api.getTenant.mockResolvedValue(detail({ status: 'suspended' }));
+    const { root } = await openDetail();
+
+    const button = root.querySelector('[data-test="support-enter"]');
+    expect(button?.getAttribute('disabled')).not.toBeNull();
+    expect(hasText(root, 'Reative o restaurante antes de entrar como suporte')).toBe(true);
+  });
+
+  it('already_member mostra a orientação', async () => {
+    api.getTenant.mockResolvedValue(detail());
+    api.enterSupport.mockRejectedValue(apiError(409, 'already_member'));
+    const { root } = await openDetail();
+
+    await click(root.querySelector('[data-test="support-enter"]'));
+
+    expect(
+      hasText(root, 'Sua conta já é da equipe deste restaurante. Entre no admin com ela.'),
+    ).toBe(true);
   });
 
   it('erro de carga aparece na tela', async () => {

@@ -54,6 +54,16 @@ export type UpdateTenantInput = z.infer<typeof UpdateTenantInput>;
 
 export const PlatformTenantIdParams = z.object({ id: z.uuid() });
 
+export const TenantSituation = z.object({
+  lastOrderAt: z.iso.datetime().nullable(),
+  ordersThisMonth: z.number().int(),
+  autoCancelledThisMonth: z.number().int(),
+  failures7d: z.number().int(),
+  ownerAccess: z.enum(['pending', 'active']),
+  activeSupport: z.array(z.object({ accountId: z.uuid(), name: z.string() })),
+});
+export type TenantSituation = z.infer<typeof TenantSituation>;
+
 export const PlatformTenant = z.object({
   id: z.uuid(),
   slug: z.string(),
@@ -63,6 +73,7 @@ export const PlatformTenant = z.object({
   storeModel: StoreModel,
   storeUrl: z.url(),
   createdAt: z.iso.datetime(),
+  situation: TenantSituation,
 });
 export type PlatformTenant = z.infer<typeof PlatformTenant>;
 
@@ -75,10 +86,15 @@ export const PlatformAuditEntry = z.object({
 });
 export type PlatformAuditEntry = z.infer<typeof PlatformAuditEntry>;
 
+/** Se a conta do operador que pediu está em suporte neste restaurante, e o link do admin. */
+export const SupportState = z.object({ active: z.boolean(), adminUrl: z.url() });
+export type SupportState = z.infer<typeof SupportState>;
+
 export const PlatformTenantDetail = PlatformTenant.extend({
   notes: z.string().nullable(),
   owner: z.object({ name: z.string(), email: z.string() }).nullable(),
   audit: z.array(PlatformAuditEntry),
+  support: SupportState,
 });
 export type PlatformTenantDetail = z.infer<typeof PlatformTenantDetail>;
 

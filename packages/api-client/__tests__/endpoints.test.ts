@@ -427,13 +427,23 @@ const platformTenant: PlatformTenant = {
   storeModel: 'standard',
   storeUrl: 'http://cap-forno.loja.localhost:9002',
   createdAt: '2026-12-09T12:00:00.000Z',
+  situation: {
+    lastOrderAt: '2026-12-09T23:15:00.000Z',
+    ordersThisMonth: 12,
+    autoCancelledThisMonth: 1,
+    failures7d: 0,
+    ownerAccess: 'active',
+    activeSupport: [{ accountId: ID, name: 'Ana Operadora' }],
+  },
 };
 const platformDetail: PlatformTenantDetail = {
   ...platformTenant,
   notes: null,
   owner: { name: 'Maria', email: 'maria@forno.test' },
   audit: [],
+  support: { active: false, adminUrl: 'http://localhost:9000' },
 };
+const supportOn = { active: true, adminUrl: 'http://localhost:9000' };
 const inviteLink = {
   url: `http://localhost:9000/definir-senha?token=${'a'.repeat(43)}`,
   purpose: 'first_access' as const,
@@ -1316,6 +1326,36 @@ const ENDPOINTS: Endpoint[] = [
     response: () => json(inviteLink, 201),
     result: inviteLink,
     error: [404, 'not_found'],
+  },
+  {
+    name: 'enterSupport',
+    call: (api) => api.enterSupport(ID),
+    method: 'POST',
+    url: `/api/platform/tenants/${ID}/support`,
+    sent: {},
+    response: () => json(supportOn),
+    result: supportOn,
+    error: [409, 'already_member'],
+  },
+  {
+    name: 'leaveSupport',
+    call: (api) => api.leaveSupport(ID),
+    method: 'DELETE',
+    url: `/api/platform/tenants/${ID}/support`,
+    sent: {},
+    response: () => json({ ...supportOn, active: false }),
+    result: { ...supportOn, active: false },
+    error: [404, 'not_found'],
+  },
+  {
+    name: 'staffLeaveSupport',
+    call: (api) => api.staffLeaveSupport(),
+    method: 'POST',
+    url: '/api/staff/support/leave',
+    sent: {},
+    response: () => json({ active: false }),
+    result: { active: false },
+    error: [403, 'forbidden'],
   },
   {
     name: 'requestImageUpload',

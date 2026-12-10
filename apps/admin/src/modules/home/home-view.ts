@@ -52,6 +52,7 @@ const ROLE_LABELS: Record<Role, string> = {
   attendant: 'Atendente',
   kitchen: 'Cozinha',
   courier: 'Entregador',
+  support: 'Suporte',
 };
 
 export const roleLabel = (role: Role): string => ROLE_LABELS[role];

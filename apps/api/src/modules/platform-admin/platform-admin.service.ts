@@ -7,6 +7,7 @@ import {
   type InviteLink,
   type PlatformTenant,
   type PlatformTenantDetail,
+  type SupportState,
   type UpdateTenantInput,
 } from '@foodflow/contracts';
 import { auditRepo } from '../../platform/auth/audit.repo.js';
@@ -21,7 +22,13 @@ import { withTenant } from '../../platform/db/with-tenant.js';
 import { AppError } from '../../platform/http/errors.js';
 import { newId } from '../../platform/ids.js';
 import { toDetail, toInviteLink, toPlatformTenant } from './platform-admin.mapper.js';
-import { findOwner } from './platform-admin.repository.js';
+import {
+  activateSupport,
+  disableSupport,
+  findMembership,
+  findOwner,
+} from './platform-admin.repository.js';
+import { tenantSituation } from './platform-admin.situation.js';
 
 export type CreateTenantRequest = {
   [K in keyof CreateTenantInput]?: unknown;
@@ -153,7 +160,11 @@ export async function createTenant(
         });
       }
       return {
-        tenant: toPlatformTenant({ ...tenant, host }, deps.env),
+        tenant: toPlatformTenant(
+          { ...tenant, host },
+          deps.env,
+          await tenantSituation(tx, tenant, deps.clock),
+        ),
         invite,
         ownerAccountId: accountId,
         membershipId,
@@ -167,17 +178,114 @@ export async function createTenant(
   }
 }
 
-export async function listTenants(env: AppConfig['env']): Promise<PlatformTenant[]> {
-  return (await tenantsRepo.list()).map((row) => toPlatformTenant(row, env));
+/** Um `withTenant` por restaurante (spec 010, 4.5); com dezenas, o laço cabe. */
+export async function listTenants(env: AppConfig['env'], clock: Clock): Promise<PlatformTenant[]> {
+  const rows = await tenantsRepo.list();
+  const list: PlatformTenant[] = [];
+  for (const row of rows) {
+    const situation = await withTenant({ tenantId: row.id, accountId: null }, (tx) =>
+      tenantSituation(tx, row, clock),
+    );
+    list.push(toPlatformTenant(row, env, situation));
+  }
+  return list;
 }
 
-export async function getTenant(id: string, env: AppConfig['env']): Promise<PlatformTenantDetail> {
+export async function getTenant(
+  id: string,
+  operatorAccountId: string,
+  deps: { env: AppConfig['env']; adminUrl: string; clock: Clock },
+): Promise<PlatformTenantDetail> {
   return withTenant({ tenantId: id, accountId: null }, async (tx) => {
     const row = await tenantsRepo.findWithHost(id, tx);
     if (!row) throw new AppError('not_found');
     const owner = await findOwner(tx, id);
     const audit = await auditRepo.listByTenant(tx, id, AUDIT_PAGE);
-    return toDetail(row, env, owner && { name: owner.name, email: owner.email }, audit);
+    const membership = await findMembership(tx, id, operatorAccountId);
+    const support = {
+      active: membership?.role === 'support' && membership.status === 'active',
+      adminUrl: deps.adminUrl,
+    };
+    const situation = await tenantSituation(tx, row, deps.clock);
+    return toDetail(
+      row,
+      deps.env,
+      situation,
+      owner && { name: owner.name, email: owner.email },
+      audit,
+      support,
+    );
+  });
+}
+
+/** S1, S2 e S4: liga o vínculo de suporte da conta do operador. */
+export async function enterSupport(
+  operatorAccountId: string,
+  id: string,
+  adminUrl: string,
+): Promise<SupportState> {
+  return withTenant({ tenantId: id, accountId: null }, async (tx) => {
+    const tenant = await tenantsRepo.findById(id, tx);
+    if (!tenant) throw new AppError('not_found');
+    // S4: restaurante suspenso bloqueia também o suporte.
+    if (tenant.status !== 'active') throw new AppError('invalid_status');
+    const existing = await findMembership(tx, id, operatorAccountId);
+    if (existing && existing.role !== 'support') throw new AppError('already_member');
+    if (existing?.status === 'active') return { active: true, adminUrl };
+    if (existing) {
+      if (!(await activateSupport(tx, existing.id))) return { active: true, adminUrl };
+    } else {
+      await tx
+        .insertInto('tenantMemberships')
+        .values({ id: newId(), tenantId: id, accountId: operatorAccountId, role: 'support' })
+        .execute();
+    }
+    await auditRepo.append(tx, {
+      operatorAccountId,
+      tenantId: id,
+      action: 'support.enter',
+      details: {},
+    });
+    return { active: true, adminUrl };
+  });
+}
+
+/** S3: desliga o vínculo. Sem estar em suporte, não faz nada e não audita. */
+export async function leaveSupport(
+  operatorAccountId: string,
+  id: string,
+  adminUrl: string,
+): Promise<SupportState> {
+  return withTenant({ tenantId: id, accountId: null }, async (tx) => {
+    if (!(await tenantsRepo.findById(id, tx))) throw new AppError('not_found');
+    if (await disableSupport(tx, id, operatorAccountId)) {
+      await auditRepo.append(tx, {
+        operatorAccountId,
+        tenantId: id,
+        action: 'support.leave',
+        details: {},
+      });
+    }
+    return { active: false, adminUrl };
+  });
+}
+
+/** S3 pela faixa do admin: só o papel `support` sai, e o operador é o autor da auditoria. */
+export async function leaveSupportFromAdmin(auth: {
+  tenantId: string;
+  accountId: string;
+  role: string;
+}): Promise<void> {
+  if (auth.role !== 'support') throw new AppError('forbidden');
+  await withTenant({ tenantId: auth.tenantId, accountId: auth.accountId }, async (tx) => {
+    if (await disableSupport(tx, auth.tenantId, auth.accountId)) {
+      await auditRepo.append(tx, {
+        operatorAccountId: auth.accountId,
+        tenantId: auth.tenantId,
+        action: 'support.leave',
+        details: {},
+      });
+    }
   });
 }
 
@@ -222,6 +330,7 @@ export async function updateTenant(
   id: string,
   patch: UpdateTenantInput,
   env: AppConfig['env'],
+  clock: Clock,
 ): Promise<PlatformTenant> {
   return withTenant({ tenantId: id, accountId: null }, async (tx) => {
     const before = await tenantsRepo.findWithHost(id, tx);
@@ -239,7 +348,7 @@ export async function updateTenant(
         after: Object.fromEntries(sent.map((key) => [key, after[key]])),
       },
     });
-    return toPlatformTenant(after, env);
+    return toPlatformTenant(after, env, await tenantSituation(tx, after, clock));
   });
 }
 
@@ -252,6 +361,7 @@ async function changeStatus(
     action: 'tenant.suspend' | 'tenant.reactivate';
   },
   env: AppConfig['env'],
+  clock: Clock,
 ): Promise<PlatformTenant> {
   return withTenant({ tenantId: id, accountId: null }, async (tx) => {
     const changed = await tenantsRepo.setStatus(tx, id, change.from, change.to);
@@ -264,22 +374,34 @@ async function changeStatus(
       action: change.action,
       details: { from: change.from, to: change.to },
     });
-    return toPlatformTenant(row, env);
+    return toPlatformTenant(row, env, await tenantSituation(tx, row, clock));
   });
 }
 
-export const suspendTenant = (operatorAccountId: string, id: string, env: AppConfig['env']) =>
+export const suspendTenant = (
+  operatorAccountId: string,
+  id: string,
+  env: AppConfig['env'],
+  clock: Clock,
+) =>
   changeStatus(
     operatorAccountId,
     id,
     { from: 'active', to: 'suspended', action: 'tenant.suspend' },
     env,
+    clock,
   );
 
-export const reactivateTenant = (operatorAccountId: string, id: string, env: AppConfig['env']) =>
+export const reactivateTenant = (
+  operatorAccountId: string,
+  id: string,
+  env: AppConfig['env'],
+  clock: Clock,
+) =>
   changeStatus(
     operatorAccountId,
     id,
     { from: 'suspended', to: 'active', action: 'tenant.reactivate' },
     env,
+    clock,
   );

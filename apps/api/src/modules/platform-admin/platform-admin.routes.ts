@@ -7,7 +7,10 @@ import { route } from '../../platform/http/route.js';
 import {
   createOwnerInvite,
   createTenant,
+  enterSupport,
   getTenant,
+  leaveSupport,
+  leaveSupportFromAdmin,
   listTenants,
   reactivateTenant,
   suspendTenant,
@@ -20,7 +23,7 @@ const envOf = (c: Context<AppEnv>) => c.get('config').env;
 
 export function registerPlatformAdminRoutes(app: Hono<AppEnv>): void {
   route(app, { method: 'get', path: '/platform/tenants', platform: true }, {}, async (c) =>
-    c.json(await listTenants(envOf(c))),
+    c.json(await listTenants(envOf(c), c.get('clock'))),
   );
 
   // O corpo é validado pelo serviço (CreateTenantInput), que separa o slug reservado.
@@ -52,7 +55,14 @@ export function registerPlatformAdminRoutes(app: Hono<AppEnv>): void {
     app,
     { method: 'get', path: '/platform/tenants/:id', platform: true },
     { params: PlatformTenantIdParams },
-    async (c, { params }) => c.json(await getTenant(params.id, envOf(c))),
+    async (c, { params }) =>
+      c.json(
+        await getTenant(params.id, operatorId(c), {
+          env: envOf(c),
+          adminUrl: c.get('config').adminUrl,
+          clock: c.get('clock'),
+        }),
+      ),
   );
 
   route(
@@ -60,7 +70,7 @@ export function registerPlatformAdminRoutes(app: Hono<AppEnv>): void {
     { method: 'patch', path: '/platform/tenants/:id', platform: true },
     { params: PlatformTenantIdParams, body: UpdateTenantInput },
     async (c, { params, body }) =>
-      c.json(await updateTenant(operatorId(c), params.id, body, envOf(c))),
+      c.json(await updateTenant(operatorId(c), params.id, body, envOf(c), c.get('clock'))),
   );
 
   route(
@@ -80,13 +90,42 @@ export function registerPlatformAdminRoutes(app: Hono<AppEnv>): void {
     app,
     { method: 'post', path: '/platform/tenants/:id/suspend', platform: true },
     { params: PlatformTenantIdParams },
-    async (c, { params }) => c.json(await suspendTenant(operatorId(c), params.id, envOf(c))),
+    async (c, { params }) =>
+      c.json(await suspendTenant(operatorId(c), params.id, envOf(c), c.get('clock'))),
   );
 
   route(
     app,
     { method: 'post', path: '/platform/tenants/:id/reactivate', platform: true },
     { params: PlatformTenantIdParams },
-    async (c, { params }) => c.json(await reactivateTenant(operatorId(c), params.id, envOf(c))),
+    async (c, { params }) =>
+      c.json(await reactivateTenant(operatorId(c), params.id, envOf(c), c.get('clock'))),
+  );
+
+  route(
+    app,
+    { method: 'post', path: '/platform/tenants/:id/support', platform: true },
+    { params: PlatformTenantIdParams },
+    async (c, { params }) =>
+      c.json(await enterSupport(operatorId(c), params.id, c.get('config').adminUrl)),
+  );
+
+  route(
+    app,
+    { method: 'delete', path: '/platform/tenants/:id/support', platform: true },
+    { params: PlatformTenantIdParams },
+    async (c, { params }) =>
+      c.json(await leaveSupport(operatorId(c), params.id, c.get('config').adminUrl)),
+  );
+
+  // Pela faixa do admin. A permissão é só a porta; o serviço confere o papel `support`.
+  route(
+    app,
+    { method: 'post', path: '/staff/support/leave', permission: 'units.read' },
+    {},
+    async (c) => {
+      await leaveSupportFromAdmin(c.get('auth'));
+      return c.json({ active: false });
+    },
   );
 }

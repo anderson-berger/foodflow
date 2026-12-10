@@ -117,8 +117,8 @@ describe('erros e permissão', () => {
     }
   });
 
-  it('T7: coupons.manage só em owner e manager', () => {
+  it('T7: coupons.manage só em owner, manager e support', () => {
     const withIt = ROLES.filter((r) => ROLE_PERMISSIONS[r].includes('coupons.manage'));
-    expect(withIt).toEqual(['owner', 'manager']);
+    expect(withIt).toEqual(['owner', 'manager', 'support']);
   });
 });

@@ -5,6 +5,7 @@ import {
   InviteLink,
   PlatformTenant,
   PlatformTenantDetail,
+  SupportState,
   type CreateTenantInput,
   type UpdateTenantInput,
 } from '@foodflow/contracts';
@@ -36,5 +37,11 @@ export function platformApi(request: Request) {
 
     createOwnerInvite: (id: string) =>
       request(`/platform/tenants/${id}/invite`, InviteLink, { method: 'POST' }),
+
+    enterSupport: (id: string) =>
+      request(`/platform/tenants/${id}/support`, SupportState, { method: 'POST' }),
+
+    leaveSupport: (id: string) =>
+      request(`/platform/tenants/${id}/support`, SupportState, { method: 'DELETE' }),
   };
 }

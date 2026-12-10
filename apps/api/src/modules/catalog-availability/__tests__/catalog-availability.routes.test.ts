@@ -53,15 +53,16 @@ describe('B8. matriz papel × rota', () => {
     }
   });
 
-  it('só owner e manager mudam o modo; os quatro esgotam', () => {
+  it('owner, manager e support mudam o modo; os quatro mais o support esgotam', () => {
     const can = (permission: Permission) =>
       ROLES.filter((role) => ROLE_PERMISSIONS[role].includes(permission));
-    expect(can('catalog.manage')).toEqual(['owner', 'manager']);
+    expect(can('catalog.manage')).toEqual(['owner', 'manager', 'support']);
     expect(can('catalog.toggle_availability')).toEqual([
       'owner',
       'manager',
       'attendant',
       'kitchen',
+      'support',
     ]);
   });
 });

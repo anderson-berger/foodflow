@@ -56,7 +56,14 @@ function newBody(overrides: Record<string, unknown> = {}) {
 }
 
 interface Created {
-  tenant: { id: string; slug: string; storeUrl: string; status: string; createdAt: string };
+  tenant: {
+    id: string;
+    slug: string;
+    storeUrl: string;
+    status: string;
+    createdAt: string;
+    situation: Record<string, unknown>;
+  };
   invite: { url: string; purpose: string; expiresAt: string } | null;
 }
 
@@ -107,6 +114,11 @@ describe('POST /platform/tenants', () => {
     expect(created.invite).toMatchObject({ purpose: 'first_access' });
     expect(created.invite!.url.startsWith(`${ADMIN_URL}/definir-senha?token=`)).toBe(true);
     expect(created.tenant.storeUrl).toBe(`http://${body.slug}.loja.localhost`);
+    expect(created.tenant.situation).toMatchObject({
+      ordersThisMonth: 0,
+      lastOrderAt: null,
+      ownerAccess: 'pending',
+    });
 
     const taken = await t.post('/platform/tenants', newBody({ slug: body.slug }));
     expect(taken.status).toBe(409);
@@ -241,7 +253,14 @@ describe('GET /platform/tenants', () => {
     expect(ids.indexOf(b.created.tenant.id)).toBeLessThan(ids.indexOf(a.created.tenant.id));
     const found = list.find((x) => x.id === a.created.tenant.id)!;
     expect(found.storeUrl).toBe(`http://${a.body.slug}.loja.localhost`);
-    expect(found).not.toHaveProperty('situation');
+    expect(found.situation).toEqual({
+      lastOrderAt: null,
+      ordersThisMonth: 0,
+      autoCancelledThisMonth: 0,
+      failures7d: 0,
+      ownerAccess: 'pending',
+      activeSupport: [],
+    });
   });
 });
 
