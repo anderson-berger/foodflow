@@ -36,12 +36,15 @@ As regras da decisão 158 valem para todas as telas do admin:
 - **Registros com os mesmos atributos:** ficam numa tabela, com linhas de ~48 px, o nome na primeira coluna, os números alinhados à direita e o status num toggle sem rótulo visível (a coluna se chama "Ativo"). A edição continua no lápis e no clique da linha. No celular, cada linha vira um cartão com o nome em cima e os atributos rotulados embaixo, sem rolagem lateral.
 - **Contador:** aparece em toda aba que é lista. Aba que não é lista (Regras, Disponibilidade hoje) fica sem.
 
+## Cardápio no menu (decisão 160)
+
+Pizzas, Produtos e Disponibilidade hoje são filhos de Cardápio no menu lateral, como os de Loja. A moldura com o título e as abas sai, e cada tela tem o próprio `PageHeader` com `eyebrow="Cardápio"`. As rotas não mudam. As sub-abas (Tamanhos…; Categorias…) continuam como controle segmentado. O sublinhado fica para as abas da tela que ainda existem (o painel de pedidos no celular).
+
 ## Fora do escopo
 
 - Nenhuma mudança na API, no banco ou nos contratos.
 - Arrastar para ordenar. A ordem continua no campo "Ordem" do formulário.
 - Menu ⋯ com Duplicar e Excluir.
-- Levar Pizzas, Produtos e Disponibilidade para o menu lateral, porque mexe na organização da decisão 144.
 - A matriz de "Faixas e preços", a lista de Produtos e os grupos de Bordas e adicionais continuam no formato de hoje. Só o botão de criar muda de lugar.
 - A loja (`apps/loja`) não muda.
 
@@ -55,3 +58,4 @@ As regras da decisão 158 valem para todas as telas do admin:
 6. Tamanhos e Sabores são tabelas a 1440 px e cartões a 390 px, sem rolagem lateral da página.
 7. Capturas a 1440 e a 390 px de cada tela tocada, olhadas antes de dar por pronta. Para o critério 1, também a 1920 px.
 8. `npm run format:check && npm run lint && npm run typecheck && npm run depcruise && npm test` passam, e o `npm run e2e` passa antes do push.
+9. No menu, Cardápio abre com Pizzas, Produtos e Disponibilidade hoje, e nenhuma tela do Cardápio tem abas sublinhadas (decisão 160).

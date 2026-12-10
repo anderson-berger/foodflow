@@ -2,8 +2,10 @@
 // Abas em três variantes, uma por nível de navegação: `underline` (abas da tela),
 // `segmented` (sub-abas) e `pill` (filtro, o padrão). Com `to` em cada aba, vira navegação por rota (aria-current).
 // Sem `to`, é um tablist: setas mudam a aba e só a ativa entra no Tab.
-import { ref } from 'vue';
+// Quando não cabem, as abas rolam de lado: a borda com mais abas esmaece e a ativa fica à vista.
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
+import { edgeFade, scrollToCenter } from './tabs-scroll';
 
 export interface FfTab {
   value: string;
@@ -18,6 +20,32 @@ const props = withDefaults(
 );
 const model = defineModel<string>();
 const items = ref<HTMLElement[]>([]);
+const root = ref<HTMLElement | null>(null);
+const fade = ref({ start: false, end: false });
+
+function updateFade() {
+  const el = root.value;
+  if (el) fade.value = edgeFade(el.scrollLeft, el.clientWidth, el.scrollWidth);
+}
+
+function revealActive() {
+  const el = root.value;
+  const item = el?.querySelector<HTMLElement>('.ff-tabs__item--on');
+  if (!el || !item) return;
+  el.scrollLeft = scrollToCenter(item.offsetLeft, item.offsetWidth, el.clientWidth, el.scrollWidth);
+  updateFade();
+}
+
+let observer: ResizeObserver | undefined;
+onMounted(() => {
+  revealActive();
+  updateFade();
+  if (typeof ResizeObserver === 'undefined' || !root.value) return;
+  observer = new ResizeObserver(updateFade);
+  observer.observe(root.value);
+});
+onBeforeUnmount(() => observer?.disconnect());
+watch(model, () => void nextTick(revealActive));
 
 const byRoute = () => props.tabs.some((tab) => tab.to !== undefined);
 
@@ -36,10 +64,15 @@ function onKey(event: KeyboardEvent, index: number) {
 
 <template>
   <div
+    ref="root"
     class="ff-tabs"
-    :class="`ff-tabs--${variant}`"
+    :class="[
+      `ff-tabs--${variant}`,
+      { 'ff-tabs--fade-start': fade.start, 'ff-tabs--fade-end': fade.end },
+    ]"
     :role="byRoute() ? undefined : 'tablist'"
     :aria-label="label"
+    @scroll.passive="updateFade"
   >
     <template v-for="(tab, index) in tabs" :key="tab.value">
       <RouterLink
@@ -77,9 +110,29 @@ function onKey(event: KeyboardEvent, index: number) {
   display: flex;
   gap: 8px;
   max-width: 100%;
+  position: relative;
   padding: 2px;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+/* A borda que esconde abas esmaece: sinal de que dá para rolar. */
+.ff-tabs--fade-end {
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+}
+
+.ff-tabs--fade-start {
+  mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+}
+
+.ff-tabs--fade-start.ff-tabs--fade-end {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 40px,
+    #000 calc(100% - 40px),
+    transparent
+  );
 }
 
 .ff-tabs::-webkit-scrollbar {

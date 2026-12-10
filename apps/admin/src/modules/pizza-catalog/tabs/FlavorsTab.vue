@@ -121,7 +121,7 @@ async function submit() {
 </script>
 
 <template>
-  <div class="flavors__bar">
+  <div class="flavors__bar" :class="{ 'flavors__bar--hint': canManage && !hasTier }">
     <FfTabs
       v-if="filters.length > 2"
       v-model="filter"
@@ -134,7 +134,15 @@ async function submit() {
       <span v-if="!hasTier" class="flavors__hint">
         Cadastre uma faixa de preço antes do primeiro sabor.
       </span>
-      <FfButton icon="add" label="Novo sabor" :disable="!hasTier" @click="openDialog()" />
+      <!-- No celular, o botão fica só com o "+" para caber na linha do filtro. -->
+      <FfButton
+        icon="add"
+        label="Novo sabor"
+        :icon-only="$q.screen.lt.sm"
+        :aria-label="$q.screen.lt.sm ? 'Novo sabor' : undefined"
+        :disable="!hasTier"
+        @click="openDialog()"
+      />
     </div>
   </div>
 
@@ -313,6 +321,28 @@ async function submit() {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 16px;
+}
+
+/* No celular, o filtro e o "+" dividem a linha; o filtro rola de lado. */
+@media (max-width: 599px) {
+  .flavors__bar:not(.flavors__bar--hint) {
+    flex-wrap: nowrap;
+  }
+
+  .flavors__bar :deep(.ff-tabs) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .flavors__new {
+    flex: none;
+  }
+
+  /* O "+" sozinho: alvo de toque de 44 px. */
+  .flavors__new :deep(.q-btn--round) {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 .flavors__name {
