@@ -240,6 +240,13 @@ Aprovadas com a [spec 010](specs/010-admin-plataforma.md) (09/12/2026).
 | 159 | Revogar o operador da plataforma desliga também os vínculos de suporte ativos dele, em todos os restaurantes, com `support.leave` na auditoria. Completa a 152 e a regra A3 da spec 010 (10/12/2026) | Aceita | — |
 | 160 | Pizzas, Produtos e Disponibilidade hoje viram filhos de Cardápio no menu lateral, como os de Loja. A moldura com o título "Cardápio" e as abas sublinhadas sai; cada tela tem o próprio cabeçalho com `eyebrow="Cardápio"`. Motivos: tira um nível de navegação do conteúdo (Sabores tinha quatro), deixa a Disponibilidade hoje, que o balcão usa todo dia, a um clique, e libera ~110 px no alto da tela no celular. As rotas não mudam; `/cardapio` continua levando a Pizzas. Muda o menu da 144 e a parte das abas da tela na 158 (o sublinhado fica para as abas do painel de pedidos). Vira a tarefa 3 da spec 009c (10/12/2026) | Aceita | — |
 | 161 | A coluna do admin ocupa toda a largura que sobra do menu, alinhada à esquerda, sem o limite de 1280 px. Numa tela larga o limite deixava um vazio grande à direita. Os formulários (`narrow`) continuam em 800 px. O `PageShell` perde o `full`, que ficou igual ao padrão. Muda a largura máxima da 158 (10/12/2026) | Aceita | — |
+| 162 | Tudo é produto: pizza, hambúrguer, bebida e combo usam um catálogo só, e "sabor" deixa de ser uma entidade. Substitui a 85 e muda as specs 001 e 004 onde conflitam. Estudo em [`specs/013/estudo.md`](specs/013/estudo.md) (10/12/2026) | Aceita | — |
+| 163 | O combo é um produto cujas escolhas oferecem outros produtos (10/12/2026) | Aceita | — |
+| 164 | Ingredientes são um cadastro do tenant, só selecionados no produto. Esgotar por ingrediente e "sem cebola" ficam fora da 013 (10/12/2026) | Aceita | — |
+| 165 | Categorias cadastradas pelo dono; a pizzaria começa com "Salgadas" e "Doces" pré-cadastradas, que ela pode apagar (10/12/2026) | Aceita | — |
+| 166 | Todo produto tem preço próprio ou entra numa faixa; a faixa é opcional (10/12/2026) | Aceita | — |
+| 167 | Produtos aparecem com os destaques primeiro e depois em ordem alfabética, sem ordem manual (10/12/2026) | Aceita | — |
+| 168 | Sem venda por peso: a porção de peso fixo ("batata 300 g") é uma variação com rótulo e preço (10/12/2026) | Aceita | — |
 
 ## Ordem de trabalho
 
