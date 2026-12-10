@@ -23,6 +23,12 @@ export const ERRORS = {
     status: 422,
     message: 'Esta opção vale só para a pizza inteira',
   },
+  // Cardápio unificado (spec 013, 4.6).
+  no_parts: { status: 422, message: 'Escolha pelo menos um item para montar' },
+  too_many_parts: { status: 422, message: 'Este tamanho não aceita tantas partes' },
+  invalid_part_positions: { status: 422, message: 'Partes inválidas' },
+  grid_mismatch: { status: 422, message: 'Este produto não tem este tamanho' },
+  option_not_allowed_per_part: { status: 422, message: 'Esta opção vale para o item inteiro' },
   option_group_min_not_met: { status: 422, message: 'Falta escolher uma opção obrigatória' },
   option_group_max_exceeded: { status: 422, message: 'Opções demais neste grupo' },
   prices_incomplete: { status: 422, message: 'Preencha o preço de todos os tamanhos' },

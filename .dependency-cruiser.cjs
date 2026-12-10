@@ -58,6 +58,21 @@ module.exports = {
       },
     },
     {
+      name: 'menu-pricing-only-contracts',
+      comment:
+        'O menu-pricing roda no navegador: só contracts e zod (os testes do pacote ficam de fora).',
+      severity: 'error',
+      from: {
+        path: '^packages/menu-pricing/',
+        pathNot: '^packages/menu-pricing/test/|\\.test\\.ts$',
+      },
+      // O prefixo ../ aparece nas fixtures do teste, que resolvem para o pacote real.
+      to: {
+        pathNot:
+          '^packages/menu-pricing/|^(\\.\\./)*packages/contracts/|(^|/)node_modules/zod/|^(zod|@foodflow/contracts)(/|$)',
+      },
+    },
+    {
       name: 'opening-hours-no-deps',
       comment:
         'O opening-hours é função pura: nada de fora do próprio pacote (os testes do pacote ficam de fora).',
