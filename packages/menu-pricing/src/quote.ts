@@ -189,6 +189,7 @@ function quoteSized(menu: PublicMenu, input: SizedItemInput): MenuQuoteResult {
     quote: {
       kind: 'sized',
       productId: null,
+      productName: null,
       sizeId: size.id,
       variantId: null,
       label: size.name,
@@ -285,6 +286,7 @@ function quoteVariant(menu: PublicMenu, input: VariantItemInput): MenuQuoteResul
     quote: {
       kind: 'variant',
       productId: product.id,
+      productName: product.name,
       sizeId: null,
       variantId: variant.id,
       label,

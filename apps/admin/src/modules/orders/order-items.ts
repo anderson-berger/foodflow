@@ -54,15 +54,6 @@ function sizedLines(quote: Extract<Item, { kind: 'item' }>['quote']): string[] {
   return lines;
 }
 
-/** O nome do produto na variação: o resumo sem o trecho das opções e sem o rótulo. */
-function variantHead(quote: Extract<Item, { kind: 'item' }>['quote']): string {
-  const strip = (text: string, tail: string) =>
-    tail !== '' && text.endsWith(tail) ? text.slice(0, -tail.length) : text;
-  const options =
-    quote.options.length > 0 ? ` + ${quote.options.map((o) => o.name).join(', ')}` : '';
-  return strip(strip(quote.summary, options), quote.label === null ? '' : ` · ${quote.label}`);
-}
-
 export function itemLines(item: Item): ItemLines {
   let title: string;
   let lines: string[];
@@ -76,7 +67,7 @@ export function itemLines(item: Item): ItemLines {
       lines = sizedLines(quote);
     } else {
       const label = quote.label === null ? '' : ` · ${quote.label}`;
-      title = `${item.quantity}× ${variantHead(quote)}${label}`;
+      title = `${item.quantity}× ${quote.productName ?? item.name}${label}`;
       lines = quote.options.map((option) => `+ ${option.name}`);
     }
   } else {

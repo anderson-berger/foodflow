@@ -45,6 +45,7 @@ describe('MenuQuote', () => {
       MenuQuote.safeParse({
         kind: 'variant',
         productId: PRODUCT,
+        productName: 'Coca-Cola',
         sizeId: null,
         variantId: VARIANT,
         label: null,

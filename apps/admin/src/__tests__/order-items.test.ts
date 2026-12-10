@@ -91,6 +91,7 @@ describe('itemLines', () => {
       quote: {
         kind: 'sized',
         productId: null,
+        productName: null,
         sizeId: id(1),
         variantId: null,
         label: 'Grande',
@@ -144,6 +145,7 @@ describe('itemLines', () => {
       quote: {
         kind: 'variant',
         productId: id(4),
+        productName: 'Coca-Cola',
         sizeId: null,
         variantId: id(5),
         label: '2 L',
@@ -167,7 +169,7 @@ describe('itemLines', () => {
     const single = {
       ...item,
       sizeName: null,
-      quote: { ...item.quote, label: null, options: [], summary: 'Pudim' },
+      quote: { ...item.quote, productName: 'Pudim', label: null, options: [], summary: 'Pudim' },
     };
     expect(itemLines(single)).toMatchObject({ title: '1× Pudim', lines: [] });
   });

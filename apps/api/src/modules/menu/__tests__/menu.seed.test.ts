@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createTenant } from '../../../../test/factories.js';
 import { DEMO_MENU_SEED, seedMenu } from '../index.js';
-import { inTenant, menuOf, menuStore } from './fixtures.js';
+import { inTenant, menuOf, menuStore } from './fixtures.public.js';
 
 const TABLES = [
   'menuSizeGrids',

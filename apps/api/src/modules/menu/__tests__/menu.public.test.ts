@@ -13,7 +13,7 @@ import {
   sizedItem,
   sizeOf,
   variantItem,
-} from './fixtures.js';
+} from './fixtures.public.js';
 
 vi.setConfig({ testTimeout: 30_000 });
 

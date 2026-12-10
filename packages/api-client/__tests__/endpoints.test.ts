@@ -240,6 +240,7 @@ const menuItem: MenuItemInput = {
 const menuQuote: MenuQuote = {
   kind: 'variant',
   productId: ID,
+  productName: 'Coca-Cola',
   sizeId: null,
   variantId: ID,
   label: null,
