@@ -231,20 +231,20 @@ Uma análise da tela do Cardápio virou regras de layout para todo o admin (deci
 
 ### 013 — Cardápio unificado · [spec](specs/013-cardapio-unificado.md) · [tarefas](specs/013/README.md)
 
-Tudo vira produto (decisão 162). Até a tarefa 11, o cardápio antigo e o novo convivem; a loja lê o antigo até a tarefa 9. A `api-admin` virou três tarefas (3 a 5), e as tarefas do módulo `menu` da API são sequenciais.
+Tudo vira produto (decisão 162). Até a tarefa 11, o cardápio antigo e o novo convivem; a loja lê o antigo até a tarefa 9. A `api-admin` virou três tarefas (3 a 5), e as tarefas 3 a 5 da API do admin são sequenciais; a `api-publica` corre junto com elas.
 
 | Ordem | Tarefa | Módulo | Depende de | Modelo | Revisão Opus | Status |
 |---|---|---|---|---|---|---|
 | 1 | [`cardapio/contratos-calculo`](specs/013/cardapio-contratos-calculo.md) | cardápio | — | Sonnet | ✔ | Concluída (PR #169) |
 | 2 | [`cardapio/migration`](specs/013/cardapio-migration.md) | cardápio | 1 | Sonnet | ✔ | Em revisão |
-| 3 | [`cardapio/api-admin-base`](specs/013/cardapio-api-admin-base.md) | cardápio | 2 | Sonnet | ✔ | Bloqueada |
+| 3 | [`cardapio/api-admin-base`](specs/013/cardapio-api-admin-base.md) | cardápio | 2 | Sonnet | ✔ | Em execução |
 | 4 | `cardapio/api-admin-produtos` | cardápio | 3 | Sonnet | ✔ | Bloqueada |
 | 5 | `cardapio/api-admin-opcoes` | cardápio | 4 | Sonnet | ✔ | Bloqueada |
-| 6 | `cardapio/api-publica` | cardápio, pedidos | 5 | Sonnet | ✔ | Bloqueada |
+| 6 | [`cardapio/api-publica`](specs/013/cardapio-api-publica.md) | cardápio, pedidos | 2 | Sonnet | ✔ | Em execução |
 | 7 | `admin/cardapio-configuracao` | admin | 5 | Sonnet | | Bloqueada |
 | 8 | `admin/cardapio-produtos` | admin | 7 | Sonnet | ✔ | Bloqueada |
 | 9 | `loja/cardapio-unificado` | loja | 6 | Sonnet | ✔ | Bloqueada |
-| 10 | `cardapio/disponibilidade` | cardápio, admin | 6, 9 | Sonnet | | Bloqueada |
+| 10 | `cardapio/disponibilidade` | cardápio, admin | 5, 9 | Sonnet | | Bloqueada |
 | 11 | `cardapio/remover-antigos` | todos | 8, 9, 10 | Sonnet | ✔ | Bloqueada |
 | 12 | `cardapio/aceite` | — | todas | Sonnet | ✔ | Bloqueada |
 
