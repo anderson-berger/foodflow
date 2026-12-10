@@ -2,7 +2,7 @@
 
 > Spec [010](../010-admin-plataforma.md): seções 2, 8 e 10 (CSP e origens); decisões 146, 147 e 156 · Depende de: `plataforma/restaurantes-api`, `auth/convite` · Modelo: Sonnet · Revisão Opus: não (revisão da condutora)
 > Branch: `feat/plataforma-app` · Commit: `feat(plataforma): app da plataforma com lista, cadastro e detalhe (plataforma/app)`
-> Escrita contra a `feat/auth-convite`, antes do merge dela.
+> Escrita contra a `feat/auth-convite`, antes do merge dela (PR #143, já na `main`).
 
 ## Objetivo
 

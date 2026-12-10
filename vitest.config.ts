@@ -80,6 +80,15 @@ export default defineConfig({
         },
       },
       {
+        plugins: [vue({ template: { transformAssetUrls } }), quasar()],
+        resolve: { alias: [{ find: /^quasar$/, replacement: 'quasar/dist/quasar.client.js' }] },
+        test: {
+          name: 'platform',
+          root: 'apps/platform',
+          include: ['src/__tests__/*.test.ts'],
+        },
+      },
+      {
         // Os testes da loja montam componentes: precisam compilar .vue e de um DOM.
         // O plugin do Quasar importa os componentes usados no template, como no build.
         plugins: [vue({ template: { transformAssetUrls } }), quasar()],

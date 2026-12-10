@@ -1,0 +1,20 @@
+/* Estilos globais da plataforma. Só o que o Quasar não resolve. */
+
+.page-narrow {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.page-wide {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* Textos longos (links, e-mails) quebram em vez de estourar a tela. */
+.wrap {
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--q-primary);
+}

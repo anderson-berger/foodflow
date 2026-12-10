@@ -6,6 +6,7 @@ import { catalogStaffApi } from './catalog-staff.js';
 import { createRequest, type Fetch } from './http.js';
 import { ordersStaffApi } from './orders-staff.js';
 import { pizzaStaffApi } from './pizza-staff.js';
+import { platformApi } from './platform.js';
 import { productsStaffApi } from './products-staff.js';
 import { publicApi } from './public.js';
 import { unitsApi } from './units.js';
@@ -49,6 +50,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
     ...appearanceStaffApi(request),
     ...couponsStaffApi(request),
     ...ordersStaffApi(request),
+    ...platformApi(request),
   };
 }
 

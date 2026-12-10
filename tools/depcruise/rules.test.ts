@@ -65,6 +65,7 @@ describe('regras do dependency-cruiser', () => {
     ['frontends-no-backend', 'apps/loja-exemplo/src/imports-db-package.ts'],
     ['module-internals-are-private', 'apps/api/src/modules/units/imports-internal.ts'],
     ['frontends-no-backend', 'apps/admin/src/imports-db-relative.ts'],
+    ['frontends-no-backend', 'apps/platform/src/imports-db-relative.ts'],
     ['frontends-no-backend', 'apps/loja/src/imports-db-package.ts'],
     ['frontends-no-backend', 'apps/admin/src/imports-api-package.ts'],
     ['api-db-instance-is-private', 'apps/api/src/modules/units/imports-kysely.ts'],

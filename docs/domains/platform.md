@@ -11,6 +11,7 @@ O sistema roda **só em ambiente local e no CI**. Não há deploy (decisão 62):
 | `apps/api` | API em Hono, sob `/api`. A montagem é em `apps/api/src/app.ts` |
 | `apps/admin` | Painel da equipe (porta 9000): login, escolha de empresa e unidades |
 | `apps/loja` | Loja pública (porta 9002): o endereço decide o restaurante |
+| `apps/platform` | App dos operadores (porta 9100, em `127.0.0.1`): restaurantes, convite do dono e auditoria |
 | `packages/contracts` | Schemas Zod, erros, papéis e permissões, usados pela API e pelos fronts |
 | `packages/api-client` | A única forma de os fronts chamarem a API |
 | `packages/db` | Migrations em SQL, schema e tipos gerados |
@@ -18,6 +19,10 @@ O sistema roda **só em ambiente local e no CI**. Não há deploy (decisão 62):
 | `e2e` | Testes de ponta a ponta com Playwright |
 
 Quem pode importar o quê está em `.dependency-cruiser.cjs`, conferido no CI. Não existe app da cozinha (KDS): o valor `kds` já é aceito como app de sessão, mas nada o usa.
+
+## App da plataforma
+
+`apps/platform` é Quasar puro, sem o kit nem o tema do admin (decisão 156), com sessão própria (`platform`) e só chama `/api/platform/*` e o login. O operador é criado por `npm run platform:operator-add`; não há cadastro pela tela. As telas: login, lista com busca, cadastro, e detalhe com edição, suspender e reativar, gerar link do dono e auditoria. O link do dono aparece só na resposta que o criou, na memória da tela: não vai para store, `localStorage` nem log. A sugestão de slug, a mensagem do WhatsApp e o texto da auditoria estão em `apps/platform/src/tenants/`. A situação na lista e o modo suporte ainda não existem.
 
 ## Empresas, unidades e contas
 
