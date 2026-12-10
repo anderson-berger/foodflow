@@ -119,6 +119,33 @@ describe('A4. empresa ativa', () => {
   });
 });
 
+describe('P9. login com a empresa suspensa', () => {
+  it('só vínculo com empresa suspensa → 403 tenant_suspended, sem sessão', async () => {
+    const { account, memberships } = await createMember('owner');
+    await suspendTenant(memberships[0]!.tenant.id);
+
+    const res = await authApp().login(account.email);
+
+    await expectError(res, 403, 'tenant_suspended');
+    await expect(sessionsOf(account.id)).resolves.toEqual([]);
+  });
+
+  it('com outra membership ativa, entra normal', async () => {
+    const { account, memberships } = await createMember('owner', 'manager');
+    await suspendTenant(memberships[0]!.tenant.id);
+
+    const res = await authApp().login(account.email);
+
+    expect(res.status).toBe(200);
+    await expect(sessionsOf(account.id)).resolves.toHaveLength(1);
+  });
+
+  it('sem nenhuma membership: segue o caminho de hoje (200, sem empresa)', async () => {
+    const { account } = await createMember();
+    expect((await authApp().login(account.email)).status).toBe(200);
+  });
+});
+
 describe('A5. escolher uma empresa sem acesso → 404', () => {
   it('sem membership', async () => {
     const { account } = await createMember('owner', 'owner');

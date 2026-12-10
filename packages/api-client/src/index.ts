@@ -8,6 +8,7 @@ import { ordersStaffApi } from './orders-staff.js';
 import { pizzaStaffApi } from './pizza-staff.js';
 import { platformApi } from './platform.js';
 import { productsStaffApi } from './products-staff.js';
+import { supportStaffApi } from './support-staff.js';
 import { publicApi } from './public.js';
 import { unitsApi } from './units.js';
 import { unitsOperationApi } from './units-operation.js';
@@ -50,6 +51,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
     ...appearanceStaffApi(request),
     ...couponsStaffApi(request),
     ...ordersStaffApi(request),
+    ...supportStaffApi(request),
     ...platformApi(request),
   };
 }

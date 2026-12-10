@@ -7,6 +7,7 @@ import {
   NO_COMPANY_MESSAGE,
   PASSWORD_SET_MESSAGE,
   SESSION_EXPIRED_MESSAGE,
+  SUPPORT_LEFT_MESSAGE,
 } from '../errors';
 import { useSessionStore } from '../stores/session';
 
@@ -22,8 +23,10 @@ const WARNINGS: Record<string, string> = {
   'sem-empresa': NO_COMPANY_MESSAGE,
   'sessao-expirada': SESSION_EXPIRED_MESSAGE,
   'senha-definida': PASSWORD_SET_MESSAGE,
+  'suporte-encerrado': SUPPORT_LEFT_MESSAGE,
 };
-const isNotice = computed(() => !failure.value && route.query.aviso === 'senha-definida');
+const NOTICES = ['senha-definida', 'suporte-encerrado'];
+const isNotice = computed(() => !failure.value && NOTICES.includes(String(route.query.aviso)));
 const message = computed(() => failure.value ?? WARNINGS[String(route.query.aviso)] ?? null);
 
 async function submit() {

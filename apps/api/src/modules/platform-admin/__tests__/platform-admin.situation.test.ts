@@ -222,7 +222,11 @@ describe('situação: dono e suporte', () => {
   it('o detalhe traz a mesma situação', async () => {
     const s = await store();
     await order(s, new Date('2027-01-10T15:00:00Z'));
-    const detail = await getTenant(s.tenant.id, 'test', clock);
+    const detail = await getTenant(s.tenant.id, randomUUID(), {
+      env: 'test',
+      adminUrl: 'http://localhost:9000',
+      clock,
+    });
     expect(detail.situation).toMatchObject({ ordersThisMonth: 1, failures7d: 0 });
   });
 });

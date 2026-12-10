@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import StoreStatusCard from '../components/StoreStatusCard.vue';
+import SupportBanner from '../components/SupportBanner.vue';
 import { roleLabel } from '../modules/home/home-view';
 import { errorMessage } from '../errors';
 import { useActiveUnitStore } from '../stores/active-unit';
@@ -57,9 +58,11 @@ function viewKey(): string {
 
 <template>
   <q-layout view="hHh lpR fFf">
-    <!-- No celular, uma barra branca com o botão do menu; no desktop o menu é fixo. -->
-    <q-header class="main-header lt-md">
-      <q-toolbar>
+    <!-- A faixa de suporte vale em toda largura. No celular, a barra branca traz o botão do
+         menu; no desktop o menu é fixo. -->
+    <q-header class="main-header">
+      <SupportBanner />
+      <q-toolbar class="main-toolbar lt-md">
         <q-btn flat round icon="menu" aria-label="Menu" @click="drawer = !drawer" />
         <q-toolbar-title>{{ tenantName }}</q-toolbar-title>
       </q-toolbar>
@@ -139,8 +142,12 @@ function viewKey(): string {
 
 <style scoped>
 .main-header {
-  background: var(--ff-surface);
+  background: transparent;
   color: var(--ff-text);
+}
+
+.main-toolbar {
+  background: var(--ff-surface);
   box-shadow: var(--ff-shadow-card);
 }
 

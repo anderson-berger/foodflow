@@ -124,9 +124,9 @@ describe('permissões do pedido', () => {
     );
 
   it('Q11: orders.read e orders.advance; orders.manage sem a cozinha; courier nenhuma', () => {
-    expect(who('orders.read')).toEqual(['owner', 'manager', 'attendant', 'kitchen']);
-    expect(who('orders.advance')).toEqual(['owner', 'manager', 'attendant', 'kitchen']);
-    expect(who('orders.manage')).toEqual(['owner', 'manager', 'attendant']);
+    expect(who('orders.read')).toEqual(['owner', 'manager', 'attendant', 'kitchen', 'support']);
+    expect(who('orders.advance')).toEqual(['owner', 'manager', 'attendant', 'kitchen', 'support']);
+    expect(who('orders.manage')).toEqual(['owner', 'manager', 'attendant', 'support']);
     expect(ROLE_PERMISSIONS.courier).toEqual([]);
   });
 });

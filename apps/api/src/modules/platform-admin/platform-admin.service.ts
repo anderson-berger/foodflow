@@ -7,6 +7,7 @@ import {
   type InviteLink,
   type PlatformTenant,
   type PlatformTenantDetail,
+  type SupportState,
   type UpdateTenantInput,
 } from '@foodflow/contracts';
 import { auditRepo } from '../../platform/auth/audit.repo.js';
@@ -21,7 +22,12 @@ import { withTenant } from '../../platform/db/with-tenant.js';
 import { AppError } from '../../platform/http/errors.js';
 import { newId } from '../../platform/ids.js';
 import { toDetail, toInviteLink, toPlatformTenant } from './platform-admin.mapper.js';
-import { findOwner } from './platform-admin.repository.js';
+import {
+  activateSupport,
+  disableSupport,
+  findMembership,
+  findOwner,
+} from './platform-admin.repository.js';
 import { tenantSituation } from './platform-admin.situation.js';
 
 export type CreateTenantRequest = {
@@ -187,16 +193,99 @@ export async function listTenants(env: AppConfig['env'], clock: Clock): Promise<
 
 export async function getTenant(
   id: string,
-  env: AppConfig['env'],
-  clock: Clock,
+  operatorAccountId: string,
+  deps: { env: AppConfig['env']; adminUrl: string; clock: Clock },
 ): Promise<PlatformTenantDetail> {
   return withTenant({ tenantId: id, accountId: null }, async (tx) => {
     const row = await tenantsRepo.findWithHost(id, tx);
     if (!row) throw new AppError('not_found');
     const owner = await findOwner(tx, id);
     const audit = await auditRepo.listByTenant(tx, id, AUDIT_PAGE);
-    const situation = await tenantSituation(tx, row, clock);
-    return toDetail(row, env, situation, owner && { name: owner.name, email: owner.email }, audit);
+    const membership = await findMembership(tx, id, operatorAccountId);
+    const support = {
+      active: membership?.role === 'support' && membership.status === 'active',
+      adminUrl: deps.adminUrl,
+    };
+    const situation = await tenantSituation(tx, row, deps.clock);
+    return toDetail(
+      row,
+      deps.env,
+      situation,
+      owner && { name: owner.name, email: owner.email },
+      audit,
+      support,
+    );
+  });
+}
+
+/** S1, S2 e S4: liga o vínculo de suporte da conta do operador. */
+export async function enterSupport(
+  operatorAccountId: string,
+  id: string,
+  adminUrl: string,
+): Promise<SupportState> {
+  return withTenant({ tenantId: id, accountId: null }, async (tx) => {
+    const tenant = await tenantsRepo.findById(id, tx);
+    if (!tenant) throw new AppError('not_found');
+    // S4: restaurante suspenso bloqueia também o suporte.
+    if (tenant.status !== 'active') throw new AppError('invalid_status');
+    const existing = await findMembership(tx, id, operatorAccountId);
+    if (existing && existing.role !== 'support') throw new AppError('already_member');
+    if (existing?.status === 'active') return { active: true, adminUrl };
+    if (existing) {
+      if (!(await activateSupport(tx, existing.id))) return { active: true, adminUrl };
+    } else {
+      await tx
+        .insertInto('tenantMemberships')
+        .values({ id: newId(), tenantId: id, accountId: operatorAccountId, role: 'support' })
+        .execute();
+    }
+    await auditRepo.append(tx, {
+      operatorAccountId,
+      tenantId: id,
+      action: 'support.enter',
+      details: {},
+    });
+    return { active: true, adminUrl };
+  });
+}
+
+/** S3: desliga o vínculo. Sem estar em suporte, não faz nada e não audita. */
+export async function leaveSupport(
+  operatorAccountId: string,
+  id: string,
+  adminUrl: string,
+): Promise<SupportState> {
+  return withTenant({ tenantId: id, accountId: null }, async (tx) => {
+    if (!(await tenantsRepo.findById(id, tx))) throw new AppError('not_found');
+    if (await disableSupport(tx, id, operatorAccountId)) {
+      await auditRepo.append(tx, {
+        operatorAccountId,
+        tenantId: id,
+        action: 'support.leave',
+        details: {},
+      });
+    }
+    return { active: false, adminUrl };
+  });
+}
+
+/** S3 pela faixa do admin: só o papel `support` sai, e o operador é o autor da auditoria. */
+export async function leaveSupportFromAdmin(auth: {
+  tenantId: string;
+  accountId: string;
+  role: string;
+}): Promise<void> {
+  if (auth.role !== 'support') throw new AppError('forbidden');
+  await withTenant({ tenantId: auth.tenantId, accountId: auth.accountId }, async (tx) => {
+    if (await disableSupport(tx, auth.tenantId, auth.accountId)) {
+      await auditRepo.append(tx, {
+        operatorAccountId: auth.accountId,
+        tenantId: auth.tenantId,
+        action: 'support.leave',
+        details: {},
+      });
+    }
   });
 }
 

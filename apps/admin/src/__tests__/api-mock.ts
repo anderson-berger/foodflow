@@ -7,6 +7,7 @@ const names = [
   'selectTenant',
   'me',
   'logout',
+  'staffLeaveSupport',
   'checkInvite',
   'acceptInvite',
   'listUnits',

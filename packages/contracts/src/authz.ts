@@ -1,6 +1,10 @@
 // Papéis e permissões (spec 000, seção 8): a API autoriza e os fronts escondem botões por aqui.
-export const ROLES = ['owner', 'manager', 'attendant', 'kitchen', 'courier'] as const;
+// `support` fica no fim: é o vínculo da plataforma (decisão 152), com as permissões do dono.
+export const ROLES = ['owner', 'manager', 'attendant', 'kitchen', 'courier', 'support'] as const;
 export type Role = (typeof ROLES)[number];
+
+/** Papéis que o restaurante pode dar à equipe: só a plataforma cria o `support` (S5). */
+export const ASSIGNABLE_ROLES = ROLES.filter((role) => role !== 'support');
 
 export const PERMISSIONS = [
   'units.read',
@@ -17,20 +21,22 @@ export const PERMISSIONS = [
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
+const OWNER_PERMISSIONS = [
+  'units.read',
+  'units.create',
+  'units.update',
+  'units.toggle_open',
+  'catalog.read',
+  'catalog.manage',
+  'catalog.toggle_availability',
+  'orders.read',
+  'orders.advance',
+  'orders.manage',
+  'coupons.manage',
+] as const satisfies readonly Permission[];
+
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
-  owner: [
-    'units.read',
-    'units.create',
-    'units.update',
-    'units.toggle_open',
-    'catalog.read',
-    'catalog.manage',
-    'catalog.toggle_availability',
-    'orders.read',
-    'orders.advance',
-    'orders.manage',
-    'coupons.manage',
-  ],
+  owner: OWNER_PERMISSIONS,
   manager: [
     'units.read',
     'units.update',
@@ -60,4 +66,5 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'orders.advance',
   ],
   courier: [],
+  support: OWNER_PERMISSIONS,
 };

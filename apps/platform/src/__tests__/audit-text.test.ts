@@ -74,8 +74,19 @@ describe('auditText', () => {
   });
 
   it('ação desconhecida aparece como veio', () => {
+    expect(auditText({ action: 'tenant.unknown', details: {} })).toEqual({
+      action: 'tenant.unknown',
+      summary: null,
+    });
+  });
+
+  it('suporte: entrar e sair', () => {
     expect(auditText({ action: 'support.enter', details: {} })).toEqual({
-      action: 'support.enter',
+      action: 'Entrou como suporte',
+      summary: null,
+    });
+    expect(auditText({ action: 'support.leave', details: {} })).toEqual({
+      action: 'Saiu do suporte',
       summary: null,
     });
   });

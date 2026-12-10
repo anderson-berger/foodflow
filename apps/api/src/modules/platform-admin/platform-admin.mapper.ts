@@ -6,6 +6,7 @@ import type {
   PlatformTenantDetail,
   StoreModel,
   TenantSituation,
+  SupportState,
 } from '@foodflow/contracts';
 import type { TenantWithHost } from '../../platform/db/global-repos/tenants.repo.js';
 import type { AppConfig } from '../../platform/config.js';
@@ -54,12 +55,14 @@ export function toDetail(
   situation: TenantSituation,
   owner: PlatformTenantDetail['owner'],
   audit: AuditRow[],
+  support: SupportState,
 ): PlatformTenantDetail {
   return {
     ...toPlatformTenant(row, env, situation),
     notes: row.notes,
     owner,
     audit: audit.map(toAuditEntry),
+    support,
   };
 }
 
