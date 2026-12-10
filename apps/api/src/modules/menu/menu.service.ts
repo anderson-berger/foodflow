@@ -477,6 +477,13 @@ export function updateProduct(
     if (categoryId !== undefined && categoryId !== current.categoryId) {
       target = await categoryOrThrow(tx, categoryId);
       if (target.gridId !== from.gridId) throw new AppError('category_grid_mismatch');
+      // Alvo de combo não vira combo ao entrar numa categoria com grupo de combo (decisão 173).
+      if (
+        (await repo.productHasComboGroup(tx, { id: productId, categoryId })) &&
+        (await repo.comboTargetProductIds(tx, [productId])).size > 0
+      ) {
+        throw new AppError('combo_nesting_not_allowed');
+      }
       changes.categoryId = categoryId;
     }
     if (active !== undefined) changes.active = active;

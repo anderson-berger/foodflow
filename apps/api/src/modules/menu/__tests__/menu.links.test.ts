@@ -261,6 +261,19 @@ describe('combo (decisão 173)', () => {
     expect(await rejected(category)).toEqual(nesting);
   });
 
+  it('combo de combo, pela troca de categoria: alvo de combo não entra em categoria com combo', async () => {
+    const s = await linkStore();
+    await s.addCombo(s.combos.id, s.coca); // a Coca é alvo
+    await s.linkCategory(s.lanches, [s.combos.id]); // os lanches são combos
+
+    const res = await s.send('PATCH', `/staff/menu/products/${s.coca.id}`, {
+      categoryId: s.lanches.id,
+      version: s.coca.version,
+    });
+
+    expect(await rejected(res)).toEqual(nesting);
+  });
+
   it('o combo aponta para o produto do próprio grupo ligado → combo_nesting_not_allowed', async () => {
     const s = await linkStore();
     await s.linkProduct(s.coca, [s.combos.id]);
