@@ -247,6 +247,15 @@ Aprovadas com a [spec 010](specs/010-admin-plataforma.md) (09/12/2026).
 | 166 | Todo produto tem preço próprio ou entra numa faixa; a faixa é opcional (10/12/2026) | Aceita | — |
 | 167 | Produtos aparecem com os destaques primeiro e depois em ordem alfabética, sem ordem manual (10/12/2026) | Aceita | — |
 | 168 | Sem venda por peso: a porção de peso fixo ("batata 300 g") é uma variação com rótulo e preço (10/12/2026) | Aceita | — |
+| 169 | Grade de tamanhos acima da categoria: a categoria aponta para uma grade ou nenhuma, e produtos de categorias com a mesma grade dividem a mesma pizza. A grade guarda o nome da parte ("sabor") e as regras da divisão (10/12/2026) | Aceita | — |
+| 170 | O cardápio novo se chama `menu` no código (módulo, tabelas `menu_*`, pacote `menu-pricing`, `contracts/src/menu.ts`), para conviver com o antigo sem colisão (10/12/2026) | Proposta | — |
+| 171 | Ordem manual em categorias, tamanhos, faixas, grupos, opções e variações; produtos pela 167 (10/12/2026) | Proposta | — |
+| 172 | Grupo de opções ligado a categorias e a produtos; o grupo de uma grade tem preço por tamanho e escolha por parte, o sem grade tem preço único. Muda a 86 (10/12/2026) | Proposta | — |
+| 173 | Combo: a opção aponta para uma variação de produto sem grade, com acréscimo; sem pizza no combo e sem combo dentro de combo (10/12/2026) | Proposta | — |
+| 174 | Modelo de pizzaria: botão no cardápio vazio que cria a grade, Salgadas e Doces, Borda e os ingredientes comuns, tudo editável. Realiza a 165 (10/12/2026) | Proposta | — |
+| 175 | O cardápio público entrega o preço efetivo por tamanho; a faixa existe só no admin (10/12/2026) | Proposta | — |
+| 176 | Item do pedido com `kind = 'item'`; `pizza` e `product` antigos seguem legíveis pelo retrato; carrinho `ff.cart.v2`, o v1 é descartado. Muda a 91 (10/12/2026) | Proposta | — |
+| 177 | A 013 vem antes do deploy de stage, sem dado real para migrar (10/12/2026) | Proposta | — |
 
 ## Ordem de trabalho
 
