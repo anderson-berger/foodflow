@@ -6,9 +6,10 @@ import EmptyState from '../../../components/EmptyState.vue';
 import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfField from '../../../components/ui/FfField.vue';
-import FfListRow from '../../../components/ui/FfListRow.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
-import { sizeCaption, sizeChanges, sizeFormErrors, toSizeForm, toSizeInput } from '../size-form';
+import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
+import FfTag from '../../../components/ui/FfTag.vue';
+import { sizeChanges, sizeFormErrors, toSizeForm, toSizeInput } from '../size-form';
 import type { PizzaCatalogState } from '../usePizzaCatalog';
 
 const props = defineProps<{ state: PizzaCatalogState }>();
@@ -22,6 +23,18 @@ const form = reactive(toSizeForm());
 const submitted = ref(false);
 const errors = computed(() => (submitted.value ? sizeFormErrors(form) : {}));
 const FLAVOR_COUNTS = [1, 2, 3, 4];
+const columns = computed<FfTableColumn[]>(() => [
+  { key: 'name', label: 'Nome' },
+  { key: 'diameter', label: 'Diâmetro', num: true },
+  { key: 'slices', label: 'Fatias', num: true },
+  { key: 'flavors', label: 'Sabores', num: true },
+  ...(canManage.value
+    ? [
+        { key: 'active', label: 'Ativo' },
+        { key: 'actions', label: 'Ações', srOnly: true },
+      ]
+    : [{ key: 'status', label: 'Situação' }]),
+]);
 
 function fill(size?: PizzaSize) {
   editing.value = size ?? null;
@@ -60,43 +73,67 @@ async function submit() {
 </script>
 
 <template>
-  <div v-if="canManage" class="sizes__bar">
-    <FfButton icon="add" label="Novo tamanho" @click="openDialog()" />
-  </div>
-
   <EmptyState
     v-if="catalog?.sizes.length === 0"
     icon="straighten"
     title="Nenhum tamanho cadastrado"
     text="Cadastre o primeiro tamanho para poder definir os preços."
-  />
-  <FfCard v-else flush>
-    <FfListRow
-      v-for="size in catalog?.sizes"
-      :key="size.id"
-      :title="size.name"
-      :subtitle="sizeCaption(size)"
-      icon="straighten"
-      @click="canManage ? openDialog(size) : undefined"
-    >
-      <template v-if="canManage" #actions>
-        <q-toggle
-          :model-value="size.active"
-          color="primary"
-          label="Ativo"
-          :aria-label="`${size.name}: ativo`"
-          :disable="saving"
-          @update:model-value="(active: boolean) => setActive(size, active)"
-        />
-        <FfButton
-          variant="text"
-          icon="edit"
-          icon-only
-          :aria-label="`Editar ${size.name}`"
-          @click="openDialog(size)"
-        />
-      </template>
-    </FfListRow>
+  >
+    <FfButton v-if="canManage" icon="add" label="Novo tamanho" @click="openDialog()" />
+  </EmptyState>
+  <FfCard
+    v-else
+    flush
+    title="Tamanhos"
+    description="A ordem aqui é a ordem da loja."
+    class="sizes__card"
+  >
+    <template v-if="canManage" #actions>
+      <FfButton icon="add" label="Novo tamanho" @click="openDialog()" />
+    </template>
+    <FfTable :columns="columns" label="Tamanhos">
+      <tr
+        v-for="size in catalog?.sizes"
+        :key="size.id"
+        :class="{ 'ff-table__click': canManage }"
+        @click="canManage ? openDialog(size) : undefined"
+      >
+        <td data-label="Nome">{{ size.name }}</td>
+        <td data-label="Diâmetro" class="ff-table__num">
+          {{ size.diameterCm === null ? '—' : `${size.diameterCm} cm` }}
+        </td>
+        <td data-label="Fatias" class="ff-table__num">{{ size.slices }}</td>
+        <td data-label="Sabores" class="ff-table__num">
+          {{ size.maxFlavors > 1 ? `até ${size.maxFlavors}` : '1' }}
+        </td>
+        <td v-if="!canManage" data-label="Situação">
+          <FfTag
+            :tone="size.active ? 'success' : 'neutral'"
+            :label="size.active ? 'Ativo' : 'Inativo'"
+          />
+        </td>
+        <template v-else>
+          <td class="ff-table__ctl" @click.stop @keydown.stop>
+            <q-toggle
+              :model-value="size.active"
+              color="primary"
+              :aria-label="`${size.name}: ativo`"
+              :disable="saving"
+              @update:model-value="(active: boolean) => setActive(size, active)"
+            />
+          </td>
+          <td class="ff-table__actions" @click.stop @keydown.stop>
+            <FfButton
+              variant="text"
+              icon="edit"
+              icon-only
+              :aria-label="`Editar ${size.name}`"
+              @click="openDialog(size)"
+            />
+          </td>
+        </template>
+      </tr>
+    </FfTable>
   </FfCard>
 
   <q-dialog v-model="open">
@@ -149,12 +186,6 @@ async function submit() {
 </template>
 
 <style scoped>
-.sizes__bar {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 16px;
-}
-
 .dialog-card {
   width: min(440px, 92vw);
   border-radius: var(--ff-radius-card);

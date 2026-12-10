@@ -145,9 +145,12 @@ async function submit() {
 </script>
 
 <template>
-  <div v-if="canManage" class="options__bar">
-    <FfButton icon="add" label="Novo grupo" @click="openDialog()" />
-  </div>
+  <header class="options__head">
+    <h2 class="options__head-title">Grupos</h2>
+    <div v-if="canManage" class="options__head-action">
+      <FfButton icon="add" label="Novo grupo" @click="openDialog()" />
+    </div>
+  </header>
 
   <EmptyState
     v-if="cards.length === 0"
@@ -357,10 +360,25 @@ async function submit() {
 </template>
 
 <style scoped>
-.options__bar {
+.options__head {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 16px;
+}
+
+.options__head-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.options__head-action {
+  display: flex;
+  gap: 12px;
+  align-items: center;
 }
 
 .options__tools {

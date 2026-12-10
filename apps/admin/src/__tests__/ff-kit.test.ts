@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createApp, defineComponent, h, nextTick, ref, type App, type Component } from 'vue';
 import FfOptionCards from '../components/ui/FfOptionCards.vue';
 import FfSaveBar from '../components/ui/FfSaveBar.vue';
+import FfTable from '../components/ui/FfTable.vue';
 import FfTabs from '../components/ui/FfTabs.vue';
 
 let app: App | undefined;
@@ -174,4 +175,56 @@ describe('FfTabs', () => {
       expect(selected(root)).toEqual(['false', 'true']);
     },
   );
+});
+
+describe('FfTable', () => {
+  const Host = defineComponent({
+    setup: () => () =>
+      h(
+        FfTable,
+        {
+          columns: [
+            { key: 'name', label: 'Nome' },
+            { key: 'slices', label: 'Fatias', num: true },
+            { key: 'actions', label: 'Ações', srOnly: true },
+          ],
+          label: 'Tamanhos',
+        },
+        () => [
+          h('tr', [
+            h('td', { 'data-label': 'Nome' }, 'Grande'),
+            h('td', { 'data-label': 'Fatias', class: 'ff-table__num' }, '8'),
+            h('td', { class: 'ff-table__actions' }, ''),
+          ]),
+        ],
+      ),
+  });
+
+  it('monta a tabela com o cabeçalho das colunas', async () => {
+    const root = await mountUi(Host);
+
+    expect(root.querySelector('table')?.getAttribute('aria-label')).toBe('Tamanhos');
+    expect([...root.querySelectorAll('th')].map((th) => th.textContent?.trim())).toEqual([
+      'Nome',
+      'Fatias',
+      'Ações',
+    ]);
+  });
+
+  it('a coluna de número e a de ações levam suas classes', async () => {
+    const root = await mountUi(Host);
+    const heads = root.querySelectorAll('th');
+
+    expect(heads[1]?.classList.contains('ff-table__num')).toBe(true);
+    expect(heads[2]?.classList.contains('ff-table__sr')).toBe(true);
+    expect(root.querySelector('td.ff-table__num')?.textContent).toBe('8');
+  });
+
+  it('as células mantêm o data-label', async () => {
+    const root = await mountUi(Host);
+
+    expect(
+      [...root.querySelectorAll('td[data-label]')].map((td) => td.getAttribute('data-label')),
+    ).toEqual(['Nome', 'Fatias']);
+  });
 });

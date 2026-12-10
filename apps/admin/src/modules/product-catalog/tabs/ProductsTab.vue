@@ -35,10 +35,13 @@ const move = (categoryId: string, ids: string[]) =>
 </script>
 
 <template>
-  <div v-if="canManage" class="products__bar">
-    <span v-if="noCategory" class="products__hint">Crie uma categoria antes.</span>
-    <FfButton icon="add" label="Novo produto" :disable="noCategory" @click="openDialog()" />
-  </div>
+  <header class="products__head">
+    <h2 class="products__head-title">Produtos</h2>
+    <div v-if="canManage" class="products__head-action">
+      <span v-if="noCategory" class="products__hint">Crie uma categoria antes.</span>
+      <FfButton icon="add" label="Novo produto" :disable="noCategory" @click="openDialog()" />
+    </div>
+  </header>
 
   <EmptyState
     v-if="noCategory"
@@ -109,12 +112,25 @@ const move = (categoryId: string, ids: string[]) =>
 </template>
 
 <style scoped>
-.products__bar {
+.products__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.products__head-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.products__head-action {
   display: flex;
   gap: 12px;
   align-items: center;
-  justify-content: flex-end;
-  margin-bottom: 16px;
 }
 
 .products__hint {

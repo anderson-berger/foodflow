@@ -71,17 +71,18 @@ async function submit() {
 </script>
 
 <template>
-  <div v-if="canManage" class="categories__bar">
-    <FfButton icon="add" label="Nova categoria" @click="openDialog()" />
-  </div>
-
   <EmptyState
     v-if="categories.length === 0"
     icon="category"
     title="Nenhuma categoria cadastrada"
     text="Crie a primeira categoria, como Bebidas ou Sobremesas."
-  />
-  <FfCard v-else flush>
+  >
+    <FfButton v-if="canManage" icon="add" label="Nova categoria" @click="openDialog()" />
+  </EmptyState>
+  <FfCard v-else flush title="Categorias">
+    <template v-if="canManage" #actions>
+      <FfButton icon="add" label="Nova categoria" @click="openDialog()" />
+    </template>
     <FfListRow
       v-for="(category, index) in categories"
       :key="category.id"
@@ -148,12 +149,6 @@ async function submit() {
 </template>
 
 <style scoped>
-.categories__bar {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 16px;
-}
-
 .dialog-card {
   width: min(480px, 92vw);
   border-radius: var(--ff-radius-card);

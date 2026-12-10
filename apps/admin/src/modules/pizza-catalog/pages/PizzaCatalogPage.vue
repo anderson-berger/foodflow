@@ -23,12 +23,13 @@ const tab = computed<TabName>({
   set: (aba: TabName) => void router.replace({ query: { ...route.query, aba } }),
 });
 
-/** Contador só onde ajuda: sabores, tamanhos e faixas. */
+/** Contador em toda aba que é lista. Regras não é lista. */
 const tabs = computed<FfTab[]>(() => {
   const counts: Partial<Record<TabName, number | undefined>> = {
     sabores: catalog.value?.flavors.length,
     tamanhos: catalog.value?.sizes.length,
     faixas: catalog.value?.tiers.length,
+    opcoes: catalog.value?.optionGroups.length,
   };
   return TABS.map((entry) => ({
     value: entry.name,

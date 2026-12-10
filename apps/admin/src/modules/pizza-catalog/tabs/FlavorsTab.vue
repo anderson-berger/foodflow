@@ -6,9 +6,9 @@ import EmptyState from '../../../components/EmptyState.vue';
 import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfField from '../../../components/ui/FfField.vue';
-import FfListRow from '../../../components/ui/FfListRow.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfOptionCards from '../../../components/ui/FfOptionCards.vue';
+import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
 import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import FfTabs from '../../../components/ui/FfTabs.vue';
 import FfTag from '../../../components/ui/FfTag.vue';
@@ -42,6 +42,18 @@ const tierOptions = computed(() =>
   (catalog.value?.tiers ?? []).map((tier) => ({ value: tier.id, label: tier.name })),
 );
 const hasTier = computed(() => tierOptions.value.length > 0);
+
+const columns = computed<FfTableColumn[]>(() => [
+  { key: 'flavor', label: 'Sabor' },
+  { key: 'tier', label: 'Faixa' },
+  { key: 'status', label: 'Situação' },
+  ...(canManage.value
+    ? [
+        { key: 'active', label: 'Ativo' },
+        { key: 'actions', label: 'Ações', srOnly: true },
+      ]
+    : []),
+]);
 
 const open = ref(false);
 /** null: o diálogo está criando. */
@@ -133,38 +145,62 @@ async function submit() {
     text="Cadastre o primeiro sabor para ele aparecer na loja."
   />
   <FfCard v-else flush>
-    <FfListRow
-      v-for="{ flavor, tierName, status } in rows"
-      :key="flavor.id"
-      :title="flavor.name"
-      :subtitle="flavor.description || undefined"
-      :photo-url="flavor.photoUrl"
-      icon="local_pizza"
-      @click="canManage ? openDialog(flavor) : undefined"
-    >
-      <template #meta>
-        <FfTag v-if="flavor.featured" tone="primary" label="Destaque" />
-        <FfTag v-if="tierName" tone="neutral" :label="tierName" />
-        <FfTag :tone="status.tone" :label="status.label" />
-      </template>
-      <template v-if="canManage" #actions>
-        <q-toggle
-          :model-value="flavor.active"
-          color="primary"
-          label="Ativo"
-          :aria-label="`${flavor.name}: ativo`"
-          :disable="saving"
-          @update:model-value="(active: boolean) => setActive(flavor, active)"
-        />
-        <FfButton
-          variant="text"
-          icon="edit"
-          icon-only
-          :aria-label="`Editar ${flavor.name}`"
-          @click="openDialog(flavor)"
-        />
-      </template>
-    </FfListRow>
+    <FfTable :columns="columns" label="Sabores">
+      <tr
+        v-for="{ flavor, tierName, status } in rows"
+        :key="flavor.id"
+        :class="{ 'ff-table__click': canManage }"
+        @click="canManage ? openDialog(flavor) : undefined"
+      >
+        <td data-label="Sabor">
+          <div class="flavors__name">
+            <img
+              v-if="flavor.photoUrl"
+              :src="flavor.photoUrl"
+              alt=""
+              class="flavors__photo-thumb"
+            />
+            <span v-else class="flavors__photo-thumb flavors__photo-thumb--empty">
+              <q-icon name="local_pizza" size="20px" aria-hidden="true" />
+              <span class="sr-only">Sem foto</span>
+            </span>
+            <span class="flavors__text">
+              <span class="flavors__title">{{ flavor.name }}</span>
+              <span v-if="flavor.description" class="flavors__desc">{{ flavor.description }}</span>
+            </span>
+          </div>
+        </td>
+        <td data-label="Faixa">
+          <FfTag v-if="tierName" tone="neutral" :label="tierName" />
+        </td>
+        <td data-label="Situação">
+          <span class="flavors__tags">
+            <FfTag :tone="status.tone" :label="status.label" />
+            <FfTag v-if="flavor.featured" tone="primary" label="Destaque" />
+          </span>
+        </td>
+        <template v-if="canManage">
+          <td class="ff-table__ctl" @click.stop @keydown.stop>
+            <q-toggle
+              :model-value="flavor.active"
+              color="primary"
+              :aria-label="`${flavor.name}: ativo`"
+              :disable="saving"
+              @update:model-value="(active: boolean) => setActive(flavor, active)"
+            />
+          </td>
+          <td class="ff-table__actions" @click.stop @keydown.stop>
+            <FfButton
+              variant="text"
+              icon="edit"
+              icon-only
+              :aria-label="`Editar ${flavor.name}`"
+              @click="openDialog(flavor)"
+            />
+          </td>
+        </template>
+      </tr>
+    </FfTable>
   </FfCard>
 
   <q-dialog v-model="open">
@@ -277,6 +313,64 @@ async function submit() {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 16px;
+}
+
+.flavors__name {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+
+.flavors__photo-thumb {
+  display: inline-flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.flavors__photo-thumb--empty {
+  color: var(--ff-primary);
+  background: var(--ff-primary-soft);
+}
+
+.flavors__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.flavors__title {
+  font-weight: 700;
+}
+
+.flavors__desc {
+  max-width: 420px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ff-text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flavors__tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .flavors__spacer {
