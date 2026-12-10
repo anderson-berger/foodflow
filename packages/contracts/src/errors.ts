@@ -39,6 +39,12 @@ export const ERRORS = {
     message: 'A categoria tem produtos: a grade não pode mudar',
   },
   ingredient_duplicated: { status: 422, message: 'Já existe um ingrediente com esse nome' },
+  price_mode_invalid: { status: 422, message: 'O preço não combina com a categoria' },
+  category_grid_mismatch: {
+    status: 422,
+    message: 'O produto só pode ir para uma categoria com a mesma grade',
+  },
+  ingredient_not_found: { status: 422, message: 'Ingrediente não encontrado' },
   catalog_limit_reached: { status: 422, message: 'Limite de itens do cardápio atingido' },
   option_group_unsatisfiable: {
     status: 422,

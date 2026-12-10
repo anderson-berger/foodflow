@@ -1,6 +1,6 @@
 // Categorias do admin (spec 013, 4.2).
 import { describe, expect, it, vi } from 'vitest';
-import { errorOf, insertProduct, menuStaffSetup } from './fixtures.js';
+import { errorOf, menuStaffSetup } from './fixtures.js';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -54,7 +54,15 @@ describe('categorias', () => {
     const grid = await s.createGrid();
     const other = await s.createGrid('Calzone');
     const category = await s.createCategory('Salgadas', grid.id);
-    await insertProduct(s.tenantId, category.id, { active: false });
+    const product = await s.createProduct({
+      categoryId: category.id,
+      name: 'Calabresa',
+      prices: [],
+    });
+    await s.send('PATCH', `/staff/menu/products/${product.id}`, {
+      version: product.version,
+      active: false,
+    });
 
     const swap = await s.send('PATCH', `/staff/menu/categories/${category.id}`, {
       version: 1,
@@ -73,7 +81,7 @@ describe('categorias', () => {
     const s = await menuStaffSetup();
     const grid = await s.createGrid();
     const category = await s.createCategory('Salgadas', grid.id);
-    await insertProduct(s.tenantId, category.id);
+    await s.createProduct({ categoryId: category.id, name: 'Calabresa', prices: [] });
 
     const res = await s.send('PATCH', `/staff/menu/categories/${category.id}`, {
       version: 1,

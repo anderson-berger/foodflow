@@ -3,19 +3,27 @@ import {
   CategoryIdParams,
   CreateCategoryInput,
   CreateGridInput,
+  ConfirmImageInput,
   CreateIngredientInput,
+  CreateMenuProductInput,
+  CreateMenuVariantInput,
   CreateSizeInput,
   CreateTierInput,
   GridIdParams,
   IngredientIdParams,
+  ProductIdParams,
   ReorderInput,
+  SetProductIngredientsInput,
   SizeIdParams,
   TierIdParams,
   UpdateCategoryInput,
   UpdateGridInput,
   UpdateIngredientInput,
+  UpdateMenuProductInput,
+  UpdateMenuVariantInput,
   UpdateSizeInput,
   UpdateTierInput,
+  VariantIdParams,
 } from '@foodflow/contracts';
 import type { Context, Hono } from 'hono';
 import type { AppEnv } from '../../platform/http/context.js';
@@ -25,19 +33,27 @@ import {
   createCategory,
   createGrid,
   createIngredient,
+  createProduct,
   createSize,
   createTier,
+  createVariant,
   deleteIngredient,
   getStaffMenu,
+  putProductPhoto,
+  removeProductPhoto,
   reorderCategories,
   reorderGrids,
   reorderSizes,
   reorderTiers,
+  reorderVariants,
+  setProductIngredients,
   updateCategory,
   updateGrid,
   updateIngredient,
+  updateProduct,
   updateSize,
   updateTier,
+  updateVariant,
 } from './menu.service.js';
 
 const serviceContext = (c: Context<AppEnv>): ServiceContext => ({
@@ -159,5 +175,65 @@ export function registerMenuRoutes(app: Hono<AppEnv>): void {
       await deleteIngredient(serviceContext(c), params.ingredientId);
       return c.body(null, 204);
     },
+  );
+
+  // ── Produtos ──
+  route(
+    app,
+    { method: 'post', path: '/staff/menu/products', permission: MANAGE },
+    { body: CreateMenuProductInput },
+    async (c, { body }) => c.json(await createProduct(serviceContext(c), body), 201),
+  );
+  route(
+    app,
+    { method: 'patch', path: '/staff/menu/products/:productId', permission: MANAGE },
+    { params: ProductIdParams, body: UpdateMenuProductInput },
+    async (c, { params, body }) =>
+      c.json(await updateProduct(serviceContext(c), params.productId, body)),
+  );
+  route(
+    app,
+    { method: 'put', path: '/staff/menu/products/:productId/ingredients', permission: MANAGE },
+    { params: ProductIdParams, body: SetProductIngredientsInput },
+    async (c, { params, body }) =>
+      c.json(await setProductIngredients(serviceContext(c), params.productId, body.ingredientIds)),
+  );
+  route(
+    app,
+    { method: 'put', path: '/staff/menu/products/:productId/photo', permission: MANAGE },
+    { params: ProductIdParams, body: ConfirmImageInput },
+    async (c, { params, body }) =>
+      c.json(
+        await putProductPhoto(serviceContext(c), c.get('imageStorage'), params.productId, body.key),
+      ),
+  );
+  route(
+    app,
+    { method: 'delete', path: '/staff/menu/products/:productId/photo', permission: MANAGE },
+    { params: ProductIdParams },
+    async (c, { params }) => c.json(await removeProductPhoto(serviceContext(c), params.productId)),
+  );
+
+  // ── Variações ──
+  route(
+    app,
+    { method: 'post', path: '/staff/menu/products/:productId/variants', permission: MANAGE },
+    { params: ProductIdParams, body: CreateMenuVariantInput },
+    async (c, { params, body }) =>
+      c.json(await createVariant(serviceContext(c), params.productId, body), 201),
+  );
+  route(
+    app,
+    { method: 'put', path: '/staff/menu/products/:productId/variants/order', permission: MANAGE },
+    { params: ProductIdParams, body: ReorderInput },
+    async (c, { params, body }) =>
+      c.json(await reorderVariants(serviceContext(c), params.productId, body.ids)),
+  );
+  route(
+    app,
+    { method: 'patch', path: '/staff/menu/variants/:variantId', permission: MANAGE },
+    { params: VariantIdParams, body: UpdateMenuVariantInput },
+    async (c, { params, body }) =>
+      c.json(await updateVariant(serviceContext(c), params.variantId, body)),
   );
 }

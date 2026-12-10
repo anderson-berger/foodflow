@@ -1,6 +1,8 @@
 // /api/staff/menu (spec 013, seção 7): grades, tamanhos, faixas, categorias e ingredientes.
 import {
   MenuCategory,
+  MenuProduct,
+  MenuVariant,
   MenuGrid,
   MenuIngredient,
   MenuSize,
@@ -8,7 +10,13 @@ import {
   StaffMenu,
   type CreateCategoryInput,
   type CreateGridInput,
+  type ConfirmImageInput,
   type CreateIngredientInput,
+  type CreateMenuProductInput,
+  type CreateMenuVariantInput,
+  type SetProductIngredientsInput,
+  type UpdateMenuProductInput,
+  type UpdateMenuVariantInput,
   type CreateSizeInput,
   type CreateTierInput,
   type UpdateCategoryInput,
@@ -26,6 +34,7 @@ export type NewMenuSize = z.input<typeof CreateSizeInput>;
 export type NewMenuTier = z.input<typeof CreateTierInput>;
 export type NewMenuCategory = z.input<typeof CreateCategoryInput>;
 export type NewMenuIngredient = z.input<typeof CreateIngredientInput>;
+export type NewMenuProduct = z.input<typeof CreateMenuProductInput>;
 
 const base = '/staff/menu';
 const at = (kind: string, id: string) => `${base}/${kind}/${encodeURIComponent(id)}`;
@@ -69,5 +78,29 @@ export function menuStaffApi(request: Request) {
       request(at('ingredients', ingredientId), MenuIngredient, { method: 'PATCH', body: input }),
     deleteMenuIngredient: (ingredientId: string) =>
       request(at('ingredients', ingredientId), z.undefined(), { method: 'DELETE' }),
+
+    createMenuProduct: (input: NewMenuProduct) =>
+      request(`${base}/products`, MenuProduct, { method: 'POST', body: input }),
+    updateMenuProduct: (productId: string, input: UpdateMenuProductInput) =>
+      request(at('products', productId), MenuProduct, { method: 'PATCH', body: input }),
+    setMenuProductIngredients: (productId: string, input: SetProductIngredientsInput) =>
+      request(`${at('products', productId)}/ingredients`, MenuProduct, {
+        method: 'PUT',
+        body: input,
+      }),
+    putMenuProductPhoto: (productId: string, input: ConfirmImageInput) =>
+      request(`${at('products', productId)}/photo`, MenuProduct, { method: 'PUT', body: input }),
+    deleteMenuProductPhoto: (productId: string) =>
+      request(`${at('products', productId)}/photo`, MenuProduct, { method: 'DELETE' }),
+
+    createMenuVariant: (productId: string, input: CreateMenuVariantInput) =>
+      request(`${at('products', productId)}/variants`, MenuVariant, {
+        method: 'POST',
+        body: input,
+      }),
+    updateMenuVariant: (variantId: string, input: UpdateMenuVariantInput) =>
+      request(at('variants', variantId), MenuVariant, { method: 'PATCH', body: input }),
+    reorderMenuVariants: (productId: string, ids: string[]) =>
+      request(`${at('products', productId)}/variants/order`, z.array(MenuVariant), put(ids)),
   };
 }

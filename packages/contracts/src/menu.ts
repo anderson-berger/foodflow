@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import type { ErrorCode } from './errors.js';
 import { FlavorColor, FractionOptionPricing, PricingRule } from './pizza.js';
+import { Availability } from './product.js';
 import { inputVersion } from './version.js';
 import { isWellFormed } from './well-formed.js';
 
@@ -248,11 +249,44 @@ export const MenuIngredient = z.object({
 });
 export type MenuIngredient = z.infer<typeof MenuIngredient>;
 
-/** Tudo do tenant, inativos inclusive. As próximas tarefas acrescentam products e optionGroups. */
+export const MenuVariant = z.object({
+  id: z.uuid(),
+  productId: z.uuid(),
+  name: z.string(),
+  priceCents: cents,
+  sort,
+  active: z.boolean(),
+  availability: Availability,
+  version,
+  ...timestamps,
+});
+export type MenuVariant = z.infer<typeof MenuVariant>;
+
+export const MenuProduct = z.object({
+  id: z.uuid(),
+  categoryId: z.uuid(),
+  name: z.string(),
+  description: z.string(),
+  color: FlavorColor.nullable(),
+  featured: z.boolean(),
+  active: z.boolean(),
+  availability: Availability,
+  photoUrl: z.string().nullable(),
+  tierId: z.uuid().nullable(), // com grade: a faixa, ou null com preço próprio
+  prices: z.array(SizePrice), // preço próprio por tamanho; [] com faixa ou sem grade
+  variants: z.array(MenuVariant), // sem grade: todas, por (sort, name); com grade: []
+  ingredientIds: z.array(z.uuid()), // na ordem do produto
+  version,
+  ...timestamps,
+});
+export type MenuProduct = z.infer<typeof MenuProduct>;
+
+/** Tudo do tenant, inativos inclusive. A próxima tarefa acrescenta optionGroups. */
 export const StaffMenu = z.object({
   grids: z.array(MenuGrid), // por (sort, name)
   tiers: z.array(MenuTier), // por grade (sort da grade), depois (sort, name)
   categories: z.array(MenuCategory), // por (sort, name)
+  products: z.array(MenuProduct), // por categoria (sort da categoria); dentro dela, destaques e nome
   ingredients: z.array(MenuIngredient), // por nome, pt-BR
 });
 export type StaffMenu = z.infer<typeof StaffMenu>;
@@ -331,6 +365,58 @@ export const CreateIngredientInput = z.object({ name: text(40) });
 export type CreateIngredientInput = z.infer<typeof CreateIngredientInput>;
 export const UpdateIngredientInput = z.object({ version: inputVersion, name: text(40) });
 export type UpdateIngredientInput = z.infer<typeof UpdateIngredientInput>;
+
+const variantPrice = cents.max(1_000_000);
+const VariantFields = z.object({ name: text(40), priceCents: variantPrice });
+
+/** De 0 a 30, sem repetir; a ordem é a do produto. */
+const IngredientIds = z
+  .array(z.uuid())
+  .max(30)
+  .refine((ids) => new Set(ids).size === ids.length, { message: 'Ingrediente repetido' });
+
+/**
+ * O preço vem em uma de três formas (tierId, prices ou variants). Qual vale depende da categoria,
+ * e quem decide é o service (price_mode_invalid, 422), não o Zod (400).
+ */
+export const CreateMenuProductInput = z.object({
+  categoryId: z.uuid(),
+  name: text(60),
+  description: z.string().trim().max(300).default(''),
+  color: FlavorColor.nullable().default(null),
+  featured: z.boolean().default(false),
+  tierId: z.uuid().optional(),
+  prices: SizePrices.optional(),
+  variants: z.array(VariantFields).min(1).max(10).optional(), // nascem ativas, na ordem enviada
+  ingredientIds: IngredientIds.default([]),
+});
+export type CreateMenuProductInput = z.infer<typeof CreateMenuProductInput>;
+
+/** Trocar para preço próprio exige tierId: null e prices juntos (regra do service). */
+export const UpdateMenuProductInput = z
+  .object({
+    version: inputVersion,
+    categoryId: z.uuid().optional(),
+    name: text(60).optional(),
+    description: z.string().trim().max(300).optional(),
+    color: FlavorColor.nullable().optional(),
+    featured: z.boolean().optional(),
+    active: z.boolean().optional(),
+    tierId: z.uuid().nullable().optional(),
+    prices: SizePrices.optional(),
+  })
+  .refine(hasChanges, NOTHING_TO_CHANGE);
+export type UpdateMenuProductInput = z.infer<typeof UpdateMenuProductInput>;
+
+export const CreateMenuVariantInput = VariantFields;
+export type CreateMenuVariantInput = z.infer<typeof CreateMenuVariantInput>;
+export const UpdateMenuVariantInput = VariantFields.partial()
+  .extend({ version: inputVersion, active: z.boolean().optional() })
+  .refine(hasChanges, NOTHING_TO_CHANGE);
+export type UpdateMenuVariantInput = z.infer<typeof UpdateMenuVariantInput>;
+
+export const SetProductIngredientsInput = z.object({ ingredientIds: IngredientIds });
+export type SetProductIngredientsInput = z.infer<typeof SetProductIngredientsInput>;
 
 export const GridIdParams = z.object({ gridId: z.uuid() });
 export const IngredientIdParams = z.object({ ingredientId: z.uuid() });

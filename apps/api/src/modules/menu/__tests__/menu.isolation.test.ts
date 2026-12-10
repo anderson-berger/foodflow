@@ -10,7 +10,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 /** Todo endpoint com :id. Rota nova sem entrada aqui faz o primeiro teste falhar. */
 const BY_ID: {
-  method: 'PUT' | 'PATCH' | 'DELETE';
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
   target: (menu: StaffMenu) => { id: string };
   body: object;
@@ -63,15 +63,61 @@ const BY_ID: {
     target: (menu) => menu.ingredients[0]!,
     body: {},
   },
+  {
+    method: 'PATCH',
+    path: '/staff/menu/products/:productId',
+    target: (menu) => menu.products[0]!,
+    body: { version: 1, name: 'Invadido' },
+  },
+  {
+    method: 'PUT',
+    path: '/staff/menu/products/:productId/ingredients',
+    target: (menu) => menu.products[0]!,
+    body: { ingredientIds: [] },
+  },
+  {
+    method: 'PUT',
+    path: '/staff/menu/products/:productId/photo',
+    target: (menu) => menu.products[0]!,
+    body: { key: 't/x/incoming/y.webp' },
+  },
+  {
+    method: 'DELETE',
+    path: '/staff/menu/products/:productId/photo',
+    target: (menu) => menu.products[0]!,
+    body: {},
+  },
+  {
+    method: 'POST',
+    path: '/staff/menu/products/:productId/variants',
+    target: (menu) => menu.products[1]!,
+    body: { name: 'Invadida', priceCents: 100 },
+  },
+  {
+    method: 'PUT',
+    path: '/staff/menu/products/:productId/variants/order',
+    target: (menu) => menu.products[1]!,
+    body: { ids: [newId()] },
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/menu/variants/:variantId',
+    target: (menu) => menu.products[1]!.variants[0]!,
+    body: { version: 1, name: 'Invadida' },
+  },
 ];
 
 const urlOf = (path: string, id: string) => path.replace(/:\w+/, id);
 
 /** Todo id que aparece no cardápio, o das referências também. */
-function idsOf({ grids, tiers, categories, ingredients }: StaffMenu): string[] {
+function idsOf({ grids, tiers, categories, ingredients, products }: StaffMenu): string[] {
   const sizes = grids.flatMap((grid) => grid.sizes);
   return [
-    ...[...grids, ...sizes, ...tiers, ...categories, ...ingredients].map((e) => e.id),
+    ...[...grids, ...sizes, ...tiers, ...categories, ...ingredients, ...products].map((e) => e.id),
+    ...products.flatMap((product) => product.variants.map((variant) => variant.id)),
+    ...products.map((product) => product.categoryId),
+    ...products.flatMap((product) => (product.tierId ? [product.tierId] : [])),
+    ...products.flatMap((product) => product.ingredientIds),
     ...sizes.map((size) => size.gridId),
     ...tiers.map((tier) => tier.gridId),
     ...tiers.flatMap((tier) => tier.prices.map((price) => price.sizeId)),

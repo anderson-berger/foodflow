@@ -11,6 +11,11 @@ export type TierRow = Selectable<DB['menuTiers']>;
 export type TierPriceRow = Selectable<DB['menuTierPrices']>;
 export type CategoryRow = Selectable<DB['menuCategories']>;
 export type IngredientRow = Selectable<DB['menuIngredients']>;
+export type ProductPriceRow = Selectable<DB['menuProductPrices']>;
+export type ProductIngredientRow = Selectable<DB['menuProductIngredients']>;
+/** O esgotado efetivo já vem calculado (soldOutNow). */
+export type ProductRow = Selectable<DB['menuProducts']> & { soldOutNow: boolean };
+export type VariantRow = Selectable<DB['menuVariants']> & { soldOutNow: boolean };
 
 export interface StaffMenuRows {
   grids: GridRow[];
@@ -19,9 +24,18 @@ export interface StaffMenuRows {
   tierPrices: TierPriceRow[];
   categories: CategoryRow[];
   ingredients: IngredientRow[];
+  products: ProductRow[];
+  productPrices: ProductPriceRow[];
+  variants: VariantRow[];
+  productIngredients: ProductIngredientRow[];
 }
 
 const touch = { updatedAt: sql<Date>`now()` };
+/** Esgotado efetivo: até reativar (sem prazo) ou até o prazo passar. Relógio do banco. */
+const soldOutNow = (alias: string) =>
+  sql<boolean>`${sql.ref(`${alias}.soldOut`)} and (${sql.ref(`${alias}.soldOutUntil`)} is null or ${sql.ref(`${alias}.soldOutUntil`)} > now())`.as(
+    'soldOutNow',
+  );
 const nextOf = (max: number | string | bigint | null): number =>
   max === null ? 0 : Number(max) + 1;
 
@@ -68,6 +82,46 @@ export const listCategories = (tx: TenantTx): Promise<CategoryRow[]> =>
 export const listIngredients = (tx: TenantTx): Promise<IngredientRow[]> =>
   tx.selectFrom('menuIngredients').selectAll().where('tenantId', '=', tx.tenantId).execute();
 
+/** Sem ids, todos os produtos do tenant. A ordem final é do mapper (compareProducts). */
+export const listProducts = (tx: TenantTx, ids?: string[]): Promise<ProductRow[]> => {
+  let query = tx
+    .selectFrom('menuProducts as product')
+    .selectAll('product')
+    .select(soldOutNow('product'))
+    .where('product.tenantId', '=', tx.tenantId);
+  if (ids) query = query.where('product.id', 'in', ids);
+  return query.orderBy('product.name').orderBy('product.id').execute();
+};
+
+export const listProductPrices = (tx: TenantTx, productIds?: string[]) => {
+  let query = tx.selectFrom('menuProductPrices').selectAll().where('tenantId', '=', tx.tenantId);
+  if (productIds) query = query.where('productId', 'in', productIds);
+  return query.execute();
+};
+
+export const listVariants = (
+  tx: TenantTx,
+  filter: { productIds?: string[]; ids?: string[] } = {},
+): Promise<VariantRow[]> => {
+  let query = tx
+    .selectFrom('menuVariants as variant')
+    .selectAll('variant')
+    .select(soldOutNow('variant'))
+    .where('variant.tenantId', '=', tx.tenantId);
+  if (filter.productIds) query = query.where('variant.productId', 'in', filter.productIds);
+  if (filter.ids) query = query.where('variant.id', 'in', filter.ids);
+  return query.orderBy('variant.sort').orderBy('variant.name').orderBy('variant.id').execute();
+};
+
+export const listProductIngredients = (tx: TenantTx, productIds?: string[]) => {
+  let query = tx
+    .selectFrom('menuProductIngredients')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId);
+  if (productIds) query = query.where('productId', 'in', productIds);
+  return query.orderBy('sort').orderBy('ingredientId').execute();
+};
+
 export async function loadStaffMenu(tx: TenantTx): Promise<StaffMenuRows> {
   return {
     grids: await listGrids(tx),
@@ -76,7 +130,94 @@ export async function loadStaffMenu(tx: TenantTx): Promise<StaffMenuRows> {
     tierPrices: await listTierPrices(tx),
     categories: await listCategories(tx),
     ingredients: await listIngredients(tx),
+    products: await listProducts(tx),
+    productPrices: await listProductPrices(tx),
+    variants: await listVariants(tx),
+    productIngredients: await listProductIngredients(tx),
   };
+}
+
+export const findProduct = (tx: TenantTx, id: string): Promise<ProductRow | undefined> =>
+  tx
+    .selectFrom('menuProducts as product')
+    .selectAll('product')
+    .select(soldOutNow('product'))
+    .where('product.tenantId', '=', tx.tenantId)
+    .where('product.id', '=', id)
+    .executeTakeFirst();
+
+/** Trava a linha até o fim da transação: a foto é "a última vence". */
+export const findProductForUpdate = (
+  tx: TenantTx,
+  id: string,
+): Promise<Selectable<DB['menuProducts']> | undefined> =>
+  tx
+    .selectFrom('menuProducts')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .forUpdate()
+    .executeTakeFirst();
+
+export const findVariant = (tx: TenantTx, id: string): Promise<VariantRow | undefined> =>
+  tx
+    .selectFrom('menuVariants as variant')
+    .selectAll('variant')
+    .select(soldOutNow('variant'))
+    .where('variant.tenantId', '=', tx.tenantId)
+    .where('variant.id', '=', id)
+    .executeTakeFirst();
+
+/** Os ids que existem no tenant. FOR SHARE: apagar o ingrediente espera esta transação. */
+export async function findIngredientIds(tx: TenantTx, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  const rows = await tx
+    .selectFrom('menuIngredients')
+    .select('id')
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', 'in', ids)
+    .forShare()
+    .execute();
+  return rows.map((row) => row.id);
+}
+
+export async function countProducts(tx: TenantTx): Promise<number> {
+  const row = await tx
+    .selectFrom('menuProducts')
+    .select((eb) => eb.fn.countAll().as('count'))
+    .where('tenantId', '=', tx.tenantId)
+    .executeTakeFirstOrThrow();
+  return Number(row.count);
+}
+
+export async function countVariants(tx: TenantTx, productId: string): Promise<number> {
+  const row = await tx
+    .selectFrom('menuVariants')
+    .select((eb) => eb.fn.countAll().as('count'))
+    .where('tenantId', '=', tx.tenantId)
+    .where('productId', '=', productId)
+    .executeTakeFirstOrThrow();
+  return Number(row.count);
+}
+
+/** As variações ativas do produto, sem contar a de id `except`. */
+export async function countActiveVariants(
+  tx: TenantTx,
+  productId: string,
+  except?: string,
+): Promise<number> {
+  let query = tx
+    .selectFrom('menuVariants')
+    .select((eb) => eb.fn.countAll().as('count'))
+    .where('tenantId', '=', tx.tenantId)
+    .where('productId', '=', productId)
+    .where('active', '=', true);
+  if (except) query = query.where('id', '<>', except);
+  return Number((await query.executeTakeFirstOrThrow()).count);
+}
+
+export async function listVariantIds(tx: TenantTx, productId: string): Promise<string[]> {
+  return (await listVariants(tx, { productIds: [productId] })).map((row) => row.id);
 }
 
 export const findGrid = (tx: TenantTx, id: string): Promise<GridRow | undefined> =>
@@ -146,6 +287,16 @@ export async function nextTierSort(tx: TenantTx, gridId: string): Promise<number
     .select((eb) => eb.fn.max('sort').as('max'))
     .where('tenantId', '=', tx.tenantId)
     .where('gridId', '=', gridId)
+    .executeTakeFirstOrThrow();
+  return nextOf(row.max);
+}
+
+export async function nextVariantSort(tx: TenantTx, productId: string): Promise<number> {
+  const row = await tx
+    .selectFrom('menuVariants')
+    .select((eb) => eb.fn.max('sort').as('max'))
+    .where('tenantId', '=', tx.tenantId)
+    .where('productId', '=', productId)
     .executeTakeFirstOrThrow();
   return nextOf(row.max);
 }
@@ -339,7 +490,130 @@ export async function replaceTierPrices(
     .execute();
 }
 
-type OrderedTable = 'menuSizeGrids' | 'menuSizes' | 'menuTiers' | 'menuCategories';
+export interface ProductChanges {
+  categoryId?: string | undefined;
+  name?: string | undefined;
+  description?: string | undefined;
+  color?: string | null | undefined;
+  featured?: boolean | undefined;
+  active?: boolean | undefined;
+  tierId?: string | null | undefined;
+}
+
+export interface VariantChanges {
+  name?: string | undefined;
+  priceCents?: number | undefined;
+  active?: boolean | undefined;
+}
+
+export const insertProduct = (tx: TenantTx, row: Row<'menuProducts'>): Promise<void> =>
+  tx
+    .insertInto('menuProducts')
+    .values({ ...row, tenantId: tx.tenantId })
+    .execute()
+    .then(() => undefined);
+
+export async function insertVariants(tx: TenantTx, rows: Row<'menuVariants'>[]): Promise<void> {
+  if (rows.length === 0) return;
+  await tx
+    .insertInto('menuVariants')
+    .values(rows.map((row) => ({ ...row, tenantId: tx.tenantId })))
+    .execute();
+}
+
+/** Devolve se alguma linha mudou: false = versão antiga ou id inexistente. */
+export async function updateProduct(
+  tx: TenantTx,
+  id: string,
+  version: number,
+  changes: ProductChanges,
+): Promise<boolean> {
+  const row = await tx
+    .updateTable('menuProducts')
+    .set({ ...changes, version: version + 1, ...touch })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('version', '=', version)
+    .returning('id')
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
+export async function updateVariant(
+  tx: TenantTx,
+  id: string,
+  version: number,
+  changes: VariantChanges,
+): Promise<boolean> {
+  const row = await tx
+    .updateTable('menuVariants')
+    .set({ ...changes, version: version + 1, ...touch })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('version', '=', version)
+    .returning('id')
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
+/** Grava (ou zera) a chave da foto e soma 1 no version. A linha já foi travada. */
+export async function setProductPhotoKey(
+  tx: TenantTx,
+  id: string,
+  photoKey: string | null,
+): Promise<void> {
+  await tx
+    .updateTable('menuProducts')
+    .set({ photoKey, version: sql<number>`version + 1`, ...touch })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .execute();
+}
+
+/** Troca todos os preços próprios do produto. */
+export async function replaceProductPrices(
+  tx: TenantTx,
+  productId: string,
+  prices: readonly { sizeId: string; priceCents: number }[],
+): Promise<void> {
+  await tx
+    .deleteFrom('menuProductPrices')
+    .where('tenantId', '=', tx.tenantId)
+    .where('productId', '=', productId)
+    .execute();
+  if (prices.length === 0) return;
+  await tx
+    .insertInto('menuProductPrices')
+    .values(prices.map((price) => ({ ...price, productId, tenantId: tx.tenantId })))
+    .execute();
+}
+
+/** Troca a lista inteira, com a ordem enviada em sort. */
+export async function replaceProductIngredients(
+  tx: TenantTx,
+  productId: string,
+  ingredientIds: readonly string[],
+): Promise<void> {
+  await tx
+    .deleteFrom('menuProductIngredients')
+    .where('tenantId', '=', tx.tenantId)
+    .where('productId', '=', productId)
+    .execute();
+  if (ingredientIds.length === 0) return;
+  await tx
+    .insertInto('menuProductIngredients')
+    .values(
+      ingredientIds.map((ingredientId, sort) => ({
+        productId,
+        ingredientId,
+        sort,
+        tenantId: tx.tenantId,
+      })),
+    )
+    .execute();
+}
+
+type OrderedTable = 'menuSizeGrids' | 'menuSizes' | 'menuTiers' | 'menuCategories' | 'menuVariants';
 
 export async function writeOrder(tx: TenantTx, table: OrderedTable, ids: string[]): Promise<void> {
   for (const [position, id] of ids.entries()) {
