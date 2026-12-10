@@ -1,7 +1,7 @@
 # FoodFlow — Roadmap até a v1
 
 > Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no arquivo da tarefa; aqui fica só a ordem, a dependência e o status.
-> Atualizado em: 09/12/2026, com a 008 e a 009 (admin organizado) concluídas, a 009b (admin com o visual da loja) concluída (PRs #136 a #149) e a spec da 010 (admin da plataforma) aprovada.
+> Atualizado em: 10/12/2026, com a spec da 009c (layout do admin e Cardápio em tabela) aprovada.
 
 **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
 
@@ -9,7 +9,7 @@
 
 **Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). A 006a está concluída: do carrinho à página do pedido (PRs #71 a #76 e #78, com a correção #79). Da 006b, estão concluídas a `pedidos/api-painel` (PR #77), a `admin/painel-pedidos` (PR #83), a `admin/acoes-pedido` (PR #85) e a `admin/alarme-pedidos` (PR #87): o painel está completo (o roteiro manual da `admin/alarme-pedidos` está pendente com o usuário). A `pedidos/cancelamento-automatico` está concluída (PR #88). A `pedidos/comanda` segue bloqueada pela H5 (impressão), que espera a mensagem ao dono do piloto; sem ela, a `pedidos/aceite` também não começa. O arquivo de cada tarefa vai no PR da anterior (decisão 98).
 
-**Marco 2 — A loja vende** · a **007** (aparência) está concluída (PR #100). A 003b + 003c (visual Balcão) tem a spec v2 aprovada (PR #102) e 15 tarefas; concluídas a `loja/linha-de-base` e a `loja/tema` (PR #103); concluídas também a `carrinho/quantidade` (PR #104) e a `loja/fontes-icones` (PR #105); concluídas também a `loja/componentes-base` (PR #106) e a `loja/componentes-camadas` (PR #107): **a 003b está concluída**. Da 003c, estão concluídas a `loja/topo-loja` (PR #109), a `loja/montador-sabores` (PR #112), a `loja/cardapio` (PR #113) a `loja/montador-adicionais` (PR #114), a `loja/carrinho` (PR #115), a `loja/checkout` (PR #116), a `loja/produto` (PR #117) e a `loja/acompanhamento` (PR #118). A `loja/aceite-balcao` está concluída (PR #120). A `loja/desempenho-capa` está concluída (PR #122): com a capa pré-carregada, a mediana do LCP caiu de 3,76 s para 2,11 s. **A 003c está concluída.** A **008** (cupons) tem o estudo feito (decisões 130 a 133) e a [spec](specs/008-cupons.md) aprovada (PR #123; decisões 134 a 142), com 9 tarefas ([`specs/008/README.md`](specs/008/README.md)). A `cupons/contratos` (PR #124) e a `cupons/migration` (PR #125) estão concluídas. A `cupons/api-admin` está concluída (PR #126; decisão 143). A `admin/cupons` (PR #127) e a `pedidos/cupom` (PR #128) estão concluídas. A `admin/desconto-pedido` e a `loja/cupom-checkout` estão concluídas (PR #130). A `loja/faixa-cupom` está concluída (PR #131). A `cupons/aceite` está concluída (PR #132): **a 008 está concluída**. A **009** (admin organizado; decisão 144) está concluída (PR #133), numa branch só ([spec](specs/009-admin-organizado.md)). A **009b** (admin com o visual da loja; decisão 145) está concluída: 7 tarefas, PRs #136, #141, #144 a #149 ([spec](specs/009b-admin-visual.md)). A 003c segue sem as telas do Claude Design (decisão 124).
+**Marco 2 — A loja vende** · a **007** (aparência) está concluída (PR #100). A 003b + 003c (visual Balcão) tem a spec v2 aprovada (PR #102) e 15 tarefas; concluídas a `loja/linha-de-base` e a `loja/tema` (PR #103); concluídas também a `carrinho/quantidade` (PR #104) e a `loja/fontes-icones` (PR #105); concluídas também a `loja/componentes-base` (PR #106) e a `loja/componentes-camadas` (PR #107): **a 003b está concluída**. Da 003c, estão concluídas a `loja/topo-loja` (PR #109), a `loja/montador-sabores` (PR #112), a `loja/cardapio` (PR #113) a `loja/montador-adicionais` (PR #114), a `loja/carrinho` (PR #115), a `loja/checkout` (PR #116), a `loja/produto` (PR #117) e a `loja/acompanhamento` (PR #118). A `loja/aceite-balcao` está concluída (PR #120). A `loja/desempenho-capa` está concluída (PR #122): com a capa pré-carregada, a mediana do LCP caiu de 3,76 s para 2,11 s. **A 003c está concluída.** A **008** (cupons) tem o estudo feito (decisões 130 a 133) e a [spec](specs/008-cupons.md) aprovada (PR #123; decisões 134 a 142), com 9 tarefas ([`specs/008/README.md`](specs/008/README.md)). A `cupons/contratos` (PR #124) e a `cupons/migration` (PR #125) estão concluídas. A `cupons/api-admin` está concluída (PR #126; decisão 143). A `admin/cupons` (PR #127) e a `pedidos/cupom` (PR #128) estão concluídas. A `admin/desconto-pedido` e a `loja/cupom-checkout` estão concluídas (PR #130). A `loja/faixa-cupom` está concluída (PR #131). A `cupons/aceite` está concluída (PR #132): **a 008 está concluída**. A **009** (admin organizado; decisão 144) está concluída (PR #133), numa branch só ([spec](specs/009-admin-organizado.md)). A **009b** (admin com o visual da loja; decisão 145) está concluída: 7 tarefas, PRs #136, #141, #144 a #149 ([spec](specs/009b-admin-visual.md)). A **009c** (layout do admin e Cardápio em tabela; decisão 158) tem a [spec](specs/009c-admin-layout.md) aprovada e 2 tarefas; a `admin/layout-base` está liberada. A 003c segue sem as telas do Claude Design (decisão 124).
 
 **Marco 3 — No ar** · a **010** (admin da plataforma) tem o [estudo](specs/010/estudo.md) feito (decisões 146 a 151) e a [spec](specs/010-admin-plataforma.md) aprovada (decisões 152 a 157), com 7 tarefas. A `plataforma/acesso` (PR #140) e a `plataforma/restaurantes-api` (PR #142) estão concluídas. A `auth/convite` está concluída (PR #143). A `plataforma/app` está concluída (PR #150).
 
@@ -217,6 +217,15 @@ Uma branch só, em três fases (decisão 144): tema e navegação, telas de Loja
 | 5 | [`admin/produtos-v3`](specs/009b/admin-produtos-v3.md) | admin | 4 | Sonnet | ✔ | Concluída (PR #145) |
 | 6 | [`admin/pedidos-v3`](specs/009b/admin-pedidos-v3.md) | admin | 1 | Sonnet | ✔ | Concluída (PR #144) |
 | 7 | [`admin/promocoes-v3`](specs/009b/admin-promocoes-v3.md) | admin | 4 | Sonnet | ✔ | Concluída (PR #149) |
+
+### 009c — Layout do admin e Cardápio em tabela · [spec](specs/009c-admin-layout.md) · [tarefas](specs/009c/README.md)
+
+Uma análise da tela do Cardápio virou regras de layout para todo o admin (decisão 158).
+
+| Ordem | Tarefa | Módulo | Depende de | Modelo | Revisão Opus | Status |
+|---|---|---|---|---|---|---|
+| 1 | [`admin/layout-base`](specs/009c/admin-layout-base.md) | admin | — | Sonnet | ✔ | Liberada |
+| 2 | [`admin/cardapio-tabela`](specs/009c/admin-cardapio-tabela.md) | admin | 1 | Sonnet | ✔ | Bloqueada |
 
 **Reunião de venda** no fim do Marco 2.
 
