@@ -21,7 +21,7 @@ O sétimo, os contadores das abas, era intencional, mas fica uniforme: toda aba 
 
 As regras da decisão 158 valem para todas as telas do admin:
 
-- **Coluna:** o conteúdo fica alinhado à esquerda, com padding de 32 px (16 px abaixo de 600 px) e largura máxima de 1280 px. As telas `narrow` (formulários) ficam em 800 px, também à esquerda. As telas `full` (o painel de pedidos) continuam sem limite. O título, as abas, as sub-abas e os cartões começam no mesmo x.
+- **Coluna:** o conteúdo fica alinhado à esquerda, com padding de 32 px (16 px abaixo de 600 px) e sem largura máxima: ocupa o que sobra do menu (decisão 161; antes, 1280 px). As telas `narrow` (formulários) ficam em 800 px, também à esquerda. O título, as abas, as sub-abas e os cartões começam no mesmo x.
 - **Ação principal:** fica no cabeçalho da tela (`PageHeader`, slot `actions`) ou do cartão (`FfCard`, slot `actions`), na linha do título. Na mesma linha de um filtro, também vale. Nunca fica sozinha.
 - **Navegação, um estilo por nível:**
 
@@ -50,7 +50,7 @@ Pizzas, Produtos e Disponibilidade hoje são filhos de Cardápio no menu lateral
 
 ## Critérios de aceite
 
-1. A 1440 e a 1920 px, em toda tela do menu, o conteúdo começa a 32 px do menu lateral e não passa de 1280 px.
+1. A 1440 e a 1920 px, em toda tela do menu, o conteúdo começa a 32 px do menu lateral e vai até 32 px da borda direita (decisão 161).
 2. No Cardápio, o título, as abas, as sub-abas e o cartão começam no mesmo x (medido na captura).
 3. Nenhum nível de navegação usa o estilo de outro (tabela acima).
 4. Nenhum botão de criar fica sozinho numa linha.

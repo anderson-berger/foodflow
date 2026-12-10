@@ -1,16 +1,13 @@
 <script setup lang="ts">
-// A coluna de toda tela do admin: à esquerda, com a largura e o respiro de
-// `--ff-col-max` e `--ff-col-pad` (app.css).
-// `narrow` serve aos formulários. `full` solta a largura, para o painel de pedidos.
-defineProps<{ narrow?: boolean; full?: boolean }>();
+// A coluna de toda tela do admin: à esquerda, com o respiro de `--ff-col-pad`
+// (app.css), ocupando a largura que sobra do menu (decisão 161).
+// `narrow` limita os formulários a 800 px.
+defineProps<{ narrow?: boolean }>();
 </script>
 
 <template>
   <q-page class="page-shell">
-    <div
-      class="page-shell__content"
-      :class="{ 'page-shell__content--narrow': narrow, 'page-shell__content--full': full }"
-    >
+    <div class="page-shell__content" :class="{ 'page-shell__content--narrow': narrow }">
       <slot />
     </div>
   </q-page>
@@ -21,15 +18,7 @@ defineProps<{ narrow?: boolean; full?: boolean }>();
   padding: 32px var(--ff-col-pad);
 }
 
-.page-shell__content {
-  max-width: var(--ff-col-max);
-}
-
 .page-shell__content--narrow {
   max-width: 800px;
-}
-
-.page-shell__content--full {
-  max-width: none;
 }
 </style>

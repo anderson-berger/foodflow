@@ -76,7 +76,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <PageShell full>
+  <PageShell>
     <PageHeader title="Pedidos" description="O painel do balcão: aceite, prepare e entregue.">
       <template #actions>
         <div class="board__tools">
