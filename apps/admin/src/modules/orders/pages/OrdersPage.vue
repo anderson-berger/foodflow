@@ -146,7 +146,13 @@ onUnmounted(() => {
       </div>
 
       <div v-else>
-        <FfTabs v-model="tabModel" :tabs="tabItems" label="Colunas do painel" class="q-mb-md" />
+        <FfTabs
+          v-model="tabModel"
+          variant="underline"
+          :tabs="tabItems"
+          label="Colunas do painel"
+          class="q-mb-md"
+        />
         <div role="tabpanel">
           <OrderCard
             v-for="item in views(tab)"

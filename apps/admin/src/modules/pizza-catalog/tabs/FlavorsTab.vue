@@ -113,6 +113,7 @@ async function submit() {
     <FfTabs
       v-if="filters.length > 2"
       v-model="filter"
+      variant="pill"
       :tabs="filters"
       label="Filtrar sabores por categoria"
     />

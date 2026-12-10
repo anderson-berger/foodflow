@@ -119,21 +119,24 @@ describe('FfSaveBar', () => {
 });
 
 describe('FfTabs', () => {
-  const Host = defineComponent({
-    setup() {
-      const value = ref('a');
-      return () =>
-        h(FfTabs, {
-          modelValue: value.value,
-          label: 'Seções',
-          tabs: [
-            { value: 'a', label: 'Primeira', count: 3 },
-            { value: 'b', label: 'Segunda' },
-          ],
-          'onUpdate:modelValue': (next?: string) => (value.value = next ?? 'a'),
-        });
-    },
-  });
+  const makeHost = (variant?: 'underline' | 'segmented' | 'pill') =>
+    defineComponent({
+      setup() {
+        const value = ref('a');
+        return () =>
+          h(FfTabs, {
+            ...(variant ? { variant } : {}),
+            modelValue: value.value,
+            label: 'Seções',
+            tabs: [
+              { value: 'a', label: 'Primeira', count: 3 },
+              { value: 'b', label: 'Segunda' },
+            ],
+            'onUpdate:modelValue': (next?: string) => (value.value = next ?? 'a'),
+          });
+      },
+    });
+  const Host = makeHost();
   const selected = (root: HTMLElement) =>
     [...root.querySelectorAll('[role="tab"]')].map((tab) => tab.getAttribute('aria-selected'));
 
@@ -152,4 +155,23 @@ describe('FfTabs', () => {
 
     expect(selected(root)).toEqual(['false', 'true']);
   });
+
+  it('sem variant, o grupo é pill', async () => {
+    const root = await mountUi(Host);
+
+    expect(root.querySelector('.ff-tabs')?.classList.contains('ff-tabs--pill')).toBe(true);
+  });
+
+  it.each(['segmented', 'underline'] as const)(
+    'variant %s põe a classe no grupo e a seta muda a aba',
+    async (variant) => {
+      const root = await mountUi(makeHost(variant));
+
+      expect(root.querySelector('.ff-tabs')?.classList.contains(`ff-tabs--${variant}`)).toBe(true);
+      key(root.querySelectorAll('[role="tab"]')[0]!, 'ArrowRight');
+      await nextTick();
+
+      expect(selected(root)).toEqual(['false', 'true']);
+    },
+  );
 });

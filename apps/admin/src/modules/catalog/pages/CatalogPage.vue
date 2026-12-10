@@ -14,7 +14,7 @@ const TABS: FfTab[] = [
   <div>
     <div class="catalog-frame">
       <PageHeader title="Cardápio" description="Mudanças aparecem na loja na hora." />
-      <FfTabs :tabs="TABS" label="Seções do cardápio" />
+      <FfTabs :tabs="TABS" variant="underline" label="Seções do cardápio" />
     </div>
     <!-- A chave recria a tela ao trocar de aba; a moldura continua. -->
     <router-view :key="$route.path" />
@@ -22,19 +22,13 @@ const TABS: FfTab[] = [
 </template>
 
 <style scoped>
+/* A mesma coluna do PageShell (variáveis em app.css). */
 .catalog-frame {
-  max-width: 1120px;
-  padding: 40px 40px 0;
-  margin: 0 auto;
+  max-width: calc(var(--ff-col-max) + 2 * var(--ff-col-pad));
+  padding: 32px var(--ff-col-pad) 0;
 }
 
 .catalog-frame :deep(.page-header) {
-  margin-bottom: 16px;
-}
-
-@media (max-width: 599px) {
-  .catalog-frame {
-    padding: 20px 16px 0;
-  }
+  margin-bottom: 8px;
 }
 </style>
