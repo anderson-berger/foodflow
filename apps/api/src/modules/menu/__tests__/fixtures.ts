@@ -4,6 +4,8 @@ import {
   type MenuCategory,
   type MenuGrid,
   type MenuIngredient,
+  type MenuProduct,
+  type MenuVariant,
   type MenuSize,
   type MenuTier,
   type Role,
@@ -60,6 +62,9 @@ export async function menuStaffSetup(role: Role = 'owner', options: TestAppOptio
     createCategory: (name: string, gridId?: string) =>
       post<MenuCategory>('/staff/menu/categories', { name, ...(gridId ? { gridId } : {}) }),
     createIngredient: (name: string) => post<MenuIngredient>('/staff/menu/ingredients', { name }),
+    createProduct: (body: object) => post<MenuProduct>('/staff/menu/products', body),
+    createVariant: (productId: string, name: string, priceCents: number) =>
+      post<MenuVariant>(`/staff/menu/products/${productId}/variants`, { name, priceCents }),
   };
 }
 
@@ -92,43 +97,7 @@ export function fullMenuOf(tenantId: string): Promise<StaffMenu> {
   return inTenant(tenantId, async (tx) => toStaffMenu(await loadStaffMenu(tx)));
 }
 
-// ── Linhas de produto e opção, que as próximas tarefas passam a gravar pela API ──
-
-export async function insertProduct(
-  tenantId: string,
-  categoryId: string,
-  fields: { name?: string; tierId?: string; active?: boolean } = {},
-): Promise<string> {
-  const id = newId();
-  await inTenant(tenantId, (tx) =>
-    tx
-      .insertInto('menuProducts')
-      .values({
-        id,
-        tenantId,
-        categoryId,
-        name: fields.name ?? 'Produto',
-        tierId: fields.tierId ?? null,
-        active: fields.active ?? true,
-      })
-      .execute(),
-  );
-  return id;
-}
-
-export async function insertProductPrice(
-  tenantId: string,
-  productId: string,
-  sizeId: string,
-  priceCents: number,
-): Promise<void> {
-  await inTenant(tenantId, (tx) =>
-    tx
-      .insertInto('menuProductPrices')
-      .values({ tenantId, productId, sizeId, priceCents })
-      .execute(),
-  );
-}
+// ── Linhas lidas ou gravadas direto no banco ──
 
 /** Um grupo da grade com uma opção ativa, sem preço em nenhum tamanho. */
 export async function insertGridOption(tenantId: string, gridId: string): Promise<string> {
@@ -145,16 +114,6 @@ export async function insertGridOption(tenantId: string, gridId: string): Promis
       .execute();
   });
   return itemId;
-}
-
-export async function linkIngredient(
-  tenantId: string,
-  productId: string,
-  ingredientId: string,
-): Promise<void> {
-  await inTenant(tenantId, (tx) =>
-    tx.insertInto('menuProductIngredients').values({ tenantId, productId, ingredientId }).execute(),
-  );
 }
 
 export async function ingredientIdsOf(tenantId: string, productId: string): Promise<string[]> {
@@ -181,7 +140,7 @@ export async function productExists(tenantId: string, productId: string): Promis
   return row !== undefined;
 }
 
-/** Uma grade com dois tamanhos ativos, duas faixas, duas categorias e dois ingredientes, direto no banco. */
+/** Uma grade com dois tamanhos ativos, duas faixas, duas categorias, dois ingredientes e dois produtos (um por faixa e um com variações), direto no banco. */
 export async function seedMenu(tenantId: string): Promise<StaffMenu> {
   await inTenant(tenantId, async (tx) => {
     const gridId = newId();
@@ -190,18 +149,44 @@ export async function seedMenu(tenantId: string): Promise<StaffMenu> {
     for (const [sort, id] of sizeIds.entries()) {
       await repo.insertSize(tx, { id, gridId, name: `Tam ${sort}`, sort, active: true });
     }
+    const tierIds: string[] = [];
     for (const [sort, name] of ['Tradicional', 'Premium'].entries()) {
       const tier = await repo.insertTier(tx, { id: newId(), gridId, name, sort });
+      tierIds.push(tier.id);
       await repo.replaceTierPrices(
         tx,
         tier,
         sizeIds.map((sizeId) => ({ sizeId, priceCents: 4000 + sort * 1000 })),
       );
     }
-    await repo.insertCategory(tx, { id: newId(), name: 'Salgadas', gridId, sort: 0 });
-    await repo.insertCategory(tx, { id: newId(), name: 'Bebidas', gridId: null, sort: 1 });
-    await repo.insertIngredient(tx, { id: newId(), name: 'Catupiry' });
+    const salgadas = await repo.insertCategory(tx, {
+      id: newId(),
+      name: 'Salgadas',
+      gridId,
+      sort: 0,
+    });
+    const bebidas = await repo.insertCategory(tx, {
+      id: newId(),
+      name: 'Bebidas',
+      gridId: null,
+      sort: 1,
+    });
+    const catupiry = await repo.insertIngredient(tx, { id: newId(), name: 'Catupiry' });
     await repo.insertIngredient(tx, { id: newId(), name: 'Bacon' });
+    const calabresa = newId();
+    await repo.insertProduct(tx, {
+      id: calabresa,
+      categoryId: salgadas.id,
+      name: 'Calabresa',
+      tierId: tierIds[0]!,
+    });
+    await repo.replaceProductIngredients(tx, calabresa, [catupiry.id]);
+    const guarana = newId();
+    await repo.insertProduct(tx, { id: guarana, categoryId: bebidas.id, name: 'Guaraná' });
+    await repo.insertVariants(tx, [
+      { id: newId(), productId: guarana, name: 'Lata', priceCents: 600, sort: 0 },
+      { id: newId(), productId: guarana, name: '2 L', priceCents: 1200, sort: 1 },
+    ]);
   });
   return fullMenuOf(tenantId);
 }

@@ -4,17 +4,23 @@ import type {
   CreateCategoryInput,
   CreateGridInput,
   CreateIngredientInput,
+  CreateMenuProductInput,
+  CreateMenuVariantInput,
   CreateSizeInput,
   CreateTierInput,
   MenuCategory,
   MenuGrid,
   MenuIngredient,
+  MenuProduct,
   MenuSize,
   MenuTier,
+  MenuVariant,
   StaffMenu,
   UpdateCategoryInput,
   UpdateGridInput,
   UpdateIngredientInput,
+  UpdateMenuProductInput,
+  UpdateMenuVariantInput,
   UpdateSizeInput,
   UpdateTierInput,
 } from '@foodflow/contracts';
@@ -22,13 +28,20 @@ import { withTenant, type TenantTx } from '../../platform/db/with-tenant.js';
 import { AppError } from '../../platform/http/errors.js';
 import type { ServiceContext } from '../../platform/http/service-context.js';
 import { newId } from '../../platform/ids.js';
+import {
+  appendImageDiscarded,
+  confirmUpload,
+  type ImageStorage,
+} from '../../platform/images/index.js';
 import { lockMenu } from './menu.lock.js';
 import {
   toMenuCategory,
   toMenuGrid,
   toMenuIngredient,
+  toMenuProduct,
   toMenuSize,
   toMenuTier,
+  toMenuVariant,
   toStaffMenu,
 } from './menu.mapper.js';
 import { assertCoversActiveSizes, missingPricesForSize } from './menu.prices.js';
@@ -319,5 +332,277 @@ export function updateIngredient(
 export function deleteIngredient(ctx: ServiceContext, ingredientId: string): Promise<void> {
   return withTenant(ctx, async (tx) => {
     if (!(await repo.deleteIngredient(tx, ingredientId))) throw new AppError('not_found');
+  });
+}
+
+// ── Produtos ───────────────────────────────────────────────────────
+
+/** Produtos por tenant, inativos inclusive (o mesmo teto do catálogo antigo). */
+const PRODUCT_LIMIT = 200;
+/** Variações por produto, inativas inclusive. */
+const VARIANT_LIMIT = 10;
+
+/** O produto pronto para a resposta, com preços, variações e ingredientes. */
+async function productOf(tx: TenantTx, id: string): Promise<MenuProduct> {
+  const row = await repo.findProduct(tx, id);
+  if (!row) throw new AppError('not_found');
+  const category = await repo.findCategory(tx, row.categoryId);
+  return toMenuProduct(row, {
+    prices: await repo.listProductPrices(tx, [id]),
+    variants: await repo.listVariants(tx, { productIds: [id] }),
+    ingredients: await repo.listProductIngredients(tx, [id]),
+    sizes: category?.gridId ? await repo.listSizes(tx, category.gridId) : [],
+  });
+}
+
+async function variantOf(tx: TenantTx, id: string): Promise<MenuVariant> {
+  const row = await repo.findVariant(tx, id);
+  if (!row) throw new AppError('not_found');
+  return toMenuVariant(row);
+}
+
+/** A categoria vem no body: se não é do tenant, é 422, e não 404 (decisão 59). */
+async function categoryOrThrow(tx: TenantTx, categoryId: string) {
+  const category = await repo.findCategory(tx, categoryId);
+  if (!category)
+    throw new AppError('category_not_found', [{ path: 'categoryId', issue: categoryId }]);
+  return category;
+}
+
+/** A faixa tem de ser da grade da categoria. */
+async function assertTierInGrid(tx: TenantTx, tierId: string, gridId: string): Promise<void> {
+  const tier = await repo.findTier(tx, tierId);
+  if (tier?.gridId !== gridId) {
+    throw new AppError('tier_not_found', [{ path: 'tierId', issue: tierId }]);
+  }
+}
+
+const priceModeInvalid = (path: string) =>
+  new AppError('price_mode_invalid', [{ path, issue: 'invalid' }]);
+
+/** Todo id precisa existir no tenant. FOR SHARE: apagar o ingrediente espera esta transação. */
+async function assertIngredientsExist(tx: TenantTx, ids: string[]): Promise<void> {
+  const known = new Set(await repo.findIngredientIds(tx, ids));
+  const missing = ids.filter((id) => !known.has(id));
+  if (missing.length > 0) {
+    throw new AppError(
+      'ingredient_not_found',
+      missing.map((id) => ({ path: 'ingredientIds', issue: id })),
+    );
+  }
+}
+
+export function createProduct(
+  ctx: ServiceContext,
+  { tierId, prices, variants, ingredientIds, ...fields }: CreateMenuProductInput,
+): Promise<MenuProduct> {
+  return withTenant(ctx, async (tx) => {
+    await lockMenu(tx);
+    if ((await repo.countProducts(tx)) >= PRODUCT_LIMIT)
+      throw new AppError('catalog_limit_reached');
+    const category = await categoryOrThrow(tx, fields.categoryId);
+    if (category.gridId) {
+      // Com grade: a faixa ou o preço próprio, uma só das formas, e nada de variação.
+      if (variants !== undefined) throw priceModeInvalid('variants');
+      if ((tierId === undefined) === (prices === undefined)) throw priceModeInvalid('tierId');
+      if (tierId !== undefined) await assertTierInGrid(tx, tierId, category.gridId);
+      else await assertCoversActiveSizes(tx, category.gridId, prices ?? []);
+    } else if (tierId !== undefined || prices !== undefined || variants === undefined) {
+      // Sem grade: só variações.
+      throw priceModeInvalid(variants === undefined ? 'variants' : 'tierId');
+    }
+    await assertIngredientsExist(tx, ingredientIds);
+
+    const id = newId();
+    await repo.insertProduct(tx, { id, ...fields, tierId: tierId ?? null });
+    if (prices) await repo.replaceProductPrices(tx, id, prices);
+    await repo.insertVariants(
+      tx,
+      (variants ?? []).map((variant, sort) => ({ id: newId(), productId: id, ...variant, sort })),
+    );
+    await repo.replaceProductIngredients(tx, id, ingredientIds);
+    return productOf(tx, id);
+  });
+}
+
+export function updateProduct(
+  ctx: ServiceContext,
+  productId: string,
+  { version, tierId, prices, categoryId, active, ...plain }: UpdateMenuProductInput,
+): Promise<MenuProduct> {
+  return withTenant(ctx, async (tx) => {
+    const changes: repo.ProductChanges = { ...plain };
+    const touchesPrice = tierId !== undefined || prices !== undefined;
+    if (!touchesPrice && categoryId === undefined && active === undefined) {
+      if (!(await repo.updateProduct(tx, productId, version, changes))) {
+        throw staleOrMissing(await repo.findProduct(tx, productId));
+      }
+      return productOf(tx, productId);
+    }
+
+    await lockMenu(tx);
+    const current = await repo.findProduct(tx, productId);
+    if (current?.version !== version) throw staleOrMissing(current);
+
+    // Trocar de categoria só vale entre a mesma grade (ou entre categorias sem grade).
+    const from = await categoryOrThrow(tx, current.categoryId);
+    let target = from;
+    if (categoryId !== undefined && categoryId !== current.categoryId) {
+      target = await categoryOrThrow(tx, categoryId);
+      if (target.gridId !== from.gridId) throw new AppError('category_grid_mismatch');
+      changes.categoryId = categoryId;
+    }
+    if (active !== undefined) changes.active = active;
+
+    let newPrices: { sizeId: string; priceCents: number }[] | undefined;
+    if (touchesPrice) {
+      if (!target.gridId) throw priceModeInvalid('tierId');
+      if (typeof tierId === 'string') {
+        // Faixa: apaga os preços próprios.
+        if (prices !== undefined) throw priceModeInvalid('prices');
+        await assertTierInGrid(tx, tierId, target.gridId);
+        changes.tierId = tierId;
+        newPrices = [];
+      } else if (
+        prices !== undefined &&
+        (tierId === null || (tierId === undefined && current.tierId === null))
+      ) {
+        // Preço próprio: na troca de faixa, tierId nulo e prices juntos; num produto que já
+        // tem preço próprio, só prices.
+        await assertCoversActiveSizes(tx, target.gridId, prices);
+        changes.tierId = null;
+        newPrices = prices;
+      } else {
+        throw priceModeInvalid(tierId === null ? 'prices' : 'tierId');
+      }
+    }
+    if (active === true && !current.active && !target.gridId) {
+      if ((await repo.countActiveVariants(tx, productId)) === 0) {
+        throw new AppError('product_without_variant');
+      }
+    }
+
+    if (!(await repo.updateProduct(tx, productId, version, changes))) {
+      throw staleOrMissing(await repo.findProduct(tx, productId));
+    }
+    if (newPrices) await repo.replaceProductPrices(tx, productId, newPrices);
+    return productOf(tx, productId);
+  });
+}
+
+/** Troca a lista inteira, na ordem enviada. Não sobe o version do produto. */
+export function setProductIngredients(
+  ctx: ServiceContext,
+  productId: string,
+  ingredientIds: string[],
+): Promise<MenuProduct> {
+  return withTenant(ctx, async (tx) => {
+    if (!(await repo.findProduct(tx, productId))) throw new AppError('not_found');
+    await assertIngredientsExist(tx, ingredientIds);
+    await repo.replaceProductIngredients(tx, productId, ingredientIds);
+    return productOf(tx, productId);
+  });
+}
+
+/**
+ * Confere o produto antes de tocar no storage; copia fora da transação; depois grava a chave e
+ * o image.discarded da antiga. A última vence. Sem a trava do cardápio: a foto não mexe em
+ * preço, ativo nem ordem.
+ */
+export async function putProductPhoto(
+  ctx: ServiceContext,
+  storage: ImageStorage,
+  productId: string,
+  key: string,
+): Promise<MenuProduct> {
+  await withTenant(ctx, async (tx) => {
+    if (!(await repo.findProduct(tx, productId))) throw new AppError('not_found');
+  });
+  const finalKey = await confirmUpload(storage, { tenantId: ctx.tenantId, key, kind: 'photo' });
+  return withTenant(ctx, async (tx) => {
+    const current = await repo.findProductForUpdate(tx, productId);
+    if (!current) throw new AppError('not_found');
+    await repo.setProductPhotoKey(tx, productId, finalKey);
+    if (current.photoKey !== null) await discardPhoto(tx, ctx, productId, current.photoKey);
+    return productOf(tx, productId);
+  });
+}
+
+/** Idempotente: sem foto, nada muda e não há evento. */
+export function removeProductPhoto(ctx: ServiceContext, productId: string): Promise<MenuProduct> {
+  return withTenant(ctx, async (tx) => {
+    const current = await repo.findProductForUpdate(tx, productId);
+    if (!current) throw new AppError('not_found');
+    if (current.photoKey !== null) {
+      await repo.setProductPhotoKey(tx, productId, null);
+      await discardPhoto(tx, ctx, productId, current.photoKey);
+    }
+    return productOf(tx, productId);
+  });
+}
+
+const discardPhoto = (tx: TenantTx, ctx: ServiceContext, productId: string, key: string) =>
+  appendImageDiscarded(
+    tx,
+    { aggregateType: 'menu_product', aggregateId: productId, key },
+    ctx.clock,
+  );
+
+// ── Variações ──────────────────────────────────────────────────────
+
+export function createVariant(
+  ctx: ServiceContext,
+  productId: string,
+  input: CreateMenuVariantInput,
+): Promise<MenuVariant> {
+  return withTenant(ctx, async (tx) => {
+    await lockMenu(tx);
+    const product = await repo.findProduct(tx, productId);
+    if (!product) throw new AppError('not_found');
+    // Produto de grade tem faixa ou preço próprio, nunca variação.
+    if ((await categoryOrThrow(tx, product.categoryId)).gridId) throw priceModeInvalid('variants');
+    if ((await repo.countVariants(tx, productId)) >= VARIANT_LIMIT) {
+      throw new AppError('catalog_limit_reached');
+    }
+    const id = newId();
+    const sort = await repo.nextVariantSort(tx, productId);
+    await repo.insertVariants(tx, [{ id, productId, ...input, sort }]);
+    return variantOf(tx, id);
+  });
+}
+
+export function updateVariant(
+  ctx: ServiceContext,
+  variantId: string,
+  { version, ...changes }: UpdateMenuVariantInput,
+): Promise<MenuVariant> {
+  return withTenant(ctx, async (tx) => {
+    await lockMenu(tx);
+    const current = await repo.findVariant(tx, variantId);
+    if (current?.version !== version) throw staleOrMissing(current);
+    // A última variação ativa de um produto ativo não sai.
+    if (changes.active === false && current.active) {
+      const product = await repo.findProduct(tx, current.productId);
+      if (product?.active && (await repo.countActiveVariants(tx, product.id, variantId)) === 0) {
+        throw new AppError('product_without_variant');
+      }
+    }
+    if (!(await repo.updateVariant(tx, variantId, version, changes))) {
+      throw staleOrMissing(await repo.findVariant(tx, variantId));
+    }
+    return variantOf(tx, variantId);
+  });
+}
+
+export function reorderVariants(
+  ctx: ServiceContext,
+  productId: string,
+  ids: string[],
+): Promise<MenuVariant[]> {
+  return withTenant(ctx, async (tx) => {
+    if (!(await repo.findProduct(tx, productId))) throw new AppError('not_found');
+    assertSameIds(ids, await repo.listVariantIds(tx, productId));
+    await repo.writeOrder(tx, 'menuVariants', ids);
+    return (await repo.listVariants(tx, { productIds: [productId] })).map(toMenuVariant);
   });
 }

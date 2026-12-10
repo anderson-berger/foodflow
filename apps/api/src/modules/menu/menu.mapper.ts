@@ -1,20 +1,29 @@
 // Linhas do banco para o contrato do admin (spec 013, seção 6).
 import type {
+  Availability,
   MenuCategory,
   MenuGrid,
   MenuIngredient,
+  MenuProduct,
   MenuSize,
   MenuTier,
+  MenuVariant,
   StaffMenu,
 } from '@foodflow/contracts';
+import { compareProducts } from '@foodflow/menu-pricing';
+import { imageUrl } from '../../platform/images/index.js';
 import type {
   CategoryRow,
   GridRow,
   IngredientRow,
+  ProductIngredientRow,
+  ProductPriceRow,
+  ProductRow,
   SizeRow,
   StaffMenuRows,
   TierPriceRow,
   TierRow,
+  VariantRow,
 } from './menu.repository.js';
 
 const iso = (date: Date): string => date.toISOString();
@@ -91,6 +100,57 @@ export const toMenuIngredient = (row: IngredientRow): MenuIngredient => ({
 export const sortIngredients = (rows: IngredientRow[]): IngredientRow[] =>
   [...rows].sort((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id));
 
+/** `until` só vale enquanto o esgotado é efetivo. */
+const toAvailability = (row: { soldOutNow: boolean; soldOutUntil: Date | null }): Availability => ({
+  soldOut: row.soldOutNow,
+  until: row.soldOutNow && row.soldOutUntil ? row.soldOutUntil.toISOString() : null,
+});
+
+export const toMenuVariant = (row: VariantRow): MenuVariant => ({
+  id: row.id,
+  productId: row.productId,
+  name: row.name,
+  priceCents: row.priceCents,
+  sort: row.sort,
+  active: row.active,
+  availability: toAvailability(row),
+  version: row.version,
+  ...stamps(row),
+});
+
+/** O que um produto carrega: as linhas dele e os tamanhos da grade da categoria (ou []). */
+export interface ProductParts {
+  prices: ProductPriceRow[];
+  variants: VariantRow[];
+  ingredients: ProductIngredientRow[];
+  sizes: SizeRow[];
+}
+
+/** Os preços saem na ordem dos tamanhos da grade; variações e ingredientes já vêm ordenados. */
+export function toMenuProduct(row: ProductRow, parts: ProductParts): MenuProduct {
+  const own = new Map(parts.prices.map((price) => [price.sizeId, price.priceCents]));
+  return {
+    id: row.id,
+    categoryId: row.categoryId,
+    name: row.name,
+    description: row.description,
+    color: row.color,
+    featured: row.featured,
+    active: row.active,
+    availability: toAvailability(row),
+    photoUrl: row.photoKey === null ? null : imageUrl(row.photoKey),
+    tierId: row.tierId,
+    prices: parts.sizes.flatMap((size) => {
+      const priceCents = own.get(size.id);
+      return priceCents === undefined ? [] : [{ sizeId: size.id, priceCents }];
+    }),
+    variants: parts.variants.map(toMenuVariant),
+    ingredientIds: parts.ingredients.map((link) => link.ingredientId),
+    version: row.version,
+    ...stamps(row),
+  };
+}
+
 export function toStaffMenu(rows: StaffMenuRows): StaffMenu {
   const sizesOf = (gridId: string) => rows.sizes.filter((size) => size.gridId === gridId);
   return {
@@ -103,5 +163,18 @@ export function toStaffMenu(rows: StaffMenuRows): StaffMenu {
     ),
     categories: rows.categories.map(toMenuCategory),
     ingredients: sortIngredients(rows.ingredients).map(toMenuIngredient),
+    products: rows.categories.flatMap((category) =>
+      rows.products
+        .filter((product) => product.categoryId === category.id)
+        .sort(compareProducts)
+        .map((product) =>
+          toMenuProduct(product, {
+            prices: rows.productPrices.filter((price) => price.productId === product.id),
+            variants: rows.variants.filter((variant) => variant.productId === product.id),
+            ingredients: rows.productIngredients.filter((link) => link.productId === product.id),
+            sizes: category.gridId ? sizesOf(category.gridId) : [],
+          }),
+        ),
+    ),
   };
 }

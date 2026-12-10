@@ -126,15 +126,79 @@ const ENDPOINTS: Endpoint[] = [
     permission: 'catalog.manage',
     success: 204,
   },
+  {
+    method: 'PUT',
+    path: '/staff/menu/products/:productId/variants/order',
+    permission: 'catalog.manage',
+    success: 200,
+    body: (menu) => ({ ids: menu.products[1]!.variants.map((v) => v.id).reverse() }),
+  },
+  {
+    method: 'POST',
+    path: '/staff/menu/products',
+    permission: 'catalog.manage',
+    success: 201,
+    body: (menu) => ({
+      categoryId: menu.categories[0]!.id,
+      name: 'Portuguesa',
+      tierId: menu.tiers[0]!.id,
+    }),
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/menu/products/:productId',
+    permission: 'catalog.manage',
+    success: 200,
+    body: () => ({ version: 1, featured: true }),
+  },
+  {
+    method: 'PUT',
+    path: '/staff/menu/products/:productId/ingredients',
+    permission: 'catalog.manage',
+    success: 200,
+    body: (menu) => ({ ingredientIds: menu.ingredients.slice(1).map((i) => i.id) }),
+  },
+  {
+    // 404, e não 200: a chave temporária não existe no storage. A matriz confere a permissão
+    // (403 para quem não tem), não o envio, que menu.photos.test.ts cobre.
+    method: 'PUT',
+    path: '/staff/menu/products/:productId/photo',
+    permission: 'catalog.manage',
+    success: 404,
+    body: () => ({ key: 't/x/incoming/y.webp' }),
+  },
+  {
+    method: 'DELETE',
+    path: '/staff/menu/products/:productId/photo',
+    permission: 'catalog.manage',
+    success: 200,
+  },
+  {
+    method: 'POST',
+    path: '/staff/menu/products/:productId/variants',
+    permission: 'catalog.manage',
+    success: 201,
+    body: () => ({ name: 'Garrafa', priceCents: 900 }),
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/menu/variants/:variantId',
+    permission: 'catalog.manage',
+    success: 200,
+    body: () => ({ version: 1, name: 'Latinha' }),
+  },
 ];
 
+/** As rotas de variação usam o produto com variações (o 2º); as outras, o 1º. */
 const urlOf = (path: string, menu: StaffMenu) =>
   path
+    .replace(':productId', menu.products[path.includes('/variants') ? 1 : 0]!.id)
     .replace(':gridId', menu.grids[0]!.id)
     .replace(':sizeId', menu.grids[0]!.sizes[0]!.id)
     .replace(':tierId', menu.tiers[0]!.id)
     .replace(':categoryId', menu.categories[0]!.id)
-    .replace(':ingredientId', menu.ingredients[0]!.id);
+    .replace(':ingredientId', menu.ingredients[0]!.id)
+    .replace(':variantId', menu.products[1]!.variants[0]!.id);
 
 describe('matriz papel × rota', () => {
   it('a matriz cobre todas as rotas de /staff/menu', () => {
@@ -173,7 +237,13 @@ describe('GET /staff/menu', () => {
 
     expect(res.headers.get('cache-control')).toBe('no-store');
     expect(StaffMenu.parse(raw)).toEqual(menu);
-    expect(Object.keys(raw).sort()).toEqual(['categories', 'grids', 'ingredients', 'tiers']);
+    expect(Object.keys(raw).sort()).toEqual([
+      'categories',
+      'grids',
+      'ingredients',
+      'products',
+      'tiers',
+    ]);
     expect(menu.grids[0]!.sizes.map((s) => s.name)).toEqual(['Tam 0', 'Tam 1']);
     expect(menu.tiers.map((t) => t.name)).toEqual(['Tradicional', 'Premium']);
     expect(menu.categories.map((c) => c.name)).toEqual(['Salgadas', 'Bebidas']);

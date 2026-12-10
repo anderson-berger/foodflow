@@ -3,8 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   errorOf,
   ingredientIdsOf,
-  insertProduct,
-  linkIngredient,
   menuStaffSetup,
   productExists,
   staffMenuOf,
@@ -70,17 +68,21 @@ describe('ingredientes', () => {
   it('C7: apagar um ingrediente ligado a um produto tira a ligação e mantém o produto', async () => {
     const s = await menuStaffSetup();
     const category = await s.createCategory('Salgadas');
-    const productId = await insertProduct(s.tenantId, category.id);
     const catupiry = await s.createIngredient('Catupiry');
     const bacon = await s.createIngredient('Bacon');
-    await linkIngredient(s.tenantId, productId, catupiry.id);
-    await linkIngredient(s.tenantId, productId, bacon.id);
+    const { id: productId } = await s.createProduct({
+      categoryId: category.id,
+      name: 'Calabresa',
+      variants: [{ name: 'Único', priceCents: 1000 }],
+      ingredientIds: [catupiry.id, bacon.id],
+    });
 
     const res = await s.send('DELETE', `/staff/menu/ingredients/${catupiry.id}`);
 
     expect(res.status).toBe(204);
     expect(await ingredientIdsOf(s.tenantId, productId)).toEqual([bacon.id]);
     expect(await productExists(s.tenantId, productId)).toBe(true);
+    expect((await staffMenuOf(s.send)).products[0]!.ingredientIds).toEqual([bacon.id]);
     expect((await staffMenuOf(s.send)).ingredients.map((i) => i.id)).toEqual([bacon.id]);
   });
 

@@ -6,8 +6,6 @@ import {
   errorOf,
   fullMenuOf,
   insertGridOption,
-  insertProduct,
-  insertProductPrice,
   menuStaffSetup,
   staffMenuOf,
 } from './fixtures.js';
@@ -113,14 +111,23 @@ describe('tamanhos', () => {
       { sizeId: baseActive.id, priceCents: 4000 },
     ]);
     const category = await s.createCategory('Salgadas', grid.id);
-    const own = await insertProduct(s.tenantId, category.id, { name: 'Própria' });
-    await insertProductPrice(s.tenantId, own, baseActive.id, 4500);
-    const byTier = await insertProduct(s.tenantId, category.id, {
+    const own = await s.createProduct({
+      categoryId: category.id,
+      name: 'Própria',
+      prices: [{ sizeId: baseActive.id, priceCents: 4500 }],
+    });
+    const byTier = await s.createProduct({
+      categoryId: category.id,
       name: 'Por faixa',
       tierId: tier.id,
     });
-    const inactive = await insertProduct(s.tenantId, category.id, {
+    const inactive = await s.createProduct({
+      categoryId: category.id,
       name: 'Inativa',
+      prices: [{ sizeId: baseActive.id, priceCents: 4500 }],
+    });
+    await s.send('PATCH', `/staff/menu/products/${inactive.id}`, {
+      version: inactive.version,
       active: false,
     });
     const itemId = await insertGridOption(s.tenantId, grid.id);
@@ -135,11 +142,11 @@ describe('tamanhos', () => {
     expect(error).toMatchObject({ status: 422, code: 'prices_incomplete' });
     expect(error.details).toEqual([
       { path: 'tierId', issue: tier.id },
-      { path: 'productId', issue: own },
+      { path: 'productId', issue: own.id },
       { path: 'itemId', issue: itemId },
     ]);
-    expect(error.details!.map((d) => d.issue)).not.toContain(byTier);
-    expect(error.details!.map((d) => d.issue)).not.toContain(inactive);
+    expect(error.details!.map((d) => d.issue)).not.toContain(byTier.id);
+    expect(error.details!.map((d) => d.issue)).not.toContain(inactive.id);
     const stored = (await fullMenuOf(s.tenantId)).grids[0]!.sizes.find((x) => x.id === big.id);
     expect(stored!.active).toBe(false);
   });
