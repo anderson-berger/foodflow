@@ -75,10 +75,15 @@ export const PlatformAuditEntry = z.object({
 });
 export type PlatformAuditEntry = z.infer<typeof PlatformAuditEntry>;
 
+/** Se a conta do operador que pediu está em suporte neste restaurante, e o link do admin. */
+export const SupportState = z.object({ active: z.boolean(), adminUrl: z.url() });
+export type SupportState = z.infer<typeof SupportState>;
+
 export const PlatformTenantDetail = PlatformTenant.extend({
   notes: z.string().nullable(),
   owner: z.object({ name: z.string(), email: z.string() }).nullable(),
   audit: z.array(PlatformAuditEntry),
+  support: SupportState,
 });
 export type PlatformTenantDetail = z.infer<typeof PlatformTenantDetail>;
 

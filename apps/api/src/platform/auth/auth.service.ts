@@ -59,12 +59,22 @@ export async function login(
     throw new AppError('invalid_credentials');
   }
 
+  // P9: só vínculo com restaurante suspenso. Responde antes de criar a sessão.
+  const memberships = app === 'platform' ? [] : await listMemberships(account.id);
+  if (
+    app === 'admin' &&
+    memberships.length === 0 &&
+    (await withAccount(account.id, (tx) => membershipsRepo.hasActiveInSuspended(tx)))
+  ) {
+    await throttle.refundOnSuccess(input.email, ipKey);
+    throw new AppError('tenant_suspended');
+  }
+
   await throttle.refundOnSuccess(input.email, ipKey);
   if (account.passwordHash !== null && password.needsRehash(account.passwordHash)) {
     await accountsRepo.updatePasswordHash(account.id, await password.rehash(input.password));
   }
 
-  const memberships = app === 'platform' ? [] : await listMemberships(account.id);
   const token = newToken();
   const now = clock.now();
   await sessionsRepo.create({
@@ -121,7 +131,9 @@ export async function resolveTenantAccess(
     if (!membership) return undefined;
     const { id: membershipId, role } = membership;
     const unitScope =
-      role === 'owner' ? ('all' as const) : await membershipsRepo.listUnitIds(tx, membershipId);
+      role === 'owner' || role === 'support'
+        ? ('all' as const)
+        : await membershipsRepo.listUnitIds(tx, membershipId);
     return { accountId, tenantId, membershipId, role, unitScope };
   });
   return auth && { tenant, auth };

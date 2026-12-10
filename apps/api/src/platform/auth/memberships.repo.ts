@@ -24,6 +24,20 @@ export const membershipsRepo = {
     return rows.map((row) => ({ ...row, role: row.role as Role }));
   },
 
+  /** Há membership ativa em empresa suspensa (o login mostra "conta suspensa"). */
+  async hasActiveInSuspended(tx: AccountTx): Promise<boolean> {
+    const row = await tx
+      .selectFrom('tenantMemberships')
+      .innerJoin('tenants', 'tenants.id', 'tenantMemberships.tenantId')
+      .select('tenantMemberships.id')
+      .where('tenantMemberships.accountId', '=', tx.accountId)
+      .where('tenantMemberships.status', '=', 'active')
+      .where('tenants.status', '=', 'suspended')
+      .limit(1)
+      .executeTakeFirst();
+    return row !== undefined;
+  },
+
   async findActive(tx: TenantTx, accountId: string) {
     const row = await tx
       .selectFrom('tenantMemberships')

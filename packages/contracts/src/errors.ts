@@ -85,6 +85,8 @@ export const ERRORS = {
   // Restaurantes da plataforma (spec 010, 4.2).
   slug_reserved: { status: 422, message: 'Este endereço é reservado' },
   slug_taken: { status: 409, message: 'Este endereço já está em uso' },
+  already_member: { status: 409, message: 'Esta conta já é da equipe deste restaurante' },
+  tenant_suspended: { status: 403, message: 'Esta conta está suspensa. Fale com o suporte.' },
   invalid_status: { status: 409, message: 'O restaurante não está neste estado' },
   version_conflict: { status: 409, message: 'O registro foi alterado. Recarregue e tente de novo' },
   invite_invalid: { status: 410, message: 'Este link não vale mais. Peça um novo ao suporte.' },

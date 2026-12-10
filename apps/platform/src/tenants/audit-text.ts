@@ -68,8 +68,12 @@ export function auditText({
             : 'Gerou o link de primeiro acesso do dono',
         summary: null,
       };
+    case 'support.enter':
+      return { action: 'Entrou como suporte', summary: null };
+    case 'support.leave':
+      return { action: 'Saiu do suporte', summary: null };
     default:
-      // Ação que esta tela ainda não conhece (ex.: suporte): mostra o código, sem inventar texto.
+      // Ação que esta tela ainda não conhece: mostra o código, sem inventar texto.
       return { action, summary: null };
   }
 }

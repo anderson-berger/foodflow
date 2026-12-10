@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ApiError } from '@foodflow/api-client';
 import type { InviteLink, PlatformTenantDetail } from '@foodflow/contracts';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
@@ -34,6 +35,12 @@ const changingStatus = ref(false);
 /** O link gerado fica só nesta variável. */
 const invite = ref<InviteLink | null>(null);
 const inviting = ref(false);
+
+const supporting = ref(false);
+const SUPPORT_ERRORS: Partial<Record<string, string>> = {
+  already_member: 'Sua conta já é da equipe deste restaurante. Entre no admin com ela.',
+  invalid_status: 'Reative o restaurante antes de entrar como suporte.',
+};
 
 const suspended = computed(() => tenant.value?.status === 'suspended');
 const audit = computed(() =>
@@ -91,6 +98,20 @@ async function changeStatus() {
     actionError.value = errorMessage(error);
   } finally {
     changingStatus.value = false;
+  }
+}
+
+async function changeSupport(enter: boolean) {
+  actionError.value = null;
+  supporting.value = true;
+  try {
+    await (enter ? api.enterSupport(id) : api.leaveSupport(id));
+    await load();
+  } catch (error) {
+    const code = error instanceof ApiError ? error.code : undefined;
+    actionError.value = (code && SUPPORT_ERRORS[code]) || errorMessage(error);
+  } finally {
+    supporting.value = false;
   }
 }
 
@@ -259,6 +280,54 @@ async function generateInvite() {
           :owner-name="tenant.owner.name"
           class="q-mb-md"
         />
+
+        <q-card flat bordered class="q-mb-md" data-test="support-card">
+          <q-card-section>
+            <div class="text-subtitle1 text-weight-medium">Suporte</div>
+            <template v-if="tenant.support.active">
+              <div class="text-body2 q-mt-xs" data-test="support-on">
+                Você está em modo suporte neste restaurante.
+              </div>
+              <div class="text-body2 q-mt-xs wrap">
+                <a
+                  :href="tenant.support.adminUrl"
+                  target="_blank"
+                  rel="noopener"
+                  data-test="admin-link"
+                  >Abrir o admin</a
+                >
+                e entre com a sua própria senha.
+              </div>
+            </template>
+            <div v-else class="text-body2 text-grey-8 q-mt-xs">
+              {{
+                suspended
+                  ? 'Reative o restaurante antes de entrar como suporte.'
+                  : 'Entre no admin do restaurante com a sua conta, para ajudar na implantação.'
+              }}
+            </div>
+          </q-card-section>
+          <q-card-actions class="q-px-md q-pb-md">
+            <q-btn
+              v-if="tenant.support.active"
+              outline
+              color="primary"
+              label="Sair do suporte"
+              :loading="supporting"
+              data-test="support-leave"
+              @click="changeSupport(false)"
+            />
+            <q-btn
+              v-else
+              color="primary"
+              label="Entrar como suporte"
+              :disable="suspended"
+              :loading="supporting"
+              data-test="support-enter"
+              @click="changeSupport(true)"
+            />
+          </q-card-actions>
+        </q-card>
 
         <q-card flat bordered class="q-mb-md">
           <q-card-section>

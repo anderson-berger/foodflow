@@ -38,8 +38,8 @@ export const tenantsRepo = {
     return db.insertInto('tenants').values(tenant).returningAll().executeTakeFirstOrThrow();
   },
 
-  findById(id: string): Promise<Tenant | undefined> {
-    return getDb().selectFrom('tenants').selectAll().where('id', '=', id).executeTakeFirst();
+  findById(id: string, db: Kysely<DB> = getDb()): Promise<Tenant | undefined> {
+    return db.selectFrom('tenants').selectAll().where('id', '=', id).executeTakeFirst();
   },
 
   findBySlug(slug: string): Promise<Tenant | undefined> {

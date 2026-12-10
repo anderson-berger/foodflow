@@ -25,11 +25,14 @@ export const tenant = (overrides: Partial<PlatformTenant> = {}): PlatformTenant 
   ...overrides,
 });
 
+const ADMIN_URL = 'http://localhost:9000';
+
 export const detail = (overrides: Partial<PlatformTenantDetail> = {}): PlatformTenantDetail => ({
   ...tenant(),
   notes: null,
   owner: { name: 'Maria', email: 'maria@forno.test' },
   audit: [],
+  support: { active: false, adminUrl: ADMIN_URL },
   ...overrides,
 });
 

@@ -433,7 +433,9 @@ const platformDetail: PlatformTenantDetail = {
   notes: null,
   owner: { name: 'Maria', email: 'maria@forno.test' },
   audit: [],
+  support: { active: false, adminUrl: 'http://localhost:9000' },
 };
+const supportOn = { active: true, adminUrl: 'http://localhost:9000' };
 const inviteLink = {
   url: `http://localhost:9000/definir-senha?token=${'a'.repeat(43)}`,
   purpose: 'first_access' as const,
@@ -1316,6 +1318,36 @@ const ENDPOINTS: Endpoint[] = [
     response: () => json(inviteLink, 201),
     result: inviteLink,
     error: [404, 'not_found'],
+  },
+  {
+    name: 'enterSupport',
+    call: (api) => api.enterSupport(ID),
+    method: 'POST',
+    url: `/api/platform/tenants/${ID}/support`,
+    sent: {},
+    response: () => json(supportOn),
+    result: supportOn,
+    error: [409, 'already_member'],
+  },
+  {
+    name: 'leaveSupport',
+    call: (api) => api.leaveSupport(ID),
+    method: 'DELETE',
+    url: `/api/platform/tenants/${ID}/support`,
+    sent: {},
+    response: () => json({ ...supportOn, active: false }),
+    result: { ...supportOn, active: false },
+    error: [404, 'not_found'],
+  },
+  {
+    name: 'staffLeaveSupport',
+    call: (api) => api.staffLeaveSupport(),
+    method: 'POST',
+    url: '/api/staff/support/leave',
+    sent: {},
+    response: () => json({ active: false }),
+    result: { active: false },
+    error: [403, 'forbidden'],
   },
   {
     name: 'requestImageUpload',

@@ -22,7 +22,9 @@ Quem pode importar o quê está em `.dependency-cruiser.cjs`, conferido no CI. N
 
 ## App da plataforma
 
-`apps/platform` é Quasar puro, sem o kit nem o tema do admin (decisão 156), com sessão própria (`platform`) e só chama `/api/platform/*` e o login. O operador é criado por `npm run platform:operator-add`; não há cadastro pela tela. Em dev, o `dev:seed` cria o `operador@foodflow.test`, com a senha das contas de desenvolvimento. As telas: login, lista com busca, cadastro, e detalhe com edição, suspender e reativar, gerar link do dono e auditoria. O link do dono aparece só na resposta que o criou, na memória da tela: não vai para store, `localStorage` nem log. A sugestão de slug, a mensagem do WhatsApp e o texto da auditoria estão em `apps/platform/src/tenants/`. A situação na lista e o modo suporte ainda não existem.
+`apps/platform` é Quasar puro, sem o kit nem o tema do admin (decisão 156), com sessão própria (`platform`) e só chama `/api/platform/*` e o login. O operador é criado por `npm run platform:operator-add`; não há cadastro pela tela. Em dev, o `dev:seed` cria o `operador@foodflow.test`, com a senha das contas de desenvolvimento. As telas: login, lista com busca, cadastro, e detalhe com edição, suspender e reativar, gerar link do dono e auditoria. O link do dono aparece só na resposta que o criou, na memória da tela: não vai para store, `localStorage` nem log. A sugestão de slug, a mensagem do WhatsApp e o texto da auditoria estão em `apps/platform/src/tenants/`. A situação na lista ainda não existe.
+
+**Suporte.** No detalhe, "Entrar como suporte" cria (ou reativa) a membership `support` da conta do operador no restaurante, com escopo de todas as unidades e as permissões do dono (decisões 149, 152 e 157). Ele entra no admin com a própria senha, numa sessão `admin` comum, e vê a faixa "Modo suporte". Sair, pelo detalhe (`DELETE /platform/tenants/:id/support`) ou pela faixa (`POST /staff/support/leave`, só com o papel `support`), deixa a membership `disabled`, e o acesso cai na requisição seguinte. Entrar e sair gravam `support.enter` e `support.leave` na auditoria, na mesma transação. Conta que já é da equipe recebe `409 already_member`; restaurante suspenso, `409 invalid_status`. O papel `support` não aparece em seletor: `ASSIGNABLE_ROLES` o deixa de fora.
 
 ## Empresas, unidades e contas
 
@@ -71,12 +73,13 @@ Definidos em `packages/contracts/src/authz.ts`, que a API usa para autorizar e o
 | `units.update` | sim | sim | não | não | não |
 | `units.toggle_open` | sim | sim | sim | não | não |
 
-O dono alcança todas as unidades; os demais, só as de `membership_units`. Recurso de outra empresa ou fora do escopo responde `404`; `403` é falta de permissão.
+O papel `support` (só a plataforma o cria) tem as mesmas permissões do dono. O dono e o suporte alcançam todas as unidades; os demais, só as de `membership_units`. Recurso de outra empresa ou fora do escopo responde `404`; `403` é falta de permissão.
 
 ## Sessão e login
 
 - Rotas em `apps/api/src/platform/auth/auth.routes.ts`: entrar, escolher a empresa, consultar a sessão e sair.
 - O token é aleatório e fica só no cookie; o banco guarda o hash dele. A sessão vale 30 dias, sem renovação. A empresa ativa fica na sessão.
+- Login pelo admin de quem só tem vínculo com restaurante suspenso responde `403 tenant_suspended`, sem criar sessão. Com outra membership ativa, entra normal.
 - Senha com scrypt do Node. Conta inexistente gasta o mesmo tempo que senha errada.
 - Limite de tentativas (`apps/api/src/platform/auth/throttle.ts`): 5 em 15 min por e-mail e IP, 30 por hora por e-mail e 50 por hora por IP. A tentativa é cobrada antes de conferir a senha. Não há bloqueio de conta.
 - Escritas em rotas de sessão exigem `Origin` conhecido e corpo JSON (`apps/api/src/platform/http/middlewares/origin-guard.ts`).

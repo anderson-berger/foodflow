@@ -7,7 +7,10 @@ import { route } from '../../platform/http/route.js';
 import {
   createOwnerInvite,
   createTenant,
+  enterSupport,
   getTenant,
+  leaveSupport,
+  leaveSupportFromAdmin,
   listTenants,
   reactivateTenant,
   suspendTenant,
@@ -52,7 +55,13 @@ export function registerPlatformAdminRoutes(app: Hono<AppEnv>): void {
     app,
     { method: 'get', path: '/platform/tenants/:id', platform: true },
     { params: PlatformTenantIdParams },
-    async (c, { params }) => c.json(await getTenant(params.id, envOf(c))),
+    async (c, { params }) =>
+      c.json(
+        await getTenant(params.id, operatorId(c), {
+          env: envOf(c),
+          adminUrl: c.get('config').adminUrl,
+        }),
+      ),
   );
 
   route(
@@ -88,5 +97,32 @@ export function registerPlatformAdminRoutes(app: Hono<AppEnv>): void {
     { method: 'post', path: '/platform/tenants/:id/reactivate', platform: true },
     { params: PlatformTenantIdParams },
     async (c, { params }) => c.json(await reactivateTenant(operatorId(c), params.id, envOf(c))),
+  );
+
+  route(
+    app,
+    { method: 'post', path: '/platform/tenants/:id/support', platform: true },
+    { params: PlatformTenantIdParams },
+    async (c, { params }) =>
+      c.json(await enterSupport(operatorId(c), params.id, c.get('config').adminUrl)),
+  );
+
+  route(
+    app,
+    { method: 'delete', path: '/platform/tenants/:id/support', platform: true },
+    { params: PlatformTenantIdParams },
+    async (c, { params }) =>
+      c.json(await leaveSupport(operatorId(c), params.id, c.get('config').adminUrl)),
+  );
+
+  // Pela faixa do admin. A permissão é só a porta; o serviço confere o papel `support`.
+  route(
+    app,
+    { method: 'post', path: '/staff/support/leave', permission: 'units.read' },
+    {},
+    async (c) => {
+      await leaveSupportFromAdmin(c.get('auth'));
+      return c.json({ active: false });
+    },
   );
 }
