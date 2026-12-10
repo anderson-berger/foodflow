@@ -241,8 +241,9 @@ Tudo vira produto (decisão 162). Até a tarefa 11, o cardápio antigo e o novo 
 | 4 | [`cardapio/api-admin-produtos`](specs/013/cardapio-api-admin-produtos.md) | cardápio | 3 | Sonnet | ✔ | Concluída (PR #173) |
 | 5 | [`cardapio/api-admin-opcoes`](specs/013/cardapio-api-admin-opcoes.md) | cardápio | 4 | Sonnet | ✔ | Em execução |
 | 6 | [`cardapio/api-publica`](specs/013/cardapio-api-publica.md) | cardápio, pedidos | 2 | Sonnet | ✔ | Concluída (PR #172) |
-| 7 | `admin/cardapio-configuracao` | admin | 5 | Sonnet | | Bloqueada |
-| 8 | `admin/cardapio-produtos` | admin | 7 | Sonnet | ✔ | Bloqueada |
+| 7a | [`admin/cardapio-configuracao`](specs/013/admin-cardapio-configuracao.md) | admin | 5 | Sonnet | ✔ | Bloqueada |
+| 7b | `admin/cardapio-adicionais` | admin | 7a | Sonnet | ✔ | Bloqueada |
+| 8 | `admin/cardapio-produtos` | admin | 7a | Sonnet | ✔ | Bloqueada |
 | 9a | [`loja/cardapio-store-core`](specs/013/loja-cardapio-store-core.md) | loja | 6 | Sonnet | ✔ | Liberada |
 | 9b | `loja/cardapio-telas` | loja | 9a | Sonnet | ✔ | Bloqueada |
 | 10 | `cardapio/disponibilidade` | cardápio, admin | 5, 9b | Sonnet | | Bloqueada |
