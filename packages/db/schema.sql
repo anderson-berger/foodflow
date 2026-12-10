@@ -152,6 +152,310 @@ ALTER TABLE ONLY public.membership_units FORCE ROW LEVEL SECURITY;
 
 
 --
+-- Name: menu_categories; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.menu_categories (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    name text NOT NULL,
+    grid_id uuid,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT menu_categories_name_check CHECK (((length(name) >= 1) AND (length(name) <= 40)))
+);
+
+ALTER TABLE ONLY public.menu_categories FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: menu_ingredients; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.menu_ingredients (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    name text NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT menu_ingredients_name_check CHECK (((length(name) >= 1) AND (length(name) <= 40)))
+);
+
+ALTER TABLE ONLY public.menu_ingredients FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: menu_option_group_links; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.menu_option_group_links (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    group_id uuid NOT NULL,
+    category_id uuid,
+    product_id uuid,
+    sort integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT menu_option_group_links_check CHECK ((num_nonnulls(category_id, product_id) = 1))
+);
+
+ALTER TABLE ONLY public.menu_option_group_links FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: menu_option_groups; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.menu_option_groups (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    name text NOT NULL,
+    min_select integer NOT NULL,
+    max_select integer NOT NULL,
+    grid_id uuid,
+    allow_per_part boolean DEFAULT false NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT menu_option_groups_check CHECK ((min_select <= max_select)),
+    CONSTRAINT menu_option_groups_check1 CHECK (((NOT allow_per_part) OR (grid_id IS NOT NULL))),
+    CONSTRAINT menu_option_groups_max_select_check CHECK ((max_select >= 1)),
+    CONSTRAINT menu_option_groups_min_select_check CHECK ((min_select >= 0)),
+    CONSTRAINT menu_option_groups_name_check CHECK (((length(name) >= 1) AND (length(name) <= 40)))
+);
+
+ALTER TABLE ONLY public.menu_option_groups FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: menu_option_item_prices; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.menu_option_item_prices (
+    tenant_id uuid NOT NULL,
+    item_id uuid NOT NULL,
+    size_id uuid NOT NULL,
+    price_cents integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT menu_option_item_prices_price_cents_check CHECK (((price_cents >= 0) AND (price_cents <= 1000000)))
+);
+
+ALTER TABLE ONLY public.menu_option_item_prices FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: menu_option_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.menu_option_items (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    group_id uuid NOT NULL,
+    name text,
+    price_cents integer,
+    variant_id uuid,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    sold_out boolean DEFAULT false NOT NULL,
+    sold_out_until timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT menu_option_items_check CHECK (((name IS NULL) <> (variant_id IS NULL))),
+    CONSTRAINT menu_option_items_check1 CHECK (((variant_id IS NULL) OR (price_cents IS NOT NULL))),
+    CONSTRAINT menu_option_items_check2 CHECK ((sold_out OR (sold_out_until IS NULL))),
+    CONSTRAINT menu_option_items_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
+    CONSTRAINT menu_option_items_price_cents_check CHECK (((price_cents >= 0) AND (price_cents <= 1000000)))
+);
+
+ALTER TABLE ONLY public.menu_option_items FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: menu_product_ingredients; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.menu_product_ingredients (
+    tenant_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    ingredient_id uuid NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+ALTER TABLE ONLY public.menu_product_ingredients FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: menu_product_prices; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.menu_product_prices (
+    tenant_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    size_id uuid NOT NULL,
+    price_cents integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT menu_product_prices_price_cents_check CHECK (((price_cents >= 0) AND (price_cents <= 1000000)))
+);
+
+ALTER TABLE ONLY public.menu_product_prices FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: menu_products; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.menu_products (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    category_id uuid NOT NULL,
+    name text NOT NULL,
+    description text DEFAULT ''::text NOT NULL,
+    color text,
+    photo_key text,
+    tier_id uuid,
+    featured boolean DEFAULT false NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    sold_out boolean DEFAULT false NOT NULL,
+    sold_out_until timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT menu_products_check CHECK ((sold_out OR (sold_out_until IS NULL))),
+    CONSTRAINT menu_products_color_check CHECK ((color ~ '^#[0-9a-f]{6}$'::text)),
+    CONSTRAINT menu_products_description_check CHECK ((length(description) <= 300)),
+    CONSTRAINT menu_products_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
+    CONSTRAINT menu_products_photo_key_check CHECK ((photo_key ~ '^t/[0-9a-f-]{36}/photo/[0-9a-f-]{36}\.(webp|jpg)$'::text))
+);
+
+ALTER TABLE ONLY public.menu_products FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: menu_size_grids; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.menu_size_grids (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    name text NOT NULL,
+    part_label text DEFAULT 'sabor'::text NOT NULL,
+    part_label_plural text DEFAULT 'sabores'::text NOT NULL,
+    pricing_rule text DEFAULT 'highest'::text NOT NULL,
+    fraction_option_pricing text DEFAULT 'full'::text NOT NULL,
+    allow_mixed_categories boolean DEFAULT true NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT menu_size_grids_fraction_option_pricing_check CHECK ((fraction_option_pricing = ANY (ARRAY['full'::text, 'proportional'::text]))),
+    CONSTRAINT menu_size_grids_name_check CHECK (((length(name) >= 1) AND (length(name) <= 40))),
+    CONSTRAINT menu_size_grids_part_label_check CHECK (((length(part_label) >= 1) AND (length(part_label) <= 20))),
+    CONSTRAINT menu_size_grids_part_label_plural_check CHECK (((length(part_label_plural) >= 1) AND (length(part_label_plural) <= 20))),
+    CONSTRAINT menu_size_grids_pricing_rule_check CHECK ((pricing_rule = ANY (ARRAY['highest'::text, 'average'::text])))
+);
+
+ALTER TABLE ONLY public.menu_size_grids FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: menu_sizes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.menu_sizes (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    grid_id uuid NOT NULL,
+    name text NOT NULL,
+    diameter_cm integer,
+    slices integer,
+    max_parts integer DEFAULT 1 NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT false NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT menu_sizes_diameter_cm_check CHECK (((diameter_cm >= 10) AND (diameter_cm <= 80))),
+    CONSTRAINT menu_sizes_max_parts_check CHECK (((max_parts >= 1) AND (max_parts <= 4))),
+    CONSTRAINT menu_sizes_name_check CHECK (((length(name) >= 1) AND (length(name) <= 40))),
+    CONSTRAINT menu_sizes_slices_check CHECK (((slices >= 1) AND (slices <= 24)))
+);
+
+ALTER TABLE ONLY public.menu_sizes FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: menu_tier_prices; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.menu_tier_prices (
+    tenant_id uuid NOT NULL,
+    grid_id uuid NOT NULL,
+    tier_id uuid NOT NULL,
+    size_id uuid NOT NULL,
+    price_cents integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT menu_tier_prices_price_cents_check CHECK (((price_cents >= 0) AND (price_cents <= 1000000)))
+);
+
+ALTER TABLE ONLY public.menu_tier_prices FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: menu_tiers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.menu_tiers (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    grid_id uuid NOT NULL,
+    name text NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT menu_tiers_name_check CHECK (((length(name) >= 1) AND (length(name) <= 40)))
+);
+
+ALTER TABLE ONLY public.menu_tiers FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: menu_variants; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.menu_variants (
+    id uuid NOT NULL,
+    tenant_id uuid NOT NULL,
+    product_id uuid NOT NULL,
+    name text NOT NULL,
+    price_cents integer NOT NULL,
+    sort integer DEFAULT 0 NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    sold_out boolean DEFAULT false NOT NULL,
+    sold_out_until timestamp with time zone,
+    version integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT menu_variants_check CHECK ((sold_out OR (sold_out_until IS NULL))),
+    CONSTRAINT menu_variants_name_check CHECK (((length(name) >= 1) AND (length(name) <= 40))),
+    CONSTRAINT menu_variants_price_cents_check CHECK (((price_cents >= 0) AND (price_cents <= 1000000)))
+);
+
+ALTER TABLE ONLY public.menu_variants FORCE ROW LEVEL SECURITY;
+
+
+--
 -- Name: option_groups; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -236,13 +540,13 @@ CREATE TABLE public.order_items (
     quote jsonb NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT order_items_input_check CHECK ((jsonb_typeof(input) = 'object'::text)),
-    CONSTRAINT order_items_kind_check CHECK ((kind = ANY (ARRAY['pizza'::text, 'product'::text]))),
+    CONSTRAINT order_items_kind_check CHECK ((kind = ANY (ARRAY['pizza'::text, 'product'::text, 'item'::text]))),
     CONSTRAINT order_items_name_check CHECK (((length(name) >= 1) AND (length(name) <= 300))),
     CONSTRAINT order_items_notes_check CHECK ((length(notes) <= 140)),
     CONSTRAINT order_items_position_check CHECK ((("position" >= 0) AND ("position" <= 29))),
     CONSTRAINT order_items_quantity_check CHECK (((quantity >= 1) AND (quantity <= 50))),
     CONSTRAINT order_items_quote_check CHECK ((jsonb_typeof(quote) = 'object'::text)),
-    CONSTRAINT order_items_size_check CHECK (((kind = 'pizza'::text) = (size_name IS NOT NULL))),
+    CONSTRAINT order_items_size_check CHECK ((((kind = 'pizza'::text) AND (size_name IS NOT NULL)) OR ((kind = 'product'::text) AND (size_name IS NULL)) OR (kind = 'item'::text))),
     CONSTRAINT order_items_size_name_check CHECK (((length(size_name) >= 1) AND (length(size_name) <= 80))),
     CONSTRAINT order_items_total_cents_check CHECK ((total_cents >= 0)),
     CONSTRAINT order_items_total_check CHECK ((total_cents = (unit_price_cents * quantity))),
@@ -933,6 +1237,230 @@ ALTER TABLE ONLY public.membership_units
 
 
 --
+-- Name: menu_categories menu_categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_categories
+    ADD CONSTRAINT menu_categories_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: menu_categories menu_categories_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_categories
+    ADD CONSTRAINT menu_categories_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: menu_ingredients menu_ingredients_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_ingredients
+    ADD CONSTRAINT menu_ingredients_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: menu_ingredients menu_ingredients_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_ingredients
+    ADD CONSTRAINT menu_ingredients_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: menu_option_group_links menu_option_group_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_group_links
+    ADD CONSTRAINT menu_option_group_links_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: menu_option_group_links menu_option_group_links_tenant_id_group_id_category_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_group_links
+    ADD CONSTRAINT menu_option_group_links_tenant_id_group_id_category_id_key UNIQUE (tenant_id, group_id, category_id);
+
+
+--
+-- Name: menu_option_group_links menu_option_group_links_tenant_id_group_id_product_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_group_links
+    ADD CONSTRAINT menu_option_group_links_tenant_id_group_id_product_id_key UNIQUE (tenant_id, group_id, product_id);
+
+
+--
+-- Name: menu_option_group_links menu_option_group_links_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_group_links
+    ADD CONSTRAINT menu_option_group_links_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: menu_option_groups menu_option_groups_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_groups
+    ADD CONSTRAINT menu_option_groups_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: menu_option_groups menu_option_groups_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_groups
+    ADD CONSTRAINT menu_option_groups_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: menu_option_item_prices menu_option_item_prices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_item_prices
+    ADD CONSTRAINT menu_option_item_prices_pkey PRIMARY KEY (tenant_id, item_id, size_id);
+
+
+--
+-- Name: menu_option_items menu_option_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_items
+    ADD CONSTRAINT menu_option_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: menu_option_items menu_option_items_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_items
+    ADD CONSTRAINT menu_option_items_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: menu_product_ingredients menu_product_ingredients_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_product_ingredients
+    ADD CONSTRAINT menu_product_ingredients_pkey PRIMARY KEY (tenant_id, product_id, ingredient_id);
+
+
+--
+-- Name: menu_product_prices menu_product_prices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_product_prices
+    ADD CONSTRAINT menu_product_prices_pkey PRIMARY KEY (tenant_id, product_id, size_id);
+
+
+--
+-- Name: menu_products menu_products_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_products
+    ADD CONSTRAINT menu_products_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: menu_products menu_products_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_products
+    ADD CONSTRAINT menu_products_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: menu_size_grids menu_size_grids_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_size_grids
+    ADD CONSTRAINT menu_size_grids_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: menu_size_grids menu_size_grids_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_size_grids
+    ADD CONSTRAINT menu_size_grids_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: menu_sizes menu_sizes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_sizes
+    ADD CONSTRAINT menu_sizes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: menu_sizes menu_sizes_tenant_id_grid_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_sizes
+    ADD CONSTRAINT menu_sizes_tenant_id_grid_id_id_key UNIQUE (tenant_id, grid_id, id);
+
+
+--
+-- Name: menu_sizes menu_sizes_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_sizes
+    ADD CONSTRAINT menu_sizes_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: menu_tier_prices menu_tier_prices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_tier_prices
+    ADD CONSTRAINT menu_tier_prices_pkey PRIMARY KEY (tenant_id, tier_id, size_id);
+
+
+--
+-- Name: menu_tiers menu_tiers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_tiers
+    ADD CONSTRAINT menu_tiers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: menu_tiers menu_tiers_tenant_id_grid_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_tiers
+    ADD CONSTRAINT menu_tiers_tenant_id_grid_id_id_key UNIQUE (tenant_id, grid_id, id);
+
+
+--
+-- Name: menu_tiers menu_tiers_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_tiers
+    ADD CONSTRAINT menu_tiers_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: menu_variants menu_variants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_variants
+    ADD CONSTRAINT menu_variants_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: menu_variants menu_variants_tenant_id_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_variants
+    ADD CONSTRAINT menu_variants_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
 -- Name: option_groups option_groups_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1378,6 +1906,83 @@ CREATE UNIQUE INDEX coupons_featured_key ON public.coupons USING btree (tenant_i
 
 
 --
+-- Name: menu_option_group_links_category_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX menu_option_group_links_category_idx ON public.menu_option_group_links USING btree (tenant_id, category_id);
+
+
+--
+-- Name: menu_option_group_links_product_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX menu_option_group_links_product_idx ON public.menu_option_group_links USING btree (tenant_id, product_id);
+
+
+--
+-- Name: menu_option_item_prices_size_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX menu_option_item_prices_size_idx ON public.menu_option_item_prices USING btree (tenant_id, size_id);
+
+
+--
+-- Name: menu_option_items_group_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX menu_option_items_group_idx ON public.menu_option_items USING btree (tenant_id, group_id);
+
+
+--
+-- Name: menu_option_items_variant_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX menu_option_items_variant_idx ON public.menu_option_items USING btree (tenant_id, variant_id);
+
+
+--
+-- Name: menu_product_ingredients_ingredient_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX menu_product_ingredients_ingredient_idx ON public.menu_product_ingredients USING btree (tenant_id, ingredient_id);
+
+
+--
+-- Name: menu_product_prices_size_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX menu_product_prices_size_idx ON public.menu_product_prices USING btree (tenant_id, size_id);
+
+
+--
+-- Name: menu_products_category_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX menu_products_category_idx ON public.menu_products USING btree (tenant_id, category_id);
+
+
+--
+-- Name: menu_products_tier_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX menu_products_tier_idx ON public.menu_products USING btree (tenant_id, tier_id);
+
+
+--
+-- Name: menu_tier_prices_size_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX menu_tier_prices_size_idx ON public.menu_tier_prices USING btree (tenant_id, size_id);
+
+
+--
+-- Name: menu_variants_product_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX menu_variants_product_idx ON public.menu_variants USING btree (tenant_id, product_id);
+
+
+--
 -- Name: option_item_prices_size_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1535,6 +2140,278 @@ ALTER TABLE ONLY public.membership_units
 
 ALTER TABLE ONLY public.membership_units
     ADD CONSTRAINT membership_units_tenant_id_unit_id_fkey FOREIGN KEY (tenant_id, unit_id) REFERENCES public.units(tenant_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: menu_categories menu_categories_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_categories
+    ADD CONSTRAINT menu_categories_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: menu_categories menu_categories_tenant_id_grid_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_categories
+    ADD CONSTRAINT menu_categories_tenant_id_grid_id_fkey FOREIGN KEY (tenant_id, grid_id) REFERENCES public.menu_size_grids(tenant_id, id);
+
+
+--
+-- Name: menu_ingredients menu_ingredients_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_ingredients
+    ADD CONSTRAINT menu_ingredients_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: menu_option_group_links menu_option_group_links_tenant_id_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_group_links
+    ADD CONSTRAINT menu_option_group_links_tenant_id_category_id_fkey FOREIGN KEY (tenant_id, category_id) REFERENCES public.menu_categories(tenant_id, id);
+
+
+--
+-- Name: menu_option_group_links menu_option_group_links_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_group_links
+    ADD CONSTRAINT menu_option_group_links_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: menu_option_group_links menu_option_group_links_tenant_id_group_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_group_links
+    ADD CONSTRAINT menu_option_group_links_tenant_id_group_id_fkey FOREIGN KEY (tenant_id, group_id) REFERENCES public.menu_option_groups(tenant_id, id);
+
+
+--
+-- Name: menu_option_group_links menu_option_group_links_tenant_id_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_group_links
+    ADD CONSTRAINT menu_option_group_links_tenant_id_product_id_fkey FOREIGN KEY (tenant_id, product_id) REFERENCES public.menu_products(tenant_id, id);
+
+
+--
+-- Name: menu_option_groups menu_option_groups_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_groups
+    ADD CONSTRAINT menu_option_groups_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: menu_option_groups menu_option_groups_tenant_id_grid_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_groups
+    ADD CONSTRAINT menu_option_groups_tenant_id_grid_id_fkey FOREIGN KEY (tenant_id, grid_id) REFERENCES public.menu_size_grids(tenant_id, id);
+
+
+--
+-- Name: menu_option_item_prices menu_option_item_prices_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_item_prices
+    ADD CONSTRAINT menu_option_item_prices_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: menu_option_item_prices menu_option_item_prices_tenant_id_item_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_item_prices
+    ADD CONSTRAINT menu_option_item_prices_tenant_id_item_id_fkey FOREIGN KEY (tenant_id, item_id) REFERENCES public.menu_option_items(tenant_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: menu_option_item_prices menu_option_item_prices_tenant_id_size_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_item_prices
+    ADD CONSTRAINT menu_option_item_prices_tenant_id_size_id_fkey FOREIGN KEY (tenant_id, size_id) REFERENCES public.menu_sizes(tenant_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: menu_option_items menu_option_items_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_items
+    ADD CONSTRAINT menu_option_items_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: menu_option_items menu_option_items_tenant_id_group_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_items
+    ADD CONSTRAINT menu_option_items_tenant_id_group_id_fkey FOREIGN KEY (tenant_id, group_id) REFERENCES public.menu_option_groups(tenant_id, id);
+
+
+--
+-- Name: menu_option_items menu_option_items_tenant_id_variant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_option_items
+    ADD CONSTRAINT menu_option_items_tenant_id_variant_id_fkey FOREIGN KEY (tenant_id, variant_id) REFERENCES public.menu_variants(tenant_id, id);
+
+
+--
+-- Name: menu_product_ingredients menu_product_ingredients_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_product_ingredients
+    ADD CONSTRAINT menu_product_ingredients_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: menu_product_ingredients menu_product_ingredients_tenant_id_ingredient_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_product_ingredients
+    ADD CONSTRAINT menu_product_ingredients_tenant_id_ingredient_id_fkey FOREIGN KEY (tenant_id, ingredient_id) REFERENCES public.menu_ingredients(tenant_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: menu_product_ingredients menu_product_ingredients_tenant_id_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_product_ingredients
+    ADD CONSTRAINT menu_product_ingredients_tenant_id_product_id_fkey FOREIGN KEY (tenant_id, product_id) REFERENCES public.menu_products(tenant_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: menu_product_prices menu_product_prices_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_product_prices
+    ADD CONSTRAINT menu_product_prices_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: menu_product_prices menu_product_prices_tenant_id_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_product_prices
+    ADD CONSTRAINT menu_product_prices_tenant_id_product_id_fkey FOREIGN KEY (tenant_id, product_id) REFERENCES public.menu_products(tenant_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: menu_product_prices menu_product_prices_tenant_id_size_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_product_prices
+    ADD CONSTRAINT menu_product_prices_tenant_id_size_id_fkey FOREIGN KEY (tenant_id, size_id) REFERENCES public.menu_sizes(tenant_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: menu_products menu_products_tenant_id_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_products
+    ADD CONSTRAINT menu_products_tenant_id_category_id_fkey FOREIGN KEY (tenant_id, category_id) REFERENCES public.menu_categories(tenant_id, id);
+
+
+--
+-- Name: menu_products menu_products_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_products
+    ADD CONSTRAINT menu_products_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: menu_products menu_products_tenant_id_tier_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_products
+    ADD CONSTRAINT menu_products_tenant_id_tier_id_fkey FOREIGN KEY (tenant_id, tier_id) REFERENCES public.menu_tiers(tenant_id, id);
+
+
+--
+-- Name: menu_size_grids menu_size_grids_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_size_grids
+    ADD CONSTRAINT menu_size_grids_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: menu_sizes menu_sizes_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_sizes
+    ADD CONSTRAINT menu_sizes_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: menu_sizes menu_sizes_tenant_id_grid_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_sizes
+    ADD CONSTRAINT menu_sizes_tenant_id_grid_id_fkey FOREIGN KEY (tenant_id, grid_id) REFERENCES public.menu_size_grids(tenant_id, id);
+
+
+--
+-- Name: menu_tier_prices menu_tier_prices_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_tier_prices
+    ADD CONSTRAINT menu_tier_prices_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: menu_tier_prices menu_tier_prices_tenant_id_grid_id_size_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_tier_prices
+    ADD CONSTRAINT menu_tier_prices_tenant_id_grid_id_size_id_fkey FOREIGN KEY (tenant_id, grid_id, size_id) REFERENCES public.menu_sizes(tenant_id, grid_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: menu_tier_prices menu_tier_prices_tenant_id_grid_id_tier_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_tier_prices
+    ADD CONSTRAINT menu_tier_prices_tenant_id_grid_id_tier_id_fkey FOREIGN KEY (tenant_id, grid_id, tier_id) REFERENCES public.menu_tiers(tenant_id, grid_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: menu_tiers menu_tiers_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_tiers
+    ADD CONSTRAINT menu_tiers_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: menu_tiers menu_tiers_tenant_id_grid_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_tiers
+    ADD CONSTRAINT menu_tiers_tenant_id_grid_id_fkey FOREIGN KEY (tenant_id, grid_id) REFERENCES public.menu_size_grids(tenant_id, id);
+
+
+--
+-- Name: menu_variants menu_variants_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_variants
+    ADD CONSTRAINT menu_variants_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
+
+
+--
+-- Name: menu_variants menu_variants_tenant_id_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.menu_variants
+    ADD CONSTRAINT menu_variants_tenant_id_product_id_fkey FOREIGN KEY (tenant_id, product_id) REFERENCES public.menu_products(tenant_id, id);
 
 
 --
@@ -1884,6 +2761,90 @@ ALTER TABLE public.coupons ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.membership_units ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: menu_categories; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.menu_categories ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: menu_ingredients; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.menu_ingredients ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: menu_option_group_links; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.menu_option_group_links ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: menu_option_groups; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.menu_option_groups ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: menu_option_item_prices; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.menu_option_item_prices ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: menu_option_items; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.menu_option_items ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: menu_product_ingredients; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.menu_product_ingredients ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: menu_product_prices; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.menu_product_prices ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: menu_products; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.menu_products ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: menu_size_grids; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.menu_size_grids ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: menu_sizes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.menu_sizes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: menu_tier_prices; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.menu_tier_prices ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: menu_tiers; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.menu_tiers ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: menu_variants; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.menu_variants ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: option_groups; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -2011,6 +2972,104 @@ CREATE POLICY tenant_isolation ON public.coupons USING ((tenant_id = public.app_
 --
 
 CREATE POLICY tenant_isolation ON public.membership_units USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: menu_categories tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.menu_categories USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: menu_ingredients tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.menu_ingredients USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: menu_option_group_links tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.menu_option_group_links USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: menu_option_groups tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.menu_option_groups USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: menu_option_item_prices tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.menu_option_item_prices USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: menu_option_items tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.menu_option_items USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: menu_product_ingredients tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.menu_product_ingredients USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: menu_product_prices tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.menu_product_prices USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: menu_products tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.menu_products USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: menu_size_grids tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.menu_size_grids USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: menu_sizes tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.menu_sizes USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: menu_tier_prices tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.menu_tier_prices USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: menu_tiers tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.menu_tiers USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
+
+
+--
+-- Name: menu_variants tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.menu_variants USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
 
 
 --
@@ -2230,4 +3289,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20261231000001'),
     ('20270101000001'),
     ('20270102000001'),
-    ('20270103000001');
+    ('20270103000001'),
+    ('20270104000001');
