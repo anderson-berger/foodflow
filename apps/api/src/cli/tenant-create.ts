@@ -64,7 +64,8 @@ export async function createTenantFromCli(input: NewTenant): Promise<CreatedTena
     );
     return {
       tenantId: created.tenant.id,
-      host: new URL(created.tenant.storeUrl).host,
+      // O host gravado não tem porta; em local, o storeUrl tem.
+      host: new URL(created.tenant.storeUrl).hostname,
       accountId: created.ownerAccountId,
       membershipId: created.membershipId,
       reusedAccount: created.reusedAccount,
