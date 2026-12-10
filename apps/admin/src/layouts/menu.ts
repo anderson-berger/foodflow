@@ -22,7 +22,26 @@ export interface MenuGroup {
 export const MENU: MenuGroup[] = [
   { label: 'Início', icon: 'home', to: '/inicio' },
   { label: 'Pedidos', icon: 'receipt_long', to: '/pedidos', permission: 'orders.read' },
-  { label: 'Cardápio', icon: 'local_pizza', to: '/cardapio', permission: 'catalog.read' },
+  {
+    label: 'Cardápio',
+    icon: 'local_pizza',
+    prefix: '/cardapio',
+    children: [
+      { label: 'Pizzas', icon: 'local_pizza', to: '/cardapio/pizzas', permission: 'catalog.read' },
+      {
+        label: 'Produtos',
+        icon: 'lunch_dining',
+        to: '/cardapio/produtos',
+        permission: 'catalog.read',
+      },
+      {
+        label: 'Disponibilidade hoje',
+        icon: 'event_available',
+        to: '/cardapio/disponibilidade',
+        permission: 'catalog.read',
+      },
+    ],
+  },
   { label: 'Promoções', icon: 'sell', to: '/cupons', permission: 'coupons.manage' },
   {
     label: 'Loja',

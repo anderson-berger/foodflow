@@ -65,7 +65,12 @@ test('V10: logo e foto enviados no admin aparecem na loja', async ({ page, brows
   });
 
   await test.step('envia a foto do Pudim em Produtos', async () => {
-    await page.getByRole('link', { name: 'Cardápio' }).click();
+    await page
+      .locator('.main-group')
+      .filter({ hasText: 'Cardápio' })
+      .locator('.q-item')
+      .first()
+      .click();
     await page.getByRole('link', { name: 'Produtos', exact: true }).click();
     await page.getByRole('button', { name: /^Pudim/ }).click();
     const dialog = page.getByRole('dialog');
