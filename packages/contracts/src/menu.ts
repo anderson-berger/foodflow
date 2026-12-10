@@ -133,6 +133,7 @@ export type MenuItemInput = z.infer<typeof MenuItemInput>;
 export const MenuQuote = z.object({
   kind: z.enum(['sized', 'variant']),
   productId: z.uuid().nullable(), // variant: o produto; sized: null
+  productName: z.string().nullable(), // variant: o nome do produto; sized: null
   sizeId: z.uuid().nullable(),
   variantId: z.uuid().nullable(),
   label: z.string().nullable(), // "Grande", "2 L"; null na variação única

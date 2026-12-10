@@ -1,5 +1,5 @@
 // Linhas do banco para o StaffOrder (spec 006, seção 8). Sem o corte do PublicOrder.
-import type { PizzaQuote, ProductQuote, StaffOrder } from '@foodflow/contracts';
+import type { MenuQuote, PizzaQuote, ProductQuote, StaffOrder } from '@foodflow/contracts';
 import type { StaffOrderItemRow, StaffOrderRow } from './orders.staff.repository.js';
 
 type Item = StaffOrder['items'][number];
@@ -13,6 +13,9 @@ function toItem(row: StaffOrderItemRow): Item {
     totalCents: row.totalCents,
     notes: row.notes,
   };
+  if (row.kind === 'item') {
+    return { ...common, kind: 'item', sizeName: row.sizeName, quote: row.quote as MenuQuote };
+  }
   return row.kind === 'pizza'
     ? { ...common, kind: 'pizza', sizeName: row.sizeName ?? '', quote: row.quote as PizzaQuote }
     : { ...common, kind: 'product', sizeName: null, quote: row.quote as ProductQuote };

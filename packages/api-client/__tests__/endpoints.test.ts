@@ -1,5 +1,8 @@
 // Cada função: um sucesso e um erro, com fetch falso.
 import type {
+  MenuItemInput,
+  MenuQuote,
+  PublicMenu,
   Appearance,
   StaffCoupon,
   StaffCouponList,
@@ -233,6 +236,30 @@ const productQuote: ProductQuote = {
   totalCents: 3500,
   summary: 'X-Bacon + Ovo',
 };
+const menuItem: MenuItemInput = {
+  kind: 'variant',
+  productId: ID,
+  variantId: ID,
+  options: [],
+  quantity: 1,
+};
+const menuQuote: MenuQuote = {
+  kind: 'variant',
+  productId: ID,
+  productName: 'Coca-Cola',
+  sizeId: null,
+  variantId: ID,
+  label: null,
+  pricingRule: null,
+  parts: [],
+  options: [],
+  baseCents: 1200,
+  optionsCents: 0,
+  unitPriceCents: 1200,
+  totalCents: 1200,
+  summary: 'Pudim',
+};
+const publicMenu: PublicMenu = { grids: [], categories: [], optionGroups: [] };
 const publicProductCatalog: PublicProductCatalog = {
   categories: [
     {
@@ -763,6 +790,25 @@ const ENDPOINTS: Endpoint[] = [
     response: () => json(publicProductCatalog),
     result: publicProductCatalog,
     error: [404, 'not_found'],
+  },
+  {
+    name: 'getMenu',
+    call: (api) => api.getMenu('forno-alto.loja.localhost'),
+    method: 'GET',
+    url: '/api/public/stores/by-host/forno-alto.loja.localhost/menu',
+    response: () => json(publicMenu),
+    result: publicMenu,
+    error: [404, 'not_found'],
+  },
+  {
+    name: 'quoteMenuItem',
+    call: (api) => api.quoteMenuItem('forno-alto.loja.localhost', menuItem),
+    method: 'POST',
+    url: '/api/public/stores/by-host/forno-alto.loja.localhost/menu/quote',
+    sent: menuItem,
+    response: () => json(menuQuote),
+    result: menuQuote,
+    error: [422, 'variant_sold_out'],
   },
   {
     name: 'quoteProduct',
@@ -1599,6 +1645,8 @@ describe('endpoints', () => {
     ['quotePizza', (api, host) => api.quotePizza(host, pizzaItem)],
     ['getProductCatalog', (api, host) => api.getProductCatalog(host)],
     ['quoteProduct', (api, host) => api.quoteProduct(host, productItem)],
+    ['getMenu', (api, host) => api.getMenu(host)],
+    ['quoteMenuItem', (api, host) => api.quoteMenuItem(host, menuItem)],
     ['placeOrder', (api, host) => api.placeOrder(host, placeOrderInput)],
     ['checkCoupon', (api, host) => api.checkCoupon(host, checkCouponInput)],
     ['getPublicOrder', (api, host) => api.getPublicOrder(host, 'A'.repeat(43))],

@@ -5,12 +5,14 @@ import {
   TrackingToken,
   type ErrorCode,
   type ErrorDetail,
+  type MenuQuote,
   type PizzaQuote,
   type PlaceOrderInput,
   type PlaceOrderResult,
   type ProductQuote,
   type PublicOrder,
 } from '@foodflow/contracts';
+import { quoteItem } from '@foodflow/menu-pricing';
 import { pixPayload } from '@foodflow/pix';
 import { quotePizza } from '@foodflow/pizza-pricing';
 import { quoteProduct } from '@foodflow/product-pricing';
@@ -24,6 +26,7 @@ import { resolvePublicTenant } from '../../platform/http/public-tenant.js';
 import { newId } from '../../platform/ids.js';
 import { outbox } from '../../platform/outbox/append.js';
 import { applyCoupon } from '../coupons/index.js';
+import { loadPublicMenu } from '../menu/index.js';
 import { loadPublicPizzaCatalog } from '../pizza-catalog/index.js';
 import { loadPublicProductCatalog } from '../product-catalog/index.js';
 import { orderingConditions, type OrderingConditions } from '../units/index.js';
@@ -104,17 +107,24 @@ async function priceItems(
     loadPublicPizzaCatalog(tx),
     loadPublicProductCatalog(tx),
   ]);
+  // O cardápio novo só é lido se o pedido tem item novo.
+  const menu = items.some((item) => item.kind === 'item') ? await loadPublicMenu(tx) : null;
   return items.map((item, index) => {
     const fail = (code: ErrorCode, details?: Record<string, unknown>): never => {
       throw new AppError(code, [{ path: `items.${index}`, issue: code }, ...detailsOf(details)]);
     };
-    let quote: PizzaQuote | ProductQuote;
+    let quote: PizzaQuote | ProductQuote | MenuQuote;
     let sizeName: string | null = null;
     if (item.kind === 'pizza') {
       const result = quotePizza(pizzas, item.input);
       if (!result.ok) return fail(result.error, result.details);
       quote = result.quote;
       sizeName = pizzas.sizes.find((size) => size.id === item.input.sizeId)?.name ?? null;
+    } else if (item.kind === 'item') {
+      const result = quoteItem(menu!, item.input);
+      if (!result.ok) return fail(result.error, result.details);
+      quote = result.quote;
+      sizeName = result.quote.label;
     } else {
       const result = quoteProduct(products, item.input);
       if (!result.ok) return fail(result.error, result.details);
