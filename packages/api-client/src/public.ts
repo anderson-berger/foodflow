@@ -2,15 +2,18 @@
 import type { z } from 'zod';
 import {
   CheckCouponInput,
+  MenuQuote,
   PizzaQuote,
   PlaceOrderInput,
   PlaceOrderResult,
   ProductQuote,
   PublicCoupon,
+  PublicMenu,
   PublicOrder,
   PublicPizzaCatalog,
   PublicProductCatalog,
   PublicStore,
+  type MenuItemInput,
   type PizzaItemInput,
   type ProductItemInput,
 } from '@foodflow/contracts';
@@ -34,6 +37,11 @@ export function publicApi(request: Request) {
 
     quoteProduct: (host: string, input: ProductItemInput) =>
       request(`${storePath(host)}/products/quote`, ProductQuote, { method: 'POST', body: input }),
+
+    getMenu: (host: string) => request(`${storePath(host)}/menu`, PublicMenu),
+
+    quoteMenuItem: (host: string, input: MenuItemInput) =>
+      request(`${storePath(host)}/menu/quote`, MenuQuote, { method: 'POST', body: input }),
 
     /** 201 e 200 (repetição pela idempotência) têm o mesmo corpo. */
     placeOrder: (host: string, input: z.input<typeof PlaceOrderInput>) =>

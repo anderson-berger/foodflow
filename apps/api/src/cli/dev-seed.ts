@@ -9,6 +9,7 @@
 // Os dois recebem o cardápio de demonstração (spec 001, 7.1), os produtos (spec 004, 12)
 // e o funcionamento da unidade (spec 005, 12).
 // O nonna-verde cobra a média das frações; o forno-alto usa os padrões.
+import { DEMO_MENU_SEED, seedMenu } from '../modules/menu/index.js';
 import { DEMO_PIZZA_SEED, seedPizzaCatalog } from '../modules/pizza-catalog/index.js';
 import { DEMO_PRODUCT_SEED, seedProductCatalog } from '../modules/product-catalog/index.js';
 import { DEMO_OPERATION, seedUnitOperation } from '../modules/units/index.js';
@@ -117,6 +118,7 @@ async function seedTenant(
   await withTenant({ tenantId, accountId: null }, async (tx) => {
     await seedPizzaCatalog(tx, seed.pizza);
     await seedProductCatalog(tx, seed.products);
+    await seedMenu(tx, DEMO_MENU_SEED);
     await seedUnitOperation(tx, unitId, seed.operation);
   });
 }
@@ -129,6 +131,7 @@ async function seedMissing(): Promise<boolean> {
     if (!tenant) continue;
     const seeded = await withTenant({ tenantId: tenant.id, accountId: null }, async (tx) => {
       const products = await seedProductCatalog(tx, seed.products);
+      const menu = await seedMenu(tx, DEMO_MENU_SEED);
       const unit = await tx
         .selectFrom('units')
         .select('id')
@@ -137,7 +140,7 @@ async function seedMissing(): Promise<boolean> {
         .orderBy('id')
         .executeTakeFirst();
       const operation = unit ? await seedUnitOperation(tx, unit.id, seed.operation) : false;
-      return products || operation;
+      return products || menu || operation;
     });
     wrote ||= seeded;
   }
