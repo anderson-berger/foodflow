@@ -81,7 +81,7 @@ async function submit() {
   </EmptyState>
   <FfCard v-else flush title="Categorias">
     <template v-if="canManage" #actions>
-      <FfButton icon="add" label="Nova categoria" @click="openDialog()" />
+      <FfButton icon="add" collapse label="Nova categoria" @click="openDialog()" />
     </template>
     <FfListRow
       v-for="(category, index) in categories"

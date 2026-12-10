@@ -89,7 +89,7 @@ async function submit() {
     class="sizes__card"
   >
     <template v-if="canManage" #actions>
-      <FfButton icon="add" label="Novo tamanho" @click="openDialog()" />
+      <FfButton icon="add" collapse label="Novo tamanho" @click="openDialog()" />
     </template>
     <FfTable :columns="columns" label="Tamanhos">
       <tr
