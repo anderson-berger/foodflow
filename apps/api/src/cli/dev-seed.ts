@@ -4,6 +4,7 @@
 // forno-alto   dono@, gerente@, atendente@ (só a Matriz), cozinha@, entregador@forno-alto.test
 // nonna-verde  dono@nonna-verde.test
 // nos dois     socio@foodflow.test (gerente)
+// plataforma   operador@foodflow.test (operador, entra em http://127.0.0.1:9100)
 //
 // Os dois recebem o cardápio de demonstração (spec 001, 7.1), os produtos (spec 004, 12)
 // e o funcionamento da unidade (spec 005, 12).
@@ -20,6 +21,7 @@ import { tenantsRepo } from '../platform/db/global-repos/tenants.repo.js';
 import { withTenant } from '../platform/db/with-tenant.js';
 import { newId } from '../platform/ids.js';
 import type { CliEnv } from './env.js';
+import { addOperator } from './platform-operator.js';
 import { runIfMain } from './run.js';
 
 export const DEV_PASSWORD = 'foodflow-dev-123';
@@ -31,6 +33,8 @@ interface Member {
   name: string;
   role: StaffRole;
 }
+
+export const DEV_OPERATOR = { email: 'operador@foodflow.test', name: 'Operadora' };
 
 const SHARED: Member = { email: 'socio@foodflow.test', name: 'Sócio', role: 'manager' };
 
@@ -140,9 +144,18 @@ async function seedMissing(): Promise<boolean> {
   return wrote;
 }
 
+/** O operador da plataforma em dev. Devolve true se gravou alguma coisa. */
+async function seedOperator(): Promise<boolean> {
+  const added = await addOperator({
+    ...DEV_OPERATOR,
+    password: () => Promise.resolve(DEV_PASSWORD),
+  });
+  return !added.alreadyActive;
+}
+
 export type DevSeedResult = 'created' | 'missing' | 'nothing';
 
-/** Se o forno-alto já existir, só grava o que falta (produtos e funcionamento). */
+/** Se o forno-alto já existir, só grava o que falta (produtos, funcionamento e operador). */
 export async function runDevSeed(
   env: Pick<CliEnv, 'appEnv' | 'storeBaseDomain'>,
 ): Promise<DevSeedResult> {
@@ -150,9 +163,12 @@ export async function runDevSeed(
     throw new Error(`O dev:seed só roda com APP_ENV local ou test (atual: ${env.appEnv}).`);
   }
   if (await tenantsRepo.findBySlug('forno-alto')) {
-    return (await seedMissing()) ? 'missing' : 'nothing';
+    const missing = await seedMissing();
+    const operator = await seedOperator();
+    return missing || operator ? 'missing' : 'nothing';
   }
   for (const seed of TENANTS) await seedTenant(seed, env);
+  await seedOperator();
   return 'created';
 }
 

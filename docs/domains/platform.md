@@ -22,7 +22,7 @@ Quem pode importar o quê está em `.dependency-cruiser.cjs`, conferido no CI. N
 
 ## App da plataforma
 
-`apps/platform` é Quasar puro, sem o kit nem o tema do admin (decisão 156), com sessão própria (`platform`) e só chama `/api/platform/*` e o login. O operador é criado por `npm run platform:operator-add`; não há cadastro pela tela. As telas: login, lista com busca, cadastro, e detalhe com edição, suspender e reativar, gerar link do dono e auditoria. O link do dono aparece só na resposta que o criou, na memória da tela: não vai para store, `localStorage` nem log. A sugestão de slug, a mensagem do WhatsApp e o texto da auditoria estão em `apps/platform/src/tenants/`. A situação na lista e o modo suporte ainda não existem.
+`apps/platform` é Quasar puro, sem o kit nem o tema do admin (decisão 156), com sessão própria (`platform`) e só chama `/api/platform/*` e o login. O operador é criado por `npm run platform:operator-add`; não há cadastro pela tela. Em dev, o `dev:seed` cria o `operador@foodflow.test`, com a senha das contas de desenvolvimento. As telas: login, lista com busca, cadastro, e detalhe com edição, suspender e reativar, gerar link do dono e auditoria. O link do dono aparece só na resposta que o criou, na memória da tela: não vai para store, `localStorage` nem log. A sugestão de slug, a mensagem do WhatsApp e o texto da auditoria estão em `apps/platform/src/tenants/`. A situação na lista e o modo suporte ainda não existem.
 
 ## Empresas, unidades e contas
 
