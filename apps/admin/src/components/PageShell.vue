@@ -1,13 +1,12 @@
 <script setup lang="ts">
 // A coluna de toda tela do admin: à esquerda, com a largura e o respiro de
-// `--ff-col-max` e `--ff-col-pad` (app.css), que a moldura do Cardápio também usa.
+// `--ff-col-max` e `--ff-col-pad` (app.css).
 // `narrow` serve aos formulários. `full` solta a largura, para o painel de pedidos.
-// `framed`: a tela vive sob uma moldura com título, que já pagou o respiro de cima.
-defineProps<{ narrow?: boolean; full?: boolean; framed?: boolean }>();
+defineProps<{ narrow?: boolean; full?: boolean }>();
 </script>
 
 <template>
-  <q-page class="page-shell" :class="{ 'page-shell--framed': framed }">
+  <q-page class="page-shell">
     <div
       class="page-shell__content"
       :class="{ 'page-shell__content--narrow': narrow, 'page-shell__content--full': full }"
@@ -20,10 +19,6 @@ defineProps<{ narrow?: boolean; full?: boolean; framed?: boolean }>();
 <style scoped>
 .page-shell {
   padding: 32px var(--ff-col-pad);
-}
-
-.page-shell--framed {
-  padding-top: 8px;
 }
 
 .page-shell__content {

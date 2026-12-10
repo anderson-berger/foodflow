@@ -9,6 +9,7 @@ import { useProductCatalog } from '../useProductCatalog';
 import FfButton from '../../../components/ui/FfButton.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfTabs, { type FfTab } from '../../../components/ui/FfTabs.vue';
+import PageHeader from '../../../components/PageHeader.vue';
 import PageShell from '../../../components/PageShell.vue';
 
 const state = useProductCatalog();
@@ -39,7 +40,12 @@ onMounted(load);
 </script>
 
 <template>
-  <PageShell framed>
+  <PageShell>
+    <PageHeader
+      eyebrow="Cardápio"
+      title="Produtos"
+      description="Mudanças aparecem na loja na hora."
+    />
     <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
     <FfNotice v-if="error" tone="error">
       {{ error }}

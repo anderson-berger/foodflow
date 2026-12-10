@@ -9,6 +9,7 @@ import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfOptionCards from '../../../components/ui/FfOptionCards.vue';
 import FfTag from '../../../components/ui/FfTag.vue';
+import PageHeader from '../../../components/PageHeader.vue';
 import PageShell from '../../../components/PageShell.vue';
 
 const {
@@ -48,7 +49,12 @@ onMounted(load);
 </script>
 
 <template>
-  <PageShell framed>
+  <PageShell>
+    <PageHeader
+      eyebrow="Cardápio"
+      title="Disponibilidade hoje"
+      description="Esgote um item só por hoje. Amanhã ele volta sozinho."
+    />
     <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
     <FfNotice v-if="error" tone="error">
       {{ error }}

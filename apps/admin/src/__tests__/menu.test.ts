@@ -13,6 +13,17 @@ describe('menu', () => {
     expect(labels('owner')).toEqual(['Início', 'Pedidos', 'Cardápio', 'Promoções', 'Loja']);
   });
 
+  it('Cardápio é um grupo com Pizzas, Produtos e Disponibilidade hoje', () => {
+    const cardapio = visibleMenu(canAs('owner')).find((group) => group.label === 'Cardápio');
+
+    expect(cardapio?.prefix).toBe('/cardapio');
+    expect(cardapio?.children?.map((child) => [child.label, child.to])).toEqual([
+      ['Pizzas', '/cardapio/pizzas'],
+      ['Produtos', '/cardapio/produtos'],
+      ['Disponibilidade hoje', '/cardapio/disponibilidade'],
+    ]);
+  });
+
   it('Loja é um grupo com os subitens e abre nas rotas /loja', () => {
     const loja = visibleMenu(canAs('owner')).find((group) => group.label === 'Loja');
 
