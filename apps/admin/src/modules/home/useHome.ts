@@ -10,7 +10,6 @@ import type {
 } from '@foodflow/contracts';
 import { computed, reactive, ref, shallowRef } from 'vue';
 import { api } from '../../boot/api';
-import { errorMessage } from '../../errors';
 import { useActiveUnitStore } from '../../stores/active-unit';
 import { useSessionStore } from '../../stores/session';
 import { setupSteps, type Fetched, type SetupInput, type StepSource } from './setup-steps';
@@ -33,12 +32,9 @@ export function useHome() {
   const appearance = shallowRef<Fetched<Appearance> | null>(null);
   const orders = shallowRef<Fetched<StaffOrder[]> | null>(null);
   const loading = ref(true);
-  const toggling = ref(false);
-  const toggleError = ref<string | null>(null);
 
   const canConfigure = computed(() => session.can('units.update') || session.can('catalog.manage'));
   const canSeeOrders = computed(() => session.can('orders.read'));
-  const canToggle = computed(() => session.can('units.toggle_open'));
   const unit = computed<Unit | null>(() => store.active);
 
   /** O mesmo que a lista de Unidades faz: a lista que falhou vira "sem verificar". */
@@ -106,22 +102,6 @@ export function useHome() {
       : [],
   );
 
-  /** Pausar e retomar: mesma chamada da lista de Unidades, a tela muda só quando a API responde. */
-  async function setPaused(paused: boolean) {
-    const current = unit.value;
-    if (!current || toggling.value) return;
-    toggling.value = true;
-    toggleError.value = null;
-    try {
-      const updated = await (paused ? api.closeUnit(current.id) : api.openUnit(current.id));
-      store.units = store.units.map((item) => (item.id === updated.id ? updated : item));
-    } catch (err) {
-      toggleError.value = errorMessage(err);
-    } finally {
-      toggling.value = false;
-    }
-  }
-
   return reactive({
     loading,
     steps,
@@ -130,11 +110,10 @@ export function useHome() {
     pending,
     canConfigure,
     canSeeOrders,
-    canToggle,
-    toggling,
-    toggleError,
+    pizzas,
+    products,
+    operation,
     load,
     retry,
-    setPaused,
   });
 }

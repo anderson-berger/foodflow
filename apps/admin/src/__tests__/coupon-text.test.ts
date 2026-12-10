@@ -3,6 +3,8 @@ import { COUPON_SITUATIONS } from '@foodflow/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   couponPhrase,
+  couponRowText,
+  discountCell,
   SITUATION_LABEL,
   usesText,
   validityText,
@@ -58,5 +60,28 @@ describe('coupon-text', () => {
     for (const situation of COUPON_SITUATIONS) {
       expect(SITUATION_LABEL[situation], situation).toBeTruthy();
     }
+  });
+
+  it('T-row: linha do celular com desconto, mínimo, validade e usos', () => {
+    expect(
+      couponRowText({
+        rule: { kind: 'percent', percent: 10, minOrderCents: 5000 },
+        startsOn: null,
+        endsOn: '2026-12-31',
+        uses: 3,
+        maxUses: 20,
+      }),
+    ).toBe('10% · mín. R$ 50 · até 31/12 · 3 de 20 usos');
+    expect(
+      couponRowText({
+        rule: { kind: 'fixed', amountCents: 1550, minOrderCents: 0 },
+        startsOn: null,
+        endsOn: null,
+        uses: 1,
+        maxUses: null,
+      }),
+    ).toBe(
+      `${discountCell({ kind: 'fixed', amountCents: 1550, minOrderCents: 0 })} · Sem prazo · 1 uso`,
+    );
   });
 });

@@ -6,6 +6,10 @@ import { useThemeStore } from '../../../stores/theme';
 import { useAppearance } from '../useAppearance';
 import PageHeader from '../../../components/PageHeader.vue';
 import PageShell from '../../../components/PageShell.vue';
+import FfButton from '../../../components/ui/FfButton.vue';
+import FfCard from '../../../components/ui/FfCard.vue';
+import FfField from '../../../components/ui/FfField.vue';
+import FfNotice from '../../../components/ui/FfNotice.vue';
 
 const {
   appearance,
@@ -62,17 +66,18 @@ onMounted(load);
       description="Logo, capa e cores da sua loja online."
     />
 
-    <q-banner v-if="notice" class="bg-orange-1 q-mb-md" role="alert">{{ notice }}</q-banner>
-    <q-banner v-if="error" class="bg-red-1 text-negative q-mb-md" role="alert">
+    <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
+    <FfNotice v-if="error" tone="error">
       {{ error }}
       <template #action>
-        <q-btn flat label="Recarregar" @click="load" />
+        <FfButton variant="text" compact label="Recarregar" @click="load" />
       </template>
-    </q-banner>
+    </FfNotice>
     <q-spinner v-if="loading" size="2em" aria-label="Carregando" />
 
     <template v-if="appearance && draft">
       <ImageSlot
+        class="appearance__card"
         kind="logo"
         label="Logo"
         empty-label="Sem logo"
@@ -83,6 +88,7 @@ onMounted(load);
         :remove="() => removeImage('logo')"
       />
       <ImageSlot
+        class="appearance__card"
         kind="cover"
         label="Capa"
         empty-label="Sem capa"
@@ -93,114 +99,120 @@ onMounted(load);
         :remove="() => removeImage('cover')"
       />
 
-      <h2 class="text-h6 q-mb-sm">Tema</h2>
-      <div class="row q-col-gutter-md q-mb-md">
-        <div class="col-12 col-sm-6">
-          <q-select
-            v-model="draft.primaryColor"
-            label="Cor"
-            emit-value
-            map-options
-            dense
-            outlined
-            option-value="id"
-            option-label="label"
-            :options="[...PRIMARY_COLORS]"
-            :disable="!canManage || saving"
-          >
-            <template #option="{ opt, itemProps }">
-              <q-item v-bind="itemProps">
-                <q-item-section avatar>
-                  <span class="swatch" :style="{ background: opt.hex }" />
-                </q-item-section>
-                <q-item-section>{{ opt.label }}</q-item-section>
-              </q-item>
-            </template>
-            <template #prepend
-              ><span class="swatch" :style="{ background: primaryHex }"
-            /></template>
-          </q-select>
-        </div>
-        <div class="col-12 col-sm-6">
-          <q-select
-            v-model="draft.background"
-            label="Fundo"
-            emit-value
-            map-options
-            dense
-            outlined
-            option-value="id"
-            option-label="label"
-            :options="[...BACKGROUNDS]"
-            :disable="!canManage || saving"
-          >
-            <template #option="{ opt, itemProps }">
-              <q-item v-bind="itemProps">
-                <q-item-section avatar>
-                  <span class="swatch" :style="{ background: opt.hex }" />
-                </q-item-section>
-                <q-item-section>{{ opt.label }}</q-item-section>
-              </q-item>
-            </template>
-            <template #prepend>
-              <span class="swatch" :style="{ background: backgroundHex }" />
-            </template>
-          </q-select>
-        </div>
-        <div class="col-12 col-sm-6">
-          <q-select
-            v-model="draft.font"
-            label="Fonte"
-            emit-value
-            map-options
-            dense
-            outlined
-            option-value="id"
-            option-label="label"
-            :options="[...FONTS]"
-            :disable="!canManage || saving"
-          />
-        </div>
-        <div class="col-12 col-sm-6">
-          <q-select
-            v-model="draft.radius"
-            label="Raio"
-            emit-value
-            map-options
-            dense
-            outlined
-            option-value="id"
-            option-label="label"
-            :options="[...RADII]"
-            :disable="!canManage || saving"
-          />
-        </div>
-      </div>
+      <FfCard title="Tema" description="A cor, o fundo e a fonte da sua loja online.">
+        <div class="appearance__theme">
+          <div class="appearance__fields">
+            <FfField label="Cor">
+              <template #default="{ id }">
+                <q-select
+                  v-model="draft.primaryColor"
+                  :for="id"
+                  emit-value
+                  map-options
+                  outlined
+                  option-value="id"
+                  option-label="label"
+                  :options="[...PRIMARY_COLORS]"
+                  :disable="!canManage || saving"
+                >
+                  <template #option="{ opt, itemProps }">
+                    <q-item v-bind="itemProps">
+                      <q-item-section avatar>
+                        <span class="swatch" :style="{ background: opt.hex }" />
+                      </q-item-section>
+                      <q-item-section>{{ opt.label }}</q-item-section>
+                    </q-item>
+                  </template>
+                  <template #prepend>
+                    <span class="swatch" :style="{ background: primaryHex }" />
+                  </template>
+                </q-select>
+              </template>
+            </FfField>
+            <FfField label="Fundo">
+              <template #default="{ id }">
+                <q-select
+                  v-model="draft.background"
+                  :for="id"
+                  emit-value
+                  map-options
+                  outlined
+                  option-value="id"
+                  option-label="label"
+                  :options="[...BACKGROUNDS]"
+                  :disable="!canManage || saving"
+                >
+                  <template #option="{ opt, itemProps }">
+                    <q-item v-bind="itemProps">
+                      <q-item-section avatar>
+                        <span class="swatch" :style="{ background: opt.hex }" />
+                      </q-item-section>
+                      <q-item-section>{{ opt.label }}</q-item-section>
+                    </q-item>
+                  </template>
+                  <template #prepend>
+                    <span class="swatch" :style="{ background: backgroundHex }" />
+                  </template>
+                </q-select>
+              </template>
+            </FfField>
+            <FfField label="Fonte">
+              <template #default="{ id }">
+                <q-select
+                  v-model="draft.font"
+                  :for="id"
+                  emit-value
+                  map-options
+                  outlined
+                  option-value="id"
+                  option-label="label"
+                  :options="[...FONTS]"
+                  :disable="!canManage || saving"
+                >
+                </q-select>
+              </template>
+            </FfField>
+            <FfField label="Raio">
+              <template #default="{ id }">
+                <q-select
+                  v-model="draft.radius"
+                  :for="id"
+                  emit-value
+                  map-options
+                  outlined
+                  option-value="id"
+                  option-label="label"
+                  :options="[...RADII]"
+                  :disable="!canManage || saving"
+                >
+                </q-select>
+              </template>
+            </FfField>
+          </div>
 
-      <div
-        class="preview q-pa-md q-mb-md"
-        :style="{ background: backgroundHex, borderRadius: radiusPx }"
-      >
-        <button
-          type="button"
-          class="preview-button"
-          :style="{ background: primaryHex, borderRadius: radiusPx }"
-        >
-          Pedir agora
-        </button>
-        <p class="q-mt-md q-mb-none">
-          <span :style="{ color: primaryHex }">Ver o cardápio</span>
-        </p>
-        <p class="q-mb-none">Fonte: {{ fontLabel }}</p>
-      </div>
+          <div
+            class="preview"
+            aria-label="Prévia do tema"
+            :style="{ background: backgroundHex, borderRadius: radiusPx }"
+          >
+            <button
+              type="button"
+              class="preview-button"
+              :style="{ background: primaryHex, borderRadius: radiusPx }"
+            >
+              Pedir agora
+            </button>
+            <p class="preview__link">
+              <span :style="{ color: primaryHex }">Ver o cardápio</span>
+            </p>
+            <p class="preview__font">Fonte: {{ fontLabel }}</p>
+          </div>
+        </div>
 
-      <q-btn
-        v-if="canManage"
-        color="primary"
-        label="Salvar tema"
-        :loading="saving"
-        @click="onSaveTheme"
-      />
+        <div v-if="canManage">
+          <FfButton label="Salvar tema" :loading="saving" @click="onSaveTheme" />
+        </div>
+      </FfCard>
     </template>
   </PageShell>
 </template>
@@ -211,15 +223,75 @@ onMounted(load);
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.2);
+  border: 1px solid rgb(0 0 0 / 20%);
 }
+
+/* Cada envio de imagem é um cartão: a casca do FfCard sobre o ImageSlot, que já é uma section. */
+.appearance__card {
+  margin-bottom: 24px;
+  padding: 28px;
+  background: var(--ff-surface);
+  border-radius: var(--ff-radius-card);
+  box-shadow: var(--ff-shadow-card);
+}
+
+.appearance__card :deep(h2) {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.appearance__theme {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 24px;
+  align-items: start;
+}
+
+.appearance__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
 .preview {
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 16px;
+  border: 1px solid var(--ff-divider);
 }
+
+.preview p {
+  margin: 0;
+}
+
+.preview__font {
+  font-size: 13px;
+  color: #555;
+}
+
 .preview-button {
+  padding: 8px 16px;
   color: #fff;
   border: 0;
-  padding: 8px 16px;
+}
+
+@media (max-width: 899px) {
+  .appearance__theme {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 599px) {
+  .appearance__card {
+    padding: 18px;
+  }
+
+  .appearance__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

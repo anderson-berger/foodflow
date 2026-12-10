@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import StoreStatusCard from '../components/StoreStatusCard.vue';
+import { roleLabel } from '../modules/home/home-view';
 import { errorMessage } from '../errors';
+import { useActiveUnitStore } from '../stores/active-unit';
 import { useSessionStore } from '../stores/session';
 import { useThemeStore } from '../stores/theme';
 import { visibleMenu } from './menu';
@@ -10,6 +13,7 @@ const router = useRouter();
 const route = useRoute();
 const session = useSessionStore();
 const theme = useThemeStore();
+const units = useActiveUnitStore();
 
 const drawer = ref(false);
 /** Logo que não carrega cai na inicial do nome. */
@@ -20,7 +24,15 @@ const menu = computed(() => visibleMenu(session.can));
 const tenantName = computed(() => session.me?.activeTenant?.name ?? '');
 const initial = computed(() => tenantName.value.trim().charAt(0).toUpperCase() || 'F');
 
-onMounted(() => void theme.load());
+const profileName = computed(() => session.me?.account.name || session.me?.account.email || '');
+const profileInitial = computed(() => profileName.value.trim().charAt(0).toUpperCase() || '?');
+const profileRole = computed(() => (session.me?.role ? roleLabel(session.me.role) : ''));
+
+onMounted(() => {
+  void theme.load();
+  // A lista de unidades alimenta o cartão do estado; o Início a recarrega ao abrir.
+  if (!units.loaded) void units.load();
+});
 watch(
   () => theme.logoUrl,
   () => (logoBroken.value = false),
@@ -101,6 +113,14 @@ function viewKey(): string {
             </q-item>
           </template>
         </q-list>
+        <StoreStatusCard />
+        <div class="main-profile">
+          <span class="main-profile__avatar" aria-hidden="true">{{ profileInitial }}</span>
+          <div class="main-profile__text">
+            <div class="main-profile__name">{{ profileName }}</div>
+            <div v-if="profileRole" class="main-profile__role">{{ profileRole }}</div>
+          </div>
+        </div>
         <q-list class="main-list" padding>
           <q-item clickable class="main-item" @click="logout">
             <q-item-section avatar><q-icon name="logout" /></q-item-section>
@@ -176,5 +196,42 @@ function viewKey(): string {
   background: var(--ff-primary-soft);
   color: var(--ff-primary);
   font-weight: 600;
+}
+
+.main-profile {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 24px;
+}
+
+.main-profile__avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  font-weight: 700;
+  color: var(--ff-primary);
+  background: var(--ff-primary-soft);
+  border-radius: 50%;
+}
+
+.main-profile__text {
+  min-width: 0;
+}
+
+.main-profile__name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main-profile__role {
+  font-size: 12px;
+  color: var(--ff-text-3);
 }
 </style>

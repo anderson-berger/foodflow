@@ -2,7 +2,9 @@
 // Barra presa no rodapé da tela: aparece quando há mudança (ou enquanto salva).
 import FfButton from './FfButton.vue';
 
-defineProps<{ dirty: boolean; saving?: boolean }>();
+withDefaults(defineProps<{ dirty: boolean; saving?: boolean; saveLabel?: string }>(), {
+  saveLabel: 'Salvar alterações',
+});
 defineEmits<{ save: []; discard: [] }>();
 </script>
 
@@ -11,7 +13,7 @@ defineEmits<{ save: []; discard: [] }>();
     <span class="ff-savebar__text" role="status">Alterações não salvas</span>
     <div class="ff-savebar__actions">
       <FfButton variant="secondary" label="Descartar" :disable="saving" @click="$emit('discard')" />
-      <FfButton label="Salvar alterações" :loading="saving" @click="$emit('save')" />
+      <FfButton :label="saveLabel" :loading="saving" @click="$emit('save')" />
     </div>
   </div>
 </template>

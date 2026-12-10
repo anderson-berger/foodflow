@@ -46,6 +46,30 @@ export function usesText(uses: number, maxUses: number | null): string {
   return maxUses === null ? String(uses) : `${uses} de ${maxUses}`;
 }
 
+/** O desconto como a tabela mostra: "10%" ou "R$ 15,50" (com espaço sem quebra). */
+export function discountCell(rule: CouponRule): string {
+  return rule.kind === 'percent' ? discountText(rule) : formatCents(rule.amountCents);
+}
+
+/** A linha de baixo do cupom no celular: desconto, mínimo, validade e usos. */
+export function couponRowText(c: {
+  rule: CouponRule;
+  startsOn: string | null;
+  endsOn: string | null;
+  uses: number;
+  maxUses: number | null;
+}): string {
+  const min = c.rule.minOrderCents;
+  return [
+    discountCell(c.rule),
+    min > 0 ? `mín. ${reais(min)}` : null,
+    validityText(c.startsOn, c.endsOn),
+    `${usesText(c.uses, c.maxUses)} ${c.uses === 1 && c.maxUses === null ? 'uso' : 'usos'}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 export const SITUATION_LABEL: Record<CouponSituation, string> = {
   active: 'Ativo',
   paused: 'Pausado',
