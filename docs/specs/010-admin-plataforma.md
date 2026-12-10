@@ -1,6 +1,6 @@
 # Spec 010 — Admin da plataforma
 
-> Épico: Plataforma · Versão: 1 (09/12/2026) · Status: **aprovada** ("Como funciona" e decisões 152 a 157 em 09/12/2026; 146 a 151 no estudo)
+> Épico: Plataforma · Versão: 1 (09/12/2026) · Status: **aprovada** ("Como funciona" e decisões 152 a 157 em 09/12/2026; 146 a 151 no estudo; 159 em 10/12/2026)
 > Gabarito: Spec 000 (Unidades e auth), 002 e 008. Tudo que esta spec não diz segue a 000.
 > Roteiro: [`ROADMAP.md`](../ROADMAP.md), Marco 3, item 9. Escopo do produto: [`produto-v1.md`](../produto-v1.md), 5.3 e seção 8. Estudo: [`010/estudo.md`](010/estudo.md).
 > Tarefas em [`010/README.md`](010/README.md).
@@ -45,6 +45,7 @@ Nós cadastramos, ativamos, suspendemos e acompanhamos os restaurantes clientes 
 | 155 | **Env nova `ADMIN_URL`**, a origem do admin usada para montar o link de convite | O `ALLOWED_ORIGINS` pode ter mais de uma origem de admin; o link precisa de uma só | Deduzir do `ALLOWED_ORIGINS`: ambíguo |
 | 156 | **`apps/platform` em Quasar puro**, sem o kit do admin e sem o tema da loja | É interno e pequeno; o `no-cross-app` impede importar o kit | Extrair um pacote de UI: trabalho grande para quatro telas |
 | 157 | **Operador entra no admin com a própria senha**, pela origem do admin, numa sessão `admin` comum. A plataforma só cria o vínculo e mostra o link do admin | A sessão `platform` nunca vira sessão de tenant; uma sessão roubada de um lado não serve do outro | Entrar no admin com um clique a partir da plataforma: exige trocar sessão entre origens |
+| 159 | **Revogar o operador desliga os vínculos de suporte dele** (10/12/2026) | Sem isso, o operador revogado perde a plataforma mas segue no admin de cada restaurante em que estava como suporte | Só revogar e deixar o vínculo: o selo "suporte ativo" lembraria, mas o acesso continuaria aberto |
 
 ## 4. Regras
 
@@ -57,6 +58,7 @@ Nós cadastramos, ativamos, suspendemos e acompanhamos os restaurantes clientes 
 | A3 | **`platformContext`** em `/platform/*`: sessão do app `platform` e operador ativo, conferidos a cada requisição. Revogar o operador corta a sessão na requisição seguinte |
 | A4 | A sessão `platform` recebe `401` em `/staff/*` e em `/auth/tenant`. A sessão `admin` recebe `401` em `/platform/*`, mesmo da conta de um operador. A conferência é pelo `sessions.app`, no servidor: cada app chama `/api` na própria origem e tem o próprio cookie, mas o cookie sozinho não basta |
 | A5 | **Auditoria:** toda rota da plataforma que muda algo grava uma linha em `platform_audit` na mesma transação. Ações: `tenant.create`, `tenant.update`, `tenant.suspend`, `tenant.reactivate`, `invite.create`, `support.enter`, `support.leave` |
+| A6 | **Revogar o operador** desliga também os vínculos `support` ativos dele, em todos os restaurantes, inclusive os suspensos. Cada vínculo desligado grava `support.leave` na auditoria (decisão 159) |
 
 ### 4.2 Restaurante
 
@@ -198,7 +200,7 @@ export const CreateTenantResult = z.object({ tenant: PlatformTenant, invite: Inv
 |---|---|---|
 | P1 | Login pela origem `platform` com operador · com conta comum de dono · com operador revogado | Sessão `platform` · `401 invalid_credentials` · `401` |
 | P2 | Sessão `platform` em `/staff/units` · sessão `admin` do mesmo operador em `/platform/tenants` | `401` nos dois |
-| P3 | Revogar o operador com sessão aberta | Próxima requisição: `401` |
+| P3 | Revogar o operador com sessão aberta na plataforma e suporte ativo no admin | Próxima requisição: `401` na plataforma e `403` no admin; vínculo `disabled` e `support.leave` na auditoria |
 | P4 | Criar com slug `admin` · slug em uso · slug novo | `422 slug_reserved` · `409 slug_taken` · `201` com o link |
 | P5 | Criar com falha forçada na membership | Nada gravado: nem tenant, nem domínio, nem conta, nem convite |
 | P6 | Criar com e-mail de dono que já tem senha | Conta reaproveitada, `invite: null` |
