@@ -1,6 +1,6 @@
 # Spec 013 — Cardápio unificado
 
-> Épico: Cardápio · Versão: 1 (10/12/2026) · Status: **em revisão** (decisões 162 a 169 aceitas; 170 a 177 propostas aqui)
+> Épico: Cardápio · Versão: 1 (10/12/2026) · Status: **aprovada** (PR #168, 10/12/2026; decisões 162 a 177)
 > Gabarito: Spec 000 (Unidades), 001, 004 e 008. Tudo que esta spec não diz segue a 000.
 > Roteiro: [`ROADMAP.md`](../ROADMAP.md), Marco 2, item 7b. Estudo: [`013/estudo.md`](013/estudo.md).
 > Tarefas em [`013/README.md`](013/README.md).
@@ -40,7 +40,7 @@ Substitui os dois motores de hoje, o da pizza (spec 001) e o de produtos (spec 0
 | 162 a 168 | Do estudo: tudo é produto; combo; ingredientes só cadastro; categorias do dono; preço próprio ou faixa; produtos por destaque e nome; sem venda por peso |
 | 169 | **Grade de tamanhos** acima da categoria (aprovada em 10/12/2026). A categoria aponta para uma grade ou nenhuma. Produtos de categorias com a mesma grade podem dividir a mesma pizza |
 
-### 3.2 Aprovadas com esta spec
+### 3.2 Aprovadas com esta spec (10/12/2026)
 
 | # | Decisão | Por quê | Alternativa descartada |
 |---|---|---|---|

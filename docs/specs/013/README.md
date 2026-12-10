@@ -21,7 +21,7 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | Ordem | Tarefa (ID) | Módulo | Entrega | Depende de | Modelo | Revisão Opus | Critérios |
 |---|---|---|---|---|---|---|---|
 | 1 | [`cardapio/contratos-calculo`](cardapio-contratos-calculo.md) | cardápio | `contracts/src/menu.ts` (parte da loja), códigos de erro e o pacote `menu-pricing` com `quoteItem` e os casos traduzidos | — | Sonnet | ✔ | C1, 4.6 |
-| 2 | `cardapio/migration` | cardápio | Migration `menu` (seção 5), RLS, guardrails, tipos do banco e `order_items.kind = 'item'` | 1 | Sonnet | ✔ | Seção 5 |
+| 2 | [`cardapio/migration`](cardapio-migration.md) | cardápio | Migration `menu` (seção 5), RLS, guardrails, tipos do banco e `order_items.kind = 'item'` | 1 | Sonnet | ✔ | Seção 5 |
 | 3 | `cardapio/api-admin` | cardápio | Contratos do admin, módulo `menu` (CRUD, ordem, ligações, foto, trava, preços completos, modelo de pizzaria) e `api-client` | 2 | Sonnet | ✔ | C3, C4, C7 (API), C8 (API) |
 | 4 | `cardapio/api-publica` | cardápio, pedidos | Leitura e cotação públicas, `kind: 'item'` no `placeOrder` e no painel, seed novo | 2 | Sonnet | ✔ | C2, C5 (API), C9 (API) |
 | 5 | `admin/cardapio-configuracao` | admin | Configuração: Categorias, Tamanhos, Faixas, Adicionais e Ingredientes | 3 | Sonnet | | Seção 8, C11 |
