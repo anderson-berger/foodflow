@@ -4,6 +4,7 @@ import { couponsStaffApi } from './coupons-staff.js';
 import { authApi } from './auth.js';
 import { catalogStaffApi } from './catalog-staff.js';
 import { createRequest, type Fetch } from './http.js';
+import { menuStaffApi } from './menu-staff.js';
 import { ordersStaffApi } from './orders-staff.js';
 import { pizzaStaffApi } from './pizza-staff.js';
 import { platformApi } from './platform.js';
@@ -17,6 +18,13 @@ export { ApiError, toApiError, type ApiErrorCode } from './errors.js';
 export type { Fetch } from './http.js';
 export type { CouponChanges, NewCoupon } from './coupons-staff.js';
 export type { NewUnit } from './units.js';
+export type {
+  NewMenuCategory,
+  NewMenuGrid,
+  NewMenuIngredient,
+  NewMenuSize,
+  NewMenuTier,
+} from './menu-staff.js';
 export type {
   NewOptionGroup,
   NewOptionItem,
@@ -47,6 +55,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
     ...publicApi(request),
     ...pizzaStaffApi(request),
     ...productsStaffApi(request),
+    ...menuStaffApi(request),
     ...catalogStaffApi(request),
     ...appearanceStaffApi(request),
     ...couponsStaffApi(request),
