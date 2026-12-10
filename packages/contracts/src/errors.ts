@@ -33,6 +33,12 @@ export const ERRORS = {
   option_group_max_exceeded: { status: 422, message: 'Opções demais neste grupo' },
   prices_incomplete: { status: 422, message: 'Preencha o preço de todos os tamanhos' },
   tier_not_found: { status: 422, message: 'Faixa de preço não encontrada' },
+  grid_not_found: { status: 422, message: 'Grade de tamanhos não encontrada' },
+  category_has_products: {
+    status: 422,
+    message: 'A categoria tem produtos: a grade não pode mudar',
+  },
+  ingredient_duplicated: { status: 422, message: 'Já existe um ingrediente com esse nome' },
   catalog_limit_reached: { status: 422, message: 'Limite de itens do cardápio atingido' },
   option_group_unsatisfiable: {
     status: 422,

@@ -1,7 +1,8 @@
-// Contratos do cardápio unificado, parte da loja (spec 013, seções 3.2, 4.5 e 4.6).
+// Contratos do cardápio unificado: a loja (spec 013, seções 3.2, 4.5 e 4.6) e o admin (seção 6).
 import { z } from 'zod';
 import type { ErrorCode } from './errors.js';
 import { FlavorColor, FractionOptionPricing, PricingRule } from './pizza.js';
+import { inputVersion } from './version.js';
 import { isWellFormed } from './well-formed.js';
 
 const cents = z.number().int().min(0);
@@ -176,3 +177,160 @@ export const MENU_ERROR_CODES = [
   'option_group_max_exceeded',
 ] as const satisfies readonly ErrorCode[];
 export type MenuErrorCode = (typeof MENU_ERROR_CODES)[number];
+
+// ── Admin ────────────────────────────────────────────────────────
+// Molde da seção "Admin" de product.ts. Listas por (sort, name), inativos inclusive.
+
+const version = z.number().int().positive();
+const text = (max: number) => z.string().trim().min(1).max(max);
+const timestamps = { createdAt: z.iso.datetime(), updatedAt: z.iso.datetime() };
+const sort = z.number().int();
+
+const hasChanges = (input: object) => Object.keys(input).length > 1;
+const NOTHING_TO_CHANGE = { message: 'Nada para alterar' };
+
+export const MenuSize = z.object({
+  id: z.uuid(),
+  gridId: z.uuid(),
+  name: z.string(),
+  diameterCm: z.number().int().nullable(),
+  slices: z.number().int().nullable(),
+  maxParts: z.number().int(),
+  sort,
+  active: z.boolean(),
+  version,
+  ...timestamps,
+});
+export type MenuSize = z.infer<typeof MenuSize>;
+
+export const MenuGrid = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  partLabel: z.string(),
+  partLabelPlural: z.string(),
+  pricingRule: PricingRule,
+  fractionOptionPricing: FractionOptionPricing,
+  allowMixedCategories: z.boolean(),
+  sort,
+  sizes: z.array(MenuSize), // por (sort, name)
+  version,
+  ...timestamps,
+});
+export type MenuGrid = z.infer<typeof MenuGrid>;
+
+export const MenuTier = z.object({
+  id: z.uuid(),
+  gridId: z.uuid(),
+  name: z.string(),
+  sort,
+  prices: z.array(SizePrice), // todos os tamanhos da grade com preço, ativos ou não
+  version,
+  ...timestamps,
+});
+export type MenuTier = z.infer<typeof MenuTier>;
+
+export const MenuCategory = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  gridId: z.uuid().nullable(),
+  sort,
+  active: z.boolean(),
+  version,
+  ...timestamps,
+});
+export type MenuCategory = z.infer<typeof MenuCategory>;
+
+export const MenuIngredient = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  version,
+  ...timestamps,
+});
+export type MenuIngredient = z.infer<typeof MenuIngredient>;
+
+/** Tudo do tenant, inativos inclusive. As próximas tarefas acrescentam products e optionGroups. */
+export const StaffMenu = z.object({
+  grids: z.array(MenuGrid), // por (sort, name)
+  tiers: z.array(MenuTier), // por grade (sort da grade), depois (sort, name)
+  categories: z.array(MenuCategory), // por (sort, name)
+  ingredients: z.array(MenuIngredient), // por nome, pt-BR
+});
+export type StaffMenu = z.infer<typeof StaffMenu>;
+
+// Entradas
+
+const label = text(20);
+const GridFields = z.object({
+  name: text(40),
+  partLabel: label,
+  partLabelPlural: label,
+  pricingRule: PricingRule,
+  fractionOptionPricing: FractionOptionPricing,
+  allowMixedCategories: z.boolean(),
+});
+
+/** Só o nome é obrigatório: o resto cai no default do banco. */
+export const CreateGridInput = GridFields.partial().required({ name: true });
+export type CreateGridInput = z.infer<typeof CreateGridInput>;
+export const UpdateGridInput = GridFields.partial()
+  .extend({ version: inputVersion })
+  .refine(hasChanges, NOTHING_TO_CHANGE);
+export type UpdateGridInput = z.infer<typeof UpdateGridInput>;
+
+const SizeFields = z.object({
+  name: text(40),
+  diameterCm: z.number().int().min(10).max(80).nullable(),
+  slices: z.number().int().min(1).max(24).nullable(),
+  maxParts: z.number().int().min(1).max(4),
+});
+
+/** O tamanho nasce inativo: não há active na criação. */
+export const CreateSizeInput = SizeFields.extend({
+  gridId: z.uuid(),
+  diameterCm: SizeFields.shape.diameterCm.default(null),
+  slices: SizeFields.shape.slices.default(null),
+});
+export type CreateSizeInput = z.infer<typeof CreateSizeInput>;
+export const UpdateSizeInput = SizeFields.partial()
+  .extend({ version: inputVersion, active: z.boolean().optional() })
+  .refine(hasChanges, NOTHING_TO_CHANGE);
+export type UpdateSizeInput = z.infer<typeof UpdateSizeInput>;
+
+/** Na entrada, o teto do check do banco (R$ 10.000,00): acima disso seria 500, não 400. */
+const SizePriceInput = z.object({ sizeId: z.uuid(), priceCents: cents.max(1_000_000) });
+
+/** Sem sizeId repetido. Cobrir todo tamanho ativo é regra do service, não do Zod. */
+const SizePrices = z
+  .array(SizePriceInput)
+  .max(200)
+  .refine((prices) => new Set(prices.map((p) => p.sizeId)).size === prices.length, {
+    message: 'Tamanho repetido',
+  });
+
+export const CreateTierInput = z.object({ gridId: z.uuid(), name: text(40), prices: SizePrices });
+export type CreateTierInput = z.infer<typeof CreateTierInput>;
+/** prices, quando presente, substitui todos os preços da faixa. */
+export const UpdateTierInput = z
+  .object({ version: inputVersion, name: text(40).optional(), prices: SizePrices.optional() })
+  .refine(hasChanges, NOTHING_TO_CHANGE);
+export type UpdateTierInput = z.infer<typeof UpdateTierInput>;
+
+export const CreateCategoryInput = z.object({ name: text(40), gridId: z.uuid().optional() });
+export type CreateCategoryInput = z.infer<typeof CreateCategoryInput>;
+export const UpdateCategoryInput = z
+  .object({
+    version: inputVersion,
+    name: text(40).optional(),
+    gridId: z.uuid().nullable().optional(),
+    active: z.boolean().optional(),
+  })
+  .refine(hasChanges, NOTHING_TO_CHANGE);
+export type UpdateCategoryInput = z.infer<typeof UpdateCategoryInput>;
+
+export const CreateIngredientInput = z.object({ name: text(40) });
+export type CreateIngredientInput = z.infer<typeof CreateIngredientInput>;
+export const UpdateIngredientInput = z.object({ version: inputVersion, name: text(40) });
+export type UpdateIngredientInput = z.infer<typeof UpdateIngredientInput>;
+
+export const GridIdParams = z.object({ gridId: z.uuid() });
+export const IngredientIdParams = z.object({ ingredientId: z.uuid() });
