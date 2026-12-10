@@ -84,6 +84,178 @@ export interface MembershipUnits {
   unitId: string;
 }
 
+export interface MenuCategories {
+  active: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  gridId: string | null;
+  id: string;
+  name: string;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface MenuIngredients {
+  createdAt: Generated<Timestamp>;
+  id: string;
+  name: string;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface MenuOptionGroupLinks {
+  categoryId: string | null;
+  createdAt: Generated<Timestamp>;
+  groupId: string;
+  id: string;
+  productId: string | null;
+  sort: Generated<number>;
+  tenantId: string;
+}
+
+export interface MenuOptionGroups {
+  active: Generated<boolean>;
+  allowPerPart: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  gridId: string | null;
+  id: string;
+  maxSelect: number;
+  minSelect: number;
+  name: string;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface MenuOptionItemPrices {
+  createdAt: Generated<Timestamp>;
+  itemId: string;
+  priceCents: number;
+  sizeId: string;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface MenuOptionItems {
+  active: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  groupId: string;
+  id: string;
+  name: string | null;
+  priceCents: number | null;
+  soldOut: Generated<boolean>;
+  soldOutUntil: Timestamp | null;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  variantId: string | null;
+  version: Generated<number>;
+}
+
+export interface MenuProductIngredients {
+  createdAt: Generated<Timestamp>;
+  ingredientId: string;
+  productId: string;
+  sort: Generated<number>;
+  tenantId: string;
+}
+
+export interface MenuProductPrices {
+  createdAt: Generated<Timestamp>;
+  priceCents: number;
+  productId: string;
+  sizeId: string;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface MenuProducts {
+  active: Generated<boolean>;
+  categoryId: string;
+  color: string | null;
+  createdAt: Generated<Timestamp>;
+  description: Generated<string>;
+  featured: Generated<boolean>;
+  id: string;
+  name: string;
+  photoKey: string | null;
+  soldOut: Generated<boolean>;
+  soldOutUntil: Timestamp | null;
+  tenantId: string;
+  tierId: string | null;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface MenuSizeGrids {
+  allowMixedCategories: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  fractionOptionPricing: Generated<string>;
+  id: string;
+  name: string;
+  partLabel: Generated<string>;
+  partLabelPlural: Generated<string>;
+  pricingRule: Generated<string>;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface MenuSizes {
+  active: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  diameterCm: number | null;
+  gridId: string;
+  id: string;
+  maxParts: Generated<number>;
+  name: string;
+  slices: number | null;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface MenuTierPrices {
+  createdAt: Generated<Timestamp>;
+  gridId: string;
+  priceCents: number;
+  sizeId: string;
+  tenantId: string;
+  tierId: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface MenuTiers {
+  createdAt: Generated<Timestamp>;
+  gridId: string;
+  id: string;
+  name: string;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface MenuVariants {
+  active: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  id: string;
+  name: string;
+  priceCents: number;
+  productId: string;
+  soldOut: Generated<boolean>;
+  soldOutUntil: Timestamp | null;
+  sort: Generated<number>;
+  tenantId: string;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
 export interface OptionGroups {
   active: Generated<boolean>;
   allowPerFraction: Generated<boolean>;
@@ -485,6 +657,20 @@ export interface DB {
   catalogSettings: CatalogSettings;
   coupons: Coupons;
   membershipUnits: MembershipUnits;
+  menuCategories: MenuCategories;
+  menuIngredients: MenuIngredients;
+  menuOptionGroupLinks: MenuOptionGroupLinks;
+  menuOptionGroups: MenuOptionGroups;
+  menuOptionItemPrices: MenuOptionItemPrices;
+  menuOptionItems: MenuOptionItems;
+  menuProductIngredients: MenuProductIngredients;
+  menuProductPrices: MenuProductPrices;
+  menuProducts: MenuProducts;
+  menuSizeGrids: MenuSizeGrids;
+  menuSizes: MenuSizes;
+  menuTierPrices: MenuTierPrices;
+  menuTiers: MenuTiers;
+  menuVariants: MenuVariants;
   optionGroups: OptionGroups;
   optionItemPrices: OptionItemPrices;
   optionItems: OptionItems;

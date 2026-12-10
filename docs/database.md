@@ -37,6 +37,7 @@ O modelo de dados **de hoje**, conferido no `packages/db/schema.sql`. Esse arqui
 | `20261231000001_orders.sql` | Pedidos |
 | `20270101000001_appearance.sql` | Aparência da loja |
 | `20270102000001_coupons.sql` | Cupons e as colunas do cupom no pedido |
+| `20270104000001_menu.sql` | O cardápio unificado (spec 013): 14 tabelas `menu_*` e o `kind = 'item'` no `order_items` |
 
 As datas no nome só ordenam as migrations; não são datas reais.
 
@@ -95,6 +96,31 @@ As datas no nome só ordenam as migrations; não são datas reais.
 | `product_option_items` | Itens com preço | → `product_option_groups` |
 | `product_option_group_links` | Quais grupos cada produto usa, em que ordem | → `products`, → `product_option_groups` |
 | `catalog_settings` | Como o esgotado volta (`sold_out_mode`: `next_day` ou `manual`) | 1 por empresa |
+
+### Cardápio (013)
+
+Convive com o catálogo de pizza e o geral até a tarefa `cardapio/remover-antigos`. Ainda sem rota nem código.
+
+| Tabela | O que guarda | Relações |
+|---|---|---|
+| `menu_size_grids` | Grades: nome do sabor, regra da divisão e da opção por parte | — |
+| `menu_sizes` | Tamanhos da grade: diâmetro, fatias, máximo de partes e `active` (nasce falso) | → `menu_size_grids` |
+| `menu_tiers` | Faixas de preço da grade | → `menu_size_grids` |
+| `menu_tier_prices` | Preço da faixa em cada tamanho | → `menu_tiers` e → `menu_sizes`, as duas pela mesma grade (cascade) |
+| `menu_categories` | Categorias, com a grade opcional | → `menu_size_grids` |
+| `menu_products` | Produtos: descrição, cor, foto, faixa, destaque e esgotado | → `menu_categories`, → `menu_tiers` |
+| `menu_product_prices` | Preço próprio do produto por tamanho | → `menu_products`, → `menu_sizes` (cascade) |
+| `menu_variants` | Variações com preço, em produto sem grade | → `menu_products` |
+| `menu_ingredients` | Ingredientes do tenant | — |
+| `menu_product_ingredients` | Ingredientes de cada produto, em ordem | → `menu_products`, → `menu_ingredients` (cascade) |
+| `menu_option_groups` | Grupos de opções, com grade e escolha por parte opcionais | → `menu_size_grids` |
+| `menu_option_items` | Opções: nome ou variação (combo), com esgotado | → `menu_option_groups`, → `menu_variants` |
+| `menu_option_item_prices` | Preço da opção por tamanho | → `menu_option_items`, → `menu_sizes` (cascade) |
+| `menu_option_group_links` | Grupo ligado a uma categoria ou a um produto | → `menu_option_groups`, → `menu_categories`, → `menu_products` |
+
+O banco segura: faixa e tamanho de um preço na mesma grade (FK composta), opção com nome ou variação, combo com acréscimo, ligação com um só alvo, mínimo ≤ máximo e esgotado com prazo só se `sold_out`. O resto é regra do serviço: preços completos, faixa e preço próprio, grupo de grade ligado só à mesma grade, combo só em produto sem grade e nome de ingrediente único.
+
+O `order_items.kind` aceita `'item'`; nele o `size_name` guarda o rótulo do tamanho ou da variação, ou nulo na variação única.
 
 ### Aparência ([aparência](domains/aparencia.md))
 
