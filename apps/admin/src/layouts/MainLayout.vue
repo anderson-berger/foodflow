@@ -83,7 +83,7 @@ function viewKey(): string {
           </span>
           <span class="main-drawer__name">{{ tenantName }}</span>
         </div>
-        <q-list class="col main-list" padding>
+        <q-list class="col main-list main-nav" padding>
           <template v-for="group in menu" :key="group.label">
             <q-expansion-item
               v-if="group.children"
@@ -188,6 +188,12 @@ function viewKey(): string {
 
 .main-list {
   padding-inline: 12px;
+}
+
+/* Em tela baixa, só o menu rola; o cartão da loja, o perfil e o Sair ficam embaixo. */
+.main-nav {
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .main-item,
