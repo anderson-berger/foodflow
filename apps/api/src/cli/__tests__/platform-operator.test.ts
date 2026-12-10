@@ -1,4 +1,13 @@
+import { sql } from 'kysely';
 import { describe, expect, it } from 'vitest';
+import { addMembership, createTenant } from '../../../test/factories.js';
+import {
+  authApp,
+  createLogin,
+  PASSWORD as LOGIN_PASSWORD,
+  randomIp,
+} from '../../platform/auth/__tests__/helpers.js';
+import { withTenant } from '../../platform/db/with-tenant.js';
 import { password } from '../../platform/auth/password.js';
 import { operatorsRepo } from '../../platform/auth/operators.repo.js';
 import { accountsRepo } from '../../platform/db/global-repos/accounts.repo.js';
@@ -99,5 +108,108 @@ describe('platform:operator-revoke', () => {
     await addOperator(data);
     await revokeOperator(data.email);
     await expect(revokeOperator(data.email)).rejects.toThrow(/Não há operador ativo/);
+  });
+});
+
+describe('platform:operator-revoke desliga o suporte (A6)', () => {
+  const membershipStatus = (tenantId: string, accountId: string) =>
+    withTenant({ tenantId, accountId: null }, async (tx) =>
+      (
+        await tx
+          .selectFrom('tenantMemberships')
+          .select('status')
+          .where('tenantId', '=', tenantId)
+          .where('accountId', '=', accountId)
+          .where('role', '=', 'support')
+          .execute()
+      ).map((r) => r.status),
+    );
+  const audit = (accountId: string) =>
+    getDb()
+      .selectFrom('platformAudit')
+      .select(['action', 'tenantId', 'details'])
+      .where('operatorAccountId', '=', accountId)
+      .orderBy('tenantId')
+      .execute();
+
+  it('suporte ativo em dois restaurantes, um suspenso: desliga os dois, audita e revoga', async () => {
+    const data = input();
+    const { accountId } = await addOperator(data);
+    const a = await createTenant();
+    const b = await createTenant();
+    await addMembership(a.id, accountId, 'support');
+    await addMembership(b.id, accountId, 'support');
+    await sql`update tenants set status = 'suspended' where id = ${b.id}`.execute(getDb());
+
+    const revoked = await revokeOperator(data.email);
+
+    expect(revoked).toEqual({ accountId, supportDisabled: 2 });
+    expect(await membershipStatus(a.id, accountId)).toEqual(['disabled']);
+    expect(await membershipStatus(b.id, accountId)).toEqual(['disabled']);
+    const rows = await audit(accountId);
+    expect(rows.map((r) => [r.action, r.tenantId, r.details])).toEqual(
+      [a.id, b.id].sort().map((id) => ['support.leave', id, { reason: 'operator.revoke' }]),
+    );
+    expect((await row(accountId))!.revokedAt).not.toBeNull();
+  });
+
+  it('sem suporte ativo: só revoga, saída 0 e nenhuma auditoria', async () => {
+    const data = input();
+    const { accountId } = await addOperator(data);
+    const tenant = await createTenant();
+    await addMembership(tenant.id, accountId, 'support');
+    await withTenant({ tenantId: tenant.id, accountId: null }, (tx) =>
+      tx.updateTable('tenantMemberships').set({ status: 'disabled' }).execute(),
+    );
+
+    const revoked = await revokeOperator(data.email);
+
+    expect(revoked.supportDisabled).toBe(0);
+    expect(await audit(accountId)).toEqual([]);
+    expect((await row(accountId))!.revokedAt).not.toBeNull();
+  });
+
+  it('quem não é operador ativo: o erro de hoje e nenhum vínculo muda', async () => {
+    const data = input();
+    const { accountId } = await addOperator(data);
+    const tenant = await createTenant();
+    await addMembership(tenant.id, accountId, 'support');
+    await operatorsRepo.revoke(accountId, new Date());
+
+    await expect(revokeOperator(data.email)).rejects.toThrow(/Não há operador ativo/);
+
+    expect(await membershipStatus(tenant.id, accountId)).toEqual(['active']);
+    expect(await audit(accountId)).toEqual([]);
+  });
+
+  it('vínculo de outro operador no mesmo restaurante continua ativo', async () => {
+    const mine = input();
+    const other = input();
+    const { accountId } = await addOperator(mine);
+    const { accountId: otherId } = await addOperator(other);
+    const tenant = await createTenant();
+    await addMembership(tenant.id, accountId, 'support');
+    await addMembership(tenant.id, otherId, 'support');
+
+    await revokeOperator(mine.email);
+
+    expect(await membershipStatus(tenant.id, accountId)).toEqual(['disabled']);
+    expect(await membershipStatus(tenant.id, otherId)).toEqual(['active']);
+  });
+
+  it('P3: a sessão admin aberta do operador no restaurante dá 403 depois do revoke', async () => {
+    const harness = authApp();
+    const account = await createLogin();
+    await operatorsRepo.add(account.id);
+    const tenant = await createTenant();
+    await addMembership(tenant.id, account.id, 'support');
+    const login = await harness.login(account.email, LOGIN_PASSWORD, { ip: randomIp() });
+    expect(login.status).toBe(200);
+    const cookie = login.headers.get('set-cookie')!.split(';')[0]!;
+    expect((await harness.request('/staff/units', { cookie })).status).toBe(200);
+
+    await revokeOperator(account.email);
+
+    expect((await harness.request('/staff/units', { cookie })).status).toBe(403);
   });
 });

@@ -5,6 +5,7 @@
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { MIN_PASSWORD_LENGTH, password } from '../platform/auth/password.js';
+import { disableSupportOfAccount } from '../modules/platform-admin/index.js';
 import { operatorsRepo } from '../platform/auth/operators.repo.js';
 import { accountsRepo } from '../platform/db/global-repos/accounts.repo.js';
 import { newId } from '../platform/ids.js';
@@ -60,15 +61,26 @@ export async function addOperator(input: NewOperator): Promise<AddedOperator> {
   return { accountId: accountId!, reusedAccount: existing !== undefined, alreadyActive: !changed };
 }
 
-/** Falha se não há operador ativo com o e-mail. */
-export async function revokeOperator(rawEmail: string, now: Date = new Date()): Promise<string> {
+/**
+ * Desliga os vínculos de suporte do operador e por último revoga a linha dele (A6).
+ * Se falhar no meio, o operador segue ativo e rodar de novo termina o serviço.
+ * Falha se não há operador ativo com o e-mail. Devolve quantos vínculos desligou.
+ */
+export async function revokeOperator(
+  rawEmail: string,
+  now: Date = new Date(),
+): Promise<{ accountId: string; supportDisabled: number }> {
   const parsed = emailSchema.safeParse(rawEmail);
   if (!parsed.success) throw new Error('Dados inválidos: email');
   const account = await accountsRepo.findByEmail(parsed.data);
-  if (!account || !(await operatorsRepo.revoke(account.id, now))) {
+  if (!account || !(await operatorsRepo.isActive(account.id))) {
     throw new Error(`Não há operador ativo com o e-mail ${parsed.data}.`);
   }
-  return account.id;
+  const supportDisabled = await disableSupportOfAccount(account.id);
+  if (!(await operatorsRepo.revoke(account.id, now))) {
+    throw new Error(`Não há operador ativo com o e-mail ${parsed.data}.`);
+  }
+  return { accountId: account.id, supportDisabled };
 }
 
 const COMMANDS = ['add', 'revoke'] as const;
@@ -80,8 +92,10 @@ await runIfMain(import.meta.url, async () => {
     options: { email: { type: 'string' }, name: { type: 'string' } },
   });
   if (command === 'revoke') {
-    await revokeOperator(values.email ?? '');
-    process.stdout.write('Operador revogado.\n');
+    const revoked = await revokeOperator(values.email ?? '');
+    process.stdout.write(
+      `Operador revogado. Vínculos de suporte desligados: ${revoked.supportDisabled}.\n`,
+    );
   } else if (command === 'add') {
     const added = await addOperator({
       email: values.email ?? '',

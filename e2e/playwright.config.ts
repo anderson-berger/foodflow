@@ -27,7 +27,10 @@ export default defineConfig({
       reuseExistingServer: false,
       env: {
         APP_ENV: 'local',
-        ALLOWED_ORIGINS: JSON.stringify({ 'http://localhost:9000': 'admin' }),
+        ALLOWED_ORIGINS: JSON.stringify({
+          'http://localhost:9000': 'admin',
+          'http://127.0.0.1:9100': 'platform',
+        }),
         SESSION_COOKIE_NAME: 'ff_session',
         SESSION_COOKIE_SECURE: 'false',
         STORE_BASE_DOMAIN: 'loja.localhost',
