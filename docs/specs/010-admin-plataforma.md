@@ -1,6 +1,6 @@
 # Spec 010 — Admin da plataforma
 
-> Épico: Plataforma · Versão: 1 (09/12/2026) · Status: **aprovada** ("Como funciona" e decisões 152 a 157 em 09/12/2026; 146 a 151 no estudo; 159 em 10/12/2026)
+> Épico: Plataforma · Versão: 1 (09/12/2026) · Status: **concluída** (PR #160, 10/12/2026) · aprovada ("Como funciona" e decisões 152 a 157 em 09/12/2026; 146 a 151 no estudo; 159 em 10/12/2026)
 > Gabarito: Spec 000 (Unidades e auth), 002 e 008. Tudo que esta spec não diz segue a 000.
 > Roteiro: [`ROADMAP.md`](../ROADMAP.md), Marco 3, item 9. Escopo do produto: [`produto-v1.md`](../produto-v1.md), 5.3 e seção 8. Estudo: [`010/estudo.md`](010/estudo.md).
 > Tarefas em [`010/README.md`](010/README.md).
