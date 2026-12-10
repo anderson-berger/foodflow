@@ -24,6 +24,6 @@ Com migration, também `npm run lint:sql`.
 | 4 | [`plataforma/app`](plataforma-app.md) | plataforma | `apps/platform`: login, lista, cadastro com link, detalhe com suspender, editar e gerar link | 2, 3 | Sonnet |
 | 5 | [`plataforma/suporte`](plataforma-suporte.md) | plataforma, admin | Papel `support`, entrar e sair, faixa no admin, aviso de conta suspensa (P10, P11) | 4 | Sonnet, revisão Opus |
 | 6 | [`plataforma/situacao`](plataforma-situacao.md) | plataforma, pedidos | Marca `auto_cancelled` no cancelamento automático, situação na lista e no detalhe (P12) | 4 | Sonnet |
-| 7 | `plataforma/aceite` | — | Roteiro de ponta a ponta e e2e (P14, P15) | todas | Sonnet |
+| 7 | [`plataforma/aceite`](plataforma-aceite.md) | plataforma | Revogar desliga o suporte (A6, decisão 159), roteiro de implantação, e2e e capturas (P3, P14, P15) | todas | Sonnet, revisão Opus |
 
 A migration vai inteira na 1 para que a 2 a 6 não disputem arquivo de migration. A 3 pode correr em paralelo com o começo da 4. A 5 e a 6 correm em paralelo depois da 4, mas mexem nos mesmos arquivos (contrato, `platform-admin`, detalhe da plataforma): em paralelo, a branch da 6 é criada em cima da 5 e o merge vai em ordem.
