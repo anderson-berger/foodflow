@@ -3,11 +3,12 @@
 import { UnitOperation } from '@foodflow/contracts';
 import { describe, expect, it } from 'vitest';
 import { authApp } from '../../platform/auth/__tests__/helpers.js';
+import { operatorsRepo } from '../../platform/auth/operators.repo.js';
 import { password } from '../../platform/auth/password.js';
 import { accountsRepo } from '../../platform/db/global-repos/accounts.repo.js';
 import { tenantsRepo } from '../../platform/db/global-repos/tenants.repo.js';
 import { withTenant } from '../../platform/db/with-tenant.js';
-import { DEV_PASSWORD, devSeed } from '../dev-seed.js';
+import { DEV_OPERATOR, DEV_PASSWORD, devSeed } from '../dev-seed.js';
 
 const env = { appEnv: 'test', storeBaseDomain: 'loja.localhost' } as const;
 
@@ -55,6 +56,19 @@ describe('dev:seed', () => {
     });
     const account = await accountsRepo.findByEmail('socio@foodflow.test');
     await expect(password.verify(DEV_PASSWORD, account!.passwordHash)).resolves.toBe(true);
+  }, 30_000);
+
+  it('cria o operador da plataforma; num banco antigo, grava só ele', async () => {
+    await devSeed(env);
+    const operator = await accountsRepo.findByEmail(DEV_OPERATOR.email);
+    await expect(operatorsRepo.isActive(operator!.id)).resolves.toBe(true);
+    await expect(password.verify(DEV_PASSWORD, operator!.passwordHash)).resolves.toBe(true);
+
+    // Banco de antes do operador: o forno-alto existe e o operador não.
+    await operatorsRepo.revoke(operator!.id, new Date());
+    await expect(devSeed(env)).resolves.toBe(true);
+    await expect(operatorsRepo.isActive(operator!.id)).resolves.toBe(true);
+    await expect(devSeed(env)).resolves.toBe(false);
   }, 30_000);
 
   it.each(['stage', 'prod'] as const)('recusa rodar com APP_ENV=%s', async (appEnv) => {

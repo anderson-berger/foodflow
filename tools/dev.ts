@@ -114,6 +114,7 @@ async function main(): Promise<void> {
       '▸ Endereços (a API leva alguns segundos para subir)',
       '  API          http://localhost:3000/api/health',
       '  Admin        http://localhost:9000',
+      '  Plataforma   http://127.0.0.1:9100 (operador@foodflow.test; localhost:9100 não entra)',
       '  Forno Alto   http://forno-alto.loja.localhost:9002',
       '  Nonna Verde  http://nonna-verde.loja.localhost:9002',
       '  Senha das contas de desenvolvimento: foodflow-dev-123',
