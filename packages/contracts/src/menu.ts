@@ -237,6 +237,7 @@ export const MenuCategory = z.object({
   gridId: z.uuid().nullable(),
   sort,
   active: z.boolean(),
+  optionGroupIds: z.array(z.uuid()), // os grupos ligados, na ordem da ligação
   version,
   ...timestamps,
 });
@@ -277,18 +278,50 @@ export const MenuProduct = z.object({
   prices: z.array(SizePrice), // preço próprio por tamanho; [] com faixa ou sem grade
   variants: z.array(MenuVariant), // sem grade: todas, por (sort, name); com grade: []
   ingredientIds: z.array(z.uuid()), // na ordem do produto
+  optionGroupIds: z.array(z.uuid()), // os grupos ligados ao produto, na ordem da ligação
   version,
   ...timestamps,
 });
 export type MenuProduct = z.infer<typeof MenuProduct>;
 
-/** Tudo do tenant, inativos inclusive. A próxima tarefa acrescenta optionGroups. */
+export const MenuOptionItem = z.object({
+  id: z.uuid(),
+  groupId: z.uuid(),
+  name: z.string().nullable(), // null no combo
+  priceCents: cents.nullable(), // sem grade: o preço (no combo, o acréscimo); com grade: null
+  prices: z.array(SizePrice), // com grade: por tamanho, na ordem da grade; sem grade: []
+  variantId: z.uuid().nullable(), // só no combo
+  sort,
+  active: z.boolean(),
+  availability: Availability,
+  version,
+  ...timestamps,
+});
+export type MenuOptionItem = z.infer<typeof MenuOptionItem>;
+
+export const MenuOptionGroup = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  minSelect: z.number().int(),
+  maxSelect: z.number().int(),
+  gridId: z.uuid().nullable(),
+  allowPerPart: z.boolean(),
+  sort,
+  active: z.boolean(),
+  items: z.array(MenuOptionItem), // por (sort, name)
+  version,
+  ...timestamps,
+});
+export type MenuOptionGroup = z.infer<typeof MenuOptionGroup>;
+
+/** Tudo do tenant, inativos inclusive. */
 export const StaffMenu = z.object({
   grids: z.array(MenuGrid), // por (sort, name)
   tiers: z.array(MenuTier), // por grade (sort da grade), depois (sort, name)
   categories: z.array(MenuCategory), // por (sort, name)
   products: z.array(MenuProduct), // por categoria (sort da categoria); dentro dela, destaques e nome
   ingredients: z.array(MenuIngredient), // por nome, pt-BR
+  optionGroups: z.array(MenuOptionGroup), // por (sort, name)
 });
 export type StaffMenu = z.infer<typeof StaffMenu>;
 
@@ -421,3 +454,74 @@ export type SetProductIngredientsInput = z.infer<typeof SetProductIngredientsInp
 
 export const GridIdParams = z.object({ gridId: z.uuid() });
 export const IngredientIdParams = z.object({ ingredientId: z.uuid() });
+
+// Grupos de opções, opções e ligações (spec 013, 4.5)
+
+const GroupFields = z.object({
+  name: text(40),
+  minSelect: z.number().int().min(0).max(20),
+  maxSelect: z.number().int().min(1).max(20),
+});
+const MIN_LE_MAX = { message: 'O mínimo passa do máximo', path: ['minSelect'] };
+
+export const CreateMenuOptionGroupInput = GroupFields.extend({
+  gridId: z.uuid().optional(),
+  allowPerPart: z.boolean().default(false), // só com grade: regra do service
+}).refine((g) => g.minSelect <= g.maxSelect, MIN_LE_MAX);
+export type CreateMenuOptionGroupInput = z.infer<typeof CreateMenuOptionGroupInput>;
+
+/** O gridId não muda. minSelect e maxSelect vão juntos: o Zod confere o par. */
+export const UpdateMenuOptionGroupInput = GroupFields.partial()
+  .extend({
+    version: inputVersion,
+    allowPerPart: z.boolean().optional(),
+    active: z.boolean().optional(),
+  })
+  .refine(hasChanges, NOTHING_TO_CHANGE)
+  .refine((g) => (g.minSelect === undefined) === (g.maxSelect === undefined), {
+    message: 'Envie o mínimo e o máximo juntos',
+    path: ['maxSelect'],
+  })
+  .refine(
+    (g) => g.minSelect === undefined || g.maxSelect === undefined || g.minSelect <= g.maxSelect,
+    MIN_LE_MAX,
+  );
+export type UpdateMenuOptionGroupInput = z.infer<typeof UpdateMenuOptionGroupInput>;
+
+const optionName = text(60);
+
+/**
+ * Três formas: grupo de grade (name e prices), grupo sem grade (name e priceCents) e combo
+ * (variantId e priceCents). Qual vale depende do grupo, e quem decide é o service
+ * (price_mode_invalid, 422), não o Zod (400).
+ */
+export const CreateMenuOptionItemInput = z.union([
+  z.strictObject({ name: optionName, prices: SizePrices }),
+  z.strictObject({ name: optionName, priceCents: variantPrice }),
+  z.strictObject({ variantId: z.uuid(), priceCents: variantPrice }),
+]);
+export type CreateMenuOptionItemInput = z.infer<typeof CreateMenuOptionItemInput>;
+
+/** O variantId não muda. prices, quando presente, substitui todos os preços da opção. */
+export const UpdateMenuOptionItemInput = z
+  .object({
+    version: inputVersion,
+    name: optionName.optional(),
+    priceCents: variantPrice.optional(),
+    prices: SizePrices.optional(),
+    active: z.boolean().optional(),
+  })
+  .refine(hasChanges, NOTHING_TO_CHANGE);
+export type UpdateMenuOptionItemInput = z.infer<typeof UpdateMenuOptionItemInput>;
+
+/** Substitui a ligação inteira, já na ordem. Vazia desliga todos os grupos. */
+export const SetOptionGroupLinksInput = z.object({
+  groupIds: z
+    .array(z.uuid())
+    .max(20)
+    .refine((ids) => new Set(ids).size === ids.length, { message: 'Grupo repetido' }),
+});
+export type SetOptionGroupLinksInput = z.infer<typeof SetOptionGroupLinksInput>;
+
+export const OptionGroupIdParams = z.object({ groupId: z.uuid() });
+export const OptionItemIdParams = z.object({ itemId: z.uuid() });

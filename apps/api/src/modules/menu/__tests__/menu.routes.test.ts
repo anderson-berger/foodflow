@@ -47,6 +47,20 @@ const ENDPOINTS: Endpoint[] = [
     body: (menu) => ({ ids: menu.categories.map((c) => c.id).reverse() }),
   },
   {
+    method: 'PUT',
+    path: '/staff/menu/option-groups/order',
+    permission: 'catalog.manage',
+    success: 200,
+    body: (menu) => ({ ids: menu.optionGroups.map((g) => g.id).reverse() }),
+  },
+  {
+    method: 'PUT',
+    path: '/staff/menu/option-groups/:groupId/items/order',
+    permission: 'catalog.manage',
+    success: 200,
+    body: (menu) => ({ ids: menu.optionGroups[0]!.items.map((i) => i.id) }),
+  },
+  {
     method: 'POST',
     path: '/staff/menu/grids',
     permission: 'catalog.manage',
@@ -187,6 +201,58 @@ const ENDPOINTS: Endpoint[] = [
     success: 200,
     body: () => ({ version: 1, name: 'Latinha' }),
   },
+  {
+    method: 'POST',
+    path: '/staff/menu/option-groups',
+    permission: 'catalog.manage',
+    success: 201,
+    body: () => ({ name: 'Molhos', minSelect: 0, maxSelect: 2 }),
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/menu/option-groups/:groupId',
+    permission: 'catalog.manage',
+    success: 200,
+    body: () => ({ version: 1, name: 'Bordas' }),
+  },
+  {
+    method: 'POST',
+    path: '/staff/menu/option-groups/:groupId/items',
+    permission: 'catalog.manage',
+    success: 201,
+    body: (menu) => ({
+      name: 'Cheddar',
+      prices: menu.grids[0]!.sizes.map((s) => ({ sizeId: s.id, priceCents: 900 })),
+    }),
+  },
+  {
+    method: 'PATCH',
+    path: '/staff/menu/option-items/:itemId',
+    permission: 'catalog.manage',
+    success: 200,
+    body: () => ({ version: 1, name: 'Catupiry cremoso' }),
+  },
+  {
+    method: 'PUT',
+    path: '/staff/menu/categories/:categoryId/option-groups',
+    permission: 'catalog.manage',
+    success: 200,
+    body: (menu) => ({ groupIds: [menu.optionGroups[0]!.id] }),
+  },
+  {
+    method: 'PUT',
+    path: '/staff/menu/products/:productId/option-groups',
+    permission: 'catalog.manage',
+    success: 200,
+    body: (menu) => ({ groupIds: [menu.optionGroups[0]!.id] }),
+  },
+  {
+    // 409, e não 201: o cardápio de teste não está vazio. O 201 está em menu.starter.test.ts.
+    method: 'POST',
+    path: '/staff/menu/starter/pizzeria',
+    permission: 'catalog.manage',
+    success: 409,
+  },
 ];
 
 /** As rotas de variação usam o produto com variações (o 2º); as outras, o 1º. */
@@ -198,6 +264,8 @@ const urlOf = (path: string, menu: StaffMenu) =>
     .replace(':tierId', menu.tiers[0]!.id)
     .replace(':categoryId', menu.categories[0]!.id)
     .replace(':ingredientId', menu.ingredients[0]!.id)
+    .replace(':groupId', menu.optionGroups[0]!.id)
+    .replace(':itemId', menu.optionGroups[0]!.items[0]!.id)
     .replace(':variantId', menu.products[1]!.variants[0]!.id);
 
 describe('matriz papel × rota', () => {
@@ -241,6 +309,7 @@ describe('GET /staff/menu', () => {
       'categories',
       'grids',
       'ingredients',
+      'optionGroups',
       'products',
       'tiers',
     ]);

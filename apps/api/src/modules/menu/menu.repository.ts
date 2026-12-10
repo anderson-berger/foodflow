@@ -2,6 +2,7 @@
 import type { DB } from '@foodflow/db';
 import { sql, type Insertable, type Selectable } from 'kysely';
 import type { TenantTx } from '../../platform/db/with-tenant.js';
+import { newId } from '../../platform/ids.js';
 
 type Row<T extends keyof DB> = Omit<Insertable<DB[T]>, 'tenantId'>;
 
@@ -16,6 +17,10 @@ export type ProductIngredientRow = Selectable<DB['menuProductIngredients']>;
 /** O esgotado efetivo já vem calculado (soldOutNow). */
 export type ProductRow = Selectable<DB['menuProducts']> & { soldOutNow: boolean };
 export type VariantRow = Selectable<DB['menuVariants']> & { soldOutNow: boolean };
+export type OptionGroupRow = Selectable<DB['menuOptionGroups']>;
+export type OptionItemRow = Selectable<DB['menuOptionItems']> & { soldOutNow: boolean };
+export type OptionItemPriceRow = Selectable<DB['menuOptionItemPrices']>;
+export type OptionLinkRow = Selectable<DB['menuOptionGroupLinks']>;
 
 export interface StaffMenuRows {
   grids: GridRow[];
@@ -28,6 +33,10 @@ export interface StaffMenuRows {
   productPrices: ProductPriceRow[];
   variants: VariantRow[];
   productIngredients: ProductIngredientRow[];
+  optionGroups: OptionGroupRow[];
+  optionItems: OptionItemRow[];
+  optionItemPrices: OptionItemPriceRow[];
+  optionLinks: OptionLinkRow[];
 }
 
 const touch = { updatedAt: sql<Date>`now()` };
@@ -122,6 +131,54 @@ export const listProductIngredients = (tx: TenantTx, productIds?: string[]) => {
   return query.orderBy('sort').orderBy('ingredientId').execute();
 };
 
+export const listOptionGroups = (tx: TenantTx): Promise<OptionGroupRow[]> =>
+  tx
+    .selectFrom('menuOptionGroups')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .orderBy('sort')
+    .orderBy('name')
+    .orderBy('id')
+    .execute();
+
+export const listOptionItems = (
+  tx: TenantTx,
+  filter: { groupId?: string; ids?: string[] } = {},
+): Promise<OptionItemRow[]> => {
+  let query = tx
+    .selectFrom('menuOptionItems as item')
+    .selectAll('item')
+    .select(soldOutNow('item'))
+    .where('item.tenantId', '=', tx.tenantId);
+  if (filter.groupId) query = query.where('item.groupId', '=', filter.groupId);
+  if (filter.ids) query = query.where('item.id', 'in', filter.ids);
+  return query.orderBy('item.sort').orderBy('item.name').orderBy('item.id').execute();
+};
+
+export const listOptionItemPrices = (
+  tx: TenantTx,
+  itemIds?: string[],
+): Promise<OptionItemPriceRow[]> => {
+  let query = tx.selectFrom('menuOptionItemPrices').selectAll().where('tenantId', '=', tx.tenantId);
+  if (itemIds) {
+    if (itemIds.length === 0) return Promise.resolve([]);
+    query = query.where('itemId', 'in', itemIds);
+  }
+  return query.execute();
+};
+
+/** Na ordem da ligação. */
+export const listOptionLinks = (
+  tx: TenantTx,
+  filter: { categoryId?: string; productId?: string; groupId?: string } = {},
+): Promise<OptionLinkRow[]> => {
+  let query = tx.selectFrom('menuOptionGroupLinks').selectAll().where('tenantId', '=', tx.tenantId);
+  if (filter.categoryId) query = query.where('categoryId', '=', filter.categoryId);
+  if (filter.productId) query = query.where('productId', '=', filter.productId);
+  if (filter.groupId) query = query.where('groupId', '=', filter.groupId);
+  return query.orderBy('sort').orderBy('id').execute();
+};
+
 export async function loadStaffMenu(tx: TenantTx): Promise<StaffMenuRows> {
   return {
     grids: await listGrids(tx),
@@ -134,6 +191,10 @@ export async function loadStaffMenu(tx: TenantTx): Promise<StaffMenuRows> {
     productPrices: await listProductPrices(tx),
     variants: await listVariants(tx),
     productIngredients: await listProductIngredients(tx),
+    optionGroups: await listOptionGroups(tx),
+    optionItems: await listOptionItems(tx),
+    optionItemPrices: await listOptionItemPrices(tx),
+    optionLinks: await listOptionLinks(tx),
   };
 }
 
@@ -613,7 +674,14 @@ export async function replaceProductIngredients(
     .execute();
 }
 
-type OrderedTable = 'menuSizeGrids' | 'menuSizes' | 'menuTiers' | 'menuCategories' | 'menuVariants';
+type OrderedTable =
+  | 'menuSizeGrids'
+  | 'menuSizes'
+  | 'menuTiers'
+  | 'menuCategories'
+  | 'menuVariants'
+  | 'menuOptionGroups'
+  | 'menuOptionItems';
 
 export async function writeOrder(tx: TenantTx, table: OrderedTable, ids: string[]): Promise<void> {
   for (const [position, id] of ids.entries()) {
@@ -748,4 +816,270 @@ export async function listItemIdsWithoutPrice(
     .orderBy('item.id')
     .execute();
   return rows.map((row) => row.id);
+}
+
+// ── Grupos de opções, opções e ligações ────────────────────────────
+
+export interface OptionGroupChanges {
+  name?: string | undefined;
+  minSelect?: number | undefined;
+  maxSelect?: number | undefined;
+  allowPerPart?: boolean | undefined;
+  active?: boolean | undefined;
+}
+
+export interface OptionItemChanges {
+  name?: string | undefined;
+  priceCents?: number | undefined;
+  active?: boolean | undefined;
+}
+
+export const findOptionGroup = (tx: TenantTx, id: string): Promise<OptionGroupRow | undefined> =>
+  tx
+    .selectFrom('menuOptionGroups')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .executeTakeFirst();
+
+export async function findOptionGroups(tx: TenantTx, ids: string[]): Promise<OptionGroupRow[]> {
+  if (ids.length === 0) return [];
+  return tx
+    .selectFrom('menuOptionGroups')
+    .selectAll()
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', 'in', ids)
+    .execute();
+}
+
+export async function findOptionItem(tx: TenantTx, id: string): Promise<OptionItemRow | undefined> {
+  return (await listOptionItems(tx, { ids: [id] }))[0];
+}
+
+export async function countActiveOptionItems(tx: TenantTx, groupId: string): Promise<number> {
+  const row = await tx
+    .selectFrom('menuOptionItems')
+    .select((eb) => eb.fn.countAll().as('count'))
+    .where('tenantId', '=', tx.tenantId)
+    .where('groupId', '=', groupId)
+    .where('active', '=', true)
+    .executeTakeFirstOrThrow();
+  return Number(row.count);
+}
+
+export async function nextOptionGroupSort(tx: TenantTx): Promise<number> {
+  const row = await tx
+    .selectFrom('menuOptionGroups')
+    .select((eb) => eb.fn.max('sort').as('max'))
+    .where('tenantId', '=', tx.tenantId)
+    .executeTakeFirstOrThrow();
+  return nextOf(row.max);
+}
+
+export async function nextOptionItemSort(tx: TenantTx, groupId: string): Promise<number> {
+  const row = await tx
+    .selectFrom('menuOptionItems')
+    .select((eb) => eb.fn.max('sort').as('max'))
+    .where('tenantId', '=', tx.tenantId)
+    .where('groupId', '=', groupId)
+    .executeTakeFirstOrThrow();
+  return nextOf(row.max);
+}
+
+export const insertOptionGroup = (
+  tx: TenantTx,
+  row: Row<'menuOptionGroups'>,
+): Promise<OptionGroupRow> =>
+  tx
+    .insertInto('menuOptionGroups')
+    .values({ ...row, tenantId: tx.tenantId })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+
+export async function insertOptionItem(tx: TenantTx, row: Row<'menuOptionItems'>): Promise<void> {
+  await tx
+    .insertInto('menuOptionItems')
+    .values({ ...row, tenantId: tx.tenantId })
+    .execute();
+}
+
+export const updateOptionGroup = (
+  tx: TenantTx,
+  id: string,
+  version: number,
+  changes: OptionGroupChanges,
+): Promise<OptionGroupRow | undefined> =>
+  tx
+    .updateTable('menuOptionGroups')
+    .set({ ...changes, version: version + 1, ...touch })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('version', '=', version)
+    .returningAll()
+    .executeTakeFirst();
+
+/** Devolve se alguma linha mudou: false = versão antiga ou id inexistente. */
+export async function updateOptionItem(
+  tx: TenantTx,
+  id: string,
+  version: number,
+  changes: OptionItemChanges,
+): Promise<boolean> {
+  const row = await tx
+    .updateTable('menuOptionItems')
+    .set({ ...changes, version: version + 1, ...touch })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('version', '=', version)
+    .returning('id')
+    .executeTakeFirst();
+  return row !== undefined;
+}
+
+/** Troca todos os preços por tamanho da opção. */
+export async function replaceOptionItemPrices(
+  tx: TenantTx,
+  itemId: string,
+  prices: readonly { sizeId: string; priceCents: number }[],
+): Promise<void> {
+  await tx
+    .deleteFrom('menuOptionItemPrices')
+    .where('tenantId', '=', tx.tenantId)
+    .where('itemId', '=', itemId)
+    .execute();
+  if (prices.length === 0) return;
+  await tx
+    .insertInto('menuOptionItemPrices')
+    .values(prices.map((price) => ({ ...price, itemId, tenantId: tx.tenantId })))
+    .execute();
+}
+
+/** Troca a lista inteira de grupos da categoria ou do produto, com a ordem enviada em sort. */
+export async function replaceOptionLinks(
+  tx: TenantTx,
+  target: { categoryId: string } | { productId: string },
+  groupIds: readonly string[],
+): Promise<void> {
+  const column = 'categoryId' in target ? 'categoryId' : 'productId';
+  const targetId = 'categoryId' in target ? target.categoryId : target.productId;
+  await tx
+    .deleteFrom('menuOptionGroupLinks')
+    .where('tenantId', '=', tx.tenantId)
+    .where(column, '=', targetId)
+    .execute();
+  if (groupIds.length === 0) return;
+  await tx
+    .insertInto('menuOptionGroupLinks')
+    .values(
+      groupIds.map((groupId, sort) => ({
+        id: newId(),
+        groupId,
+        categoryId: column === 'categoryId' ? targetId : null,
+        productId: column === 'productId' ? targetId : null,
+        sort,
+        tenantId: tx.tenantId,
+      })),
+    )
+    .execute();
+}
+
+export async function listOptionGroupIds(tx: TenantTx): Promise<string[]> {
+  return (await listOptionGroups(tx)).map((row) => row.id);
+}
+
+export async function listOptionItemIds(tx: TenantTx, groupId: string): Promise<string[]> {
+  return (await listOptionItems(tx, { groupId })).map((row) => row.id);
+}
+
+/** Dos grupos pedidos, os que têm alguma opção de combo. */
+export async function groupIdsWithCombo(tx: TenantTx, groupIds: string[]): Promise<Set<string>> {
+  if (groupIds.length === 0) return new Set();
+  const rows = await tx
+    .selectFrom('menuOptionItems')
+    .select('groupId')
+    .distinct()
+    .where('tenantId', '=', tx.tenantId)
+    .where('groupId', 'in', groupIds)
+    .where('variantId', 'is not', null)
+    .execute();
+  return new Set(rows.map((row) => row.groupId));
+}
+
+/** O produto tem, ligado a ele ou à categoria dele, algum grupo com opção de combo? */
+export async function productHasComboGroup(
+  tx: TenantTx,
+  product: { id: string; categoryId: string },
+): Promise<boolean> {
+  const links = [
+    ...(await listOptionLinks(tx, { productId: product.id })),
+    ...(await listOptionLinks(tx, { categoryId: product.categoryId })),
+  ];
+  const withCombo = await groupIdsWithCombo(tx, [...new Set(links.map((link) => link.groupId))]);
+  return withCombo.size > 0;
+}
+
+/** Dos produtos pedidos, os que são alvo de alguma opção de combo. */
+export async function comboTargetProductIds(
+  tx: TenantTx,
+  productIds: string[],
+): Promise<Set<string>> {
+  if (productIds.length === 0) return new Set();
+  const rows = await tx
+    .selectFrom('menuOptionItems as item')
+    .innerJoin('menuVariants as variant', (join) =>
+      join
+        .onRef('variant.tenantId', '=', 'item.tenantId')
+        .onRef('variant.id', '=', 'item.variantId'),
+    )
+    .select('variant.productId')
+    .distinct()
+    .where('item.tenantId', '=', tx.tenantId)
+    .where('variant.productId', 'in', productIds)
+    .execute();
+  return new Set(rows.map((row) => row.productId));
+}
+
+/** Os produtos que recebem o grupo: os ligados direto e os das categorias ligadas. */
+export async function productIdsReachedByGroup(tx: TenantTx, groupId: string): Promise<string[]> {
+  const links = await listOptionLinks(tx, { groupId });
+  const direct = links.flatMap((link) => (link.productId ? [link.productId] : []));
+  const categoryIds = links.flatMap((link) => (link.categoryId ? [link.categoryId] : []));
+  const viaCategory =
+    categoryIds.length === 0
+      ? []
+      : (
+          await tx
+            .selectFrom('menuProducts')
+            .select('id')
+            .where('tenantId', '=', tx.tenantId)
+            .where('categoryId', 'in', categoryIds)
+            .execute()
+        ).map((row) => row.id);
+  return [...new Set([...direct, ...viaCategory])];
+}
+
+/** O grupo está ligado a alguma categoria ou produto de categoria com grade? */
+export async function groupHasGridTarget(tx: TenantTx, groupId: string): Promise<boolean> {
+  const links = await listOptionLinks(tx, { groupId });
+  const categoryIds = links.flatMap((link) => (link.categoryId ? [link.categoryId] : []));
+  const productIds = links.flatMap((link) => (link.productId ? [link.productId] : []));
+  if (productIds.length > 0) {
+    const rows = await tx
+      .selectFrom('menuProducts')
+      .select('categoryId')
+      .where('tenantId', '=', tx.tenantId)
+      .where('id', 'in', productIds)
+      .execute();
+    categoryIds.push(...rows.map((row) => row.categoryId));
+  }
+  if (categoryIds.length === 0) return false;
+  const row = await tx
+    .selectFrom('menuCategories')
+    .select('id')
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', 'in', categoryIds)
+    .where('gridId', 'is not', null)
+    .limit(1)
+    .executeTakeFirst();
+  return row !== undefined;
 }

@@ -4,6 +4,8 @@ import type {
   MenuCategory,
   MenuGrid,
   MenuIngredient,
+  MenuOptionGroup,
+  MenuOptionItem,
   MenuProduct,
   MenuSize,
   MenuTier,
@@ -16,6 +18,10 @@ import type {
   CategoryRow,
   GridRow,
   IngredientRow,
+  OptionGroupRow,
+  OptionItemPriceRow,
+  OptionItemRow,
+  OptionLinkRow,
   ProductIngredientRow,
   ProductPriceRow,
   ProductRow,
@@ -80,12 +86,13 @@ export function toMenuTier(row: TierRow, sizes: SizeRow[], prices: TierPriceRow[
   };
 }
 
-export const toMenuCategory = (row: CategoryRow): MenuCategory => ({
+export const toMenuCategory = (row: CategoryRow, optionGroupIds: string[]): MenuCategory => ({
   id: row.id,
   name: row.name,
   gridId: row.gridId,
   sort: row.sort,
   active: row.active,
+  optionGroupIds,
   version: row.version,
   ...stamps(row),
 });
@@ -124,6 +131,7 @@ export interface ProductParts {
   variants: VariantRow[];
   ingredients: ProductIngredientRow[];
   sizes: SizeRow[];
+  optionGroupIds: string[];
 }
 
 /** Os preços saem na ordem dos tamanhos da grade; variações e ingredientes já vêm ordenados. */
@@ -146,10 +154,68 @@ export function toMenuProduct(row: ProductRow, parts: ProductParts): MenuProduct
     }),
     variants: parts.variants.map(toMenuVariant),
     ingredientIds: parts.ingredients.map((link) => link.ingredientId),
+    optionGroupIds: parts.optionGroupIds,
     version: row.version,
     ...stamps(row),
   };
 }
+
+/** Os preços saem na ordem dos tamanhos da grade do grupo; sizes já vem por (sort, name). */
+export function toMenuOptionItem(
+  row: OptionItemRow,
+  sizes: SizeRow[],
+  prices: OptionItemPriceRow[],
+): MenuOptionItem {
+  const own = new Map(
+    prices.filter((price) => price.itemId === row.id).map((price) => [price.sizeId, price]),
+  );
+  return {
+    id: row.id,
+    groupId: row.groupId,
+    name: row.name,
+    priceCents: row.priceCents,
+    prices: sizes.flatMap((size) => {
+      const price = own.get(size.id);
+      return price ? [{ sizeId: size.id, priceCents: price.priceCents }] : [];
+    }),
+    variantId: row.variantId,
+    sort: row.sort,
+    active: row.active,
+    availability: toAvailability(row),
+    version: row.version,
+    ...stamps(row),
+  };
+}
+
+export const toMenuOptionGroup = (
+  row: OptionGroupRow,
+  items: MenuOptionItem[],
+): MenuOptionGroup => ({
+  id: row.id,
+  name: row.name,
+  minSelect: row.minSelect,
+  maxSelect: row.maxSelect,
+  gridId: row.gridId,
+  allowPerPart: row.allowPerPart,
+  sort: row.sort,
+  active: row.active,
+  items,
+  version: row.version,
+  ...stamps(row),
+});
+
+/** Os grupos ligados a uma categoria ou a um produto, na ordem da ligação. */
+export const linkedGroupIds = (
+  links: OptionLinkRow[],
+  target: { categoryId: string } | { productId: string },
+): string[] =>
+  links
+    .filter((link) =>
+      'categoryId' in target
+        ? link.categoryId === target.categoryId
+        : link.productId === target.productId,
+    )
+    .map((link) => link.groupId);
 
 export function toStaffMenu(rows: StaffMenuRows): StaffMenu {
   const sizesOf = (gridId: string) => rows.sizes.filter((size) => size.gridId === gridId);
@@ -161,7 +227,9 @@ export function toStaffMenu(rows: StaffMenuRows): StaffMenu {
         .filter((tier) => tier.gridId === grid.id)
         .map((tier) => toMenuTier(tier, sizesOf(grid.id), rows.tierPrices)),
     ),
-    categories: rows.categories.map(toMenuCategory),
+    categories: rows.categories.map((category) =>
+      toMenuCategory(category, linkedGroupIds(rows.optionLinks, { categoryId: category.id })),
+    ),
     ingredients: sortIngredients(rows.ingredients).map(toMenuIngredient),
     products: rows.categories.flatMap((category) =>
       rows.products
@@ -173,8 +241,18 @@ export function toStaffMenu(rows: StaffMenuRows): StaffMenu {
             variants: rows.variants.filter((variant) => variant.productId === product.id),
             ingredients: rows.productIngredients.filter((link) => link.productId === product.id),
             sizes: category.gridId ? sizesOf(category.gridId) : [],
+            optionGroupIds: linkedGroupIds(rows.optionLinks, { productId: product.id }),
           }),
         ),
     ),
+    optionGroups: rows.optionGroups.map((group) => {
+      const sizes = group.gridId ? sizesOf(group.gridId) : [];
+      return toMenuOptionGroup(
+        group,
+        rows.optionItems
+          .filter((item) => item.groupId === group.id)
+          .map((item) => toMenuOptionItem(item, sizes, rows.optionItemPrices)),
+      );
+    }),
   };
 }

@@ -4,6 +4,8 @@ import {
   type MenuCategory,
   type MenuGrid,
   type MenuIngredient,
+  type MenuOptionGroup,
+  type MenuOptionItem,
   type MenuProduct,
   type MenuVariant,
   type MenuSize,
@@ -63,6 +65,9 @@ export async function menuStaffSetup(role: Role = 'owner', options: TestAppOptio
       post<MenuCategory>('/staff/menu/categories', { name, ...(gridId ? { gridId } : {}) }),
     createIngredient: (name: string) => post<MenuIngredient>('/staff/menu/ingredients', { name }),
     createProduct: (body: object) => post<MenuProduct>('/staff/menu/products', body),
+    createOptionGroup: (body: object) => post<MenuOptionGroup>('/staff/menu/option-groups', body),
+    createOptionItem: (groupId: string, body: object) =>
+      post<MenuOptionItem>(`/staff/menu/option-groups/${groupId}/items`, body),
     createVariant: (productId: string, name: string, priceCents: number) =>
       post<MenuVariant>(`/staff/menu/products/${productId}/variants`, { name, priceCents }),
   };
@@ -99,23 +104,6 @@ export function fullMenuOf(tenantId: string): Promise<StaffMenu> {
 
 // ── Linhas lidas ou gravadas direto no banco ──
 
-/** Um grupo da grade com uma opção ativa, sem preço em nenhum tamanho. */
-export async function insertGridOption(tenantId: string, gridId: string): Promise<string> {
-  const groupId = newId();
-  const itemId = newId();
-  await inTenant(tenantId, async (tx) => {
-    await tx
-      .insertInto('menuOptionGroups')
-      .values({ id: groupId, tenantId, name: 'Borda', minSelect: 0, maxSelect: 1, gridId })
-      .execute();
-    await tx
-      .insertInto('menuOptionItems')
-      .values({ id: itemId, tenantId, groupId, name: 'Catupiry' })
-      .execute();
-  });
-  return itemId;
-}
-
 export async function ingredientIdsOf(tenantId: string, productId: string): Promise<string[]> {
   const rows = await inTenant(tenantId, (tx) =>
     tx
@@ -140,7 +128,7 @@ export async function productExists(tenantId: string, productId: string): Promis
   return row !== undefined;
 }
 
-/** Uma grade com dois tamanhos ativos, duas faixas, duas categorias, dois ingredientes e dois produtos (um por faixa e um com variações), direto no banco. */
+/** Uma grade com dois tamanhos ativos, duas faixas, duas categorias, dois ingredientes, dois produtos (um por faixa e um com variações) e dois grupos (Borda, de grade e ligado às salgadas, e Extras), direto no banco. */
 export async function seedMenu(tenantId: string): Promise<StaffMenu> {
   await inTenant(tenantId, async (tx) => {
     const gridId = newId();
@@ -181,6 +169,36 @@ export async function seedMenu(tenantId: string): Promise<StaffMenu> {
       tierId: tierIds[0]!,
     });
     await repo.replaceProductIngredients(tx, calabresa, [catupiry.id]);
+    // Borda (de grade, ligada às salgadas) e Extras (sem grade, solto).
+    const borda = await repo.insertOptionGroup(tx, {
+      id: newId(),
+      name: 'Borda',
+      minSelect: 0,
+      maxSelect: 1,
+      gridId,
+      sort: 0,
+    });
+    const catupiryBorda = newId();
+    await repo.insertOptionItem(tx, { id: catupiryBorda, groupId: borda.id, name: 'Catupiry' });
+    await repo.replaceOptionItemPrices(
+      tx,
+      catupiryBorda,
+      sizeIds.map((sizeId) => ({ sizeId, priceCents: 800 })),
+    );
+    await repo.replaceOptionLinks(tx, { categoryId: salgadas.id }, [borda.id]);
+    const extras = await repo.insertOptionGroup(tx, {
+      id: newId(),
+      name: 'Extras',
+      minSelect: 0,
+      maxSelect: 2,
+      sort: 1,
+    });
+    await repo.insertOptionItem(tx, {
+      id: newId(),
+      groupId: extras.id,
+      name: 'Molho',
+      priceCents: 300,
+    });
     const guarana = newId();
     await repo.insertProduct(tx, { id: guarana, categoryId: bebidas.id, name: 'Guaraná' });
     await repo.insertVariants(tx, [

@@ -5,6 +5,8 @@ import {
   MenuVariant,
   MenuGrid,
   MenuIngredient,
+  MenuOptionGroup,
+  MenuOptionItem,
   MenuSize,
   MenuTier,
   StaffMenu,
@@ -12,9 +14,14 @@ import {
   type CreateGridInput,
   type ConfirmImageInput,
   type CreateIngredientInput,
+  type CreateMenuOptionGroupInput,
+  type CreateMenuOptionItemInput,
   type CreateMenuProductInput,
   type CreateMenuVariantInput,
+  type SetOptionGroupLinksInput,
   type SetProductIngredientsInput,
+  type UpdateMenuOptionGroupInput,
+  type UpdateMenuOptionItemInput,
   type UpdateMenuProductInput,
   type UpdateMenuVariantInput,
   type CreateSizeInput,
@@ -35,6 +42,7 @@ export type NewMenuTier = z.input<typeof CreateTierInput>;
 export type NewMenuCategory = z.input<typeof CreateCategoryInput>;
 export type NewMenuIngredient = z.input<typeof CreateIngredientInput>;
 export type NewMenuProduct = z.input<typeof CreateMenuProductInput>;
+export type NewMenuOptionGroup = z.input<typeof CreateMenuOptionGroupInput>;
 
 const base = '/staff/menu';
 const at = (kind: string, id: string) => `${base}/${kind}/${encodeURIComponent(id)}`;
@@ -102,5 +110,36 @@ export function menuStaffApi(request: Request) {
       request(at('variants', variantId), MenuVariant, { method: 'PATCH', body: input }),
     reorderMenuVariants: (productId: string, ids: string[]) =>
       request(`${at('products', productId)}/variants/order`, z.array(MenuVariant), put(ids)),
+
+    createMenuOptionGroup: (input: NewMenuOptionGroup) =>
+      request(`${base}/option-groups`, MenuOptionGroup, { method: 'POST', body: input }),
+    updateMenuOptionGroup: (groupId: string, input: UpdateMenuOptionGroupInput) =>
+      request(at('option-groups', groupId), MenuOptionGroup, { method: 'PATCH', body: input }),
+    reorderMenuOptionGroups: (ids: string[]) =>
+      request(`${base}/option-groups/order`, z.array(MenuOptionGroup), put(ids)),
+
+    createMenuOptionItem: (groupId: string, input: CreateMenuOptionItemInput) =>
+      request(`${at('option-groups', groupId)}/items`, MenuOptionItem, {
+        method: 'POST',
+        body: input,
+      }),
+    updateMenuOptionItem: (itemId: string, input: UpdateMenuOptionItemInput) =>
+      request(at('option-items', itemId), MenuOptionItem, { method: 'PATCH', body: input }),
+    reorderMenuOptionItems: (groupId: string, ids: string[]) =>
+      request(`${at('option-groups', groupId)}/items/order`, z.array(MenuOptionItem), put(ids)),
+
+    setMenuCategoryOptionGroups: (categoryId: string, input: SetOptionGroupLinksInput) =>
+      request(`${at('categories', categoryId)}/option-groups`, MenuCategory, {
+        method: 'PUT',
+        body: input,
+      }),
+    setMenuProductOptionGroups: (productId: string, input: SetOptionGroupLinksInput) =>
+      request(`${at('products', productId)}/option-groups`, MenuProduct, {
+        method: 'PUT',
+        body: input,
+      }),
+
+    applyMenuPizzeriaStarter: () =>
+      request(`${base}/starter/pizzeria`, StaffMenu, { method: 'POST' }),
   };
 }
