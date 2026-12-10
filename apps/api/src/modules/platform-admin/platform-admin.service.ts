@@ -11,6 +11,7 @@ import {
   type UpdateTenantInput,
 } from '@foodflow/contracts';
 import { auditRepo } from '../../platform/auth/audit.repo.js';
+import { membershipsRepo } from '../../platform/auth/memberships.repo.js';
 import { invitesRepo, type InvitePurpose } from '../../platform/auth/invites.repo.js';
 import { password } from '../../platform/auth/password.js';
 import type { Clock } from '../../platform/clock.js';
@@ -268,6 +269,28 @@ export async function leaveSupport(
     }
     return { active: false, adminUrl };
   });
+}
+
+/**
+ * A6: desliga todos os vínculos `support` ativos da conta, em todos os restaurantes
+ * (inclusive os suspensos), e audita cada um. Devolve quantos desligou.
+ */
+export async function disableSupportOfAccount(accountId: string): Promise<number> {
+  let count = 0;
+  for (const tenantId of await membershipsRepo.listActiveSupportTenantIds(accountId)) {
+    await withTenant({ tenantId, accountId: null }, async (tx) => {
+      if (await disableSupport(tx, tenantId, accountId)) {
+        await auditRepo.append(tx, {
+          operatorAccountId: accountId,
+          tenantId,
+          action: 'support.leave',
+          details: { reason: 'operator.revoke' },
+        });
+        count += 1;
+      }
+    });
+  }
+  return count;
 }
 
 /** S3 pela faixa do admin: só o papel `support` sai, e o operador é o autor da auditoria. */

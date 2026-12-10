@@ -2,6 +2,7 @@
 import type { MembershipSummary, Role } from '@foodflow/contracts';
 import type { AccountTx } from '../db/with-account.js';
 import type { TenantTx } from '../db/with-tenant.js';
+import { withAccount } from '../db/with-account.js';
 
 export const membershipsRepo = {
   /** Só memberships ativas em empresas ativas. */
@@ -22,6 +23,21 @@ export const membershipsRepo = {
       .execute();
     // O check da coluna garante que o valor é um Role.
     return rows.map((row) => ({ ...row, role: row.role as Role }));
+  },
+
+  /** Restaurantes com vínculo `support` ativo da conta, inclusive os suspensos. */
+  listActiveSupportTenantIds(accountId: string): Promise<string[]> {
+    return withAccount(accountId, async (tx) => {
+      const rows = await tx
+        .selectFrom('tenantMemberships')
+        .select('tenantId')
+        .where('accountId', '=', accountId)
+        .where('role', '=', 'support')
+        .where('status', '=', 'active')
+        .orderBy('tenantId')
+        .execute();
+      return rows.map((row) => row.tenantId);
+    });
   },
 
   /** Há membership ativa em empresa suspensa (o login mostra "conta suspensa"). */

@@ -13,6 +13,8 @@ const SITES = [
   { port: 9000, app: 'admin' },
   // Qualquer host *.loja.localhost: quem decide a loja é a página, pelo endereço.
   { port: 9002, app: 'loja' },
+  // A plataforma é aberta por 127.0.0.1, host diferente do admin: o cookie não se mistura.
+  { port: 9100, app: 'platform' },
 ];
 
 const CONTENT_TYPES: Record<string, string> = {
