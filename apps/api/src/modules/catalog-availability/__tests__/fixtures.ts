@@ -55,7 +55,10 @@ export async function publicCatalogs(host: string) {
 export const productCatalogOf = async (host: string) =>
   PublicProductCatalog.parse(await (await publicGet(host, 'products')).json());
 
-const TABLES: Record<AvailabilityTarget, { table: string; name: string }> = {
+/** Os cinco alvos do cardápio antigo (os do menu novo têm testes próprios). */
+export type LegacyTarget = Exclude<AvailabilityTarget, `menu_${string}`>;
+
+const TABLES: Record<LegacyTarget, { table: string; name: string }> = {
   pizza_flavor: { table: 'pizza_flavors', name: 'Calabresa' },
   pizza_option: { table: 'option_items', name: 'Bacon' },
   product: { table: 'products', name: 'Coca-Cola' },
@@ -63,7 +66,7 @@ const TABLES: Record<AvailabilityTarget, { table: string; name: string }> = {
   product_option: { table: 'product_option_items', name: 'Chocolate' },
 };
 
-export const tableOf = (target: AvailabilityTarget) => TABLES[target].table;
+export const tableOf = (target: LegacyTarget) => TABLES[target].table;
 
 /** O id de um registro do tenant, achado pelo nome direto no banco. */
 export const idByName = (tenantId: string, table: string, name: string) =>
@@ -75,18 +78,18 @@ export const idByName = (tenantId: string, table: string, name: string) =>
   });
 
 /** Os ids dos cinco alvos do cardápio de demonstração. */
-export async function targetIds(tenantId: string): Promise<Record<AvailabilityTarget, string>> {
+export async function targetIds(tenantId: string): Promise<Record<LegacyTarget, string>> {
   const entries = await Promise.all(
     Object.entries(TABLES).map(
       async ([target, { table, name }]) => [target, await idByName(tenantId, table, name)] as const,
     ),
   );
-  return Object.fromEntries(entries) as Record<AvailabilityTarget, string>;
+  return Object.fromEntries(entries) as Record<LegacyTarget, string>;
 }
 
 /** O esgotado do alvo no catálogo público (pizza ou produtos). */
 export function soldOutInPublic(
-  target: AvailabilityTarget,
+  target: LegacyTarget,
   id: string,
   { pizza, products }: Awaited<ReturnType<typeof publicCatalogs>>,
 ): boolean | undefined {

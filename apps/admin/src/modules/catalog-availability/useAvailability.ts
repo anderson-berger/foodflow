@@ -1,11 +1,6 @@
 // Estado da página de disponibilidade (spec 004, 11.2).
 import { ApiError } from '@foodflow/api-client';
-import type {
-  CatalogSettings,
-  SoldOutMode,
-  StaffPizzaCatalog,
-  StaffProductCatalog,
-} from '@foodflow/contracts';
+import type { CatalogSettings, SoldOutMode, StaffMenu } from '@foodflow/contracts';
 import { computed, ref, shallowRef } from 'vue';
 import { api } from '../../boot/api';
 import { errorMessage } from '../../errors';
@@ -16,8 +11,7 @@ export const CONFLICT_MESSAGE = 'Outra pessoa alterou o cardápio. Os dados fora
 
 export function useAvailability() {
   const session = useSessionStore();
-  const pizza = shallowRef<StaffPizzaCatalog | null>(null);
-  const products = shallowRef<StaffProductCatalog | null>(null);
+  const menu = shallowRef<StaffMenu | null>(null);
   const settings = shallowRef<CatalogSettings | null>(null);
   const loading = ref(false);
   const saving = ref(false);
@@ -25,23 +19,19 @@ export function useAvailability() {
   const notice = ref<string | null>(null);
   const canToggle = computed(() => session.can('catalog.toggle_availability'));
   const canManage = computed(() => session.can('catalog.manage'));
-  const rows = computed<AvailabilityRow[]>(() =>
-    pizza.value && products.value ? availabilityRows(pizza.value, products.value) : [],
-  );
+  const rows = computed<AvailabilityRow[]>(() => (menu.value ? availabilityRows(menu.value) : []));
 
   /** Os dados antigos ficam na tela durante a recarga. */
   async function load() {
     loading.value = true;
     error.value = null;
     try {
-      [pizza.value, products.value, settings.value] = await Promise.all([
-        api.getStaffPizzaCatalog(),
-        api.getStaffProductCatalog(),
+      [menu.value, settings.value] = await Promise.all([
+        api.getStaffMenu(),
         api.getCatalogSettings(),
       ]);
     } catch (err) {
-      pizza.value = null;
-      products.value = null;
+      menu.value = null;
       settings.value = null;
       error.value = errorMessage(err);
     } finally {

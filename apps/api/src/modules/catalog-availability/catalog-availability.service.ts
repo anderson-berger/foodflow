@@ -10,6 +10,11 @@ import { tenantTimeZone } from '../../platform/db/global-repos/tenant-time-zone.
 import { withTenant } from '../../platform/db/with-tenant.js';
 import { AppError } from '../../platform/http/errors.js';
 import type { ServiceContext } from '../../platform/http/service-context.js';
+import {
+  setMenuOptionItemSoldOut,
+  setMenuProductSoldOut,
+  setMenuVariantSoldOut,
+} from '../menu/index.js';
 import { setFlavorSoldOut, setOptionItemSoldOut } from '../pizza-catalog/index.js';
 import {
   setProductOptionItemSoldOut,
@@ -25,6 +30,9 @@ const TARGETS = {
   product: { write: setProductSoldOut, notFound: 'product_not_found' },
   product_variant: { write: setVariantSoldOut, notFound: 'variant_not_found' },
   product_option: { write: setProductOptionItemSoldOut, notFound: 'option_not_found' },
+  menu_product: { write: setMenuProductSoldOut, notFound: 'product_not_found' },
+  menu_variant: { write: setMenuVariantSoldOut, notFound: 'variant_not_found' },
+  menu_option: { write: setMenuOptionItemSoldOut, notFound: 'option_not_found' },
 } as const;
 
 /** Sem linha, vale o padrão next_day. */

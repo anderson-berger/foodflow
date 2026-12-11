@@ -11,6 +11,9 @@ export const AvailabilityTarget = z.enum([
   'product',
   'product_variant',
   'product_option',
+  'menu_product',
+  'menu_variant',
+  'menu_option',
 ]);
 export type AvailabilityTarget = z.infer<typeof AvailabilityTarget>;
 

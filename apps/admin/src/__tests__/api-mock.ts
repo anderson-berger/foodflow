@@ -24,6 +24,7 @@ const names = [
   'reorderNeighborhoods',
   'pixPreview',
   'getStoreByHost',
+  'getStaffMenu',
   'getStaffPizzaCatalog',
   'createPizzaSize',
   'updatePizzaSize',
