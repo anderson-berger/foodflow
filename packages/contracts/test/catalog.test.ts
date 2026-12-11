@@ -10,17 +10,8 @@ import {
 const ID = '01a227dd-5ac1-7f50-8e7d-ff8cacfb1150';
 
 describe('SetAvailabilityInput', () => {
-  it('aceita os oito alvos', () => {
-    for (const target of [
-      'pizza_flavor',
-      'pizza_option',
-      'product',
-      'product_variant',
-      'product_option',
-      'menu_product',
-      'menu_variant',
-      'menu_option',
-    ]) {
+  it('aceita os três alvos', () => {
+    for (const target of ['menu_product', 'menu_variant', 'menu_option']) {
       expect(SetAvailabilityInput.safeParse({ target, id: ID, soldOut: true }).success).toBe(true);
     }
   });
@@ -49,7 +40,7 @@ describe('PutCatalogSettingsInput', () => {
 describe('AvailabilityResult', () => {
   it('until pode ser nulo', () => {
     expect(
-      AvailabilityResult.safeParse({ target: 'product', id: ID, soldOut: true, until: null })
+      AvailabilityResult.safeParse({ target: 'menu_product', id: ID, soldOut: true, until: null })
         .success,
     ).toBe(true);
   });

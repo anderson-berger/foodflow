@@ -1,14 +1,35 @@
 // Contratos do cardápio unificado: a loja (spec 013, seções 3.2, 4.5 e 4.6) e o admin (seção 6).
 import { z } from 'zod';
 import type { ErrorCode } from './errors.js';
-import { FlavorColor, FractionOptionPricing, PricingRule } from './pizza.js';
-import { Availability } from './product.js';
 import { inputVersion } from './version.js';
 import { isWellFormed } from './well-formed.js';
 
 const cents = z.number().int().min(0);
 const position = z.number().int().min(0).max(3);
 const SizePrice = z.object({ sizeId: z.uuid(), priceCents: cents });
+
+export const PricingRule = z.enum(['highest', 'average']);
+export type PricingRule = z.infer<typeof PricingRule>;
+
+export const FractionOptionPricing = z.enum(['full', 'proportional']);
+export type FractionOptionPricing = z.infer<typeof FractionOptionPricing>;
+
+/** O mesmo check do banco (decisão 63): #rrggbb em minúsculas. */
+export const FlavorColor = z.string().regex(/^#[0-9a-f]{6}$/);
+export type FlavorColor = z.infer<typeof FlavorColor>;
+
+/** Esgotado efetivo (D7). until null com soldOut = até reativar. */
+export const Availability = z.object({ soldOut: z.boolean(), until: z.iso.datetime().nullable() });
+export type Availability = z.infer<typeof Availability>;
+
+export const ReorderInput = z.object({
+  ids: z
+    .array(z.uuid())
+    .min(1)
+    .max(200)
+    .refine((ids) => new Set(ids).size === ids.length, { message: 'Id repetido' }),
+});
+export type ReorderInput = z.infer<typeof ReorderInput>;
 
 // ── Cardápio público ─────────────────────────────────────────────
 // Só o visível, com o esgotado efetivo. Listas já ordenadas (decisão 171; produtos pela 4.3).
@@ -452,6 +473,11 @@ export type UpdateMenuVariantInput = z.infer<typeof UpdateMenuVariantInput>;
 export const SetProductIngredientsInput = z.object({ ingredientIds: IngredientIds });
 export type SetProductIngredientsInput = z.infer<typeof SetProductIngredientsInput>;
 
+export const CategoryIdParams = z.object({ categoryId: z.uuid() });
+export const ProductIdParams = z.object({ productId: z.uuid() });
+export const VariantIdParams = z.object({ variantId: z.uuid() });
+export const SizeIdParams = z.object({ sizeId: z.uuid() });
+export const TierIdParams = z.object({ tierId: z.uuid() });
 export const GridIdParams = z.object({ gridId: z.uuid() });
 export const IngredientIdParams = z.object({ ingredientId: z.uuid() });
 

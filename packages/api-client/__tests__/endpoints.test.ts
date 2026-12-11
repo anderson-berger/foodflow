@@ -24,7 +24,6 @@ import type {
   MenuSize,
   MenuTier,
   StaffMenu,
-  PizzaItemInput,
   PutUnitSettingsInput,
   PublicCoupon,
   PublicOrder,
@@ -126,9 +125,10 @@ const store: PublicStore = {
     },
   ],
 };
-const pizzaItem: PizzaItemInput = {
+const sizedItem: MenuItemInput = {
+  kind: 'sized',
   sizeId: ID,
-  fractions: [{ position: 0, flavorId: ID }],
+  parts: [{ position: 0, productId: ID }],
   options: [],
   quantity: 1,
 };
@@ -139,7 +139,7 @@ const placeOrderInput = {
   customer: { name: 'Maria Souza', phone: '11987654321' },
   fulfillment: { type: 'pickup' as const },
   payment: { method: 'pix' as const },
-  items: [{ kind: 'pizza' as const, input: pizzaItem }],
+  items: [{ kind: 'item' as const, input: sizedItem }],
   expectedTotalCents: 4990,
 };
 const checkCouponInput = { code: 'ABC10', phone: '11987654321' };
@@ -219,7 +219,7 @@ const stamps = {
 };
 
 const availabilityResult: AvailabilityResult = {
-  target: 'product',
+  target: 'menu_product',
   id: ID,
   soldOut: true,
   until: '2026-12-04T08:00:00.000Z',
@@ -1049,10 +1049,10 @@ const ENDPOINTS: Endpoint[] = [
   },
   {
     name: 'setAvailability',
-    call: (api) => api.setAvailability({ target: 'product', id: ID, soldOut: true }),
+    call: (api) => api.setAvailability({ target: 'menu_product', id: ID, soldOut: true }),
     method: 'PUT',
     url: '/api/staff/catalog/availability',
-    sent: { target: 'product', id: ID, soldOut: true },
+    sent: { target: 'menu_product', id: ID, soldOut: true },
     response: () => json(availabilityResult),
     result: availabilityResult,
     error: [403, 'forbidden'],

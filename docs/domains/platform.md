@@ -15,7 +15,7 @@ O sistema roda **só em ambiente local e no CI**. Não há deploy (decisão 62):
 | `packages/contracts` | Schemas Zod, erros, papéis e permissões, usados pela API e pelos fronts |
 | `packages/api-client` | A única forma de os fronts chamarem a API |
 | `packages/db` | Migrations em SQL, schema e tipos gerados |
-| `packages/pizza-pricing` | Cálculo do preço da pizza |
+| `packages/menu-pricing` | Cálculo do preço da pizza |
 | `e2e` | Testes de ponta a ponta com Playwright |
 
 Quem pode importar o quê está em `.dependency-cruiser.cjs`, conferido no CI. Não existe app da cozinha (KDS): o valor `kds` já é aceito como app de sessão, mas nada o usa.

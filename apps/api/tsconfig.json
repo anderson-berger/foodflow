@@ -12,8 +12,6 @@
     { "path": "../../packages/db" },
     { "path": "../../packages/menu-pricing" },
     { "path": "../../packages/opening-hours" },
-    { "path": "../../packages/pix" },
-    { "path": "../../packages/pizza-pricing" },
-    { "path": "../../packages/product-pricing" }
+    { "path": "../../packages/pix" }
   ]
 }

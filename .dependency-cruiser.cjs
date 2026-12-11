@@ -28,36 +28,6 @@ module.exports = {
       to: { pathNot: '^packages/contracts/|(^|/)node_modules/zod/|^zod(/|$)' },
     },
     {
-      name: 'pizza-pricing-only-contracts',
-      comment:
-        'O pizza-pricing roda no navegador: só contracts e zod (os testes do pacote ficam de fora).',
-      severity: 'error',
-      from: {
-        path: '^packages/pizza-pricing/',
-        pathNot: '^packages/pizza-pricing/test/|\\.test\\.ts$',
-      },
-      // O prefixo ../ aparece nas fixtures do teste, que resolvem para o pacote real.
-      to: {
-        pathNot:
-          '^packages/pizza-pricing/|^(\\.\\./)*packages/contracts/|(^|/)node_modules/zod/|^(zod|@foodflow/contracts)(/|$)',
-      },
-    },
-    {
-      name: 'product-pricing-only-contracts',
-      comment:
-        'O product-pricing roda no navegador: só contracts e zod (os testes do pacote ficam de fora).',
-      severity: 'error',
-      from: {
-        path: '^packages/product-pricing/',
-        pathNot: '^packages/product-pricing/test/|\\.test\\.ts$',
-      },
-      // O prefixo ../ aparece nas fixtures do teste, que resolvem para o pacote real.
-      to: {
-        pathNot:
-          '^packages/product-pricing/|^(\\.\\./)*packages/contracts/|(^|/)node_modules/zod/|^(zod|@foodflow/contracts)(/|$)',
-      },
-    },
-    {
       name: 'menu-pricing-only-contracts',
       comment:
         'O menu-pricing roda no navegador: só contracts e zod (os testes do pacote ficam de fora).',

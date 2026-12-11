@@ -6,16 +6,12 @@ import {
   type ErrorCode,
   type ErrorDetail,
   type MenuQuote,
-  type PizzaQuote,
   type PlaceOrderInput,
   type PlaceOrderResult,
-  type ProductQuote,
   type PublicOrder,
 } from '@foodflow/contracts';
 import { quoteItem } from '@foodflow/menu-pricing';
 import { pixPayload } from '@foodflow/pix';
-import { quotePizza } from '@foodflow/pizza-pricing';
-import { quoteProduct } from '@foodflow/product-pricing';
 import { hashToken } from '../../platform/auth/token.js';
 import { throttle } from '../../platform/auth/throttle.js';
 import type { Clock } from '../../platform/clock.js';
@@ -27,8 +23,6 @@ import { newId } from '../../platform/ids.js';
 import { outbox } from '../../platform/outbox/append.js';
 import { applyCoupon } from '../coupons/index.js';
 import { loadPublicMenu } from '../menu/index.js';
-import { loadPublicPizzaCatalog } from '../pizza-catalog/index.js';
-import { loadPublicProductCatalog } from '../product-catalog/index.js';
 import { orderingConditions, type OrderingConditions } from '../units/index.js';
 import { orderAutoCancelDue, orderCreated } from './orders.events.js';
 import { toPublicOrder } from './orders.public.mapper.js';
@@ -103,33 +97,15 @@ async function priceItems(
   orderId: string,
   items: PlaceOrderInput['items'],
 ): Promise<PricedItem[]> {
-  const [pizzas, products] = await Promise.all([
-    loadPublicPizzaCatalog(tx),
-    loadPublicProductCatalog(tx),
-  ]);
-  // O cardápio novo só é lido se o pedido tem item novo.
-  const menu = items.some((item) => item.kind === 'item') ? await loadPublicMenu(tx) : null;
+  const menu = await loadPublicMenu(tx);
   return items.map((item, index) => {
     const fail = (code: ErrorCode, details?: Record<string, unknown>): never => {
       throw new AppError(code, [{ path: `items.${index}`, issue: code }, ...detailsOf(details)]);
     };
-    let quote: PizzaQuote | ProductQuote | MenuQuote;
-    let sizeName: string | null = null;
-    if (item.kind === 'pizza') {
-      const result = quotePizza(pizzas, item.input);
-      if (!result.ok) return fail(result.error, result.details);
-      quote = result.quote;
-      sizeName = pizzas.sizes.find((size) => size.id === item.input.sizeId)?.name ?? null;
-    } else if (item.kind === 'item') {
-      const result = quoteItem(menu!, item.input);
-      if (!result.ok) return fail(result.error, result.details);
-      quote = result.quote;
-      sizeName = result.quote.label;
-    } else {
-      const result = quoteProduct(products, item.input);
-      if (!result.ok) return fail(result.error, result.details);
-      quote = result.quote;
-    }
+    const result = quoteItem(menu, item.input);
+    if (!result.ok) return fail(result.error, result.details);
+    const quote: MenuQuote = result.quote;
+    const sizeName = result.quote.label;
     return {
       totalCents: quote.totalCents,
       row: {

@@ -93,7 +93,7 @@ describe('entrar e sair', () => {
     });
     // Nem o suporte cria unidade (spec 014, decisão 181).
     expect(unit.status).toBe(403);
-    const category = await t.request('/staff/products/categories', {
+    const category = await t.request('/staff/menu/categories', {
       method: 'POST',
       cookie,
       body: { name: 'Cervejas' },

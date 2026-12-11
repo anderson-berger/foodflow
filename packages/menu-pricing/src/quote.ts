@@ -177,6 +177,13 @@ function quoteSized(menu: PublicMenu, input: SizedItemInput): MenuQuoteResult {
     if (count > group.maxSelect) return fail('option_group_max_exceeded', { groupId: group.id });
   }
 
+  // As opções saem na ordem dos grupos do item e, dentro de cada um, na do grupo (como na variação),
+  // qualquer que seja a ordem em que chegaram. O preço de cada uma não depende dela.
+  const rank = new Map(
+    groups.flatMap((group) => group.items).map((item, index) => [item.id, index] as const),
+  );
+  options.sort((a, b) => rank.get(a.itemId)! - rank.get(b.itemId)!);
+
   const baseCents =
     pricingRule === 'highest'
       ? Math.max(...partPrices)

@@ -1,3 +1,3 @@
-import { quotePizza } from '@foodflow/pizza-pricing';
+import { quoteItem } from '@foodflow/menu-pricing';
 
-export const x = quotePizza;
+export const x = quoteItem;

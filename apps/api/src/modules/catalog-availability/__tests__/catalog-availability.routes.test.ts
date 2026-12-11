@@ -3,7 +3,7 @@ import { ROLE_PERMISSIONS, ROLES, type Permission } from '@foodflow/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { authApp } from '../../../platform/auth/__tests__/helpers.js';
 import { registeredRoutes } from '../../../platform/http/route.js';
-import { availabilitySetup, targetIds } from './fixtures.js';
+import { availabilitySetup, menuIds } from './fixtures.js';
 
 // Cada login roda o scrypt de verdade, que é lento de propósito.
 vi.setConfig({ testTimeout: 30_000 });
@@ -13,7 +13,7 @@ interface Endpoint {
   path: string;
   /** A permissão da tabela de rotas; a matriz esperada sai dela e de ROLE_PERMISSIONS. */
   permission: Permission;
-  body?: (ids: Awaited<ReturnType<typeof targetIds>>) => unknown;
+  body?: (ids: Awaited<ReturnType<typeof menuIds>>) => unknown;
 }
 
 const ENDPOINTS: Endpoint[] = [
@@ -21,7 +21,7 @@ const ENDPOINTS: Endpoint[] = [
     method: 'PUT',
     path: '/staff/catalog/availability',
     permission: 'catalog.toggle_availability',
-    body: (ids) => ({ target: 'product', id: ids.product, soldOut: true }),
+    body: (ids) => ({ target: 'menu_product', id: ids.menu_product, soldOut: true }),
   },
   { method: 'GET', path: '/staff/catalog/settings', permission: 'catalog.read' },
   {
@@ -43,7 +43,7 @@ describe('B8. matriz papel × rota', () => {
 
   it.each(ROLES)('%s', async (role) => {
     const { send, tenantId } = await availabilitySetup(role);
-    const ids = await targetIds(tenantId);
+    const ids = await menuIds(tenantId);
 
     for (const { method, path, permission, body } of ENDPOINTS) {
       const res = await send(method, path, body?.(ids));

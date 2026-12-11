@@ -111,7 +111,7 @@ describe('quoteItem sized: preço', () => {
     expect(quote.totalCents).toBe(17370);
   });
 
-  it('ordena as frações por posição e mantém as opções na ordem da entrada', () => {
+  it('ordena as frações por posição e as opções na ordem dos grupos, não na da entrada', () => {
     const quote = quoted(
       input({
         parts: [
@@ -128,18 +128,18 @@ describe('quoteItem sized: preço', () => {
     expect(quote.summary).toBe('1/2 Calabresa · 1/2 4 Queijos');
     expect(quote.options).toEqual([
       {
-        itemId: ID.bacon,
-        name: 'Bacon',
-        groupId: ID.extrasGroup,
-        parts: null,
-        priceCents: 600,
-      },
-      {
         itemId: ID.catupiry,
         name: 'Catupiry',
         groupId: ID.crustGroup,
         parts: null,
         priceCents: 800,
+      },
+      {
+        itemId: ID.bacon,
+        name: 'Bacon',
+        groupId: ID.extrasGroup,
+        parts: null,
+        priceCents: 600,
       },
     ]);
     expect(quote.unitPriceCents).toBe(5790 + 600 + 800);
@@ -406,5 +406,43 @@ describe('quoteItem sized: casos da 013', () => {
       options: [...NO_CRUST, { itemId: ID.bacon }],
     });
     expect(quoteItem(menu, item).ok).toBe(true);
+  });
+});
+
+describe('quoteItem sized: ordem das opções', () => {
+  const OLIVE = '01a227dd-5ac1-7f50-8e7d-ff8cacfb9999';
+  const withOlive = menuWith((c) => {
+    const extras = c.optionGroups.find((g) => g.id === ID.extrasGroup)!;
+    extras.items.push({ ...extras.items[0]!, id: OLIVE, name: 'Azeitona' });
+  });
+  const names = (item: SizedItemInput, menu = withOlive) =>
+    quoted(item, menu).options.map((option) => option.name);
+
+  it('opções fora de ordem saem na ordem dos grupos e, dentro do grupo, na do grupo', () => {
+    const ordered = input({
+      options: [{ itemId: ID.noCrust }, { itemId: ID.bacon }, { itemId: OLIVE }],
+    });
+    const shuffled = input({
+      options: [{ itemId: OLIVE }, { itemId: ID.bacon }, { itemId: ID.noCrust }],
+    });
+
+    expect(names(ordered)).toEqual(['Sem borda', 'Bacon', 'Azeitona']);
+    expect(names(shuffled)).toEqual(['Sem borda', 'Bacon', 'Azeitona']);
+    expect(quoted(shuffled, withOlive)).toEqual(quoted(ordered, withOlive));
+  });
+
+  it('a opção por parte fica junto das outras do grupo, e o preço não muda', () => {
+    const item = input({
+      options: [{ itemId: OLIVE, parts: [1] }, { itemId: ID.bacon, parts: [0] }, ...NO_CRUST],
+    });
+
+    const quote = quoted(item, withOlive);
+
+    expect(quote.options.map((o) => [o.name, o.parts])).toEqual([
+      ['Sem borda', null],
+      ['Bacon', [0]],
+      ['Azeitona', [1]],
+    ]);
+    expect(quote.optionsCents).toBe(quote.options.reduce((sum, o) => sum + o.priceCents, 0));
   });
 });
