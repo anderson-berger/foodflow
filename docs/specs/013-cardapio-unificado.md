@@ -13,7 +13,7 @@ Substitui os dois motores de hoje, o da pizza (spec 001) e o de produtos (spec 0
 
 ## 2. Como funciona
 
-1. **Cardápio vazio:** o admin oferece "Novo produto" e "Começar com o modelo de pizzaria". O modelo cria a grade Pizza (Broto, Média, Grande), as categorias Salgadas e Doces, o grupo Borda e uma lista de ingredientes comuns. Tudo pode ser editado ou apagado depois.
+1. **Cardápio vazio:** o admin oferece "Novo produto" e "Começar com o modelo de pizzaria". O modelo cria a grade Pizza (Broto, Média, Grande), as categorias Salgadas e Doces, o grupo Borda e uma lista de ingredientes comuns. Tudo pode ser editado ou desativado depois (decisão 178).
 2. **Novo produto:** o dono preenche nome, categoria, ingredientes (escolhe ou cria no campo), descrição (sugerida a partir dos ingredientes), foto e preço.
 3. **Preço:** depende da categoria.
    - Com grade de tamanhos: escolhe uma faixa, ou digita um preço para cada tamanho.
