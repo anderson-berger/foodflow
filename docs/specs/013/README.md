@@ -34,7 +34,7 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | 10 | [`cardapio/disponibilidade`](cardapio-disponibilidade.md) | cardápio, admin | Alvos novos do esgotado e a Disponibilidade hoje lendo o cardápio novo | 5, 9b | Sonnet | | Seção 7 |
 | 11a | [`cardapio/remover-antigos-telas`](cardapio-remover-antigos-telas.md) | admin, loja | Apaga o cardápio antigo do admin, da loja, do `store-core` e do `api-client`; move as peças que o novo usa; tira o filtro repetido de grupo sem opções | 8, 9b, 10 | Sonnet | ✔ | C10 (telas) |
 | 11b | [`cardapio/remover-antigos-api`](cardapio-remover-antigos-api.md) | todos | Apaga os módulos antigos da API, as 14 tabelas, os pacotes `pizza-pricing` e `product-pricing` e as partes antigas dos contratos; ordena as opções do item com tamanho no `quoteItem`; o pedido antigo continua abrindo no painel | 11a | Sonnet | ✔ | C9, C10 |
-| 12 | `cardapio/aceite` | — | Roteiro de ponta a ponta, `docs/domains/cardapio.md` no lugar de `catalogo.md` e `produtos.md`, capturas | todas | Sonnet | ✔ | C1 a C12 |
+| 12 | [`cardapio/aceite`](cardapio-aceite.md) | — | Roteiro de ponta a ponta, `docs/domains/cardapio.md` no lugar de `catalogo.md` e `produtos.md`, capturas | todas | Sonnet | ✔ | C1 a C12 |
 
 ## Ordem e paralelismo
 
