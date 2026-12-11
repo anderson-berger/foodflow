@@ -40,6 +40,12 @@ export const MENU: MenuGroup[] = [
         to: '/cardapio/disponibilidade',
         permission: 'catalog.read',
       },
+      {
+        label: 'Configuração',
+        icon: 'tune',
+        to: '/cardapio/configuracao',
+        permission: 'catalog.read',
+      },
     ],
   },
   { label: 'Promoções', icon: 'sell', to: '/cupons', permission: 'coupons.manage' },
