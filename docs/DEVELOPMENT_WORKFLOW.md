@@ -28,7 +28,7 @@ Modelo de cada etapa (decisão 24): o mais econômico que dá conta.
 
 **Planejamento amplo, implementação incremental** (decisão 98). A funcionalidade é estudada e planejada por inteiro na spec. A implementação vem em tarefas, uma por vez. O aceite de ponta a ponta da spec só fecha na última.
 
-**Uma branch e um PR por funcionalidade entregue** (decisão 186). A spec, os arquivos das tarefas, os contratos, o código, os testes e os docs vão todos na mesma branch, `feat/NNN-<nome>`. Cada tarefa vira um ou mais commits nela. O push e o PR acontecem uma vez, com a funcionalidade completa. Não há PR só de docs nem PR por tarefa.
+**Uma branch e um PR por funcionalidade entregue** (decisão 187). A spec, os arquivos das tarefas, os contratos, o código, os testes e os docs vão todos na mesma branch, `feat/NNN-<nome>`. Cada tarefa vira um ou mais commits nela. O push e o PR acontecem uma vez, com a funcionalidade completa. Não há PR só de docs nem PR por tarefa.
 
 ### 2.1 Estudo do módulo, antes da spec
 
@@ -44,7 +44,7 @@ A tarefa é identificada pelo **módulo e pelo que entrega**, não pela posiçã
 |---|---|---|
 | ID | `<modulo>/<nome>` | `carrinho/persistencia-24h` |
 | Arquivo | `docs/specs/NNN/<modulo>-<nome>.md` | `docs/specs/006/pedidos-checkout.md` |
-| Branch | A da funcionalidade: `feat/NNN-<nome>` (decisão 186) | `feat/015-cadastro-produto` |
+| Branch | A da funcionalidade: `feat/NNN-<nome>` (decisão 187) | `feat/015-cadastro-produto` |
 
 - **Módulo** é a área do produto ou do código: `auth`, `catalogo`, `carrinho`, `loja`, `admin`, `pedidos`, `pagamento`, `db`… Prefira o nome do domínio em [`docs/domains/`](domains/) quando existir.
 - **Nome** é curto, em kebab-case, e diz a entrega: `migration-produtos`, `api-publica`, `pagina-produtos`.
@@ -177,7 +177,7 @@ A próxima tarefa nunca aparece como se já estivesse autorizada. Quando houver 
 
 | Item | Padrão |
 |---|---|
-| Branch de funcionalidade | `feat/NNN-<nome>` (ex.: `feat/015-cadastro-produto`), com spec, tarefas, código e docs (decisão 186). Antes da 015: uma branch por tarefa |
+| Branch de funcionalidade | `feat/NNN-<nome>` (ex.: `feat/015-cadastro-produto`), com spec, tarefas, código e docs (decisão 187). Antes da 015: uma branch por tarefa |
 | Branch de docs | `docs/assunto`, só para docs sem funcionalidade (processo, decisão avulsa) |
 | Branch de ajuste | `fix/assunto`, para uma correção pequena fora de spec |
 | Commit | `tipo(modulo): descrição (<modulo>/<nome>)`; tipos `feat`, `fix`, `test`, `docs`, `chore`. Até a 005: `tipo(NNN): descrição (Tnn)` |

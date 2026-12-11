@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// A prévia do cartão do produto na loja (spec 015, decisão 184). Imita o UiProductCard da loja
+// A prévia do cartão do produto na loja (spec 015, decisão 185). Imita o UiProductCard da loja
 // em coluna, sem importar nada de apps/loja. Só repete o formulário: fica fora da árvore
 // acessível.
 import { computed } from 'vue';

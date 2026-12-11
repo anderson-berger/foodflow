@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// A foto do produto, no topo do formulário (spec 015, decisão 185).
+// A foto do produto, no topo do formulário (spec 015, decisão 186).
 // Produto novo: a foto escolhida fica só na tela (`staged`) e a página envia depois de criar.
 // Produto gravado: envia na hora, como o ImageSlot.
 import { onBeforeUnmount, ref } from 'vue';

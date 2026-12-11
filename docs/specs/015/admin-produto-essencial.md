@@ -1,8 +1,8 @@
 # `admin/produto-essencial`: o formulário de produto com o essencial primeiro
 
-> Spec [015](../015-cadastro-produto.md): seções "Layout" (só a coluna da esquerda), "Essencial", "Seções recolhidas" e "Salvar", e a decisão 183. Critérios: 1 a 6, 9 a 11.
+> Spec [015](../015-cadastro-produto.md): seções "Layout" (só a coluna da esquerda), "Essencial", "Seções recolhidas" e "Salvar", e a decisão 184. Critérios: 1 a 6, 9 a 11.
 > Depende de: `fix/produto-sem-cor` (decisão 182, já na `main`) · Modelo: Sonnet · Revisão Opus: sim
-> Branch: `feat/015-cadastro-produto` (decisão 186) · Commit: `feat(admin): cadastro de produto com o essencial primeiro (admin/produto-essencial)`
+> Branch: `feat/015-cadastro-produto` (decisão 187) · Commit: `feat(admin): cadastro de produto com o essencial primeiro (admin/produto-essencial)`
 
 ## Objetivo
 
@@ -168,6 +168,6 @@ O `npm run e2e` roda antes do push, com o dev parado. Nenhum e2e abre esta tela 
 
 ## Entrega
 
-- Um commit ou mais na `feat/015-cadastro-produto`, sem push: o PR é um só, com a 015 completa (decisão 186).
+- Um commit ou mais na `feat/015-cadastro-produto`, sem push: o PR é um só, com a 015 completa (decisão 187).
 - ROADMAP: a 015 com a tarefa 1 concluída na branch.
 - O arquivo da tarefa 2 (`015/admin-produto-foto-ao-criar.md`) entra na mesma branch.

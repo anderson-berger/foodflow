@@ -1,6 +1,6 @@
 # 015 — Cadastro de produto
 
-Status: concluída em 11/12/2026, numa branch só (`feat/015-cadastro-produto`, decisão 186; decisões 183 a 185). Tarefas em [`015/README.md`](015/README.md).
+Status: concluída em 11/12/2026, numa branch só (`feat/015-cadastro-produto`, decisão 187; decisões 184 a 186). Tarefas em [`015/README.md`](015/README.md).
 
 ## Por que
 
@@ -36,9 +36,9 @@ As capturas de 11/12/2026 (1440 e 390 px, produto novo e Calabresa) mostram tudo
 
 | # | Resumo |
 |---|---|
-| 183 | Formulário de produto com o essencial primeiro (foto, nome, categoria, preço); descrição e ingredientes, adicionais e destaque em seções recolhidas com resumo; "Nova categoria" dentro do select; sem "Voltar aos produtos"; criar volta para a lista, com "Criar e cadastrar outro" |
-| 184 | O formulário de produto sai do `narrow`: a partir de 1024 px, duas colunas, com a prévia do cartão da loja à direita, fixa. Exceção à 161 só para esta tela |
-| 185 | A foto pode ser escolhida ao criar. A tela guarda o arquivo e só envia no "Criar produto", depois de o produto existir. Se a foto falhar, o produto continua criado e a tela abre a edição dele com o aviso |
+| 184 | Formulário de produto com o essencial primeiro (foto, nome, categoria, preço); descrição e ingredientes, adicionais e destaque em seções recolhidas com resumo; "Nova categoria" dentro do select; sem "Voltar aos produtos"; criar volta para a lista, com "Criar e cadastrar outro" |
+| 185 | O formulário de produto sai do `narrow`: a partir de 1024 px, duas colunas, com a prévia do cartão da loja à direita, fixa. Exceção à 161 só para esta tela |
+| 186 | A foto pode ser escolhida ao criar. A tela guarda o arquivo e só envia no "Criar produto", depois de o produto existir. Se a foto falhar, o produto continua criado e a tela abre a edição dele com o aviso |
 
 O texto completo está no [`decisoes.md`](../decisoes.md).
 
@@ -67,7 +67,7 @@ Novo produto
 
 **Cabeçalho:** o `PageHeader` continua, com `eyebrow="Cardápio"` e o título "Novo produto" ou o nome do produto. Sai o botão "Voltar aos produtos". Quem quer voltar usa o menu lateral ou o voltar do navegador. O `LeaveDialog` continua avisando quando há alteração não salva.
 
-### Essencial (decisão 183)
+### Essencial (decisão 184)
 
 O cartão "Essencial" fica sempre aberto e vem nesta ordem:
 
@@ -83,7 +83,7 @@ O cartão "Essencial" fica sempre aberto e vem nesta ordem:
    - **Sem grade e com duas ou mais variações:** a lista completa, sempre visível.
    - **Sem categoria:** "Escolha a categoria para definir o preço.", como hoje.
 
-### Seções recolhidas (decisão 183)
+### Seções recolhidas (decisão 184)
 
 Cada seção é uma linha clicável com o título, o resumo à direita e a seta. Ela abre no lugar, sem diálogo. Ordem e resumo:
 
@@ -98,7 +98,7 @@ Cada seção é uma linha clicável com o título, o resumo à direita e a seta.
 - Uma seção com erro de validação abre sozinha ao tentar salvar.
 - Os resumos e a regra de "seção com erro" são funções puras em `product-form.ts`, com teste.
 
-### Salvar (decisão 183)
+### Salvar (decisão 184)
 
 - **Produto novo:** a barra de salvar fica sempre visível, com "Criar produto" e, à esquerda, "Criar e cadastrar outro". Os erros só aparecem depois da primeira tentativa, como hoje.
 - **"Criar produto":** depois do sucesso, volta para `/cardapio/produtos` com o aviso "Produto criado.". Se a foto falhar, ver "Foto ao criar".
@@ -106,7 +106,7 @@ Cada seção é uma linha clicável com o título, o resumo à direita e a seta.
 - **Produto que já existe:** a barra continua como hoje, aparecendo só com alteração, com "Salvar alterações".
 - **Enter num campo de texto de uma linha** envia o formulário. Na descrição (textarea), Enter quebra a linha.
 
-### Foto ao criar (decisão 185)
+### Foto ao criar (decisão 186)
 
 - A foto do formulário é o [`ProductPhoto.vue`](../../apps/admin/src/modules/menu/components/ProductPhoto.vue), no lugar do `ImageSlot` (que continua na Aparência). Num produto novo, ele aceita escolher o arquivo, prepara a imagem (`prepareImage`, como hoje) e mostra a prévia local, sem enviar.
 - No "Criar produto", nesta ordem:
@@ -119,7 +119,7 @@ Cada seção é uma linha clicável com o título, o resumo à direita e a seta.
 - Trocar ou tirar a foto antes de criar só mexe na prévia local.
 - Nenhuma imagem sobe sem produto, então não sobra arquivo órfão quando o dono desiste.
 
-### Prévia da loja (decisão 184)
+### Prévia da loja (decisão 185)
 
 - É um componente do admin (`ProductStorePreview.vue`) que imita o cartão da loja (`UiProductCard` em coluna): a foto, ou a inicial no fundo de reserva; o nome; a descrição em até 2 linhas; o preço. O admin não importa nada de `apps/loja` (depcruise), então a prévia é parecida, não idêntica.
 - **Preço:** a função pura `previewPrice(values, menu)` em `product-form.ts` devolve `{ cents, from }`, com teste.
@@ -147,7 +147,7 @@ Cada seção é uma linha clicável com o título, o resumo à direita e a seta.
 | 2 | `admin/produto-foto-ao-criar` | admin | 1 |
 | 3 | `admin/produto-previa` | admin | 1 |
 
-As tarefas 2 e 3 não dependem uma da outra. Tudo vai na branch `feat/015-cadastro-produto`, com um PR só no fim (decisão 186).
+As tarefas 2 e 3 não dependem uma da outra. Tudo vai na branch `feat/015-cadastro-produto`, com um PR só no fim (decisão 187).
 
 ## Critérios de aceite
 

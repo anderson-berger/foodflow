@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // O formulário do produto (spec 013, seção 8; spec 015). O essencial primeiro (foto, nome,
-// categoria e preço), o resto em seções recolhidas (decisão 183), a prévia da loja à direita
-// no desktop (decisão 184) e a foto escolhida ao criar (decisão 185).
+// categoria e preço), o resto em seções recolhidas (decisão 184), a prévia da loja à direita
+// no desktop (decisão 185) e a foto escolhida ao criar (decisão 186).
 import type { MenuProduct } from '@foodflow/contracts';
 import {
   computed,
@@ -135,7 +135,7 @@ const categoryOptions = computed(() =>
       }))
     : [],
 );
-/** As categorias e, por último, "+ Nova categoria" (decisão 183). */
+/** As categorias e, por último, "+ Nova categoria" (decisão 184). */
 const categorySelectOptions = computed(() =>
   canManage.value
     ? [...categoryOptions.value, { value: NEW_CATEGORY, label: '+ Nova categoria' }]
@@ -212,7 +212,7 @@ const lock = computed(() =>
 );
 const currentPhoto = computed(() => (productId ? (find(productId)?.photoUrl ?? null) : null));
 
-/** Produto novo: a foto escolhida, que só sobe depois de criar (decisão 185). */
+/** Produto novo: a foto escolhida, que só sobe depois de criar (decisão 186). */
 const stagedPhoto = shallowRef<Blob | null>(null);
 const stagedUrl = ref<string | null>(null);
 watch(stagedPhoto, (blob) => {
@@ -862,7 +862,7 @@ const nameInput = ref<{ focus: () => void } | null>(null);
   display: none;
 }
 
-/* Desktop: o formulário até 760 px e a prévia de 320 px, presa ao rolar (decisão 184). */
+/* Desktop: o formulário até 760 px e a prévia de 320 px, presa ao rolar (decisão 185). */
 @media (min-width: 1024px) {
   .pf-layout {
     grid-template-columns: minmax(0, 760px) 320px;
