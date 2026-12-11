@@ -276,6 +276,14 @@ Pedido do usuário (11/12/2026): o produto terá foto, e a montagem deixa de mos
 |---|---|---|---|
 | 182 | O produto não tem cor, e a loja não desenha a pizza em fatias. A montagem lista as partes ("1/2 Calabresa") com a foto de cada uma; sem foto, a inicial no fundo de reserva. Sai a coluna `menu_products.color`, o campo Cor do admin e a paleta `--ff-flavor-fallback-*`. Substitui a 63 (11/12/2026) | Aceita | — |
 
+## Esgotado sem menu próprio
+
+Pedido do usuário (11/12/2026): o menu "Disponibilidade hoje" não faz sentido ao lado do ativo/inativo da tela de produto. A análise mostrou que os dois fazem coisas diferentes, e o usuário escolheu manter o esgotado e tirar só a tela.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 183 | A tela e o item de menu "Disponibilidade hoje" saem do admin. O esgotado fica onde o item é listado: produto e variação na lista de Produtos, opção na tela de Configuração, ao lado do ativo. O esgotado continua diferente do inativo: o inativo some da loja e só volta pela mão do dono; o esgotado aparece bloqueado na loja, volta sozinho no dia seguinte (`sold_out_mode`) e pode ser marcado pelo atendente e pela cozinha (`catalog.toggle_availability`), sem `catalog.manage`. Esses papéis veem a lista de Produtos e mudam nela só o esgotado. Banco, API e loja não mudam. Muda a 160 e o menu lateral da spec 013 (Cardápio › Produtos e Configuração). Vira uma tarefa do admin depois da `cardapio/aceite` (11/12/2026) | Aceita | — |
+
 ## Spec 009d — Moldura do admin
 
 Com a [spec 009d](specs/009d-admin-moldura.md) (11/12/2026), aprovada pelo usuário sobre a maquete.
