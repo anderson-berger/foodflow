@@ -1,4 +1,4 @@
-// Cenários dos testes do pedido: a loja do forno-alto (seed de pizza, produto e funcionamento).
+// Cenários dos testes do pedido: a loja do forno-alto (cardápio novo e funcionamento).
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { DB } from '@foodflow/db';
 import type { Selectable } from 'kysely';
@@ -6,16 +6,7 @@ import { createTenant, createUnitRaw } from '../../../../test/factories.js';
 import { createTestApp, type TestAppOptions } from '../../../../test/http.js';
 import { tenantDomainsRepo } from '../../../platform/db/global-repos/tenant-domains.repo.js';
 import { withTenant, type TenantTx } from '../../../platform/db/with-tenant.js';
-import {
-  DEMO_PIZZA_SEED,
-  loadPublicPizzaCatalog,
-  seedPizzaCatalog,
-} from '../../pizza-catalog/index.js';
-import {
-  DEMO_PRODUCT_SEED,
-  loadPublicProductCatalog,
-  seedProductCatalog,
-} from '../../product-catalog/index.js';
+import { DEMO_MENU_SEED, loadPublicMenu, seedMenu } from '../../menu/index.js';
 import { DEMO_OPERATION, seedUnitOperation } from '../../units/index.js';
 
 export const inTenant = <T>(tenantId: string, fn: (tx: TenantTx) => Promise<T>) =>
@@ -30,18 +21,14 @@ export async function addUnit(tenantId: string, name = 'Matriz'): Promise<string
   return unitId;
 }
 
-/** Tenant com pizza, produtos e uma unidade do forno-alto. */
+/** Tenant com o cardápio de demonstração e uma unidade do forno-alto. */
 export async function orderStore() {
   const tenant = await createTenant();
   const host = `${tenant.slug}.loja.localhost`;
   await tenantDomainsRepo.insert({ host, tenantId: tenant.id, kind: 'platform' });
-  const { pizzas, products } = await inTenant(tenant.id, async (tx) => {
-    await seedPizzaCatalog(tx, DEMO_PIZZA_SEED);
-    await seedProductCatalog(tx, DEMO_PRODUCT_SEED);
-    return {
-      pizzas: await loadPublicPizzaCatalog(tx),
-      products: await loadPublicProductCatalog(tx),
-    };
+  const menu = await inTenant(tenant.id, async (tx) => {
+    await seedMenu(tx, DEMO_MENU_SEED);
+    return loadPublicMenu(tx);
   });
   const unitId = await addUnit(tenant.id);
   const neighborhoods = await inTenant(tenant.id, (tx) =>
@@ -51,7 +38,7 @@ export async function orderStore() {
       .where('unitId', '=', unitId)
       .execute(),
   );
-  return { tenant, host, unitId, pizzas, products, neighborhoods };
+  return { tenant, host, unitId, menu, neighborhoods };
 }
 export type OrderStore = Awaited<ReturnType<typeof orderStore>>;
 
@@ -64,17 +51,16 @@ const byName = <T extends { id: string; name: string }>(list: T[], name: string)
 export const neighborhoodId = (store: OrderStore, name: string): string =>
   byName(store.neighborhoods, name).id;
 
-export const flavorId = (store: OrderStore, name: string): string =>
-  byName(store.pizzas.flavors, name).id;
-
-/** Meio a meio, tamanho Média, sem borda recheada. */
+/** Pizza meio a meio, tamanho Média, sem borda recheada. */
 export function pizzaItem(store: OrderStore, flavors = ['Calabresa', 'Quatro queijos']) {
-  const options = store.pizzas.optionGroups.flatMap((group) => group.items);
+  const products = store.menu.categories.flatMap((category) => category.products);
+  const options = store.menu.optionGroups.flatMap((group) => group.items);
   return {
-    kind: 'pizza' as const,
+    kind: 'item' as const,
     input: {
-      sizeId: byName(store.pizzas.sizes, 'Média').id,
-      fractions: flavors.map((name, position) => ({ position, flavorId: flavorId(store, name) })),
+      kind: 'sized' as const,
+      sizeId: byName(store.menu.grids[0]!.sizes, 'Média').id,
+      parts: flavors.map((name, position) => ({ position, productId: byName(products, name).id })),
       options: [{ itemId: byName(options, 'Sem borda recheada').id }],
       quantity: 1,
     },
@@ -84,12 +70,13 @@ export function pizzaItem(store: OrderStore, flavors = ['Calabresa', 'Quatro que
 /** Coca-Cola lata 350 ml: R$ 6,00. */
 export function colaItem(store: OrderStore) {
   const product = byName(
-    store.products.categories.flatMap((category) => category.products),
+    store.menu.categories.flatMap((category) => category.products),
     'Coca-Cola',
   );
   return {
-    kind: 'product' as const,
+    kind: 'item' as const,
     input: {
+      kind: 'variant' as const,
       productId: product.id,
       variantId: byName(product.variants, 'Lata 350 ml').id,
       options: [],

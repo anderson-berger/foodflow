@@ -256,43 +256,6 @@ export interface MenuVariants {
   version: Generated<number>;
 }
 
-export interface OptionGroups {
-  active: Generated<boolean>;
-  allowPerFraction: Generated<boolean>;
-  createdAt: Generated<Timestamp>;
-  id: string;
-  maxSelect: number;
-  minSelect: number;
-  name: string;
-  sort: Generated<number>;
-  tenantId: string;
-  updatedAt: Generated<Timestamp>;
-  version: Generated<number>;
-}
-
-export interface OptionItemPrices {
-  createdAt: Generated<Timestamp>;
-  itemId: string;
-  priceCents: number;
-  sizeId: string;
-  tenantId: string;
-  updatedAt: Generated<Timestamp>;
-}
-
-export interface OptionItems {
-  active: Generated<boolean>;
-  createdAt: Generated<Timestamp>;
-  groupId: string;
-  id: string;
-  name: string;
-  soldOut: Generated<boolean>;
-  soldOutUntil: Timestamp | null;
-  sort: Generated<number>;
-  tenantId: string;
-  updatedAt: Generated<Timestamp>;
-  version: Generated<number>;
-}
-
 export interface OrderItems {
   createdAt: Generated<Timestamp>;
   id: string;
@@ -365,49 +328,6 @@ export interface OutboxEvents {
   type: string;
 }
 
-export interface PizzaFlavors {
-  active: Generated<boolean>;
-  category: string;
-  color: string | null;
-  createdAt: Generated<Timestamp>;
-  description: Generated<string>;
-  featured: Generated<boolean>;
-  id: string;
-  name: string;
-  photoKey: string | null;
-  soldOut: Generated<boolean>;
-  soldOutUntil: Timestamp | null;
-  sort: Generated<number>;
-  tenantId: string;
-  tierId: string;
-  updatedAt: Generated<Timestamp>;
-  version: Generated<number>;
-}
-
-export interface PizzaSettings {
-  allowMixedCategories: Generated<boolean>;
-  createdAt: Generated<Timestamp>;
-  fractionOptionPricing: Generated<string>;
-  pricingRule: Generated<string>;
-  tenantId: string;
-  updatedAt: Generated<Timestamp>;
-  version: Generated<number>;
-}
-
-export interface PizzaSizes {
-  active: Generated<boolean>;
-  createdAt: Generated<Timestamp>;
-  diameterCm: number | null;
-  id: string;
-  maxFlavors: number;
-  name: string;
-  slices: number;
-  sort: Generated<number>;
-  tenantId: string;
-  updatedAt: Generated<Timestamp>;
-  version: Generated<number>;
-}
-
 export interface PlatformAudit {
   action: string;
   at: Generated<Timestamp>;
@@ -421,104 +341,6 @@ export interface PlatformOperators {
   accountId: string;
   createdAt: Generated<Timestamp>;
   revokedAt: Timestamp | null;
-}
-
-export interface PriceTierPrices {
-  createdAt: Generated<Timestamp>;
-  priceCents: number;
-  sizeId: string;
-  tenantId: string;
-  tierId: string;
-  updatedAt: Generated<Timestamp>;
-}
-
-export interface PriceTiers {
-  createdAt: Generated<Timestamp>;
-  id: string;
-  name: string;
-  sort: Generated<number>;
-  tenantId: string;
-  updatedAt: Generated<Timestamp>;
-  version: Generated<number>;
-}
-
-export interface ProductCategories {
-  active: Generated<boolean>;
-  createdAt: Generated<Timestamp>;
-  id: string;
-  name: string;
-  sort: Generated<number>;
-  tenantId: string;
-  updatedAt: Generated<Timestamp>;
-  version: Generated<number>;
-}
-
-export interface ProductOptionGroupLinks {
-  createdAt: Generated<Timestamp>;
-  groupId: string;
-  productId: string;
-  sort: Generated<number>;
-  tenantId: string;
-}
-
-export interface ProductOptionGroups {
-  active: Generated<boolean>;
-  createdAt: Generated<Timestamp>;
-  id: string;
-  maxSelect: number;
-  minSelect: number;
-  name: string;
-  sort: Generated<number>;
-  tenantId: string;
-  updatedAt: Generated<Timestamp>;
-  version: Generated<number>;
-}
-
-export interface ProductOptionItems {
-  active: Generated<boolean>;
-  createdAt: Generated<Timestamp>;
-  groupId: string;
-  id: string;
-  name: string;
-  priceCents: number;
-  soldOut: Generated<boolean>;
-  soldOutUntil: Timestamp | null;
-  sort: Generated<number>;
-  tenantId: string;
-  updatedAt: Generated<Timestamp>;
-  version: Generated<number>;
-}
-
-export interface Products {
-  active: Generated<boolean>;
-  categoryId: string;
-  createdAt: Generated<Timestamp>;
-  description: Generated<string>;
-  featured: Generated<boolean>;
-  id: string;
-  name: string;
-  photoKey: string | null;
-  soldOut: Generated<boolean>;
-  soldOutUntil: Timestamp | null;
-  sort: Generated<number>;
-  tenantId: string;
-  updatedAt: Generated<Timestamp>;
-  version: Generated<number>;
-}
-
-export interface ProductVariants {
-  active: Generated<boolean>;
-  createdAt: Generated<Timestamp>;
-  id: string;
-  name: string;
-  priceCents: number;
-  productId: string;
-  soldOut: Generated<boolean>;
-  soldOutUntil: Timestamp | null;
-  sort: Generated<number>;
-  tenantId: string;
-  updatedAt: Generated<Timestamp>;
-  version: Generated<number>;
 }
 
 export interface SchemaMigrations {
@@ -671,25 +493,11 @@ export interface DB {
   menuTierPrices: MenuTierPrices;
   menuTiers: MenuTiers;
   menuVariants: MenuVariants;
-  optionGroups: OptionGroups;
-  optionItemPrices: OptionItemPrices;
-  optionItems: OptionItems;
   orderItems: OrderItems;
   orders: Orders;
   outboxEvents: OutboxEvents;
-  pizzaFlavors: PizzaFlavors;
-  pizzaSettings: PizzaSettings;
-  pizzaSizes: PizzaSizes;
   platformAudit: PlatformAudit;
   platformOperators: PlatformOperators;
-  priceTierPrices: PriceTierPrices;
-  priceTiers: PriceTiers;
-  productCategories: ProductCategories;
-  productOptionGroupLinks: ProductOptionGroupLinks;
-  productOptionGroups: ProductOptionGroups;
-  productOptionItems: ProductOptionItems;
-  products: Products;
-  productVariants: ProductVariants;
   schemaMigrations: SchemaMigrations;
   sessions: Sessions;
   tenantAppearance: TenantAppearance;

@@ -5,16 +5,7 @@ import { inputVersionOrNew } from './version.js';
 export const SoldOutMode = z.enum(['next_day', 'manual']);
 export type SoldOutMode = z.infer<typeof SoldOutMode>;
 
-export const AvailabilityTarget = z.enum([
-  'pizza_flavor',
-  'pizza_option',
-  'product',
-  'product_variant',
-  'product_option',
-  'menu_product',
-  'menu_variant',
-  'menu_option',
-]);
+export const AvailabilityTarget = z.enum(['menu_product', 'menu_variant', 'menu_option']);
 export type AvailabilityTarget = z.infer<typeof AvailabilityTarget>;
 
 export const SetAvailabilityInput = z.object({

@@ -8,7 +8,11 @@ import { password } from '../../platform/auth/password.js';
 import { accountsRepo } from '../../platform/db/global-repos/accounts.repo.js';
 import { tenantsRepo } from '../../platform/db/global-repos/tenants.repo.js';
 import { withTenant } from '../../platform/db/with-tenant.js';
+import { DEMO_MENU_SEED } from '../../modules/menu/index.js';
 import { DEV_OPERATOR, DEV_PASSWORD, devSeed } from '../dev-seed.js';
+
+const MENU_PRODUCTS = DEMO_MENU_SEED.categories.flatMap((c) => c.products).length;
+const MENU_OPTIONS = DEMO_MENU_SEED.optionGroups.flatMap((g) => g.items).length;
 
 const env = { appEnv: 'test', storeBaseDomain: 'loja.localhost' } as const;
 
@@ -25,13 +29,13 @@ async function snapshot(slug: string) {
       .innerJoin('units', 'units.id', 'membershipUnits.unitId')
       .select(['tenantMemberships.role', 'units.name'])
       .execute(),
-    pizza: {
-      sizes: (await tx.selectFrom('pizzaSizes').select('id').execute()).length,
-      tiers: (await tx.selectFrom('priceTiers').select('id').execute()).length,
-      flavors: (await tx.selectFrom('pizzaFlavors').select('id').execute()).length,
-      items: (await tx.selectFrom('optionItems').select('id').execute()).length,
-      settingsRule:
-        (await tx.selectFrom('pizzaSettings').select('pricingRule').executeTakeFirst())
+    menu: {
+      sizes: (await tx.selectFrom('menuSizes').select('id').execute()).length,
+      tiers: (await tx.selectFrom('menuTiers').select('id').execute()).length,
+      products: (await tx.selectFrom('menuProducts').select('id').execute()).length,
+      options: (await tx.selectFrom('menuOptionItems').select('id').execute()).length,
+      pricingRule:
+        (await tx.selectFrom('menuSizeGrids').select('pricingRule').executeTakeFirst())
           ?.pricingRule ?? null,
     },
   }));
@@ -46,13 +50,25 @@ describe('dev:seed', () => {
       units: ['Matriz'],
       roles: ['attendant', 'courier', 'kitchen', 'manager', 'manager', 'owner'],
       scoped: [{ role: 'attendant', name: 'Matriz' }],
-      pizza: { sizes: 4, tiers: 3, flavors: 8, items: 5, settingsRule: null },
+      menu: {
+        sizes: 4,
+        tiers: 3,
+        products: MENU_PRODUCTS,
+        options: MENU_OPTIONS,
+        pricingRule: 'highest',
+      },
     });
     await expect(snapshot('nonna-verde')).resolves.toEqual({
       units: ['Nonna Centro'],
       roles: ['manager', 'owner'],
       scoped: [],
-      pizza: { sizes: 4, tiers: 3, flavors: 8, items: 5, settingsRule: 'average' },
+      menu: {
+        sizes: 4,
+        tiers: 3,
+        products: MENU_PRODUCTS,
+        options: MENU_OPTIONS,
+        pricingRule: 'average',
+      },
     });
     const account = await accountsRepo.findByEmail('socio@foodflow.test');
     await expect(password.verify(DEV_PASSWORD, account!.passwordHash)).resolves.toBe(true);
@@ -76,44 +92,56 @@ describe('dev:seed', () => {
   });
 });
 
-/** Produtos e categorias do tenant (o RLS filtra). */
-const productCounts = (tenantId: string) =>
+/** Produtos e categorias do cardápio do tenant (o RLS filtra). */
+const menuCounts = (tenantId: string) =>
   withTenant({ tenantId, accountId: null }, async (tx) => ({
-    productCategories: (await tx.selectFrom('productCategories').select('id').execute()).length,
-    products: (await tx.selectFrom('products').select('id').execute()).length,
-    productVariants: (await tx.selectFrom('productVariants').select('id').execute()).length,
+    categories: (await tx.selectFrom('menuCategories').select('id').execute()).length,
+    products: (await tx.selectFrom('menuProducts').select('id').execute()).length,
+    variants: (await tx.selectFrom('menuVariants').select('id').execute()).length,
   }));
 
+const MENU_CATEGORIES = DEMO_MENU_SEED.categories.length;
+
 describe('dev:seed com o forno-alto já existente (T03, S3)', () => {
-  it('S3: grava os produtos nos dois tenants que não os têm; a segunda chamada não grava nada', async () => {
+  it('S3: grava o cardápio nos dois tenants que não o têm; a segunda chamada não grava nada', async () => {
     await devSeed(env);
     const tenants = await Promise.all(
       ['forno-alto', 'nonna-verde'].map(async (slug) => (await tenantsRepo.findBySlug(slug))!.id),
     );
-    // Simula o banco antigo: tira os produtos dos dois (as tabelas não têm FK de entrada).
+    // Simula o banco antigo: tira o cardápio dos dois, das filhas para as mães.
     for (const id of tenants) {
       await withTenant({ tenantId: id, accountId: null }, async (tx) => {
-        await tx.deleteFrom('productOptionGroupLinks').execute();
-        await tx.deleteFrom('productOptionItems').execute();
-        await tx.deleteFrom('productVariants').execute();
-        await tx.deleteFrom('products').execute();
-        await tx.deleteFrom('productOptionGroups').execute();
-        await tx.deleteFrom('productCategories').execute();
+        await tx.deleteFrom('menuOptionGroupLinks').execute();
+        await tx.deleteFrom('menuOptionItemPrices').execute();
+        await tx.deleteFrom('menuOptionItems').execute();
+        await tx.deleteFrom('menuOptionGroups').execute();
+        await tx.deleteFrom('menuProductIngredients').execute();
+        await tx.deleteFrom('menuIngredients').execute();
+        await tx.deleteFrom('menuVariants').execute();
+        await tx.deleteFrom('menuProductPrices').execute();
+        await tx.deleteFrom('menuProducts').execute();
+        await tx.deleteFrom('menuCategories').execute();
+        await tx.deleteFrom('menuTierPrices').execute();
+        await tx.deleteFrom('menuTiers').execute();
+        await tx.deleteFrom('menuSizes').execute();
+        await tx.deleteFrom('menuSizeGrids').execute();
       });
     }
 
     await expect(devSeed(env)).resolves.toBe(true);
 
     for (const id of tenants) {
-      await expect(productCounts(id)).resolves.toMatchObject({
-        productCategories: 2,
-        products: 3,
-        productVariants: 5,
+      await expect(menuCounts(id)).resolves.toMatchObject({
+        categories: MENU_CATEGORIES,
+        products: MENU_PRODUCTS,
       });
     }
     await expect(devSeed(env)).resolves.toBe(false);
     for (const id of tenants) {
-      await expect(productCounts(id)).resolves.toMatchObject({ productCategories: 2, products: 3 });
+      await expect(menuCounts(id)).resolves.toMatchObject({
+        categories: MENU_CATEGORIES,
+        products: MENU_PRODUCTS,
+      });
     }
   }, 30_000);
 });

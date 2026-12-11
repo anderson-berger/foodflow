@@ -347,9 +347,9 @@ describe('erros do envio', () => {
         json(
           {
             error: {
-              code: 'flavor_sold_out',
-              message: 'flavor_sold_out',
-              details: [{ path: 'items.0', issue: 'flavor_sold_out' }],
+              code: 'product_sold_out',
+              message: 'product_sold_out',
+              details: [{ path: 'items.0', issue: 'product_sold_out' }],
             },
             requestId: 'req-1',
           },
@@ -361,8 +361,8 @@ describe('erros do envio', () => {
 
     const rows = all('.summary__item');
     expect(rows).toHaveLength(2);
-    expect(text(rows[0])).toContain(ERRORS.flavor_sold_out.message);
-    expect(text(rows[1])).not.toContain(ERRORS.flavor_sold_out.message);
+    expect(text(rows[0])).toContain(ERRORS.product_sold_out.message);
+    expect(text(rows[1])).not.toContain(ERRORS.product_sold_out.message);
 
     labelled('button', 'Remover')!.click();
     await settle();

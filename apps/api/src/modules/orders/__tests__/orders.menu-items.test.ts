@@ -1,9 +1,10 @@
-// O item novo no pedido (cardapio/api-publica, C9 na API): grava com kind 'item' e aparece no painel.
+// O item do cardápio no pedido (C9 na API): grava com kind 'item' e aparece no painel;
+// o pedido antigo (pizza e product), gravado direto no banco, também abre.
 import { PlaceOrderResult, StaffOrder } from '@foodflow/contracts';
 import { describe, expect, it, vi } from 'vitest';
 import { addMembership } from '../../../../test/factories.js';
 import { authApp, createLogin } from '../../../platform/auth/__tests__/helpers.js';
-import { DEMO_MENU_SEED, loadPublicMenu, seedMenu } from '../../menu/index.js';
+import type { loadPublicMenu } from '../../menu/index.js';
 import {
   errorOf,
   inTenant,
@@ -19,11 +20,7 @@ vi.setConfig({ testTimeout: 60_000 });
 
 async function menuOrderStore() {
   const store = await orderStore();
-  const menu = await inTenant(store.tenant.id, async (tx) => {
-    await seedMenu(tx, DEMO_MENU_SEED);
-    return loadPublicMenu(tx);
-  });
-  return { store, menu };
+  return { store, menu: store.menu };
 }
 
 const byName = <T extends { id: string; name: string }>(list: T[], name: string): T => {
@@ -151,18 +148,81 @@ describe('C9. pedido com item do cardápio novo', () => {
     expect(await errorOf(res)).toMatchObject({ status: 422, code: 'no_parts' });
   });
 
-  it('pedido antigo de pizza e produto continua mapeado como antes', async () => {
+  it('pedido antigo de pizza e produto, gravado direto no banco, abre no painel (decisão 176)', async () => {
     const { store } = await menuOrderStore();
-    const body = await readyOrder(store);
-    expect((await postOrder(store.host, body)).status).toBe(201);
+    // O pedido nasce pelo checkout; os itens são trocados pelos do formato antigo.
+    expect((await postOrder(store.host, await readyOrder(store))).status).toBe(201);
     const [order] = await ordersOf(store.tenant.id);
+    const id = () => crypto.randomUUID();
+    const pizzaQuote = {
+      pricingRule: 'highest',
+      baseCents: 5790,
+      optionsCents: 0,
+      unitPriceCents: 5790,
+      totalCents: 5790,
+      summary: '1/2 Calabresa · 1/2 Quatro queijos',
+      fractions: [
+        { position: 0, flavorId: id(), flavorName: 'Calabresa', label: '1/2' },
+        { position: 1, flavorId: id(), flavorName: 'Quatro queijos', label: '1/2' },
+      ],
+      options: [],
+    };
+    const productQuote = {
+      productId: id(),
+      productName: 'Coca-Cola',
+      variantId: id(),
+      variantName: null,
+      options: [],
+      unitPriceCents: 600,
+      totalCents: 600,
+      summary: 'Coca-Cola',
+    };
+    await inTenant(store.tenant.id, async (tx) => {
+      await tx.deleteFrom('orderItems').execute();
+      await tx
+        .insertInto('orderItems')
+        .values([
+          {
+            id: id(),
+            tenantId: store.tenant.id,
+            orderId: order!.id,
+            position: 0,
+            kind: 'pizza',
+            quantity: 1,
+            name: pizzaQuote.summary,
+            sizeName: 'Média',
+            unitPriceCents: 5790,
+            totalCents: 5790,
+            notes: null,
+            input: JSON.stringify({ sizeId: id(), fractions: [], options: [], quantity: 1 }),
+            quote: JSON.stringify(pizzaQuote),
+          },
+          {
+            id: id(),
+            tenantId: store.tenant.id,
+            orderId: order!.id,
+            position: 1,
+            kind: 'product',
+            quantity: 1,
+            name: 'Coca-Cola',
+            sizeName: null,
+            unitPriceCents: 600,
+            totalCents: 600,
+            notes: null,
+            input: JSON.stringify({ productId: id(), variantId: id(), options: [], quantity: 1 }),
+            quote: JSON.stringify(productQuote),
+          },
+        ])
+        .execute();
+    });
 
     const res = await ownerCall(store, `/staff/orders/${order!.id}`);
 
+    expect(res.status).toBe(200);
     const staff = StaffOrder.parse(await res.json());
-    expect(staff.items.map((item) => [item.kind, item.sizeName])).toEqual([
-      ['pizza', 'Média'],
-      ['product', null],
+    expect(staff.items.map((item) => [item.kind, item.sizeName, item.name])).toEqual([
+      ['pizza', 'Média', '1/2 Calabresa · 1/2 Quatro queijos'],
+      ['product', null, 'Coca-Cola'],
     ]);
   });
 });

@@ -8,10 +8,6 @@ export const ERRORS = {
   not_found: { status: 404, message: 'Não encontrado' },
   // Regra de negócio violada numa entrada que passou no Zod (spec 001, 6.5; decisão 59).
   size_not_found: { status: 422, message: 'Tamanho indisponível' },
-  no_flavors: { status: 422, message: 'Escolha pelo menos um sabor' },
-  too_many_flavors: { status: 422, message: 'Sabores demais para este tamanho' },
-  invalid_fraction_positions: { status: 422, message: 'Divisão da pizza inválida' },
-  flavor_not_found: { status: 422, message: 'Sabor indisponível' },
   mixed_categories_not_allowed: {
     status: 422,
     message: 'Esta pizzaria não mistura salgadas e doces na mesma pizza',
@@ -19,10 +15,6 @@ export const ERRORS = {
   price_not_configured: { status: 422, message: 'Preço não configurado' },
   option_not_found: { status: 422, message: 'Opção indisponível' },
   option_duplicated: { status: 422, message: 'Opção repetida' },
-  option_not_allowed_per_fraction: {
-    status: 422,
-    message: 'Esta opção vale só para a pizza inteira',
-  },
   // Cardápio unificado (spec 013, 4.6).
   no_parts: { status: 422, message: 'Escolha pelo menos um item para montar' },
   too_many_parts: { status: 422, message: 'Este tamanho não aceita tantas partes' },
@@ -57,7 +49,6 @@ export const ERRORS = {
   variant_not_found: { status: 422, message: 'Variação indisponível' },
   variant_sold_out: { status: 422, message: 'Esta opção do produto esgotou' },
   option_sold_out: { status: 422, message: 'Um adicional esgotou' },
-  flavor_sold_out: { status: 422, message: 'Sabor esgotado hoje' },
   category_not_found: { status: 422, message: 'Categoria não encontrada' },
   option_group_not_found: { status: 422, message: 'Grupo de adicionais não encontrado' },
   option_group_grid_mismatch: {

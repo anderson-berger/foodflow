@@ -16,7 +16,10 @@ import {
 
 const ID = '01a227dd-5ac1-7f50-8e7d-ff8cacfb1150';
 
-const item = { kind: 'product', input: { productId: ID, variantId: ID, quantity: 1 } };
+const item = {
+  kind: 'item',
+  input: { kind: 'variant', productId: ID, variantId: ID, quantity: 1 },
+};
 const order = {
   idempotencyKey: ID,
   trackingToken: 'A'.repeat(43),

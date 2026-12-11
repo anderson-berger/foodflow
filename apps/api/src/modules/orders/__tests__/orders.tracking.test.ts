@@ -61,7 +61,7 @@ describe('T1. o pedido pelo token', () => {
       deliveryFeeCents: 600,
       minutes: { min: 45, max: 70 },
     });
-    expect(order.items.map((item) => item.sizeName)).toEqual(['Média', null]);
+    expect(order.items.map((item) => item.sizeName)).toEqual(['Média', 'Lata 350 ml']);
     expect(order.unit.name).toBe('Matriz');
     for (const secret of ['11987654321', 'Maria', 'Souza', 'Rua das Flores', 'Apto']) {
       expect(text).not.toContain(secret);

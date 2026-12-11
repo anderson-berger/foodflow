@@ -15,21 +15,10 @@ import {
   setMenuProductSoldOut,
   setMenuVariantSoldOut,
 } from '../menu/index.js';
-import { setFlavorSoldOut, setOptionItemSoldOut } from '../pizza-catalog/index.js';
-import {
-  setProductOptionItemSoldOut,
-  setProductSoldOut,
-  setVariantSoldOut,
-} from '../product-catalog/index.js';
 import * as repo from './catalog-availability.repository.js';
 import { soldOutUntil } from './sold-out-until.js';
 
 const TARGETS = {
-  pizza_flavor: { write: setFlavorSoldOut, notFound: 'flavor_not_found' },
-  pizza_option: { write: setOptionItemSoldOut, notFound: 'option_not_found' },
-  product: { write: setProductSoldOut, notFound: 'product_not_found' },
-  product_variant: { write: setVariantSoldOut, notFound: 'variant_not_found' },
-  product_option: { write: setProductOptionItemSoldOut, notFound: 'option_not_found' },
   menu_product: { write: setMenuProductSoldOut, notFound: 'product_not_found' },
   menu_variant: { write: setMenuVariantSoldOut, notFound: 'variant_not_found' },
   menu_option: { write: setMenuOptionItemSoldOut, notFound: 'option_not_found' },

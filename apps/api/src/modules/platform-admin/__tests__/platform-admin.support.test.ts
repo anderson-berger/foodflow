@@ -92,7 +92,7 @@ describe('entrar e sair', () => {
       body: { name: 'Filial' },
     });
     expect(unit.status).toBe(201);
-    const category = await t.request('/staff/products/categories', {
+    const category = await t.request('/staff/menu/categories', {
       method: 'POST',
       cookie,
       body: { name: 'Cervejas' },

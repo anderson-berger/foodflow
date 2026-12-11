@@ -24,20 +24,6 @@ export default defineConfig({
       },
       {
         test: {
-          name: 'pizza-pricing',
-          root: 'packages/pizza-pricing',
-          include: ['test/**/*.test.ts'],
-        },
-      },
-      {
-        test: {
-          name: 'product-pricing',
-          root: 'packages/product-pricing',
-          include: ['test/**/*.test.ts'],
-        },
-      },
-      {
-        test: {
           name: 'menu-pricing',
           root: 'packages/menu-pricing',
           include: ['test/**/*.test.ts'],

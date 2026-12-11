@@ -124,7 +124,7 @@ describe('aparência: constraints', () => {
     });
   });
 
-  it('A4: photo_key válida grava em produto e em sabor; com logo/ viola o check', async () => {
+  it('A4: photo_key válida grava no produto do cardápio; com logo/ viola o check', async () => {
     await inRolledBackTransaction(async () => {
       const tenantId = await createTenant();
       await setTenant(tenantId);
@@ -132,36 +132,26 @@ describe('aparência: constraints', () => {
 
       const categoryId = randomUUID();
       await app.query(
-        `insert into product_categories (id, tenant_id, name) values ($1, $2, 'Bebidas')`,
+        `insert into menu_categories (id, tenant_id, name) values ($1, $2, 'Bebidas')`,
         [categoryId, tenantId],
       );
       await app.query(
-        `insert into products (id, tenant_id, category_id, name, photo_key)
+        `insert into menu_products (id, tenant_id, category_id, name, photo_key)
          values ($1, $2, $3, 'Refrigerante', $4)`,
         [randomUUID(), tenantId, categoryId, photoKey],
       );
 
-      const tierId = randomUUID();
-      await app.query(
-        `insert into price_tiers (id, tenant_id, name) values ($1, $2, 'Tradicional')`,
-        [tierId, tenantId],
-      );
-      await app.query(
-        `insert into pizza_flavors (id, tenant_id, name, category, tier_id, photo_key)
-         values ($1, $2, 'Calabresa', 'savory', $3, $4)`,
-        [randomUUID(), tenantId, tierId, photoKey],
-      );
+      const { rows } = await app.query('select photo_key from menu_products');
+      expect(rows).toEqual([{ photo_key: photoKey }]);
 
-      for (const table of ['products', 'pizza_flavors'] as const) {
-        const { rows } = await app.query(`select photo_key from ${table}`);
-        expect(rows, table).toEqual([{ photo_key: photoKey }]);
-
-        await app.query('savepoint antes');
-        await expect(
-          app.query(`update ${table} set photo_key = $1`, [key(tenantId, 'logo')]),
-        ).rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: `${table}_photo_key_check` });
-        await app.query('rollback to savepoint antes');
-      }
+      await app.query('savepoint antes');
+      await expect(
+        app.query(`update menu_products set photo_key = $1`, [key(tenantId, 'logo')]),
+      ).rejects.toMatchObject({
+        code: CHECK_VIOLATION,
+        constraint: 'menu_products_photo_key_check',
+      });
+      await app.query('rollback to savepoint antes');
     });
   });
 

@@ -3,8 +3,7 @@ import { z } from 'zod';
 import type { Permission } from './authz.js';
 import { CouponCode } from './coupon-code.js';
 import { MenuItemInput, MenuQuote } from './menu.js';
-import { PizzaItemInput, PizzaQuote } from './pizza.js';
-import { ProductItemInput, ProductQuote } from './product.js';
+import { PizzaQuote, ProductQuote } from './legacy-quotes.js';
 import { inputVersion } from './version.js';
 
 const cents = z.number().int().min(0);
@@ -53,8 +52,6 @@ export const TrackingToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 // ── Checkout (P1–P14) ──────────────────────────────────────────────
 
 export const OrderItemInput = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('pizza'), input: PizzaItemInput }),
-  z.object({ kind: z.literal('product'), input: ProductItemInput }),
   z.object({ kind: z.literal('item'), input: MenuItemInput }),
 ]);
 export type OrderItemInput = z.infer<typeof OrderItemInput>;

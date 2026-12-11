@@ -17,14 +17,15 @@ async function owner() {
 }
 
 const BAD = 'Ab\u0000c';
+const GRID = '01a227dd-5ac1-7f50-8e7d-ff8cacfb1150';
 
 describe('byte nulo no body', () => {
   it.each([
     ['/staff/units', { name: BAD }, 'name'],
-    ['/staff/pizza/sizes', { name: BAD, slices: 4, maxFlavors: 1 }, 'name'],
+    ['/staff/menu/sizes', { gridId: GRID, name: BAD, maxParts: 1 }, 'name'],
     [
-      '/staff/pizza/tiers',
-      { name: 'Ok', prices: [{ sizeId: BAD, priceCents: 1 }] },
+      '/staff/menu/tiers',
+      { gridId: GRID, name: 'Ok', prices: [{ sizeId: BAD, priceCents: 1 }] },
       'prices.0.sizeId',
     ],
   ])('%s → 400, apontando o campo', async (path, body, field) => {

@@ -6,12 +6,9 @@
 // nos dois     socio@foodflow.test (gerente)
 // plataforma   operador@foodflow.test (operador, entra em http://127.0.0.1:9100)
 //
-// Os dois recebem o cardápio de demonstração (spec 001, 7.1), os produtos (spec 004, 12)
-// e o funcionamento da unidade (spec 005, 12).
-// O nonna-verde cobra a média das frações; o forno-alto usa os padrões.
+// Os dois recebem o cardápio de demonstração (spec 013) e o funcionamento da unidade (spec 005, 12).
+// O nonna-verde cobra a média das partes; o forno-alto usa os padrões.
 import { DEMO_MENU_SEED, seedMenu } from '../modules/menu/index.js';
-import { DEMO_PIZZA_SEED, seedPizzaCatalog } from '../modules/pizza-catalog/index.js';
-import { DEMO_PRODUCT_SEED, seedProductCatalog } from '../modules/product-catalog/index.js';
 import { DEMO_OPERATION, seedUnitOperation } from '../modules/units/index.js';
 import { createTenant } from '../modules/platform-admin/index.js';
 import { systemClock } from '../platform/clock.js';
@@ -51,8 +48,6 @@ const TENANTS = [
       { email: 'entregador@forno-alto.test', name: 'Entregador', role: 'courier' },
       SHARED,
     ] satisfies Member[],
-    pizza: DEMO_PIZZA_SEED,
-    products: DEMO_PRODUCT_SEED,
     menu: DEMO_MENU_SEED,
     operation: DEMO_OPERATION['forno-alto'],
   },
@@ -61,9 +56,7 @@ const TENANTS = [
     name: 'Nonna Verde',
     unit: 'Nonna Centro',
     members: [SHARED],
-    pizza: { ...DEMO_PIZZA_SEED, settings: { pricingRule: 'average' as const } },
-    products: DEMO_PRODUCT_SEED,
-    // Como no cardápio de pizza antigo, o nonna-verde cobra a média das partes.
+    // O nonna-verde cobra a média das partes.
     menu: {
       ...DEMO_MENU_SEED,
       grids: DEMO_MENU_SEED.grids.map((grid) => ({ ...grid, pricingRule: 'average' as const })),
@@ -122,21 +115,18 @@ async function seedTenant(
   });
 
   await withTenant({ tenantId, accountId: null }, async (tx) => {
-    await seedPizzaCatalog(tx, seed.pizza);
-    await seedProductCatalog(tx, seed.products);
     await seedMenu(tx, seed.menu);
     await seedUnitOperation(tx, unitId, seed.operation);
   });
 }
 
-/** Banco antigo: grava o que falta (produtos e funcionamento) nos tenants que já existem. */
+/** Banco antigo: grava o que falta (cardápio e funcionamento) nos tenants que já existem. */
 async function seedMissing(): Promise<boolean> {
   let wrote = false;
   for (const seed of TENANTS) {
     const tenant = await tenantsRepo.findBySlug(seed.slug);
     if (!tenant) continue;
     const seeded = await withTenant({ tenantId: tenant.id, accountId: null }, async (tx) => {
-      const products = await seedProductCatalog(tx, seed.products);
       const menu = await seedMenu(tx, seed.menu);
       const unit = await tx
         .selectFrom('units')
@@ -146,7 +136,7 @@ async function seedMissing(): Promise<boolean> {
         .orderBy('id')
         .executeTakeFirst();
       const operation = unit ? await seedUnitOperation(tx, unit.id, seed.operation) : false;
-      return products || menu || operation;
+      return menu || operation;
     });
     wrote ||= seeded;
   }

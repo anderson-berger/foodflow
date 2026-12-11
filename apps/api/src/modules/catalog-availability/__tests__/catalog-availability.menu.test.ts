@@ -1,11 +1,8 @@
 // Esgotado do cardápio novo (spec 013, 4.5 e 7; tarefa cardapio/disponibilidade: C5, alvos menu_*).
 import { AvailabilityResult, PublicMenu, StaffMenu } from '@foodflow/contracts';
-import { sql } from 'kysely';
 import { describe, expect, it, vi } from 'vitest';
 import { createTestApp } from '../../../../test/http.js';
-import { withTenant } from '../../../platform/db/with-tenant.js';
-import { DEMO_MENU_SEED, seedMenu } from '../../menu/index.js';
-import { availabilitySetup, type AvailabilitySetup } from './fixtures.js';
+import { availabilitySetup, menuIds, type AvailabilitySetup } from './fixtures.js';
 
 // Cada login roda o scrypt de verdade, que é lento de propósito.
 vi.setConfig({ testTimeout: 30_000 });
@@ -14,49 +11,6 @@ const A = '/staff/catalog/availability';
 const HOUR = 3_600_000;
 
 type MenuTarget = 'menu_product' | 'menu_variant' | 'menu_option';
-
-/** A loja de demonstração com o cardápio novo semeado. */
-async function menuSetup(role: Parameters<typeof availabilitySetup>[0] = 'owner') {
-  const base = await availabilitySetup(role);
-  await withTenant({ tenantId: base.tenantId, accountId: null }, (tx) =>
-    seedMenu(tx, DEMO_MENU_SEED),
-  );
-  return base;
-}
-
-const one = (tenantId: string, query: ReturnType<typeof sql<{ id: string }>>) =>
-  withTenant({ tenantId, accountId: null }, async (tx) => {
-    const { rows } = await query.execute(tx);
-    if (!rows[0]) throw new Error('registro não achado no seed');
-    return rows[0].id;
-  });
-
-/** Os ids do cardápio de demonstração: Coca-Cola, a 2 L dela, o adicional Chocolate e a opção de combo da 2 L. */
-async function ids(tenantId: string) {
-  const [product, variant, option, comboOption] = await Promise.all([
-    one(tenantId, sql<{ id: string }>`select id from menu_products where name = 'Coca-Cola'`),
-    one(
-      tenantId,
-      sql<{
-        id: string;
-      }>`select v.id from menu_variants v join menu_products p on p.id = v.product_id
-        where p.name = 'Coca-Cola' and v.name = '2 L'`,
-    ),
-    one(tenantId, sql<{ id: string }>`select id from menu_option_items where name = 'Chocolate'`),
-    one(
-      tenantId,
-      sql<{ id: string }>`select i.id from menu_option_items i
-        join menu_variants v on v.id = i.variant_id join menu_products p on p.id = v.product_id
-        where p.name = 'Coca-Cola' and v.name = '2 L'`,
-    ),
-  ]);
-  return {
-    menu_product: product,
-    menu_variant: variant,
-    menu_option: option,
-    comboOption,
-  };
-}
 
 const TARGETS: { target: MenuTarget; notFound: string }[] = [
   { target: 'menu_product', notFound: 'product_not_found' },
@@ -87,8 +41,8 @@ const comboItemsOf = (menu: PublicMenu) =>
 
 describe('alvos do cardápio novo', () => {
   it.each(TARGETS)('$target esgota com o until do modo e reativa', async ({ target }) => {
-    const base = await menuSetup();
-    const id = (await ids(base.tenantId))[target];
+    const base = await availabilitySetup();
+    const id = (await menuIds(base.tenantId))[target];
 
     const res = await put(base, target, id, true);
 
@@ -109,12 +63,12 @@ describe('alvos do cardápio novo', () => {
   });
 
   it('no modo manual o until fica nulo', async () => {
-    const base = await menuSetup();
+    const base = await availabilitySetup();
     expect(
       (await base.send('PUT', '/staff/catalog/settings', { version: 0, soldOutMode: 'manual' }))
         .status,
     ).toBe(200);
-    const id = (await ids(base.tenantId)).menu_product;
+    const id = (await menuIds(base.tenantId)).menu_product;
 
     const result = AvailabilityResult.parse(
       await (await put(base, 'menu_product', id, true)).json(),
@@ -124,8 +78,8 @@ describe('alvos do cardápio novo', () => {
   });
 
   it('não mexe no version', async () => {
-    const base = await menuSetup();
-    const id = (await ids(base.tenantId)).menu_product;
+    const base = await availabilitySetup();
+    const id = (await menuIds(base.tenantId)).menu_product;
     const before = (await staffMenu(base)).products.find((p) => p.id === id)!;
 
     await put(base, 'menu_product', id, true);
@@ -136,9 +90,9 @@ describe('alvos do cardápio novo', () => {
   });
 
   it.each(TARGETS)('id inexistente e de outro tenant em $target dão 422', async (t) => {
-    const base = await menuSetup();
-    const other = await menuSetup();
-    const foreign = (await ids(other.tenantId))[t.target];
+    const base = await availabilitySetup();
+    const other = await availabilitySetup();
+    const foreign = (await menuIds(other.tenantId))[t.target];
 
     expect(await errorOf(await put(base, t.target, foreign, true))).toEqual({
       status: 422,
@@ -151,8 +105,8 @@ describe('alvos do cardápio novo', () => {
   });
 
   it('a opção de combo não se esgota pelo menu_option', async () => {
-    const base = await menuSetup();
-    const { comboOption } = await ids(base.tenantId);
+    const base = await availabilitySetup();
+    const { comboOption } = await menuIds(base.tenantId);
 
     expect(await errorOf(await put(base, 'menu_option', comboOption, true))).toEqual({
       status: 422,
@@ -164,8 +118,8 @@ describe('alvos do cardápio novo', () => {
 
 describe('o StaffMenu e o PublicMenu refletem o esgotado', () => {
   it('produto esgotado: StaffMenu, loja e opção de combo', async () => {
-    const base = await menuSetup();
-    const id = (await ids(base.tenantId)).menu_product;
+    const base = await availabilitySetup();
+    const id = (await menuIds(base.tenantId)).menu_product;
 
     await put(base, 'menu_product', id, true);
 
@@ -178,8 +132,8 @@ describe('o StaffMenu e o PublicMenu refletem o esgotado', () => {
   });
 
   it('C5: variação esgotada esgota a opção de combo dela, e reativar devolve', async () => {
-    const base = await menuSetup();
-    const { menu_variant: variantId, comboOption } = await ids(base.tenantId);
+    const base = await availabilitySetup();
+    const { menu_variant: variantId, comboOption } = await menuIds(base.tenantId);
 
     await put(base, 'menu_variant', variantId, true);
 
@@ -194,8 +148,8 @@ describe('o StaffMenu e o PublicMenu refletem o esgotado', () => {
   });
 
   it('adicional esgotado aparece esgotado na loja', async () => {
-    const base = await menuSetup();
-    const id = (await ids(base.tenantId)).menu_option;
+    const base = await availabilitySetup();
+    const id = (await menuIds(base.tenantId)).menu_option;
 
     await put(base, 'menu_option', id, true);
 
@@ -206,15 +160,15 @@ describe('o StaffMenu e o PublicMenu refletem o esgotado', () => {
 
 describe('permissão', () => {
   it('o atendente esgota', async () => {
-    const base = await menuSetup('attendant');
-    const id = (await ids(base.tenantId)).menu_product;
+    const base = await availabilitySetup('attendant');
+    const id = (await menuIds(base.tenantId)).menu_product;
 
     expect((await put(base, 'menu_product', id, true)).status).toBe(200);
   });
 
   it('o entregador não tem a permissão: 403', async () => {
-    const base = await menuSetup('courier');
-    const id = (await ids(base.tenantId)).menu_product;
+    const base = await availabilitySetup('courier');
+    const id = (await menuIds(base.tenantId)).menu_product;
 
     expect((await put(base, 'menu_product', id, true)).status).toBe(403);
   });

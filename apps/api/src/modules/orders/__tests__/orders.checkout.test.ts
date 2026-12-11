@@ -47,8 +47,8 @@ describe('C1. pedido válido no forno-alto', () => {
       tx.selectFrom('orderItems').selectAll().orderBy('position').execute(),
     );
     expect(items.map((item) => [item.position, item.kind])).toEqual([
-      [0, 'pizza'],
-      [1, 'product'],
+      [0, 'item'],
+      [1, 'item'],
     ]);
     const subtotal = items.reduce((sum, item) => sum + item.totalCents, 0);
     expect(order).toMatchObject({
@@ -74,7 +74,7 @@ describe('C1. pedido válido no forno-alto', () => {
     expect(items[0]).toMatchObject({ sizeName: 'Média', input: body.items[0]!.input });
     expect(items[0]!.name).toBe((items[0]!.quote as { summary: string }).summary);
     expect(items[1]).toMatchObject({
-      sizeName: null,
+      sizeName: 'Lata 350 ml',
       name: 'Coca-Cola · Lata 350 ml',
       unitPriceCents: 600,
     });
@@ -162,13 +162,13 @@ describe('C3. loja fechada', () => {
   });
 });
 
-describe('C4. sabor esgotado', () => {
-  it('flavor_sold_out com o path do item, nada gravado', async () => {
+describe('C4. produto esgotado', () => {
+  it('product_sold_out com o path do item, nada gravado', async () => {
     const store = await orderStore();
     const body = await readyOrder(store);
     await inTenant(store.tenant.id, (tx) =>
       tx
-        .updateTable('pizzaFlavors')
+        .updateTable('menuProducts')
         .set({ soldOut: true })
         .where('name', '=', 'Calabresa')
         .execute(),
@@ -177,8 +177,8 @@ describe('C4. sabor esgotado', () => {
     const res = await postOrder(store.host, body);
 
     const error = await errorOf(res);
-    expect(error).toMatchObject({ status: 422, code: 'flavor_sold_out' });
-    expect(error.details).toContainEqual({ path: 'items.0', issue: 'flavor_sold_out' });
+    expect(error).toMatchObject({ status: 422, code: 'product_sold_out' });
+    expect(error.details).toContainEqual({ path: 'items.0', issue: 'product_sold_out' });
     await expect(ordersOf(store.tenant.id)).resolves.toEqual([]);
     await expect(countersOf(store.tenant.id)).resolves.toEqual([]);
   });
@@ -487,10 +487,25 @@ function validOrderShell() {
     customer: { name: 'Maria Souza', phone: '11987654321' },
     fulfillment: { type: 'pickup' },
     payment: { method: 'pix' },
-    items: [{ kind: 'product', input: { productId: id, variantId: id, quantity: 1 } }],
+    items: [
+      { kind: 'item', input: { kind: 'variant', productId: id, variantId: id, quantity: 1 } },
+    ],
     expectedTotalCents: 1000,
   };
 }
+
+describe('C9. só o item do cardápio novo', () => {
+  it.each(['pizza', 'product'])('kind %s no corpo → 400 e nada gravado', async (kind) => {
+    const store = await orderStore();
+    const id = newUuid();
+    const items = [{ kind, input: { productId: id, variantId: id, quantity: 1 } }];
+
+    const res = await postOrder(store.host, validOrder(store, { items, expectedTotalCents: 1 }));
+
+    expect(await errorOf(res)).toMatchObject({ status: 400, code: 'validation_failed' });
+    await expect(ordersOf(store.tenant.id)).resolves.toEqual([]);
+  });
+});
 
 describe('C14. retrato', () => {
   it('mudar o preço do sabor depois do pedido não muda o quote nem o total', async () => {
@@ -503,7 +518,7 @@ describe('C14. retrato', () => {
     );
 
     await inTenant(store.tenant.id, (tx) =>
-      sql`update price_tier_prices set price_cents = price_cents + 1000`.execute(tx),
+      sql`update menu_tier_prices set price_cents = price_cents + 1000`.execute(tx),
     );
 
     const [after] = await ordersOf(store.tenant.id);
@@ -587,19 +602,19 @@ describe('C18. no-store', () => {
 describe('C19. resumo longo do item', () => {
   it('o nome é cortado em 300 caracteres; o quote guarda o resumo inteiro', async () => {
     const store = await orderStore();
-    const pudim = store.products.categories
+    const pudim = store.menu.categories
       .flatMap((category) => category.products)
       .find((product) => product.name === 'Pudim')!;
     const ids = Array.from({ length: 6 }, () => newUuid());
     await inTenant(store.tenant.id, async (tx) => {
       const group = await tx
-        .selectFrom('productOptionGroups')
+        .selectFrom('menuOptionGroups')
         .select(['id', 'tenantId'])
         .where('name', '=', 'Calda extra')
         .executeTakeFirstOrThrow();
-      await tx.updateTable('productOptionGroups').set({ maxSelect: 6 }).execute();
+      await tx.updateTable('menuOptionGroups').set({ maxSelect: 6 }).execute();
       await tx
-        .insertInto('productOptionItems')
+        .insertInto('menuOptionItems')
         .values(
           ids.map((id, index) => ({
             id,
@@ -612,8 +627,9 @@ describe('C19. resumo longo do item', () => {
         .execute();
     });
     const item = {
-      kind: 'product',
+      kind: 'item',
       input: {
+        kind: 'variant',
         productId: pudim.id,
         variantId: pudim.variants[0]!.id,
         options: ids.map((itemId) => ({ itemId })),
