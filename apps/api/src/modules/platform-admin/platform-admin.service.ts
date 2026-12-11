@@ -22,6 +22,7 @@ import { tenantsRepo } from '../../platform/db/global-repos/tenants.repo.js';
 import { withTenant } from '../../platform/db/with-tenant.js';
 import { AppError } from '../../platform/http/errors.js';
 import { newId } from '../../platform/ids.js';
+import { insertFirstUnit } from '../units/index.js';
 import { toDetail, toInviteLink, toPlatformTenant } from './platform-admin.mapper.js';
 import {
   activateSupport,
@@ -51,6 +52,7 @@ export interface CreateTenantDeps {
 export interface CreatedTenantDetail extends CreateTenantResult {
   ownerAccountId: string;
   membershipId: string;
+  unitId: string;
   reusedAccount: boolean;
   ownerHasPassword: boolean;
 }
@@ -123,6 +125,7 @@ export async function createTenant(
         { id: tenantId, slug, name, plan, storeModel, notes },
         tx,
       );
+      const unitId = await insertFirstUnit(tx, name);
       await tenantDomainsRepo.insert({ host, tenantId, kind: 'platform' }, tx);
       if (newAccount) {
         await accountsRepo.insert(
@@ -169,6 +172,7 @@ export async function createTenant(
         invite,
         ownerAccountId: accountId,
         membershipId,
+        unitId,
         reusedAccount: existing !== undefined,
         ownerHasPassword: hasPassword,
       };

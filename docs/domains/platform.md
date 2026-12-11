@@ -24,6 +24,8 @@ Quem pode importar o quê está em `.dependency-cruiser.cjs`, conferido no CI. N
 
 `apps/platform` é Quasar puro, sem o kit nem o tema do admin (decisão 156), com sessão própria (`platform`) e só chama `/api/platform/*` e o login. O operador é criado por `npm run platform:operator-add` e revogado por `npm run platform:operator-revoke`; não há cadastro pela tela. A revogação desliga também os vínculos `support` ativos do operador, em todos os restaurantes (inclusive os suspensos), e grava `support.leave` com `reason: operator.revoke` em cada um; a saída diz quantos foram. Os vínculos saem antes da linha em `platform_operators`, para que rodar o comando de novo termine o serviço se ele falhar no meio (`disableSupportOfAccount`, em `apps/api/src/modules/platform-admin/platform-admin.service.ts`). O roteiro do operador está em `docs/guides/implantacao.md`. Em dev, o `dev:seed` cria o `operador@foodflow.test`, com a senha das contas de desenvolvimento. As telas: login, lista com busca, cadastro, e detalhe com edição, suspender e reativar, gerar link do dono e auditoria. O link do dono aparece só na resposta que o criou, na memória da tela: não vai para store, `localStorage` nem log. O "Abrir loja" usa o `storeUrl` da API: https em stage e prod, e em local com a porta 9002 da loja (`LOCAL_STORE_PORT`, em `apps/api/src/modules/platform-admin/platform-admin.mapper.ts`). A sugestão de slug, a mensagem do WhatsApp e o texto da auditoria estão em `apps/platform/src/tenants/`. Cada restaurante traz a **situação** (`situation`, na lista, no detalhe e nas respostas de mudança), calculada na hora, um `withTenant` por restaurante (`apps/api/src/modules/platform-admin/platform-admin.situation.ts`): último pedido, pedidos no mês e cancelados sem aceite no mês (função `ordersSituation` do módulo `orders`; mês no fuso do tenant), falhas do outbox em 7 dias (`dead` ou `attempts > 0`), acesso do dono (`pending` sem senha) e operadores com a membership `support` ativa. A lista mostra os números e os selos "Acesso pendente" e "Suporte ativo"; o detalhe tem o cartão "Situação" (textos em `apps/platform/src/tenants/situation-text.ts`).
 
+**Criação do restaurante.** A unidade nasce junto, na mesma transação do tenant, do domínio e do vínculo do dono (`insertFirstUnit`, do módulo `units`): nome do restaurante, sem telefone, endereço nem `unit_settings`. Vale para a plataforma, o `tenant:create` e o `dev:seed`.
+
 **Suporte.** No detalhe, "Entrar como suporte" cria (ou reativa) a membership `support` da conta do operador no restaurante, com escopo de todas as unidades e as permissões do dono (decisões 149, 152 e 157). Ele entra no admin com a própria senha, numa sessão `admin` comum, e vê a faixa "Modo suporte". Sair, pelo detalhe (`DELETE /platform/tenants/:id/support`) ou pela faixa (`POST /staff/support/leave`, só com o papel `support`), deixa a membership `disabled`, e o acesso cai na requisição seguinte. Entrar e sair gravam `support.enter` e `support.leave` na auditoria, na mesma transação. Conta que já é da equipe recebe `409 already_member`; restaurante suspenso, `409 invalid_status`. O papel `support` não aparece em seletor: `ASSIGNABLE_ROLES` o deixa de fora.
 
 ## Empresas, unidades e contas
@@ -69,9 +71,11 @@ Definidos em `packages/contracts/src/authz.ts`, que a API usa para autorizar e o
 | Permissão | owner | manager | attendant | kitchen | courier |
 |---|---|---|---|---|---|
 | `units.read` | sim | sim | sim | sim | não |
-| `units.create` | sim | não | não | não | não |
+| `units.create` | não | não | não | não | não |
 | `units.update` | sim | sim | não | não | não |
 | `units.toggle_open` | sim | sim | sim | não | não |
+
+`units.create` não tem papel (spec 014, decisão 181): a unidade nasce com o tenant e `POST /staff/units` responde `403` a todos.
 
 O papel `support` (só a plataforma o cria) tem as mesmas permissões do dono. O dono e o suporte alcançam todas as unidades; os demais, só as de `membership_units`. Recurso de outra empresa ou fora do escopo responde `404`; `403` é falta de permissão.
 

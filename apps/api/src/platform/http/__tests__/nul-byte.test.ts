@@ -1,7 +1,6 @@
 // O Postgres não guarda o byte nulo: a API recusa na entrada, em vez de responder 500.
 import { describe, expect, it, vi } from 'vitest';
-import { createTenant } from '../../../../test/factories.js';
-import { addMembership } from '../../../../test/factories.js';
+import { addMembership, createTenant, createUnitRaw } from '../../../../test/factories.js';
 import { authApp, createLogin } from '../../auth/__tests__/helpers.js';
 
 // Cada login roda o scrypt de verdade, que é lento de propósito.
@@ -12,8 +11,11 @@ async function owner() {
   const tenantId = (await createTenant()).id;
   const account = await createLogin();
   await addMembership(tenantId, account.id, 'owner');
+  const unitId = await createUnitRaw(tenantId);
   const cookie = await app.signIn(account.email);
-  return (path: string, body: unknown) => app.request(path, { method: 'POST', cookie, body });
+  // ':unitId' vira a unidade do tenant.
+  return (path: string, body: unknown) =>
+    app.request(path.replace(':unitId', unitId), { method: 'POST', cookie, body });
 }
 
 const BAD = 'Ab\u0000c';
@@ -21,7 +23,7 @@ const GRID = '01a227dd-5ac1-7f50-8e7d-ff8cacfb1150';
 
 describe('byte nulo no body', () => {
   it.each([
-    ['/staff/units', { name: BAD }, 'name'],
+    ['/staff/units/:unitId/neighborhoods', { name: BAD, feeCents: 500 }, 'name'],
     ['/staff/menu/sizes', { gridId: GRID, name: BAD, maxParts: 1 }, 'name'],
     [
       '/staff/menu/tiers',
@@ -42,12 +44,14 @@ describe('byte nulo no body', () => {
   it('também numa chave', async () => {
     const post = await owner();
 
-    expect((await post('/staff/units', { name: 'Matriz', [BAD]: 1 })).status).toBe(400);
+    const body = { name: 'Centro', feeCents: 500, [BAD]: 1 };
+    expect((await post('/staff/units/:unitId/neighborhoods', body)).status).toBe(400);
   });
 
   it('o texto "\\u0000" escrito por extenso passa', async () => {
     const post = await owner();
 
-    expect((await post('/staff/units', { name: 'Ab\\u0000c' })).status).toBe(201);
+    const body = { name: 'Ab\\u0000c', feeCents: 500 };
+    expect((await post('/staff/units/:unitId/neighborhoods', body)).status).toBe(201);
   });
 });

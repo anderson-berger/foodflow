@@ -71,8 +71,7 @@ describe('ordem da página', () => {
       'Bebidas',
       'Lanches',
       'Combos',
-      'Nossas unidades',
-      'Matriz',
+      'Nossa loja',
     ]);
     // Calabresa e Coca-Cola estão em destaque: aparecem lá e na categoria deles.
     expect(all('a, button').filter((b) => accessibleName(b) === 'Coca-Cola')).toHaveLength(2);

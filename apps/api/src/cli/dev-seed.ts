@@ -76,7 +76,7 @@ async function seedTenant(
   seed: (typeof TENANTS)[number],
   env: Pick<CliEnv, 'appEnv' | 'storeBaseDomain'>,
 ): Promise<void> {
-  const { tenant } = await createTenant(
+  const { tenant, unitId } = await createTenant(
     {
       slug: seed.slug,
       name: seed.name,
@@ -98,10 +98,9 @@ async function seedTenant(
     members.push({ ...member, accountId: await findOrCreateAccount(member) });
   }
 
-  const unitId = newId();
   await withTenant({ tenantId, accountId: null }, async (tx) => {
-    // Insert direto: o módulo Unidades só existe na T08.
-    await tx.insertInto('units').values({ id: unitId, tenantId, name: seed.unit }).execute();
+    // A unidade nasceu com o tenant; só troca o nome para o do seed.
+    await tx.updateTable('units').set({ name: seed.unit }).where('id', '=', unitId).execute();
     for (const { accountId, role } of members) {
       const membershipId = newId();
       await tx

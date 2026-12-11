@@ -48,7 +48,7 @@ O `tenant:create` ([`tenant-create.ts`](../../../apps/api/src/cli/tenant-create.
 
 ## Migration
 
-`packages/db/migrations/20270105000001_first_unit.sql`, só com dados. O `foodflow_owner` roda as migrations e **não ignora o RLS** (`nobypassrls`), e `units` tem RLS forçado. Por isso, o `insert … select` direto é barrado: o tenant é definido a cada volta, como a API faz.
+`packages/db/migrations/20270105000002_first_unit.sql`, só com dados. O `foodflow_owner` roda as migrations e **não ignora o RLS** (`nobypassrls`), e `units` tem RLS forçado. Por isso, o `insert … select` direto é barrado: o tenant é definido a cada volta, como a API faz.
 
 ```sql
 -- migrate:up

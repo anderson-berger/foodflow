@@ -74,7 +74,7 @@ async function suspend(tenantId: string) {
 }
 
 describe('entrar e sair', () => {
-  it('P10: entra, cria unidade e mexe no cardápio pelo admin, sai e perde o acesso', async () => {
+  it('P10: entra, não cria unidade, mexe no cardápio pelo admin, sai e perde o acesso', async () => {
     const t = await setup();
     const tenant = await createTenant();
 
@@ -91,7 +91,8 @@ describe('entrar e sair', () => {
       cookie,
       body: { name: 'Filial' },
     });
-    expect(unit.status).toBe(201);
+    // Nem o suporte cria unidade (spec 014, decisão 181).
+    expect(unit.status).toBe(403);
     const category = await t.request('/staff/menu/categories', {
       method: 'POST',
       cookie,

@@ -468,7 +468,7 @@ Outros testes já valem para o módulo sem você escrever nada: `apps/api/test/r
 
 1. **Cliente HTTP.** Uma função por rota, num arquivo novo em `packages/api-client/src`, no formato de `packages/api-client/src/units.ts`. Junte-o em `createApiClient`, em `packages/api-client/src/index.ts`. O front nunca chama `fetch` direto.
    Inclua cada função na tabela de `packages/api-client/__tests__/endpoints.test.ts`: um teste dela reprova se faltar alguma.
-2. **Admin.** Copie a pasta de Unidades: o composable `apps/admin/src/modules/units/useUnits.ts`, as rotas `apps/admin/src/modules/units/routes.ts` e as telas `apps/admin/src/modules/units/pages/UnitsListPage.vue` e `apps/admin/src/modules/units/pages/UnitFormPage.vue`.
+2. **Admin.** Copie a pasta de Unidades: o composable `apps/admin/src/modules/units/useUnits.ts`, as rotas `apps/admin/src/modules/units/routes.ts` e a tela `apps/admin/src/modules/units/pages/StoreDataPage.vue`.
 3. **Ligue o módulo:** as rotas em `apps/admin/src/router/routes.ts` e o item de menu em `apps/admin/src/layouts/MainLayout.vue`.
 4. **Permissões:** botão, menu e rota perguntam por `session.can(...)` ou `meta.permission`, nunca pelo nome do papel. Isso é conforto de tela: quem protege os dados é a API.
 5. **Conflito:** no `version_conflict`, recarregue o registro e avise, como o `useUnits` faz.
