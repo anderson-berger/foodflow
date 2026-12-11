@@ -157,7 +157,7 @@ Uma migration nova, `menu`, cria as tabelas, com RLS por tenant como as outras e
 - O `order_items_size_check` passa a valer só para `kind = 'pizza'`.
 - O `catalog_settings` (modo do esgotado) continua e vale para o cardápio novo.
 
-**Tabelas antigas:** ficam até a tarefa `cardapio/remover-antigos`, que as apaga numa migration própria.
+**Tabelas antigas:** ficam até a tarefa `cardapio/remover-antigos-api`, que as apaga numa migration própria.
 
 ## 6. Contratos
 
@@ -250,7 +250,7 @@ Na transição, o seed antigo continua, para a loja de hoje seguir de pé até a
 | C7 | Criar um ingrediente pelo formulário do produto, sem sair da tela; apagar um ingrediente em uso tira ele do produto |
 | C8 | O modelo de pizzaria monta um cardápio que a loja já vende, depois de o dono pôr preço; com o cardápio não vazio, `409 menu_not_empty` |
 | C9 | Um pedido com pizza meio a meio, um lanche e um combo é gravado, e o painel mostra os três; pedidos antigos `pizza` e `product` continuam abrindo no painel |
-| C10 | Depois da `cardapio/remover-antigos`, não sobra tabela, rota, pacote nem tela do catálogo antigo, e o depcruise passa |
+| C10 | Depois da `cardapio/remover-antigos-telas` e da `cardapio/remover-antigos-api`, não sobra tabela, rota, pacote nem tela do catálogo antigo, e o depcruise passa |
 | C11 | Telas do admin e da loja conferidas por captura em 1440 e 390 px |
 | C12 | O e2e do roteiro completo passa com o cardápio novo |
 
