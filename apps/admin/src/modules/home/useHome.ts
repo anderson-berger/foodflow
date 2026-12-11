@@ -1,13 +1,6 @@
 // Estado do Início (spec 009, fase C): busca o que o roteiro e a operação precisam.
 // Cada chamada falha sozinha: o passo afetado vira "Não foi possível verificar".
-import type {
-  Appearance,
-  StaffOrder,
-  StaffPizzaCatalog,
-  StaffProductCatalog,
-  Unit,
-  UnitOperation,
-} from '@foodflow/contracts';
+import type { Appearance, StaffMenu, StaffOrder, Unit, UnitOperation } from '@foodflow/contracts';
 import { computed, reactive, ref, shallowRef } from 'vue';
 import { api } from '../../boot/api';
 import { useActiveUnitStore } from '../../stores/active-unit';
@@ -27,8 +20,7 @@ export function useHome() {
   const store = useActiveUnitStore();
 
   const operation = shallowRef<Fetched<UnitOperation> | null>(null);
-  const pizzas = shallowRef<Fetched<StaffPizzaCatalog> | null>(null);
-  const products = shallowRef<Fetched<StaffProductCatalog> | null>(null);
+  const menu = shallowRef<Fetched<StaffMenu> | null>(null);
   const appearance = shallowRef<Fetched<Appearance> | null>(null);
   const orders = shallowRef<Fetched<StaffOrder[]> | null>(null);
   const loading = ref(true);
@@ -46,8 +38,7 @@ export function useHome() {
     const input: SetupInput = {
       unit: unitFetched.value,
       operation: operation.value,
-      pizzas: pizzas.value ?? { status: 'error' },
-      products: products.value ?? { status: 'error' },
+      menu: menu.value ?? { status: 'error' },
       appearance: appearance.value ?? { status: 'error' },
     };
     return setupSteps(input);
@@ -58,8 +49,7 @@ export function useHome() {
       const id = store.activeId;
       operation.value = id ? await attempt(() => api.getUnitOperation(id)) : null;
     },
-    pizzas: async () => void (pizzas.value = await attempt(() => api.getStaffPizzaCatalog())),
-    products: async () => void (products.value = await attempt(() => api.getStaffProductCatalog())),
+    menu: async () => void (menu.value = await attempt(() => api.getStaffMenu())),
     appearance: async () => void (appearance.value = await attempt(() => api.getAppearance())),
   };
 
@@ -77,9 +67,7 @@ export function useHome() {
     loading.value = true;
     await store.load();
     await Promise.all([
-      ...(canConfigure.value
-        ? [loaders.operation(), loaders.pizzas(), loaders.products(), loaders.appearance()]
-        : []),
+      ...(canConfigure.value ? [loaders.operation(), loaders.menu(), loaders.appearance()] : []),
       loadOrders(),
     ]);
     loading.value = false;
@@ -110,8 +98,7 @@ export function useHome() {
     pending,
     canConfigure,
     canSeeOrders,
-    pizzas,
-    products,
+    menu,
     operation,
     load,
     retry,

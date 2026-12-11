@@ -1,0 +1,291 @@
+<script setup lang="ts">
+// A lista do cardápio inteiro (spec 013, seção 8): um cartão por categoria.
+// Moldes: modules/product-catalog/tabs/ProductsTab.vue e modules/pizza-catalog/tabs/FlavorsTab.vue
+// (miniatura, nome, toggle e lápis), sem importar.
+import { ApiError } from '@foodflow/api-client';
+import type { MenuProduct } from '@foodflow/contracts';
+import { computed, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { api } from '../../../boot/api';
+import EmptyState from '../../../components/EmptyState.vue';
+import PageHeader from '../../../components/PageHeader.vue';
+import PageShell from '../../../components/PageShell.vue';
+import FfButton from '../../../components/ui/FfButton.vue';
+import FfCard from '../../../components/ui/FfCard.vue';
+import FfNotice from '../../../components/ui/FfNotice.vue';
+import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
+import FfTag from '../../../components/ui/FfTag.vue';
+import { isMenuEmpty, productPriceText, productSections } from '../product-list';
+import { useMenuConfig } from '../useMenuConfig';
+
+const state = useMenuConfig();
+const { menu, loading, saving, error, notice, canManage, load, save } = state;
+const router = useRouter();
+
+const query = ref('');
+const sections = computed(() => (menu.value ? productSections(menu.value, query.value) : []));
+const empty = computed(() => (menu.value ? isMenuEmpty(menu.value) : false));
+const hasProducts = computed(() => (menu.value?.products.length ?? 0) > 0);
+
+const columns = computed<FfTableColumn[]>(() => [
+  { key: 'name', label: 'Produto' },
+  { key: 'price', label: 'Preço' },
+  { key: 'featured', label: 'Destaque' },
+  { key: 'active', label: 'Ativo' },
+  { key: 'actions', label: 'Ações', srOnly: true },
+]);
+
+const editPath = (product: MenuProduct) => `/cardapio/produtos/${product.id}`;
+const openProduct = (product: MenuProduct) => void router.push(editPath(product));
+const newPath = (categoryId?: string) =>
+  categoryId ? `/cardapio/produtos/novo?categoria=${categoryId}` : '/cardapio/produtos/novo';
+
+const setActive = (product: MenuProduct, active: boolean) =>
+  save(() => api.updateMenuProduct(product.id, { version: product.version, active }));
+const setFeatured = (product: MenuProduct) =>
+  save(() =>
+    api.updateMenuProduct(product.id, { version: product.version, featured: !product.featured }),
+  );
+
+/** O modelo só entra num cardápio vazio; se outra pessoa já montou, só recarrega. */
+async function applyStarter() {
+  const applied = ref(false);
+  await save(async () => {
+    try {
+      await api.applyMenuPizzeriaStarter();
+      applied.value = true;
+    } catch (err) {
+      if (!(err instanceof ApiError && err.code === 'menu_not_empty')) throw err;
+    }
+  });
+  if (applied.value && !error.value) {
+    notice.value =
+      'Modelo aplicado. Ponha os preços em Configuração › Faixas ou nos próprios produtos.';
+  }
+}
+
+onMounted(load);
+</script>
+
+<template>
+  <PageShell>
+    <PageHeader eyebrow="Cardápio" title="Produtos">
+      <template #actions>
+        <q-input
+          v-if="menu && hasProducts"
+          v-model="query"
+          class="products-search"
+          outlined
+          dense
+          clearable
+          placeholder="Buscar pelo nome"
+          aria-label="Buscar produto pelo nome"
+          hide-bottom-space
+        >
+          <template #prepend><q-icon name="search" /></template>
+        </q-input>
+        <FfButton
+          v-if="canManage && menu && !empty"
+          icon="add"
+          label="Novo produto"
+          collapse
+          @click="router.push(newPath())"
+        />
+      </template>
+    </PageHeader>
+
+    <FfNotice v-if="notice" tone="attention">
+      {{ notice }}
+      <template #action>
+        <FfButton
+          variant="text"
+          label="Abrir Configuração"
+          @click="router.push('/cardapio/configuracao')"
+        />
+      </template>
+    </FfNotice>
+    <FfNotice v-if="error" tone="error">
+      {{ error }}
+      <template #action><FfButton variant="text" label="Recarregar" @click="load" /></template>
+    </FfNotice>
+    <q-spinner v-if="loading && !menu" size="2em" aria-label="Carregando" />
+
+    <template v-if="menu">
+      <EmptyState
+        v-if="empty"
+        icon="restaurant_menu"
+        title="Seu cardápio está vazio"
+        text="Comece com o modelo de pizzaria (categorias, tamanhos e ingredientes comuns) ou crie o primeiro produto."
+      >
+        <div v-if="canManage" class="products-empty__actions">
+          <FfButton
+            icon="local_pizza"
+            label="Começar com o modelo de pizzaria"
+            :loading="saving"
+            @click="applyStarter"
+          />
+          <FfButton
+            variant="secondary"
+            icon="add"
+            label="Novo produto"
+            @click="router.push(newPath())"
+          />
+        </div>
+      </EmptyState>
+
+      <EmptyState
+        v-else-if="sections.length === 0"
+        icon="search_off"
+        title="Nenhum produto encontrado"
+        text="Tente outro nome."
+      />
+
+      <FfCard
+        v-for="{ category, products } in sections"
+        :key="category.id"
+        flush
+        :title="category.name"
+        class="products-card"
+      >
+        <template v-if="!category.active" #actions>
+          <FfTag tone="neutral" label="Inativa" />
+        </template>
+        <div v-if="products.length === 0" class="products-card__empty">
+          <span>Nenhum produto</span>
+          <router-link v-if="canManage" :to="newPath(category.id)">Novo produto</router-link>
+        </div>
+        <FfTable
+          v-else
+          class="products-table"
+          :columns="columns"
+          :label="`Produtos de ${category.name}`"
+        >
+          <tr
+            v-for="product in products"
+            :key="product.id"
+            class="ff-table__click"
+            @click="openProduct(product)"
+          >
+            <td data-label="Produto">
+              <div class="products-name">
+                <img
+                  v-if="product.photoUrl"
+                  :src="product.photoUrl"
+                  alt=""
+                  class="products-thumb"
+                />
+                <span v-else class="products-thumb products-thumb--empty">
+                  <q-icon name="restaurant_menu" size="20px" aria-hidden="true" />
+                  <span class="products-sr">Sem foto</span>
+                </span>
+                <span class="products-title">{{ product.name }}</span>
+              </div>
+            </td>
+            <td data-label="Preço">{{ productPriceText(product, category, menu) }}</td>
+            <td class="ff-table__ctl products-star" @click.stop @keydown.stop>
+              <FfButton
+                variant="text"
+                icon-only
+                :icon="product.featured ? 'star' : 'star_border'"
+                :aria-label="
+                  product.featured
+                    ? `Tirar o destaque de ${product.name}`
+                    : `Destacar ${product.name}`
+                "
+                :disable="saving || !canManage"
+                @click="setFeatured(product)"
+              />
+            </td>
+            <td class="ff-table__ctl" @click.stop @keydown.stop>
+              <q-toggle
+                :model-value="product.active"
+                color="primary"
+                :aria-label="`${product.name}: ativo`"
+                :disable="saving || !canManage"
+                @update:model-value="(active: boolean) => setActive(product, active)"
+              />
+            </td>
+            <td class="ff-table__actions" @click.stop @keydown.stop>
+              <FfButton
+                variant="text"
+                icon="edit"
+                icon-only
+                :aria-label="`Editar ${product.name}`"
+                @click="openProduct(product)"
+              />
+            </td>
+          </tr>
+        </FfTable>
+      </FfCard>
+    </template>
+  </PageShell>
+</template>
+
+<style scoped>
+/* No celular, a estrela, o toggle e o lápis dividem o canto de cima do cartão. */
+@media (max-width: 599px) {
+  .products-table :deep(td.products-star) {
+    right: 112px;
+  }
+
+  .products-table :deep(td:first-child) {
+    padding-right: 170px;
+  }
+}
+
+.products-search {
+  min-width: 240px;
+}
+
+.products-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+.products-card__empty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px 24px;
+  color: var(--ff-text-3);
+}
+
+.products-name {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.products-thumb {
+  display: inline-flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.products-thumb--empty {
+  color: var(--ff-primary);
+  background: var(--ff-primary-soft);
+}
+
+.products-title {
+  font-weight: 700;
+}
+
+.products-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+</style>

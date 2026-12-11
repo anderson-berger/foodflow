@@ -13,7 +13,7 @@ import { currentStep, doneCount, setupComplete } from '../setup-steps';
 import {
   deliveryShortcutText,
   greeting,
-  menuShortcutText,
+  productsShortcutText,
   pendingSentence,
   waitingText,
 } from '../home-view';
@@ -36,13 +36,8 @@ const showRoadmap = computed(
 const tenantName = computed(() => session.me?.activeTenant?.name ?? '');
 const headline = computed(() => `${greeting(now.getHours())}, ${tenantName.value}`);
 
-const flavorCount = computed(() =>
-  home.pizzas?.status === 'ok' ? home.pizzas.data.flavors.filter((f) => f.active).length : null,
-);
 const productCount = computed(() =>
-  home.products?.status === 'ok'
-    ? home.products.data.products.filter((p) => p.active).length
-    : null,
+  home.menu?.status === 'ok' ? home.menu.data.products.filter((p) => p.active).length : null,
 );
 const deliveryInput = computed(() => {
   if (home.operation?.status !== 'ok') return null;
@@ -61,7 +56,7 @@ const shortcuts = computed(() =>
       icon: 'local_pizza',
       to: '/cardapio',
       allowed: session.can('catalog.read'),
-      text: menuShortcutText(flavorCount.value, productCount.value),
+      text: productsShortcutText(productCount.value),
     },
     {
       title: 'Promoções',

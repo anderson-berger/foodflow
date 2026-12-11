@@ -67,23 +67,20 @@ test('V10: logo e foto enviados no admin aparecem na loja', async ({ page, brows
   await test.step('envia a foto do Pudim em Produtos', async () => {
     await page.getByRole('button', { name: 'Cardápio', expanded: false }).click();
     await page.getByRole('link', { name: 'Produtos', exact: true }).click();
-    await page.getByRole('button', { name: /^Pudim/ }).click();
-    const dialog = page.getByRole('dialog');
-    const photo = dialog
-      .locator('section')
-      .filter({ has: page.getByRole('heading', { name: 'Foto' }) });
+    await page.getByRole('button', { name: 'Editar Pudim' }).click();
+    // A seção da foto é a do ImageSlot, logo acima do título dela.
+    const photo = page.getByRole('heading', { name: 'Foto' }).locator('..');
     await photo.locator('input[type=file]').setInputFiles(fixture('photo-800.webp'));
     await expect(photo.getByRole('img', { name: 'Prévia: Foto' })).toBeVisible();
     await photo.getByRole('button', { name: 'Salvar' }).click();
     await expect(photo.getByRole('img', { name: 'Foto', exact: true })).toBeVisible();
   });
 
-  await test.step('a loja mostra o logo, carregado de verdade', async () => {
+  await test.step('a loja mostra o logo e a foto, carregados de verdade', async () => {
     const store = await visitStore(browser, 'nonna-verde');
     const logo = store.locator('header img[data-logo]');
-    // A loja lê o cardápio novo (spec 013) e o admin de produtos ainda grava no antigo: a foto
-    // do Pudim só chega à loja quando o admin editar o cardápio novo (tarefa 11). Até lá, só o logo.
-    for (const image of [logo]) {
+    const photoImage = store.getByRole('button', { name: /^Pudim/ }).locator('img');
+    for (const image of [logo, photoImage]) {
       await expect(image).toBeVisible();
       await expect(image).toHaveAttribute('src', /^\/img\/t\//);
       await expect

@@ -27,10 +27,9 @@ export const MENU: MenuGroup[] = [
     icon: 'local_pizza',
     prefix: '/cardapio',
     children: [
-      { label: 'Pizzas', icon: 'local_pizza', to: '/cardapio/pizzas', permission: 'catalog.read' },
       {
         label: 'Produtos',
-        icon: 'lunch_dining',
+        icon: 'restaurant_menu',
         to: '/cardapio/produtos',
         permission: 'catalog.read',
       },
