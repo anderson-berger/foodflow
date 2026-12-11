@@ -32,14 +32,15 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | 9a | [`loja/cardapio-store-core`](loja-cardapio-store-core.md) | loja | `store-core`: cardápio novo, montadores de tamanho e de variação, adicionar ao carrinho, carrinho `ff.cart.v3` e checkout com `kind: 'item'`; as telas não mudam | 6 | Sonnet | ✔ | C5, C6 e C9 (`store-core`) |
 | 9b | [`loja/cardapio-telas`](loja-cardapio-telas.md) | loja | As telas da loja no cardápio novo: cardápio, página do produto, montador e combo; e2e reescritos | 9a | Sonnet | ✔ | C5, C6 (loja), C9, C11, C12 |
 | 10 | [`cardapio/disponibilidade`](cardapio-disponibilidade.md) | cardápio, admin | Alvos novos do esgotado e a Disponibilidade hoje lendo o cardápio novo | 5, 9b | Sonnet | | Seção 7 |
-| 11 | `cardapio/remover-antigos` | todos | Apaga os motores antigos: tabelas, módulos, pacotes, telas e rotas. Unifica o tratamento do grupo sem opções e a ordem das opções no resumo | 8, 9b, 10 | Sonnet | ✔ | C10 |
+| 11a | [`cardapio/remover-antigos-telas`](cardapio-remover-antigos-telas.md) | admin, loja | Apaga o cardápio antigo do admin, da loja, do `store-core` e do `api-client`; move as peças que o novo usa; tira o filtro repetido de grupo sem opções | 8, 9b, 10 | Sonnet | ✔ | C10 (telas) |
+| 11b | [`cardapio/remover-antigos-api`](cardapio-remover-antigos-api.md) | todos | Apaga os módulos antigos da API, as 14 tabelas, os pacotes `pizza-pricing` e `product-pricing` e as partes antigas dos contratos; o pedido antigo continua abrindo no painel | 11a | Sonnet | ✔ | C9, C10 |
 | 12 | `cardapio/aceite` | — | Roteiro de ponta a ponta, `docs/domains/cardapio.md` no lugar de `catalogo.md` e `produtos.md`, capturas | todas | Sonnet | ✔ | C1 a C12 |
 
 ## Ordem e paralelismo
 
 ```
 contratos-calculo ─ migration ─┬─ api-admin-base ─ api-admin-produtos ─ api-admin-opcoes ─ admin/configuracao ─ adicionais e produtos ─┐
-                               └─ api-publica ─ loja/cardapio-unificado ─ disponibilidade ─────────────────────────────────────────────┴─ remover-antigos ─ aceite
+                               └─ api-publica ─ loja/cardapio-unificado ─ disponibilidade ─────────────────────────────────────────────┴─ remover-antigos-telas ─ remover-antigos-api ─ aceite
 ```
 
 - A `api-publica` só lê as tabelas da migration: corre junto com a trilha da API do admin. Ela cria só arquivos `menu.public.*` e `menu.seed.ts`; o conflito no `index.ts` e no `app.ts` do módulo é resolvido no merge.
@@ -47,3 +48,4 @@ contratos-calculo ─ migration ─┬─ api-admin-base ─ api-admin-produtos 
 - A Configuração virou duas: a 7a (Categorias, Tamanhos, Faixas e Ingredientes) e a 7b (Adicionais). A 7b e a 8 dependem só da 7a e podem correr juntas.
 - A tarefa da loja virou duas: a 9a muda só o `store-core`, sem mexer nas telas, e a 9b troca as telas. Assim a `main` fica verde entre as duas.
 - A `api-admin` da versão 1 deste plano virou três tarefas (3 a 5), como a API do catálogo na 004.
+- A `remover-antigos` virou duas (11a e 11b): primeiro sai o que roda no navegador, depois a API, o banco e os pacotes, que só saem quando nada mais os importa.
