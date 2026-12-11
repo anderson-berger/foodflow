@@ -3,7 +3,7 @@ import type { PublicMenu, PublicStore } from '@foodflow/contracts';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StorePage from '../pages/StorePage.vue';
-import { DEMO_CATALOG, DEMO_MENU, FORNO_ALTO_STORE, MENU_ID } from '@foodflow/store-core/testing';
+import { DEMO_MENU, FORNO_ALTO_STORE, MENU_ID } from '@foodflow/store-core/testing';
 import { all, fakeApi, get, json, mountPage, text } from './helpers';
 
 let app: App | undefined;
@@ -18,7 +18,6 @@ async function openStore({
 }: { store?: PublicStore; menu?: PublicMenu } = {}) {
   fakeApi({
     '/by-host/forno-alto.loja.localhost': () => json(store),
-    '/pizza/catalog': () => json(DEMO_CATALOG),
     '/menu': () => json(menu),
   });
   const mounted = await mountPage(StorePage);

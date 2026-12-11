@@ -1,6 +1,6 @@
 // Dinheiro nas telas do cardápio.
 import { describe, expect, it } from 'vitest';
-import { formatReais, parseReais } from '../modules/pizza-catalog/money';
+import { formatReais, parseReais } from '../modules/menu/money';
 
 describe('parseReais', () => {
   it.each([

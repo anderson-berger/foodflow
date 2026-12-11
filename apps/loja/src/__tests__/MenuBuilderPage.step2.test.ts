@@ -7,7 +7,6 @@ import type { App as VueApp } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.vue';
 import {
-  DEMO_CATALOG,
   DEMO_MENU,
   FORNO_ALTO_STORE,
   MENU_ID as ID,
@@ -25,7 +24,6 @@ async function openBuilder({
 }: { menu?: PublicMenu; quote?: () => Response } = {}) {
   const fetch = fakeApi({
     '/by-host/forno-alto.loja.localhost': () => json(FORNO_ALTO_STORE),
-    '/pizza/catalog': () => json(DEMO_CATALOG),
     '/menu': () => json(menu),
     '/menu/quote': quote,
   });

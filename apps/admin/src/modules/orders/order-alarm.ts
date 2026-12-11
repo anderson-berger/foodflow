@@ -1,6 +1,6 @@
 // Regras do alarme do painel (spec 006, 11.1). Sem Vue, sem navegador, sem relógio do aparelho.
 import type { StaffOrder } from '@foodflow/contracts';
-import { formatCents } from '../pizza-catalog/money';
+import { formatCents } from '../menu/money';
 import { cardView } from './order-board';
 
 /** M2: toca enquanto houver algum pedido pending. */

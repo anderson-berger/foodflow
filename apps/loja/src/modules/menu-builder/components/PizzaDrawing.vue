@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// Veio de modules/pizza-builder/components/PizzaDrawing.vue (cardápio antigo, removido na spec 013).
 import { sectorPath } from '../geometry';
 
 defineProps<{ slices: { color: string }[]; label: string }>();

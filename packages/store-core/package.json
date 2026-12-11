@@ -10,8 +10,6 @@
     "@foodflow/api-client": "*",
     "@foodflow/contracts": "*",
     "@foodflow/menu-pricing": "*",
-    "@foodflow/pizza-pricing": "*",
-    "@foodflow/product-pricing": "*",
     "pinia": "^4.1.0",
     "vue": "^3.5.46",
     "zod": "^4.6.7"

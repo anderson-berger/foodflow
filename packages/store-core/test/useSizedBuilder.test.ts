@@ -506,3 +506,22 @@ describe('prune', () => {
     expect(builder.result.value.ok).toBe(true);
   });
 });
+
+describe('ordem das opções no resumo do item', () => {
+  it('saem na ordem dos grupos e, dentro do grupo, na ordem dele, não na do toque', () => {
+    const { builder } = build();
+
+    // Tocadas ao contrário: extras (azeitona, bacon) antes da borda (catupiry).
+    builder.toggleOption(ID.azeitona);
+    builder.toggleOption(ID.bacon);
+    builder.toggleOption(ID.catupiry);
+
+    const names = quoteOf(builder).options.map((option) => option.name);
+    expect(names).toEqual(['Catupiry', 'Bacon', 'Azeitona preta']);
+    expect(builder.input.value.options.map((option) => option.itemId)).toEqual([
+      ID.catupiry,
+      ID.bacon,
+      ID.azeitona,
+    ]);
+  });
+});

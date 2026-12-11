@@ -105,7 +105,7 @@ module.exports = {
     {
       name: 'store-core-only-allowed',
       comment:
-        'O store-core roda no navegador e não tem visual: só contracts, api-client, menu-pricing, pizza-pricing, product-pricing, vue, pinia e zod (os testes e o apoio de testes ficam de fora).',
+        'O store-core roda no navegador e não tem visual: só contracts, api-client, menu-pricing, vue, pinia e zod (os testes e o apoio de testes ficam de fora).',
       severity: 'error',
       from: {
         path: '^packages/store-core/',
@@ -114,7 +114,7 @@ module.exports = {
       // O prefixo ../ aparece nas fixtures do teste, que resolvem para o pacote real.
       to: {
         pathNot:
-          '^packages/store-core/|^(\\.\\./)*packages/(contracts|api-client|menu-pricing|pizza-pricing|product-pricing)/|(^|/)node_modules/(zod|vue|pinia|@vue)/|^(zod|vue|pinia|@foodflow/(contracts|api-client|menu-pricing|pizza-pricing|product-pricing))(/|$)',
+          '^packages/store-core/|^(\\.\\./)*packages/(contracts|api-client|menu-pricing)/|(^|/)node_modules/(zod|vue|pinia|@vue)/|^(zod|vue|pinia|@foodflow/(contracts|api-client|menu-pricing))(/|$)',
       },
     },
     {

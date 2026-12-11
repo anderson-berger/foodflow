@@ -21,9 +21,6 @@ defineProps<{
   minutes: { min: number; max: number } | null;
 }>();
 defineEmits<{ remove: [id: string] }>();
-
-/** A pizza antiga mostra só o tamanho no resumo; o item novo, o rótulo e as opções. */
-const detailOf = (item: CartItem) => (item.kind === 'pizza' ? item.sizeName : lineDetail(item));
 </script>
 
 <template>
@@ -34,7 +31,7 @@ const detailOf = (item: CartItem) => (item.kind === 'pizza' ? item.sizeName : li
         <div class="summary__row">
           <span class="summary__name">
             <span class="summary__text">{{ lineTitle(item) }}</span>
-            <small v-if="detailOf(item)" class="summary__size">{{ detailOf(item) }}</small>
+            <small v-if="lineDetail(item)" class="summary__size">{{ lineDetail(item) }}</small>
           </span>
           <UiPrice :cents="item.quote.totalCents" />
         </div>

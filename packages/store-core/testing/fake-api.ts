@@ -18,12 +18,7 @@ export function fakeApi(fakeRoutes: FakeRoutes) {
   const fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>((url) => {
     const match = Object.entries(fakeRoutes).find(([end]) => url.endsWith(end));
     if (match) return Promise.resolve(match[1]());
-    // O storefront também busca os produtos. Os testes que não os conhecem (a maioria, que
-    // vem da 003) continuam valendo com um catálogo vazio, em vez de reprovar.
-    if (url.endsWith('/products/catalog')) {
-      return Promise.resolve(json({ categories: [], optionGroups: [] }));
-    }
-    // O cardápio novo (spec 013) também é buscado, e a loja segue sem ele: o mesmo vale aqui.
+    // O storefront sempre busca o cardápio: os testes que não o conhecem valem com um vazio.
     if (url.endsWith('/menu')) {
       return Promise.resolve(json({ grids: [], categories: [], optionGroups: [] }));
     }

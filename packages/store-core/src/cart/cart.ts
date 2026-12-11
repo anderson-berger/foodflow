@@ -1,23 +1,13 @@
 // Carrinho, salvo no aparelho por 24 h desde a última mudança (tarefa 003/T05).
-import type {
-  MenuItemInput,
-  MenuQuote,
-  PizzaItemInput,
-  PizzaQuote,
-  ProductItemInput,
-  ProductQuote,
-} from '@foodflow/contracts';
+import type { MenuItemInput, MenuQuote } from '@foodflow/contracts';
 import { defineStore } from 'pinia';
 import { computed, shallowRef } from 'vue';
 import { forgetCoupon, loadCoupon, saveCoupon } from './coupon-storage.js';
 import { loadCart, saveCart } from './storage.js';
 
-// Pizza, produto e item do cardápio novo no mesmo carrinho (spec 004, decisão 91; spec 013, decisão 176). O item guarda a entrada que
+// O item do cardápio unificado (spec 013, decisões 162 e 176). Ele guarda a entrada que
 // gerou a cotação (spec 006, decisão 102): é o que o checkout envia ao servidor.
-export type CartItem =
-  | { id: string; kind: 'pizza'; sizeName: string; input: PizzaItemInput; quote: PizzaQuote }
-  | { id: string; kind: 'product'; input: ProductItemInput; quote: ProductQuote }
-  | { id: string; kind: 'item'; input: MenuItemInput; quote: MenuQuote };
+export type CartItem = { id: string; kind: 'item'; input: MenuItemInput; quote: MenuQuote };
 
 export const useCartStore = defineStore('cart', () => {
   const items = shallowRef<CartItem[]>(loadCart());
@@ -31,14 +21,6 @@ export const useCartStore = defineStore('cart', () => {
   function set(next: CartItem[]) {
     items.value = next;
     saveCart(next);
-  }
-
-  function add(sizeName: string, input: PizzaItemInput, quote: PizzaQuote) {
-    set([...items.value, { id: crypto.randomUUID(), kind: 'pizza', sizeName, input, quote }]);
-  }
-
-  function addProduct(input: ProductItemInput, quote: ProductQuote) {
-    set([...items.value, { id: crypto.randomUUID(), kind: 'product', input, quote }]);
   }
 
   function addItem(input: MenuItemInput, quote: MenuQuote) {
@@ -62,19 +44,14 @@ export const useCartStore = defineStore('cart', () => {
     set(next);
   }
 
-  /** Troca a entrada e a cotação de um item, mantendo o id e a posição. O kind não muda. */
-  function replaceItem(id: string, input: PizzaItemInput, quote: PizzaQuote): void;
-  function replaceItem(id: string, input: ProductItemInput, quote: ProductQuote): void;
-  function replaceItem(id: string, input: MenuItemInput, quote: MenuQuote): void;
-  function replaceItem(id: string, input: CartItem['input'], quote: CartItem['quote']) {
-    set(
-      items.value.map((item) => (item.id === id ? ({ ...item, input, quote } as CartItem) : item)),
-    );
+  /** Troca a entrada e a cotação de um item, mantendo o id e a posição. */
+  function replaceItem(id: string, input: MenuItemInput, quote: MenuQuote) {
+    set(items.value.map((item) => (item.id === id ? { ...item, input, quote } : item)));
   }
 
   /** Troca a cotação do item, depois de o servidor cotar de novo (checkout). */
-  function updateQuote(id: string, quote: CartItem['quote']) {
-    set(items.value.map((item) => (item.id === id ? ({ ...item, quote } as CartItem) : item)));
+  function updateQuote(id: string, quote: MenuQuote) {
+    set(items.value.map((item) => (item.id === id ? { ...item, quote } : item)));
   }
 
   function clear() {
@@ -96,8 +73,6 @@ export const useCartStore = defineStore('cart', () => {
     couponCode,
     count,
     totalCents,
-    add,
-    addProduct,
     addItem,
     remove,
     restore,

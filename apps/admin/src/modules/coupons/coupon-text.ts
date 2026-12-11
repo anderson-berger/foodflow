@@ -1,6 +1,6 @@
 // Cupom em texto para a tela: frase, desconto, validade, usos e situação. Puro, sem Vue.
 import type { CouponRule, CouponSituation } from '@foodflow/contracts';
-import { formatCents } from '../pizza-catalog/money';
+import { formatCents } from '../menu/money';
 
 const NBSP = String.fromCharCode(160);
 

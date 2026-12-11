@@ -54,4 +54,22 @@ describe('linha do item novo', () => {
     expect(lineTitle(item)).toBe('1/2 Calabresa · 1/2 Margherita');
     expect(lineDetail(item)).toBe('Média · Catupiry · Bacon');
   });
+
+  it('o resumo mostra as opções na ordem da cotação, sem reordenar', () => {
+    const item = itemOf({
+      kind: 'sized',
+      sizeId: ID.media,
+      parts: [{ position: 0, productId: ID.calabresa }],
+      options: [{ itemId: ID.catupiry }, { itemId: ID.bacon }, { itemId: ID.azeitona }],
+      quantity: 1,
+    });
+    expect(lineDetail(item)).toBe('Média · Catupiry · Bacon · Azeitona preta');
+
+    // Uma cotação com as opções em outra ordem sai nessa mesma ordem: a linha não reordena.
+    const reversed: CartItem = {
+      ...item,
+      quote: { ...item.quote, options: [...item.quote.options].reverse() },
+    };
+    expect(lineDetail(reversed)).toBe('Média · Azeitona preta · Bacon · Catupiry');
+  });
 });

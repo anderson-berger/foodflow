@@ -2,7 +2,7 @@
 // Só o fetch é falso: o api-client e o store-core são os de verdade.
 import type { PublicOrder } from '@foodflow/contracts';
 import { formatCents } from '@foodflow/store-core';
-import { DEMO_CATALOG, FORNO_ALTO_STORE } from '@foodflow/store-core/testing';
+import { FORNO_ALTO_STORE } from '@foodflow/store-core/testing';
 import { createPinia, setActivePinia } from 'pinia';
 import type { App as VueApp } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -56,7 +56,6 @@ async function open(path: string, track: () => Response | Promise<Response>) {
   const fetch = fakeApi({
     '/orders/track': track,
     [STORE_PATH]: () => json(FORNO_ALTO_STORE),
-    '/pizza/catalog': () => json(DEMO_CATALOG),
   });
   const mounted = await mountPage(AppRoot, { path });
   app = mounted.app;

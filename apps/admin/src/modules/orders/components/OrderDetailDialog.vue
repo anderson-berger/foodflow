@@ -6,7 +6,7 @@ import FfButton from '../../../components/ui/FfButton.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfTag from '../../../components/ui/FfTag.vue';
 import { useSessionStore } from '../../../stores/session';
-import { formatCents } from '../../pizza-catalog/money';
+import { formatCents } from '../../menu/money';
 import { PAYMENT_LABELS } from '../order-board';
 import { availableActions, paymentAction, refundNotice, STATUS_LABELS } from '../order-actions';
 import type { OrderAction } from '../order-actions';

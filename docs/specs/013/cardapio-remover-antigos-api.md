@@ -68,6 +68,19 @@ Migration nova, `drop_old_catalog`, que apaga:
 - **`errors.ts`:** saem os códigos que só o código apagado usava. Faça `grep` por cada um em `apps` e `packages`. Se algum mapa de mensagens do admin ou da loja tiver a entrada, ela sai junto.
 - Os testes em `packages/contracts/test` dos arquivos apagados saem. Os das peças movidas acompanham a peça.
 
+## Ordem das opções no `quoteItem`
+
+A 11a achou uma diferença entre as duas formas do item, no `packages/menu-pricing/src/quote.ts`:
+- **com variação:** as opções saem na ordem dos grupos e, dentro de cada grupo, na do grupo;
+- **com tamanho** (passo 12): saem na ordem em que chegaram no input.
+
+A loja monta o input na ordem certa (`useSizedBuilder`), mas um cliente da API que mande outra ordem recebe a cotação fora de ordem. A forma com tamanho passa a ordenar como a com variação: grupos na ordem do item (4.5) e, dentro de cada grupo, a ordem do grupo. Uma opção por parte fica junto das outras do mesmo grupo, na ordem das partes.
+
+- O formato do `MenuQuote` não muda, só a ordem.
+- O preço não muda. Se um caso traduzido do `menu-pricing` mudar de valor, pare e relate.
+- O pedido já gravado não muda: o retrato fica como está.
+- Teste no `menu-pricing`: o input com as opções fora de ordem gera a cotação na ordem dos grupos.
+
 ## Pacotes e fronteiras
 
 - Apague `packages/pizza-pricing/` e `packages/product-pricing/`.
@@ -94,7 +107,8 @@ Como na tarefa anterior: se o lint `doc-paths` apontar caminho apagado, corrija 
 - Liste cada teste existente que mudou de dado ou de asserção, com o motivo.
 - Testes novos:
   - o C9 com o pedido antigo gravado direto no banco;
-  - o `placeOrder` com `kind: 'pizza'` dando `400`.
+  - o `placeOrder` com `kind: 'pizza'` dando `400`;
+  - a ordem das opções do item com tamanho, no `menu-pricing`.
 
 ## Verificação
 

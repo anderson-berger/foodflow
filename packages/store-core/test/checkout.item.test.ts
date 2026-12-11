@@ -7,7 +7,6 @@ import { useCartStore, useCheckout, useStorefrontStore } from '../src/index.js';
 import { newTrackingToken } from '../src/checkout/attempt.js';
 import { emptyForm, toPlaceOrderInput, validateForm } from '../src/checkout/form.js';
 import {
-  DEMO_CATALOG,
   DEMO_MENU,
   FORNO_ALTO_STORE,
   MENU_ID as ID,
@@ -67,7 +66,6 @@ describe('checkout com o item novo', () => {
   it('o envio leva o item novo no corpo do pedido', async () => {
     const fetch = fakeApi({
       '/by-host/forno-alto.loja.localhost': () => json(store),
-      '/pizza/catalog': () => json(DEMO_CATALOG),
       '/orders': () => json({ number: 7, trackingToken: TOKEN }, 201),
     });
     useCartStore().addItem(input, quote());
@@ -88,7 +86,6 @@ describe('checkout com o item novo', () => {
     const changed = { ...quote(), unitPriceCents: 6100, totalCents: 6100 };
     const fetch = fakeApi({
       '/by-host/forno-alto.loja.localhost': () => json(store),
-      '/pizza/catalog': () => json(DEMO_CATALOG),
       '/orders': () => apiError(409, 'order_total_changed'),
       '/menu/quote': () => json(changed),
     });

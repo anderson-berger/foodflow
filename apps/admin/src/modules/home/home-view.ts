@@ -16,12 +16,6 @@ export function pendingSentence(count: number): string {
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** Com os dois números, "N sabores · M produtos"; sem um deles, só o título e uma linha fixa. */
-export function menuShortcutText(flavors: number | null, products: number | null): string {
-  if (flavors === null || products === null) return 'Sabores e produtos';
-  return `${plural(flavors, 'sabor', 'sabores')} · ${plural(products, 'produto', 'produtos')}`;
-}
-
 /** O atalho do Cardápio no cardápio novo: "N produtos"; sem o dado, uma linha fixa. */
 export function productsShortcutText(products: number | null): string {
   return products === null ? 'Produtos e categorias' : plural(products, 'produto', 'produtos');

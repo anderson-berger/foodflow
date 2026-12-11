@@ -1,24 +1,28 @@
-import { quotePizza } from '@foodflow/pizza-pricing';
+import type { MenuItemInput } from '@foodflow/contracts';
+import { quoteItem } from '@foodflow/menu-pricing';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCartStore } from '../src/index.js';
-import { DEMO_CATALOG, FLAVOR, ITEM, SIZE } from '../testing/index.js';
+import { DEMO_MENU, MENU_ID } from '../testing/index.js';
+
+const FLAVOR = { calabresa: MENU_ID.calabresa, quatroQueijos: MENU_ID.quatroQueijos };
 
 const KEY = 'ff.cart.v3';
 const LEGACY_KEY = 'ff.cart.v1';
 const HOUR = 60 * 60 * 1000;
 
-function inputOf(flavorId: string) {
+function inputOf(productId: string): MenuItemInput {
   return {
-    sizeId: SIZE.media,
-    fractions: [{ position: 0, flavorId }],
-    options: [{ itemId: ITEM.semBorda }],
+    kind: 'sized',
+    sizeId: MENU_ID.media,
+    parts: [{ position: 0, productId }],
+    options: [{ itemId: MENU_ID.semBorda }],
     quantity: 1,
   };
 }
 
-function quoteOf(flavorId: string) {
-  const result = quotePizza(DEMO_CATALOG, inputOf(flavorId));
+function quoteOf(productId: string) {
+  const result = quoteItem(DEMO_MENU, inputOf(productId));
   if (!result.ok) throw new Error(result.error);
   return result.quote;
 }
@@ -43,8 +47,8 @@ afterEach(() => {
 describe('carrinho persistente', () => {
   it('C1: recarregar mantém os itens, a ordem e os ids', () => {
     const cart = useCartStore();
-    cart.add('Média', inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
-    cart.add('Média', inputOf(FLAVOR.quatroQueijos), quoteOf(FLAVOR.quatroQueijos));
+    cart.addItem(inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
+    cart.addItem(inputOf(FLAVOR.quatroQueijos), quoteOf(FLAVOR.quatroQueijos));
 
     const again = reload();
     expect(again.items).toEqual(cart.items);
@@ -54,29 +58,29 @@ describe('carrinho persistente', () => {
 
   it('C2: esvaziar apaga a chave', () => {
     const cart = useCartStore();
-    cart.add('Média', inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
+    cart.addItem(inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
     expect(localStorage.getItem(KEY)).not.toBeNull();
     cart.remove(cart.items[0]!.id);
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
   it('C3: vencido (24 h + 1 ms) começa vazio e apaga a chave', () => {
-    useCartStore().add('Média', inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
+    useCartStore().addItem(inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
     vi.advanceTimersByTime(24 * HOUR + 1);
     expect(reload().count).toBe(0);
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
   it('C4: dentro da validade (24 h − 1 min) o item continua', () => {
-    useCartStore().add('Média', inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
+    useCartStore().addItem(inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
     vi.advanceTimersByTime(24 * HOUR - 60_000);
     expect(reload().count).toBe(1);
   });
 
   it('C5: a validade conta da última mudança', () => {
-    useCartStore().add('Média', inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
+    useCartStore().addItem(inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
     vi.advanceTimersByTime(23 * HOUR);
-    useCartStore().add('Média', inputOf(FLAVOR.quatroQueijos), quoteOf(FLAVOR.quatroQueijos));
+    useCartStore().addItem(inputOf(FLAVOR.quatroQueijos), quoteOf(FLAVOR.quatroQueijos));
     vi.advanceTimersByTime(23 * HOUR);
     expect(reload().count).toBe(2);
   });
@@ -97,8 +101,7 @@ describe('carrinho persistente', () => {
         items: [
           {
             id: 'a',
-            kind: 'pizza',
-            sizeName: 'Média',
+            kind: 'item',
             input: inputOf(FLAVOR.calabresa),
             quote: broken,
           },
@@ -114,9 +117,7 @@ describe('carrinho persistente', () => {
       throw new Error('quota');
     });
     const cart = useCartStore();
-    expect(() =>
-      cart.add('Média', inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa)),
-    ).not.toThrow();
+    expect(() => cart.addItem(inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa))).not.toThrow();
     expect(cart.count).toBe(1);
   });
 
@@ -149,8 +150,7 @@ describe('carrinho persistente', () => {
         items: [
           {
             id: 'a',
-            kind: 'pizza',
-            sizeName: 'Média',
+            kind: 'item',
             quote: quoteOf(FLAVOR.calabresa),
           },
         ],
