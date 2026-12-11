@@ -4,6 +4,8 @@ import { quotePizza } from '@foodflow/pizza-pricing';
 import { useCartStore } from '@foodflow/store-core';
 import {
   DEMO_CATALOG,
+  DEMO_MENU,
+  MENU_ID,
   FLAVOR,
   FORNO_ALTO_STORE,
   ITEM,
@@ -52,6 +54,7 @@ async function openStore(store: PublicStore) {
   const fetch = fakeApi({
     [STORE_PATH]: () => json(store),
     '/pizza/catalog': () => json(DEMO_CATALOG),
+    '/menu': () => json(DEMO_MENU),
   });
   const mounted = await mountPage(StorePage);
   app = mounted.app;
@@ -145,8 +148,10 @@ describe('L3. loja fechada', () => {
     expect(text(get('[role="status"]'))).toBe(
       'Estamos fechados. Você pode montar seu pedido e finalizar quando abrirmos.',
     );
-    get('a[href="/montar"]').click();
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/montar'));
+    get(`a[href="/montar?produto=${MENU_ID.calabresa}"]`).click();
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe(`/montar?produto=${MENU_ID.calabresa}`),
+    );
   });
 
   it('fechada, uma pizza entra no carrinho', async () => {

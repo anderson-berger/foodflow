@@ -9,11 +9,13 @@ test('K13: monta a meio a meio, vê o item na coluna e vai para o checkout', asy
   const column = store.getByRole('complementary', { name: 'Sua sacola' });
   await expect(column).toContainText('Sua sacola está vazia');
 
-  await store.getByRole('link', { name: /Monte sua pizza/ }).click();
+  await store
+    .getByRole('region', { name: 'Pizzas salgadas' })
+    .getByRole('link', { name: 'Calabresa', exact: true })
+    .click();
   await expect(store.getByRole('heading', { name: 'Monte sua pizza' })).toBeVisible();
   // O montador também tem a coluna, ainda vazia.
   await expect(column).toContainText('Sua sacola está vazia');
-  await store.getByRole('button', { name: 'Adicionar Calabresa', exact: true }).click();
   await store.getByRole('button', { name: 'Adicionar Margherita', exact: true }).click();
   await store.getByRole('button', { name: /^Continuar,?\s+R\$\s49,90$/ }).click();
   await store.getByRole('button', { name: /^Adicionar,?\s+R\$\s49,90$/ }).click();

@@ -45,9 +45,11 @@ test('E7: cupom divulgado no admin, aplicado na loja e visto no painel (V15)', a
   });
 
   await test.step('3. Carrinho: meio a meio de R$ 49,90 e Finalizar pedido', async () => {
-    await store.getByRole('link', { name: /Monte sua pizza/ }).click();
+    await store
+      .getByRole('region', { name: 'Pizzas salgadas' })
+      .getByRole('link', { name: 'Calabresa', exact: true })
+      .click();
     await expect(store.getByRole('heading', { name: 'Monte sua pizza' })).toBeVisible();
-    await store.getByRole('button', { name: 'Adicionar Calabresa', exact: true }).click();
     await store.getByRole('button', { name: 'Adicionar Margherita', exact: true }).click();
     await store.getByRole('button', { name: /^Continuar,?\s+R\$\s49,90$/ }).click();
     await store.getByRole('button', { name: /^Adicionar,?\s+R\$\s49,90$/ }).click();

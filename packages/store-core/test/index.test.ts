@@ -10,6 +10,7 @@ describe('entrada pública do store-core', () => {
         'groupsOfItem',
         'isDivisible',
         'isMenuProductOrderable',
+        'partShares',
         'menuFromPriceCents',
         'productOf',
         'useAddMenuItem',

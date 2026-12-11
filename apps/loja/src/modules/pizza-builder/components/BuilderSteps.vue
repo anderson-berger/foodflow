@@ -3,7 +3,15 @@
 // entre passos, não escolha de valor (spec 003, 7.1).
 import { shallowRef } from 'vue';
 
-defineProps<{ step: 1 | 2; secondDisabled: boolean }>();
+withDefaults(
+  defineProps<{
+    step: 1 | 2;
+    secondDisabled: boolean;
+    /** Os textos das duas abas; o montador do cardápio novo usa o nome da parte da grade. */
+    labels?: [string, string];
+  }>(),
+  { labels: () => ['1 · Tamanho e sabores', '2 · Borda e adicionais'] },
+);
 const emit = defineEmits<{ select: [step: 1 | 2] }>();
 
 const list = shallowRef<HTMLElement | null>(null);
@@ -31,7 +39,7 @@ function onKeydown(event: KeyboardEvent) {
       :aria-selected="step === 1"
       @click="emit('select', 1)"
     >
-      1 · Tamanho e sabores
+      {{ labels[0] }}
     </button>
     <button
       type="button"
@@ -41,7 +49,7 @@ function onKeydown(event: KeyboardEvent) {
       :disabled="secondDisabled"
       @click="emit('select', 2)"
     >
-      2 · Borda e adicionais
+      {{ labels[1] }}
     </button>
   </div>
 </template>

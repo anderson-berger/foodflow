@@ -23,6 +23,8 @@ export {
   type MenuProduct,
   type ProductRef,
 } from './menu-builder/menu.js';
+// A fração de cada produto no item com partes ("1/2 Calabresa"): a mesma conta do servidor.
+export { partShares, type PartShare } from '@foodflow/menu-pricing';
 export {
   useAddMenuItem,
   type AddMenuItem,

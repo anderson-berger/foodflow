@@ -1,23 +1,31 @@
-// O passo 1 do montador, montado com o Quasar. Só o fetch é falso.
-import type { PublicPizzaCatalog } from '@foodflow/contracts';
+// O passo 1 do montador do cardápio novo, montado com o Quasar. Só o fetch é falso.
+import type { PublicMenu } from '@foodflow/contracts';
 import { Screen } from 'quasar';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import BuilderPage from '../modules/pizza-builder/pages/BuilderPage.vue';
-import { DEMO_CATALOG, FLAVOR, FORNO_ALTO_STORE, SIZE } from '@foodflow/store-core/testing';
-import { all, fakeApi, get, json, mountPage, settle, text, setMobile } from './helpers';
+import MenuBuilderPage from '../modules/menu-builder/pages/MenuBuilderPage.vue';
+import {
+  DEMO_CATALOG,
+  DEMO_MENU,
+  FORNO_ALTO_STORE,
+  MENU_ID as ID,
+  fakeApi,
+  json,
+} from '@foodflow/store-core/testing';
+import { all, get, mountPage, settle, text, setMobile } from './helpers';
 
 let app: App | undefined;
 
 async function openBuilder({
-  catalog = DEMO_CATALOG,
-  path = '/montar',
-}: { catalog?: PublicPizzaCatalog; path?: string } = {}) {
+  menu = DEMO_MENU,
+  path = `/montar?produto=${ID.calabresa}`,
+}: { menu?: PublicMenu; path?: string } = {}) {
   fakeApi({
     '/by-host/forno-alto.loja.localhost': () => json(FORNO_ALTO_STORE),
-    '/by-host/forno-alto.loja.localhost/pizza/catalog': () => json(catalog),
+    '/by-host/forno-alto.loja.localhost/pizza/catalog': () => json(DEMO_CATALOG),
+    '/by-host/forno-alto.loja.localhost/menu': () => json(menu),
   });
-  const mounted = await mountPage(BuilderPage, { path });
+  const mounted = await mountPage(MenuBuilderPage, { path });
   app = mounted.app;
   return mounted.router;
 }
@@ -73,20 +81,21 @@ const spoken = (element: HTMLElement) =>
     .map((part) => text(part))
     .join(' ');
 const checkboxes = () => all('input[type="checkbox"]');
-const flavorNames = () => all('h3').map((heading) => text(heading));
+const productNames = () => all('h3').map((heading) => text(heading));
 
 describe('página', () => {
-  it('mostra o topo, o tamanho inicial e os sabores salgados', async () => {
+  it('mostra o topo, o tamanho inicial e os produtos da categoria do produto de partida', async () => {
     await openBuilder();
 
     expect(text(get('h1'))).toBe('Monte sua pizza');
     expect(text()).toContain('Forno Alto');
+    expect(text(get('h2'))).toBe('Escolha os sabores');
     expect(pressedSizes()).toEqual(['Média 2 sabores']);
     expect(text(sizeButton('Pequena'))).toBe('Pequena 1 sabor');
-    expect(flavorNames()).toEqual(
-      DEMO_CATALOG.flavors.filter((f) => f.category === 'savory').map((f) => f.name),
-    );
-    expect(text()).toContain('ESPECIAL');
+    expect(productNames()).toEqual(DEMO_MENU.categories[0]!.products.map((p) => p.name));
+    // O produto de partida já está na primeira parte.
+    expect(summaryLines()).toEqual(['Inteira Calabresa']);
+    expect(text(get('p.summary__size'))).toBe('Média · 30 cm · 6 fatias');
   });
 
   it('"Voltar" vai para a loja', async () => {
@@ -99,21 +108,51 @@ describe('página', () => {
     });
   });
 
-  it('catálogo sem tamanho volta para a loja', async () => {
-    const router = await openBuilder({ catalog: { ...DEMO_CATALOG, sizes: [] } });
+  it.each([
+    ['sem produto', '/montar'],
+    ['com um id que não existe', `/montar?produto=${ID.missing}`],
+    ['com um produto sem grade', `/montar?produto=${ID.coca}`],
+  ])('%s, volta para a loja', async (_name, path) => {
+    const router = await openBuilder({ path });
 
     await vi.waitFor(() => {
       expect(router.currentRoute.value.path).toBe('/');
     });
   });
+
+  it('o desenho em fatias só aparece quando o tamanho tem fatias', async () => {
+    const menu = structuredClone(DEMO_MENU);
+    menu.grids[0]!.sizes[1]!.slices = null;
+    await openBuilder({ menu });
+
+    expect(text(get('p.summary__size'))).toBe('Média · 30 cm');
+    expect(all('.summary svg')).toHaveLength(0);
+
+    await click(sizeButton('Grande'));
+    expect(all('.summary svg')).toHaveLength(1);
+  });
+
+  it('os textos vêm do nome da parte da grade', async () => {
+    const menu = structuredClone(DEMO_MENU);
+    menu.grids[0]!.partLabel = 'recheio';
+    menu.grids[0]!.partLabelPlural = 'recheios';
+    await openBuilder({ menu });
+
+    expect(text(get('h2'))).toBe('Escolha os recheios');
+    expect(text(sizeButton('Pequena'))).toBe('Pequena 1 recheio');
+    expect(tab('1 · Tamanho e recheios')).toBeDefined();
+    expect(text()).toContain('o preço do recheio mais caro');
+  });
 });
 
-describe('sem sabor', () => {
-  it('"Continuar" e a aba 2 ficam desabilitados, sem breakdown', async () => {
-    await openBuilder();
+describe('sem parte', () => {
+  it('"Continuar" e a aba 2 ficam desabilitados quando o produto de partida está esgotado', async () => {
+    const menu = structuredClone(DEMO_MENU);
+    menu.categories[0]!.products[0]!.soldOut = true;
+    await openBuilder({ menu });
 
     expect(isDisabled(continueButton())).toBe(true);
-    expect(isDisabled(tab('2 · Borda e adicionais'))).toBe(true);
+    expect(isDisabled(tab('2 · Opções'))).toBe(true);
     expect(text(footer())).toBe('Escolha um sabor');
   });
 });
@@ -122,16 +161,15 @@ describe('troca de tamanho', () => {
   it('pergunta qual sabor tirar; cancelar mantém, confirmar troca', async () => {
     await openBuilder();
     await click(sizeButton('Grande'));
-    await click(add('Calabresa'));
     await click(add('Margherita'));
     await click(add('Portuguesa'));
 
     await click(sizeButton('Média'));
-    expect(text()).toContain('A Média cabe 2 sabores. Qual quer tirar?');
+    expect(text()).toContain('Média cabe 2 sabores. Qual quer tirar?');
     expect(checkboxes().map((box) => text(box.closest('label')!))).toEqual([
-      '1ª · Calabresa',
-      '2ª · Margherita',
-      '3ª · Portuguesa',
+      '1º sabor · Calabresa',
+      '2º sabor · Margherita',
+      '3º sabor · Portuguesa',
     ]);
 
     await click(button('Cancelar'));
@@ -156,19 +194,17 @@ describe('troca de tamanho', () => {
 
   it('para um tamanho de 1 sabor, o texto fica no singular', async () => {
     await openBuilder();
-    await click(add('Calabresa'));
     await click(add('Margherita'));
 
     await click(sizeButton('Pequena'));
 
-    expect(text()).toContain('A Pequena cabe 1 sabor. Qual quer tirar?');
+    expect(text()).toContain('Pequena cabe 1 sabor. Qual quer tirar?');
   });
 
-  it('com 1 sabor por pizza, o ✓ troca o sabor e a regra some', async () => {
+  it('com 1 sabor por item, o ✓ troca o produto e a regra some', async () => {
     await openBuilder();
     await click(sizeButton('Pequena'));
 
-    await click(get('[aria-label="Escolher Calabresa"]'));
     await click(get('[aria-label="Escolher Margherita"]'));
 
     expect(summaryLines()).toEqual(['Inteira Margherita']);
@@ -179,17 +215,16 @@ describe('troca de tamanho', () => {
 });
 
 describe('categorias', () => {
-  const REASON = 'Esta pizzaria não mistura salgadas e doces na mesma pizza.';
-  const noMix: PublicPizzaCatalog = {
-    ...DEMO_CATALOG,
-    settings: { ...DEMO_CATALOG.settings, allowMixedCategories: false },
+  const REASON = 'Esta loja não mistura categorias no mesmo item.';
+  const noMix = () => {
+    const menu = structuredClone(DEMO_MENU);
+    menu.grids[0]!.allowMixedCategories = false;
+    return menu;
   };
 
-  it('sem mistura, a outra aba fica desabilitada até tirar o sabor', async () => {
-    await openBuilder({ catalog: noMix });
-    expect(isDisabled(tab('Doces'))).toBe(false);
-
-    await click(add('Calabresa'));
+  it('sem mistura, a outra aba fica desabilitada até tirar o produto', async () => {
+    await openBuilder({ menu: noMix() });
+    // O produto de partida é de Salgadas: a aba Doces já nasce travada.
     expect(isDisabled(tab('Doces'))).toBe(true);
     expect(text()).toContain(REASON);
 
@@ -198,42 +233,51 @@ describe('categorias', () => {
     expect(text()).not.toContain(REASON);
   });
 
-  it('a aba Doces mostra só os doces, e some sem sabor doce', async () => {
+  it('com mistura, as abas são as categorias da grade, e a Doces mostra só os doces', async () => {
     await openBuilder();
+
+    expect(all('[role="tab"][aria-selected]').map((t) => text(t))).toEqual([
+      '1 · Tamanho e sabores',
+      '2 · Opções',
+      'Salgadas',
+      'Doces',
+    ]);
     await click(tab('Doces'));
 
-    expect(flavorNames()).toEqual(['Chocolate com morango', 'Romeu e Julieta']);
+    expect(productNames()).toEqual(['Chocolate com morango', 'Romeu e Julieta']);
+    // Os produtos sem grade não entram no montador.
+    expect(all('h3').map((h) => text(h))).not.toContain('Coca-Cola');
+  });
 
-    app!.unmount();
-    document.body.innerHTML = '';
-    const flavors = DEMO_CATALOG.flavors.filter((f) => f.category === 'savory');
-    await openBuilder({ catalog: { ...DEMO_CATALOG, flavors } });
+  it('com uma categoria só, não há abas de categoria', async () => {
+    const menu = structuredClone(DEMO_MENU);
+    menu.categories = menu.categories.filter((category) => category.id !== ID.catDoces);
+    await openBuilder({ menu });
 
     expect(tab('Doces')).toBeUndefined();
+    expect(all('[aria-label="Categorias"]')).toHaveLength(0);
   });
 });
 
 describe('contador', () => {
-  it('repete o sabor e desabilita o + com a pizza cheia', async () => {
+  it('repete o produto e desabilita o + com o item cheio', async () => {
     await openBuilder();
     await click(sizeButton('Grande'));
 
-    await click(add('Calabresa'));
     await click(add('Calabresa'));
     await click(add('Margherita'));
 
     expect(summaryLines()).toEqual(['2/3 Calabresa', '1/3 Margherita']);
     expect(isDisabled(add('Portuguesa'))).toBe(true);
     expect(isDisabled(add('Calabresa'))).toBe(true);
-    expect(text(get('.flavor__count', add('Calabresa').closest('li')!))).toBe('2');
+    expect(text(get('.part__count', add('Calabresa').closest('li')!))).toBe('2');
     expect(text()).toContain('3 de 3 escolhidos');
   });
 });
 
 describe('preço e passos', () => {
-  it('mostra a regra e o preço do sabor mais caro, e "Continuar" vai ao passo 2', async () => {
+  it('mostra a regra e o preço do mais caro, e "Continuar" vai ao passo 2', async () => {
     await openBuilder();
-    await click(add('Calabresa'));
     await click(add('Quatro queijos'));
 
     expect(text()).toContain('o preço do sabor mais caro');
@@ -241,44 +285,42 @@ describe('preço e passos', () => {
     // A composição do preço só aparece no passo 2.
     expect(text(footer())).not.toContain('Pizza R$');
     expect(spoken(continueButton())).toBe('Continuar R$ 57,90');
-    expect(isDisabled(tab('2 · Borda e adicionais'))).toBe(false);
+    expect(isDisabled(tab('2 · Opções'))).toBe(false);
 
     await click(continueButton());
 
-    expect(tab('2 · Borda e adicionais').getAttribute('aria-selected')).toBe('true');
+    expect(tab('2 · Opções').getAttribute('aria-selected')).toBe('true');
     expect(all('[aria-label="Tamanho"]')).toHaveLength(0);
+    expect(text(footer())).toContain('Pizza R$ 57,90');
 
     await click(tab('1 · Tamanho e sabores'));
     expect(summaryLines()).toHaveLength(2);
   });
 
   it('com a regra da média, o texto e o preço mudam', async () => {
-    await openBuilder({
-      catalog: {
-        ...DEMO_CATALOG,
-        settings: { ...DEMO_CATALOG.settings, pricingRule: 'average' },
-      },
-    });
-    await click(add('Calabresa'));
+    const menu = structuredClone(DEMO_MENU);
+    menu.grids[0]!.pricingRule = 'average';
+    await openBuilder({ menu });
     await click(add('Quatro queijos'));
 
     expect(text()).toContain('você paga a média dos preços');
     expect(spoken(continueButton())).toBe('Continuar R$ 53,90');
   });
+
+  it('sem grupo de opções, não há passo 2: o botão já é "Adicionar"', async () => {
+    const menu = structuredClone(DEMO_MENU);
+    menu.optionGroups = menu.optionGroups.filter((group) => group.gridId === null);
+    await openBuilder({ menu });
+
+    expect(spoken(continueButton())).toBe('Adicionar R$ 49,90');
+  });
 });
 
 describe('entrada pelo cardápio', () => {
-  it('um sabor doce abre a aba Doces com ele no resumo', async () => {
-    await openBuilder({ path: `/montar?sabor=${FLAVOR.romeuEJulieta}` });
+  it('um produto doce abre a aba Doces com ele no resumo', async () => {
+    await openBuilder({ path: `/montar?produto=${ID.romeu}` });
 
     expect(tab('Doces').getAttribute('aria-selected')).toBe('true');
     expect(summaryLines()).toEqual(['Inteira Romeu e Julieta']);
-  });
-
-  it('um id fora do cardápio é ignorado', async () => {
-    await openBuilder({ path: `/montar?sabor=${SIZE.media}` });
-
-    expect(summaryLines()).toHaveLength(0);
-    expect(tab('Salgadas').getAttribute('aria-selected')).toBe('true');
   });
 });

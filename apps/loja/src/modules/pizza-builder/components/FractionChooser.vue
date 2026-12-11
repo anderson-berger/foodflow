@@ -3,6 +3,10 @@
 import UiChip from '../../../ui/UiChip.vue';
 
 const props = defineProps<{
+  /** O texto da escolha "item inteiro"; o padrão é o da pizza. */
+  wholeLabel?: string;
+  /** O nome da parte no singular ("sabor"): com ele, o chip diz "1º sabor · nome". */
+  partLabel?: string;
   optionName: string;
   /** O nome do sabor de cada fração, na ordem das posições. */
   flavorNames: string[];
@@ -23,7 +27,7 @@ function toggle(position: number) {
 <template>
   <div class="fractions" role="group" :aria-label="`Onde vai ${optionName}`">
     <UiChip mode="toggle" :active="positions === null" @click="emit('change', null)">
-      Pizza inteira
+      {{ wholeLabel ?? 'Pizza inteira' }}
     </UiChip>
     <UiChip
       v-for="(name, position) in flavorNames"
@@ -32,7 +36,7 @@ function toggle(position: number) {
       :active="positions?.includes(position) ?? false"
       @click="toggle(position)"
     >
-      {{ position + 1 }}ª · {{ name }}
+      {{ partLabel ? `${position + 1}º ${partLabel}` : `${position + 1}ª` }} · {{ name }}
     </UiChip>
   </div>
 </template>

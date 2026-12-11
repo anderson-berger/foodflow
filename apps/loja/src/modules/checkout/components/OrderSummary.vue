@@ -4,6 +4,7 @@ import type { CartItem } from '@foodflow/store-core';
 import UiAlert from '../../../ui/UiAlert.vue';
 import UiButton from '../../../ui/UiButton.vue';
 import UiPrice from '../../../ui/UiPrice.vue';
+import { lineDetail, lineTitle } from '../../cart/lines';
 
 defineProps<{
   items: readonly CartItem[];
@@ -20,6 +21,9 @@ defineProps<{
   minutes: { min: number; max: number } | null;
 }>();
 defineEmits<{ remove: [id: string] }>();
+
+/** A pizza antiga mostra só o tamanho no resumo; o item novo, o rótulo e as opções. */
+const detailOf = (item: CartItem) => (item.kind === 'pizza' ? item.sizeName : lineDetail(item));
 </script>
 
 <template>
@@ -29,11 +33,8 @@ defineEmits<{ remove: [id: string] }>();
       <li v-for="item in items" :key="item.id" class="summary__item">
         <div class="summary__row">
           <span class="summary__name">
-            <span class="summary__text">{{ item.quote.summary }}</span>
-            <small v-if="item.kind === 'pizza'" class="summary__size">{{ item.sizeName }}</small>
-            <small v-else-if="item.kind === 'item' && item.quote.label" class="summary__size">{{
-              item.quote.label
-            }}</small>
+            <span class="summary__text">{{ lineTitle(item) }}</span>
+            <small v-if="detailOf(item)" class="summary__size">{{ detailOf(item) }}</small>
           </span>
           <UiPrice :cents="item.quote.totalCents" />
         </div>

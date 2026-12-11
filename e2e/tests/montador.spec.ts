@@ -1,5 +1,5 @@
 // E2, E3, E4 e o celular (spec 001, 001c, aceite): o montador de ponta a ponta nos dois tenants,
-// com o cardápio do dev:seed.
+// com o cardápio novo do dev:seed (spec 013).
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 /** Abre a loja como um visitante: sem a sessão do admin e sem nada em cache. */
@@ -18,8 +18,12 @@ async function visitStore(
 const cartColumn = (page: Page) => page.getByRole('complementary', { name: 'Sua sacola' });
 const cartItems = (page: Page) => cartColumn(page).getByRole('listitem');
 
-async function openBuilder(page: Page) {
-  await page.getByRole('link', { name: /Monte sua pizza/ }).click();
+/** Abre o montador pelo card do produto de grade, que já entra na primeira parte. */
+async function openBuilder(page: Page, product = 'Calabresa') {
+  await page
+    .getByRole('region', { name: 'Pizzas salgadas' })
+    .getByRole('link', { name: product, exact: true })
+    .click();
   await expect(page.getByRole('heading', { name: 'Monte sua pizza' })).toBeVisible();
   // A Média é o tamanho inicial.
   await expect(page.getByRole('button', { name: /^Média/ })).toHaveAttribute(
@@ -39,7 +43,7 @@ test('E2: monta uma meio a meio no forno-alto e a vê na barra do carrinho', asy
   const store = await visitStore(browser, 'forno-alto');
   await openBuilder(store);
 
-  await addFlavor(store, 'Calabresa');
+  // A Calabresa já está na primeira parte.
   await addFlavor(store, 'Margherita');
   await footerButton(store, 'Continuar', '49,90').click();
   await footerButton(store, 'Adicionar', '49,90').click();
@@ -54,7 +58,7 @@ test('E4: o carrinho sobrevive a recarregar a página', async ({ browser }) => {
   const store = await visitStore(browser, 'forno-alto');
   await openBuilder(store);
 
-  await addFlavor(store, 'Calabresa');
+  // A Calabresa já está na primeira parte.
   await addFlavor(store, 'Margherita');
   await footerButton(store, 'Continuar', '49,90').click();
   await footerButton(store, 'Adicionar', '49,90').click();
@@ -77,7 +81,6 @@ for (const { slug, price, rule } of [
     const store = await visitStore(browser, slug);
     await openBuilder(store);
 
-    await addFlavor(store, 'Calabresa');
     await addFlavor(store, 'Quatro queijos');
 
     await expect(store.getByText(rule)).toBeVisible();
@@ -88,7 +91,7 @@ for (const { slug, price, rule } of [
 
 test('no celular, o montador não rola para os lados e o zoom é livre', async ({ browser }) => {
   const store = await visitStore(browser, 'forno-alto', { width: 360, height: 740 });
-  await openBuilder(store);
+  await openBuilder(store, 'Frango com catupiry');
 
   const noSideScroll = async () => {
     // Em texto: o E2E compila sem os tipos do navegador.
@@ -97,7 +100,6 @@ test('no celular, o montador não rola para os lados e o zoom é livre', async (
   };
 
   // Com a pizza cheia: o contador e o resumo são o que mais ocupa a largura.
-  await addFlavor(store, 'Frango com catupiry');
   await addFlavor(store, 'Parma e rúcula');
   await noSideScroll();
   // O rodapé fica na tela sem o cliente rolar até o fim.
