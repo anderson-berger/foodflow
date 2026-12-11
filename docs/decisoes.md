@@ -254,7 +254,7 @@ Aprovadas com a [spec 010](specs/010-admin-plataforma.md) (09/12/2026).
 | 173 | Combo: a opção aponta para uma variação de produto sem grade, com acréscimo; sem pizza no combo e sem combo dentro de combo (10/12/2026) | Aceita | — |
 | 174 | Modelo de pizzaria: botão no cardápio vazio que cria a grade, Salgadas e Doces, Borda e os ingredientes comuns, tudo editável. Realiza a 165 (10/12/2026) | Aceita | — |
 | 175 | O cardápio público entrega o preço efetivo por tamanho; a faixa existe só no admin (10/12/2026) | Aceita | — |
-| 176 | Item do pedido com `kind = 'item'`; `pizza` e `product` antigos seguem legíveis pelo retrato; carrinho `ff.cart.v2`, o v1 é descartado. Muda a 91 (10/12/2026) | Aceita | — |
+| 176 | Item do pedido com `kind = 'item'`; `pizza` e `product` antigos seguem legíveis pelo retrato; carrinho `ff.cart.v3`, o v1 e o v2 são descartados. Muda a 91. Corrigida em 11/12/2026: dizia `v2`, que já era a chave da 102 (10/12/2026) | Aceita | — |
 | 177 | A 013 vem antes do deploy de stage, sem dado real para migrar (10/12/2026) | Aceita | — |
 
 ## Ordem de trabalho
