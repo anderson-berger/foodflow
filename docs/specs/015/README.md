@@ -1,0 +1,21 @@
+# 015 — Cadastro de produto · tarefas
+
+Spec: [`015-cadastro-produto.md`](../015-cadastro-produto.md).
+
+| Ordem | Tarefa | Módulo | Depende de | Modelo | Revisão Opus |
+|---|---|---|---|---|---|
+| 1 | [`admin/produto-essencial`](admin-produto-essencial.md) | admin | `fix/produto-sem-cor` | Sonnet | ✔ |
+| 2 | `admin/produto-foto-ao-criar` | admin | 1 | Sonnet | ✔ |
+| 3 | `admin/produto-previa` | admin | 1 | Sonnet | |
+
+## 1 · `admin/produto-essencial`
+
+Essencial no topo (foto, nome, categoria e preço), seções recolhidas com resumo, "+ Nova categoria" no select, preço simples para produto sem grade, sem "Voltar aos produtos", barra de criar sempre visível e "Criar e cadastrar outro". Critérios 1 a 6 e 9 a 11 da spec.
+
+## 2 · `admin/produto-foto-ao-criar`
+
+O `ImageSlot` ganha o modo "antes de criar": prepara a imagem e mostra a prévia local, sem enviar. O `create()` envia e liga a foto depois de criar o produto; se a foto falhar, abre a edição com o aviso. Critério 7.
+
+## 3 · `admin/produto-previa`
+
+A página sai do `narrow`: duas colunas a partir de 1024 px. `ProductStorePreview.vue` à direita, fixa ao rolar, e `previewPrice` em `product-form.ts`. Critérios 8 e 9.

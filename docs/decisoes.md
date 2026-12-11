@@ -276,6 +276,16 @@ Pedido do usuário (11/12/2026): o produto terá foto, e a montagem deixa de mos
 |---|---|---|---|
 | 182 | O produto não tem cor, e a loja não desenha a pizza em fatias. A montagem lista as partes ("1/2 Calabresa") com a foto de cada uma; sem foto, a inicial no fundo de reserva. Sai a coluna `menu_products.color`, o campo Cor do admin e a paleta `--ff-flavor-fallback-*`. Substitui a 63 (11/12/2026) | Aceita | — |
 
+## Spec 015 — Cadastro de produto
+
+Com a [spec 015](specs/015-cadastro-produto.md) (11/12/2026), depois da análise da tela por capturas a 1440 e 390 px. A direção foi pedida pelo usuário: o essencial primeiro, o resto recolhido e a prévia da loja à direita.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 183 | O formulário de produto mostra primeiro o essencial (foto, nome, categoria e preço). Descrição e ingredientes, adicionais e destaque ficam em seções recolhidas, cada uma com um resumo; a seção com erro abre ao salvar. "Nova categoria" vira o último item do select. Sai o "Voltar aos produtos", que repete o menu lateral. Criar volta para a lista; "Criar e cadastrar outro" limpa o formulário e mantém a categoria (11/12/2026) | Proposta | — |
+| 184 | O formulário de produto sai do `narrow`: a partir de 1024 px, duas colunas, o formulário com até 760 px e a prévia do cartão da loja com 320 px, fixa ao rolar. Abaixo disso, uma coluna sem prévia. É exceção à 161 só para esta tela (11/12/2026) | Proposta | — |
+| 185 | A foto do produto pode ser escolhida ao criar. A tela guarda o arquivo preparado e só envia depois de o produto existir; assim nenhuma imagem sobe sem produto. Se a foto falhar, o produto continua criado e a tela abre a edição dele com o aviso (11/12/2026) | Proposta | — |
+
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |
