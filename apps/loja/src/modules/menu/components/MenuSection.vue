@@ -18,12 +18,11 @@ const $q = useQuasar();
     </h2>
     <div class="section__grid">
       <MenuProductCard
-        v-for="(product, position) in category.products"
+        v-for="product in category.products"
         :key="product.id"
         :menu="menu"
         :product="product"
         :category-index="index"
-        :color-index="position"
         :layout="$q.screen.gt.sm ? 'column' : 'row'"
         @open="$emit('open', $event)"
       />

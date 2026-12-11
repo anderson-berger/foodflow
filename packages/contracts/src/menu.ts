@@ -14,10 +14,6 @@ export type PricingRule = z.infer<typeof PricingRule>;
 export const FractionOptionPricing = z.enum(['full', 'proportional']);
 export type FractionOptionPricing = z.infer<typeof FractionOptionPricing>;
 
-/** O mesmo check do banco (decisão 63): #rrggbb em minúsculas. */
-export const FlavorColor = z.string().regex(/^#[0-9a-f]{6}$/);
-export type FlavorColor = z.infer<typeof FlavorColor>;
-
 /** Esgotado efetivo (D7). until null com soldOut = até reativar. */
 export const Availability = z.object({ soldOut: z.boolean(), until: z.iso.datetime().nullable() });
 export type Availability = z.infer<typeof Availability>;
@@ -68,7 +64,6 @@ export const PublicMenuProduct = z.object({
   name: z.string(),
   description: z.string(),
   ingredients: z.array(z.string()), // nomes, na ordem do produto
-  color: FlavorColor.nullable(),
   featured: z.boolean(),
   photoUrl: z.string().nullable(),
   soldOut: z.boolean(),
@@ -290,7 +285,6 @@ export const MenuProduct = z.object({
   categoryId: z.uuid(),
   name: z.string(),
   description: z.string(),
-  color: FlavorColor.nullable(),
   featured: z.boolean(),
   active: z.boolean(),
   availability: Availability,
@@ -438,7 +432,6 @@ export const CreateMenuProductInput = z.object({
   categoryId: z.uuid(),
   name: text(60),
   description: z.string().trim().max(300).default(''),
-  color: FlavorColor.nullable().default(null),
   featured: z.boolean().default(false),
   tierId: z.uuid().optional(),
   prices: SizePrices.optional(),
@@ -454,7 +447,6 @@ export const UpdateMenuProductInput = z
     categoryId: z.uuid().optional(),
     name: text(60).optional(),
     description: z.string().trim().max(300).optional(),
-    color: FlavorColor.nullable().optional(),
     featured: z.boolean().optional(),
     active: z.boolean().optional(),
     tierId: z.uuid().nullable().optional(),

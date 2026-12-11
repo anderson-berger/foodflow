@@ -51,7 +51,6 @@ const product = (
   name,
   description: '',
   ingredients: [],
-  color: null,
   featured: false,
   photoUrl: null,
   soldOut: false,

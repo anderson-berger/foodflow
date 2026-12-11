@@ -167,7 +167,6 @@ export function toPublicMenu(rows: MenuRows): PublicMenu {
           name: product.name,
           description: product.description,
           ingredients: (ingredientsByProduct.get(product.id) ?? []).map((row) => row.name),
-          color: product.color,
           featured: product.featured,
           photoUrl: toPhotoUrl(product.photoKey),
           soldOut: product.soldOutNow,

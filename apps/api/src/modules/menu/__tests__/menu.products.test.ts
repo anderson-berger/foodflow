@@ -50,7 +50,6 @@ describe('categoria com grade: faixa ou preço próprio', () => {
       categoryId: s.salgadas.id,
       name: 'Calabresa',
       description: 'Com cebola',
-      color: '#aa3300',
       tierId: s.tier.id,
     });
 
@@ -58,7 +57,6 @@ describe('categoria com grade: faixa ou preço próprio', () => {
       categoryId: s.salgadas.id,
       name: 'Calabresa',
       description: 'Com cebola',
-      color: '#aa3300',
       featured: false,
       active: true,
       tierId: s.tier.id,
@@ -675,19 +673,17 @@ describe('ingredientes do produto', () => {
 });
 
 describe('edição e limite', () => {
-  it('edita nome, descrição, cor, destaque e ativo, e confere o version', async () => {
+  it('edita nome, descrição, destaque e ativo, e confere o version', async () => {
     const s = await gridStore();
     const product = await s.createProduct({
       categoryId: s.salgadas.id,
       name: 'Calabresa',
-      color: '#aa3300',
       tierId: s.tier.id,
     });
 
     const ok = await patch(s.send, product, {
       name: 'Calabresa especial',
       description: 'Nova',
-      color: null,
       featured: true,
       active: false,
     });
@@ -696,7 +692,6 @@ describe('edição e limite', () => {
     expect(await ok.json()).toMatchObject({
       name: 'Calabresa especial',
       description: 'Nova',
-      color: null,
       featured: true,
       active: false,
       version: 2,
@@ -704,7 +699,7 @@ describe('edição e limite', () => {
     expect((await errorOf(stale)).code).toBe('version_conflict');
   });
 
-  it('corpo vazio, cor inválida e nome longo → 400; produto inexistente → 404', async () => {
+  it('corpo vazio e nome longo → 400; produto inexistente → 404', async () => {
     const s = await gridStore();
     const product = await s.createProduct({
       categoryId: s.salgadas.id,
@@ -713,7 +708,6 @@ describe('edição e limite', () => {
     });
 
     const empty = await patch(s.send, product, {});
-    const color = await patch(s.send, product, { color: 'vermelho' });
     const long = await s.send('POST', '/staff/menu/products', {
       categoryId: s.salgadas.id,
       name: 'x'.repeat(61),
@@ -724,7 +718,7 @@ describe('edição e limite', () => {
       name: 'X',
     });
 
-    expect([empty.status, color.status, long.status, missing.status]).toEqual([400, 400, 400, 404]);
+    expect([empty.status, long.status, missing.status]).toEqual([400, 400, 404]);
   });
 
   it('o 201º produto → catalog_limit_reached', async () => {

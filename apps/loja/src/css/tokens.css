@@ -64,19 +64,6 @@
   --ff-duration-layer: 240ms;
   --ff-duration-price: 320ms;
 
-  /* O anel de massa em volta da pizza. */
-  --ff-crust: #f2d9a8;
-
-  /* Cores dos sabores sem cor no cadastro (decisão 63). */
-  --ff-flavor-fallback-1: #2563eb;
-  --ff-flavor-fallback-2: #15803d;
-  --ff-flavor-fallback-3: #7e22ce;
-  --ff-flavor-fallback-4: #0e7490;
-  --ff-flavor-fallback-5: #db2777;
-  --ff-flavor-fallback-6: #eab308;
-  --ff-flavor-fallback-7: #78716c;
-  --ff-flavor-fallback-8: #1e3a8a;
-
   /* Os componentes do Quasar leem esta variável. */
   --q-primary: var(--ff-primary);
 }

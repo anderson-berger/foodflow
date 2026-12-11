@@ -70,7 +70,6 @@ const product = (id: string, name: string, extra: Partial<Product> = {}): Produc
   name,
   description: '',
   ingredients: [],
-  color: null,
   featured: false,
   photoUrl: null,
   soldOut: false,

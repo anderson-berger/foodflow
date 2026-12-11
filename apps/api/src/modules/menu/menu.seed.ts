@@ -32,7 +32,6 @@ export interface MenuSeed {
     products: {
       name: string;
       description?: string;
-      color?: string;
       featured?: boolean;
       active?: boolean;
       ingredients?: string[]; // na ordem de exibição
@@ -95,7 +94,6 @@ export const DEMO_MENU_SEED: MenuSeed = {
       products: [
         {
           name: 'Calabresa',
-          color: '#b45309',
           featured: true,
           description: 'Calabresa fatiada, cebola roxa e orégano',
           ingredients: ['Calabresa', 'Cebola roxa', 'Orégano'],
@@ -103,35 +101,30 @@ export const DEMO_MENU_SEED: MenuSeed = {
         },
         {
           name: 'Margherita',
-          color: '#dc2626',
           description: 'Tomate, mussarela de búfala e manjericão',
           ingredients: ['Tomate', 'Mussarela de búfala', 'Manjericão'],
           prices: TRADITIONAL,
         },
         {
           name: 'Portuguesa',
-          color: '#65a30d',
           description: 'Presunto, ovo, cebola, ervilha e azeitona',
           ingredients: ['Presunto', 'Ovo', 'Cebola', 'Ervilha', 'Azeitona'],
           tier: 'Tradicional',
         },
         {
           name: 'Frango com catupiry',
-          color: '#f59e0b',
           description: 'Frango desfiado temperado e catupiry',
           ingredients: ['Frango desfiado', 'Catupiry'],
           tier: 'Tradicional',
         },
         {
           name: 'Quatro queijos',
-          color: '#ca8a04',
           description: 'Mussarela, provolone, parmesão e gorgonzola',
           ingredients: ['Mussarela', 'Provolone', 'Parmesão', 'Gorgonzola'],
           tier: 'Especial',
         },
         {
           name: 'Parma e rúcula',
-          color: '#a3195b',
           description: 'Presunto parma, rúcula e lascas de parmesão',
           ingredients: ['Presunto parma', 'Rúcula', 'Parmesão'],
           tier: 'Especial',
@@ -145,14 +138,12 @@ export const DEMO_MENU_SEED: MenuSeed = {
       products: [
         {
           name: 'Chocolate com morango',
-          color: '#78350f',
           description: 'Chocolate ao leite e morangos frescos',
           ingredients: ['Chocolate ao leite', 'Morango'],
           tier: 'Doce',
         },
         {
           name: 'Romeu e Julieta',
-          color: '#be123c',
           description: 'Goiabada cascão e queijo minas',
           ingredients: ['Goiabada cascão', 'Queijo minas'],
           tier: 'Doce',
@@ -356,7 +347,6 @@ export async function seedMenu(tx: TenantTx, data: MenuSeed): Promise<boolean> {
         categoryId: category.id,
         name: product.name,
         description: product.description ?? '',
-        color: product.color ?? null,
         tierId,
         featured: product.featured ?? false,
         active: product.active ?? true,

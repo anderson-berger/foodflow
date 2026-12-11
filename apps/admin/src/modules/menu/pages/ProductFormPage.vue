@@ -25,7 +25,6 @@ import { formatReais } from '../money';
 import { moveDown, moveUp } from '../reorder';
 import {
   MAX_VARIANTS,
-  PICKER_START,
   allowedCategories,
   changeCategory,
   cloneForm,
@@ -39,7 +38,6 @@ import {
   productChanges,
   productFormErrors,
   sameIds,
-  showsColor,
   toCreateProduct,
   toProductForm,
   variantPlan,
@@ -140,8 +138,6 @@ function onCategoryCreated(categoryId: string) {
     done.value = 'Categoria criada. Este produto só troca para categorias da mesma grade.';
   }
 }
-
-const colorShown = computed(() => showsColor(grid.value));
 
 // Ingredientes
 
@@ -415,34 +411,6 @@ function discard() {
             help="Aparece primeiro na categoria."
             :disable="readonly"
           />
-          <div v-if="colorShown" class="pf__color">
-            <span class="pf__color-label">Cor</span>
-            <template v-if="form.color !== null">
-              <input
-                v-model="form.color"
-                type="color"
-                aria-label="Cor do produto"
-                :disabled="readonly"
-              />
-              <FfButton
-                v-if="canManage"
-                variant="text"
-                compact
-                label="Sem cor"
-                @click="form.color = null"
-              />
-            </template>
-            <FfButton
-              v-else-if="canManage"
-              variant="text"
-              compact
-              label="Escolher cor"
-              @click="form.color = PICKER_START"
-            />
-            <span v-else class="pf__muted">Sem cor</span>
-            <span class="pf__muted">Usada no desenho da divisão da pizza.</span>
-            <span v-if="errors.color" class="pf__error">{{ errors.color }}</span>
-          </div>
         </div>
       </FfCard>
 
@@ -749,19 +717,6 @@ function discard() {
   margin: 0;
   font-size: 13px;
   color: var(--ff-error);
-}
-
-.pf__color {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  align-items: center;
-}
-
-.pf__color-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ff-text-secondary);
 }
 
 .pf__sizes {

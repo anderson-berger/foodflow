@@ -100,18 +100,18 @@ describe('fotos', () => {
     expect(all('img', bacon)).toHaveLength(0);
   });
 
-  it('L5: o produto de grade com photoUrl troca o desenho pelo img; o sem foto mantém o desenho', async () => {
+  it('L5: o produto de grade com photoUrl tem o img; o sem foto, a inicial (decisão 182)', async () => {
     await openStore({ menu: menuWith([MENU_ID.calabresa]) });
 
     const items = all('a', section('Salgadas'));
-    const calabresa = items.find((item) => text(item).startsWith('Calabresa'))!;
+    const nameOf = (item: HTMLElement) => text(get('.ui-card__name', item));
+    const calabresa = items.find((item) => nameOf(item) === 'Calabresa')!;
     const img = get('img', calabresa);
     expect(img.getAttribute('src')).toBe(PHOTO);
     expect(img.getAttribute('loading')).toBe('lazy');
-    expect(all('svg[role="img"]', calabresa)).toHaveLength(0);
-    const other = items.find((item) => !text(item).startsWith('Calabresa'))!;
+    const other = items.find((item) => nameOf(item) !== 'Calabresa')!;
     expect(all('img', other)).toHaveLength(0);
-    expect(all('svg[role="img"]', other)).toHaveLength(1);
+    expect(text(get('.ui-card__initial', other))).toBe(nameOf(other).charAt(0));
   });
 
   it('L6: o produto de grade em destaque com photoUrl tem o img; sem foto, nenhum', async () => {
