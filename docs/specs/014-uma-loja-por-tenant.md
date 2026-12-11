@@ -1,6 +1,6 @@
 # 014 — Uma loja por tenant
 
-Status: proposta em 11/12/2026 (decisões 179 a 181), espera a aprovação. Tarefas em [`014/README.md`](014/README.md).
+Status: aprovada em 11/12/2026 (PR #184; decisões 179 a 181). Tarefas em [`014/README.md`](014/README.md).
 
 ## Por que
 
@@ -60,7 +60,7 @@ O texto completo está no [`decisoes.md`](../decisoes.md). Elas mudam o menu da 
 
 | Ordem | Tarefa | Módulo | Depende de |
 |---|---|---|---|
-| 1 | `plataforma/unidade-no-cadastro` | plataforma, unidades, db | — |
+| 1 | [`plataforma/unidade-no-cadastro`](014/plataforma-unidade-no-cadastro.md) | plataforma, unidades, db | — |
 | 2 | `admin/uma-loja` | admin, contratos, e2e | 1 e `cardapio/remover-antigos-telas` (as duas mexem no `menu.ts`) |
 
 ## Critérios de aceite
