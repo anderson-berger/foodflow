@@ -12,11 +12,9 @@ import {
   isDirty,
   productChanges,
   productFormErrors,
-  showsColor,
   toCreateProduct,
   toProductForm,
   variantPlan,
-  gridOfCategory,
 } from '../modules/menu/product-form';
 import { id, product, staffMenu, variant } from './menu-fixtures';
 
@@ -143,14 +141,12 @@ describe('criar', () => {
       description: ' Boa ',
       ingredientIds: [id(41), id(40)],
       featured: true,
-      color: '#aa0000',
     });
 
     expect(toCreateProduct(values, menu)).toEqual({
       categoryId: SALGADAS,
       name: 'Calabresa',
       description: 'Boa',
-      color: '#aa0000',
       featured: true,
       ingredientIds: [id(41), id(40)],
       tierId: id(30),
@@ -171,8 +167,8 @@ describe('criar', () => {
     expect(toCreateProduct(values, menu)).not.toHaveProperty('tierId');
   });
 
-  it('sem grade: variações; a cor não vai', () => {
-    const values = filled(BEBIDAS, { color: '#aa0000' });
+  it('sem grade: variações', () => {
+    const values = filled(BEBIDAS);
     values.variants = [
       { id: null, name: ' 350 ml ', price: '6', active: true },
       { id: null, name: '2 L', price: '14,00', active: true },
@@ -183,7 +179,6 @@ describe('criar', () => {
       { name: '350 ml', priceCents: 600 },
       { name: '2 L', priceCents: 1400 },
     ]);
-    expect(input.color).toBeNull();
   });
 });
 
@@ -262,12 +257,6 @@ describe('editar', () => {
     values.categoryId = id(22);
 
     expect(productChanges(tiered, values, menu)).toEqual({ version: 3, categoryId: id(22) });
-  });
-
-  it('cor só conta em grade que divide', () => {
-    expect(showsColor(gridOfCategory(menu, SALGADAS))).toBe(true);
-    expect(showsColor(gridOfCategory(menu, BEBIDAS))).toBe(false);
-    expect(showsColor(gridOfCategory(menu, id(25)))).toBe(false);
   });
 
   it('sujo é qualquer diferença do que foi gravado', () => {

@@ -104,7 +104,7 @@ Aparência e fotos pedem `catalog.manage` (dono e gerente), sem permissão nova 
 
 - **Topo:** a capa (se houver) e o logo no `header`. Sem logo, a sigla do nome.
 - **Produto:** a foto no cartão e nos destaques. Sem foto, só o texto.
-- **Sabor:** a foto na lista do cardápio. Sem foto, o ponto com a cor do sabor.
+- **Parte do montador:** a foto na lista e no resumo. Sem foto, a inicial no fundo de reserva (decisão 182).
 
 ## Testes
 

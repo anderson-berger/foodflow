@@ -11,8 +11,7 @@ import { computed, shallowRef } from 'vue';
 import UiBadge from '../../../ui/UiBadge.vue';
 import UiIconButton from '../../../ui/UiIconButton.vue';
 import UiPrice from '../../../ui/UiPrice.vue';
-import PizzaDrawing from './PizzaDrawing.vue';
-import { partColor } from '../colors';
+import PartThumb from './PartThumb.vue';
 
 const props = defineProps<{ menu: PublicMenu; builder: SizedBuilder }>();
 
@@ -68,7 +67,6 @@ const rows = computed(() => {
     description: product.description,
     soldOut: product.soldOut,
     photoUrl: product.photoUrl,
-    color: partColor(props.menu, grid.value.id, product.id),
     priceCents: product.prices.find((price) => price.sizeId === sizeId)?.priceCents ?? null,
     count: props.builder.countOf(product.id),
   }));
@@ -114,22 +112,7 @@ const rows = computed(() => {
 
     <ul class="parts">
       <li v-for="row in rows" :key="row.id" class="part">
-        <img
-          v-if="row.photoUrl"
-          class="part__photo"
-          :src="row.photoUrl"
-          alt=""
-          width="48"
-          height="48"
-          loading="lazy"
-        />
-        <PizzaDrawing
-          v-else
-          class="part__drawing"
-          :slices="[{ color: row.color }]"
-          :label="row.name"
-          aria-hidden="true"
-        />
+        <PartThumb :name="row.name" :photo-url="row.photoUrl" :size="48" />
         <div class="part__text">
           <div class="part__heading">
             <h3 class="part__name">{{ row.name }}</h3>
@@ -251,18 +234,6 @@ const rows = computed(() => {
   border: 1px solid var(--ff-line);
   border-radius: var(--ff-radius-md);
   background: var(--ff-surface);
-}
-
-.part__photo,
-.part__drawing {
-  flex: 0 0 auto;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-}
-
-.part__photo {
-  object-fit: cover;
 }
 
 .part__text {

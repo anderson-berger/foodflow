@@ -287,7 +287,6 @@ const menuProduct: MenuProduct = {
   categoryId: ID,
   name: 'Calabresa',
   description: '',
-  color: null,
   featured: false,
   active: true,
   availability: { soldOut: false, until: null },

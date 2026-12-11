@@ -142,7 +142,6 @@ export function toMenuProduct(row: ProductRow, parts: ProductParts): MenuProduct
     categoryId: row.categoryId,
     name: row.name,
     description: row.description,
-    color: row.color,
     featured: row.featured,
     active: row.active,
     availability: toAvailability(row),

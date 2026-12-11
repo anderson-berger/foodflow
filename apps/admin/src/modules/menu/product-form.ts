@@ -2,7 +2,6 @@
 // Moldes: modules/pizza-catalog/flavor-form.ts, modules/product-catalog/product-form.ts e
 // variant-form.ts, sem importar nenhum dos três.
 import {
-  FlavorColor,
   type CreateMenuProductInput,
   type CreateMenuVariantInput,
   type MenuCategory,
@@ -20,8 +19,6 @@ import { normalizeSearch } from './product-list';
 
 /** O rótulo da linha que já vem aberta numa categoria sem grade. */
 export const DEFAULT_VARIANT_NAME = 'Único';
-/** O valor inicial do input de cor do navegador, para quem toca em "Escolher cor". */
-export const PICKER_START = '#000000';
 export const MAX_VARIANTS = 10;
 
 export interface VariantRow {
@@ -39,7 +36,6 @@ export interface ProductFormValues {
   description: string;
   categoryId: string;
   featured: boolean;
-  color: string | null;
   ingredientIds: string[];
   /** Com grade: faixa ou preço próprio. */
   priceMode: PriceMode;
@@ -61,10 +57,6 @@ export function gridOfCategory(menu: StaffMenu, categoryId: string): MenuGrid | 
   const gridId = categoryOf(menu, categoryId)?.gridId;
   return menu.grids.find((grid) => grid.id === gridId) ?? null;
 }
-
-/** A cor só vale no desenho da divisão: a grade precisa dividir em algum tamanho. */
-export const showsColor = (grid: MenuGrid | null): boolean =>
-  grid !== null && grid.sizes.some((size) => size.maxParts > 1);
 
 /**
  * As categorias do seletor. Produto que já existe: só as da mesma grade (ou, sem grade, as sem
@@ -121,7 +113,6 @@ export const emptyForm = (): ProductFormValues => ({
   description: '',
   categoryId: '',
   featured: false,
-  color: null,
   ingredientIds: [],
   priceMode: 'tier',
   tierId: '',
@@ -142,7 +133,6 @@ export function toProductForm(
       description: '',
       categoryId,
       featured: false,
-      color: null,
       ingredientIds: [],
       ...blankPrice(menu, categoryId),
       optionGroupIds: [],
@@ -155,7 +145,6 @@ export function toProductForm(
     description: product.description,
     categoryId: product.categoryId,
     featured: product.featured,
-    color: product.color,
     ingredientIds: [...product.ingredientIds],
     priceMode: product.tierId ? 'tier' : 'own',
     tierId: product.tierId ?? '',
@@ -226,9 +215,6 @@ export function productFormErrors(
   const errors: Record<string, string> = {};
   if (!inRange(values.name, 1, 60)) errors.name = 'De 1 a 60 letras';
   if (values.description.trim().length > 300) errors.description = 'No máximo 300 letras';
-  if (values.color !== null && !FlavorColor.safeParse(values.color).success) {
-    errors.color = 'Use uma cor no formato #rrggbb';
-  }
   if (categoryOf(menu, values.categoryId) === null) {
     errors.categoryId = 'Escolha a categoria';
     return errors;
@@ -264,9 +250,6 @@ export function ownPrices(values: ProductFormValues): { sizeId: string; priceCen
   });
 }
 
-const colorOf = (values: ProductFormValues, menu: StaffMenu): string | null =>
-  showsColor(gridOfCategory(menu, values.categoryId)) ? values.color : null;
-
 /** Só com o formulário válido. As variações e os ingredientes vão no próprio create. */
 export function toCreateProduct(
   values: ProductFormValues,
@@ -287,7 +270,6 @@ export function toCreateProduct(
     categoryId: values.categoryId,
     name: values.name.trim(),
     description: values.description.trim(),
-    color: colorOf(values, menu),
     featured: values.featured,
     ingredientIds: [...values.ingredientIds],
     ...price,
@@ -317,7 +299,6 @@ export function productChanges(
   if (values.featured !== original.featured) changes.featured = values.featured;
   if (values.categoryId !== original.categoryId) changes.categoryId = values.categoryId;
   const grid = gridOfCategory(menu, values.categoryId);
-  if (grid && showsColor(grid) && values.color !== original.color) changes.color = values.color;
   if (grid) {
     if (values.priceMode === 'tier') {
       if (values.tierId !== original.tierId) changes.tierId = values.tierId;

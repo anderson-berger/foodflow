@@ -71,7 +71,7 @@ Detalhe em [`specs/001-catalogo-montador.md`](specs/001-catalogo-montador.md), s
 | 59 | `422` para regra de negócio violada, com códigos `snake_case` em `errors.ts`; referência inválida no body é `422 <coisa>_not_found` | Travada | — |
 | 60 | `POST .../pizza/quote` público sem `originGuard` (sem sessão, sem gravação); a regra para `POST` público que grava fica para pedidos | Travada | — |
 | 61 | Catálogo do tenant, não da unidade; itens só são desativados, nunca apagados | Travada | — |
-| 63 | Cor opcional por sabor (`pizza_flavors.color`, `#rrggbb`), usada na lista e no desenho da loja; sem cor, paleta de reserva do `tokens.css` (spec 001 v3, 30/11/2026) | Travada | — |
+| 63 | Cor opcional por sabor (`pizza_flavors.color`, `#rrggbb`), usada na lista e no desenho da loja; sem cor, paleta de reserva do `tokens.css` (spec 001 v3, 30/11/2026). Substituída pela 182 | Travada | — |
 
 ## Spec 002 — hardening de sessão e isolamento (v1)
 
@@ -267,6 +267,14 @@ Com a [spec 014](specs/014-uma-loja-por-tenant.md) (11/12/2026). A 179 foi decid
 | 179 | Na v1, um tenant é uma loja: uma marca, um cardápio, uma aparência, uma URL e uma unidade. Outro negócio do mesmo dono (outra marca, outro CNPJ ou filial) é outro tenant, com outra URL; a mesma conta entra nos dois e troca pela tela de empresa. O banco continua multiunidade (decisão 1): `units`, o `unit_id` do pedido e o `membership_units` ficam, para a filial voltar sem refazer o banco. O seletor de unidade do checkout (110) fica no código e não aparece com uma unidade. Motivo: pizzaria, hamburgueria e sorveteria do mesmo dono têm cardápios e CNPJs diferentes, e várias unidades num tenant misturavam empresa e loja no admin (11/12/2026) | Aceita | — |
 | 180 | A unidade nasce com o tenant, na mesma transação do `createTenant`, com o nome do restaurante e sem `unit_settings`. Vale para a plataforma, o `tenant:create` e o `dev:seed`. Tenant sem unidade ganha uma por migration. Muda a 151 no que nasce com o tenant (11/12/2026) | Aceita | — |
 | 181 | O admin perde a lista de Unidades e o criar unidade: `units.create` sai do dono e do `support` e fica sem papel; as rotas de Unidades levam a Loja › Dados. "Trocar de empresa" entra no rodapé do menu para quem tem mais de um vínculo. Muda o menu da 144 (11/12/2026) | Aceita | — |
+
+## Produto sem cor
+
+Pedido do usuário (11/12/2026): o produto terá foto, e a montagem deixa de mostrar a pizza dividida.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 182 | O produto não tem cor, e a loja não desenha a pizza em fatias. A montagem lista as partes ("1/2 Calabresa") com a foto de cada uma; sem foto, a inicial no fundo de reserva. Sai a coluna `menu_products.color`, o campo Cor do admin e a paleta `--ff-flavor-fallback-*`. Substitui a 63 (11/12/2026) | Aceita | — |
 
 ## Ordem de trabalho
 

@@ -21,12 +21,11 @@ const indexOf = (productId: string) =>
   <section aria-labelledby="featured-title">
     <h2 id="featured-title" class="featured__title" tabindex="-1">Destaques</h2>
     <div class="featured__strip">
-      <div v-for="(product, position) in products" :key="product.id" class="featured__item">
+      <div v-for="product in products" :key="product.id" class="featured__item">
         <MenuProductCard
           :menu="menu"
           :product="product"
           :category-index="indexOf(product.id)"
-          :color-index="position"
           layout="column"
           @open="$emit('open', $event)"
         />

@@ -1,6 +1,6 @@
 // Contratos do cardápio unificado, parte da loja (spec 013, seção 4.6).
 import { describe, expect, it } from 'vitest';
-import { ERRORS, FlavorColor, MENU_ERROR_CODES, MenuItemInput, MenuQuote } from '../src/index.js';
+import { ERRORS, MENU_ERROR_CODES, MenuItemInput, MenuQuote } from '../src/index.js';
 
 const SIZE = '01a227dd-5ac1-7f50-8e7d-ff8cacfb1150';
 const PRODUCT = '01a227dd-5ac1-7f50-8e7d-ff8cacfb1151';
@@ -65,15 +65,5 @@ describe('MenuQuote', () => {
 describe('MENU_ERROR_CODES', () => {
   it('todo código tem mensagem 422 em ERRORS', () => {
     for (const code of MENU_ERROR_CODES) expect(ERRORS[code].status).toBe(422);
-  });
-});
-
-describe('FlavorColor', () => {
-  it('aceita #rrggbb em minúsculas', () => {
-    expect(FlavorColor.safeParse('#b45309').success).toBe(true);
-  });
-
-  it.each(['#B45309', 'red', '#abc'])('recusa %j', (color) => {
-    expect(FlavorColor.safeParse(color).success).toBe(false);
   });
 });

@@ -92,7 +92,6 @@ export const product = (n: number, extra: Partial<MenuProduct> = {}): MenuProduc
   categoryId: id(21),
   name: `Produto ${n}`,
   description: '',
-  color: null,
   featured: false,
   active: true,
   availability: available,

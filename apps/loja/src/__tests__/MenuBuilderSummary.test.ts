@@ -1,4 +1,4 @@
-// O resumo do montador do cardápio novo, com o desenho. As ações vêm direto do composable.
+// O resumo do montador do cardápio novo: o tamanho e as partes, com a foto (decisão 182). As ações vêm direto do composable.
 import type { PublicMenu } from '@foodflow/contracts';
 import type { App } from 'vue';
 import { defineComponent, h, nextTick, shallowRef } from 'vue';
@@ -35,22 +35,21 @@ afterEach(() => {
 });
 
 const lines = () => all('li').map((line) => text(line));
-const fills = () => all('path').map((path) => path.style.fill);
-const label = () => get('svg').getAttribute('aria-label');
+const photos = () => all('li img').map((img) => img.getAttribute('src'));
+const initials = () => all('li .thumb--initial').map((span) => span.getAttribute('data-initial'));
 
 describe('MenuBuilderSummary', () => {
-  it('sem parte, mostra o disco vazio e o tamanho', async () => {
+  it('sem parte, mostra só o tamanho', async () => {
     await mountSummary();
 
     expect(text()).toBe('Média · 30 cm · 6 fatias');
-    expect(all('path')).toHaveLength(0);
-    expect(label()).toBe('Pizza sem sabores');
+    expect(all('li')).toHaveLength(0);
+    expect(all('svg')).toHaveLength(0);
   });
 
-  it('desenha as fatias e lista as partes e as opções pagas', async () => {
+  it('lista as partes com a foto, e as opções pagas', async () => {
     const menu = structuredClone(DEMO_MENU);
-    menu.categories[0]!.products[0]!.color = '#b45309';
-    menu.categories[0]!.products[4]!.color = '#ca8a04';
+    menu.categories[0]!.products[0]!.photoUrl = 'https://cdn.test/calabresa.webp';
     const builder = await mountSummary(menu);
     builder.addPart(ID.calabresa);
     builder.addPart(ID.quatroQueijos);
@@ -58,10 +57,10 @@ describe('MenuBuilderSummary', () => {
     builder.toggleOption(ID.bacon);
     await nextTick();
 
-    expect(fills()).toEqual(['#b45309', '#ca8a04']);
     expect(lines()).toEqual(['1/2 Calabresa', '1/2 Quatro queijos']);
+    expect(photos()).toEqual(['https://cdn.test/calabresa.webp']);
+    expect(initials()).toEqual(['Q']);
     expect(text()).toContain('+ Catupiry · Bacon');
-    expect(label()).toBe('1/2 Calabresa · 1/2 Quatro queijos');
   });
 
   it('a borda grátis não aparece, e um produto repetido é o item inteiro', async () => {
@@ -70,32 +69,19 @@ describe('MenuBuilderSummary', () => {
     builder.addPart(ID.calabresa);
     await nextTick();
 
-    expect(fills()).toHaveLength(2);
     expect(lines()).toEqual(['Inteira Calabresa']);
     expect(text()).not.toContain('+');
-    expect(label()).toBe('Calabresa (inteira)');
   });
 
-  it('sem diâmetro e sem cor no cadastro', async () => {
+  it('sem diâmetro nem fatias no tamanho, a lista continua', async () => {
     const menu = structuredClone(DEMO_MENU);
     menu.grids[0]!.sizes[1]!.diameterCm = null;
-    const builder = await mountSummary(menu);
-    builder.addPart(ID.calabresa);
-    await nextTick();
-
-    expect(text()).toContain('Média · 6 fatias');
-    expect(fills()).toEqual(['var(--ff-flavor-fallback-1)']);
-  });
-
-  it('sem fatias no tamanho, não há desenho; a lista continua', async () => {
-    const menu = structuredClone(DEMO_MENU);
     menu.grids[0]!.sizes[1]!.slices = null;
     const builder = await mountSummary(menu);
     builder.addPart(ID.calabresa);
     await nextTick();
 
-    expect(all('svg')).toHaveLength(0);
-    expect(text()).toContain('Média · 30 cm');
+    expect(text(get('p.summary__size'))).toBe('Média');
     expect(lines()).toEqual(['Inteira Calabresa']);
   });
 });

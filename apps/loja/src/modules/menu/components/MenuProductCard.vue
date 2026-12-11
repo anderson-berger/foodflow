@@ -11,7 +11,6 @@ import {
 } from '@foodflow/store-core';
 import { computed } from 'vue';
 import UiProductCard from '../../../ui/UiProductCard.vue';
-import PizzaDrawing from '../../menu-builder/components/PizzaDrawing.vue';
 import { toneOfCategory } from '../tone';
 
 const props = defineProps<{
@@ -19,8 +18,6 @@ const props = defineProps<{
   product: MenuProduct;
   /** A posição da categoria na loja: escolhe o tom da foto de reserva. */
   categoryIndex: number;
-  /** A posição do produto entre os de grade: escolhe a cor de reserva da fatia. */
-  colorIndex?: number | undefined;
   layout?: 'row' | 'column' | undefined;
 }>();
 defineEmits<{ open: [productId: string] }>();
@@ -41,9 +38,6 @@ const to = computed(() =>
     : undefined,
 );
 const tone = computed(() => (grid.value ? 'pizza' : toneOfCategory(props.categoryIndex)));
-const color = computed(
-  () => props.product.color ?? `var(--ff-flavor-fallback-${((props.colorIndex ?? 0) % 8) + 1})`,
-);
 </script>
 
 <template>
@@ -58,19 +52,5 @@ const color = computed(
     :to="to"
     :layout="layout"
     @select="$emit('open', product.id)"
-  >
-    <template v-if="grid" #media>
-      <!-- O nome já está no card: o desenho é só enfeite. -->
-      <span class="menu-card__drawing" aria-hidden="true">
-        <PizzaDrawing :slices="[{ color }]" :label="product.name" />
-      </span>
-    </template>
-  </UiProductCard>
+  />
 </template>
-
-<style scoped>
-.menu-card__drawing {
-  display: block;
-  width: 72px;
-}
-</style>

@@ -320,7 +320,6 @@ CREATE TABLE public.menu_products (
     category_id uuid NOT NULL,
     name text NOT NULL,
     description text DEFAULT ''::text NOT NULL,
-    color text,
     photo_key text,
     tier_id uuid,
     featured boolean DEFAULT false NOT NULL,
@@ -331,7 +330,6 @@ CREATE TABLE public.menu_products (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT menu_products_check CHECK ((sold_out OR (sold_out_until IS NULL))),
-    CONSTRAINT menu_products_color_check CHECK ((color ~ '^#[0-9a-f]{6}$'::text)),
     CONSTRAINT menu_products_description_check CHECK ((length(description) <= 300)),
     CONSTRAINT menu_products_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
     CONSTRAINT menu_products_photo_key_check CHECK ((photo_key ~ '^t/[0-9a-f-]{36}/photo/[0-9a-f-]{36}\.(webp|jpg)$'::text))
@@ -2374,4 +2372,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20270103000001'),
     ('20270104000001'),
     ('20270105000001'),
-    ('20270105000002');
+    ('20270105000002'),
+    ('20270106000001');

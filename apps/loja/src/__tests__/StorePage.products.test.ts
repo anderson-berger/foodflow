@@ -132,8 +132,8 @@ describe('produto esgotado', () => {
 
     const link = `a[href="/montar?produto=${MENU_ID.calabresa}"]`;
     expect(all(link)).toHaveLength(0);
-    const blocks = all('[aria-disabled="true"]').filter((block) =>
-      text(block).startsWith('Calabresa'),
+    const blocks = all('[aria-disabled="true"]').filter(
+      (block) => text(get('.ui-card__name', block)) === 'Calabresa',
     );
     // Um na categoria e um nos destaques.
     expect(blocks).toHaveLength(2);

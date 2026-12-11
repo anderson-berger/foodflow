@@ -555,7 +555,6 @@ export interface ProductChanges {
   categoryId?: string | undefined;
   name?: string | undefined;
   description?: string | undefined;
-  color?: string | null | undefined;
   featured?: boolean | undefined;
   active?: boolean | undefined;
   tierId?: string | null | undefined;

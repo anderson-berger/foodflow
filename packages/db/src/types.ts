@@ -175,7 +175,6 @@ export interface MenuProductPrices {
 export interface MenuProducts {
   active: Generated<boolean>;
   categoryId: string;
-  color: string | null;
   createdAt: Generated<Timestamp>;
   description: Generated<string>;
   featured: Generated<boolean>;

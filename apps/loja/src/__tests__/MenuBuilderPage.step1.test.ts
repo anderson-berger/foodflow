@@ -118,7 +118,7 @@ describe('página', () => {
     });
   });
 
-  it('o desenho em fatias só aparece quando o tamanho tem fatias', async () => {
+  it('o resumo não tem desenho, com ou sem fatias no tamanho (decisão 182)', async () => {
     const menu = structuredClone(DEMO_MENU);
     menu.grids[0]!.sizes[1]!.slices = null;
     await openBuilder({ menu });
@@ -127,7 +127,8 @@ describe('página', () => {
     expect(all('.summary svg')).toHaveLength(0);
 
     await click(sizeButton('Grande'));
-    expect(all('.summary svg')).toHaveLength(1);
+    expect(all('.summary svg')).toHaveLength(0);
+    expect(summaryLines()).toEqual(['Inteira Calabresa']);
   });
 
   it('os textos vêm do nome da parte da grade', async () => {
