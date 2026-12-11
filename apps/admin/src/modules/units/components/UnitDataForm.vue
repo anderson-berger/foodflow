@@ -35,7 +35,10 @@ async function submit() {
     <q-linear-progress v-if="loading" indeterminate />
 
     <form @submit.prevent="submit">
-      <FfCard title="Identificação" description="O nome que você reconhece na lista de unidades.">
+      <FfCard
+        title="Identificação"
+        description="O nome da loja que aparece no checkout e nos pedidos."
+      >
         <FfField
           v-model="form.name"
           label="Nome"
