@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Molde: modules/product-catalog/tabs/CategoriesTab.vue, em tabela e com a grade.
 import type { MenuCategory } from '@foodflow/contracts';
-import { computed, ref, shallowRef } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import { api } from '../../../boot/api';
 import EmptyState from '../../../components/EmptyState.vue';
 import FfButton from '../../../components/ui/FfButton.vue';
@@ -10,6 +10,7 @@ import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
 import { productsInCategory } from '../counts';
+import { groupsForCategory } from '../option-form';
 import { moveDown, moveUp } from '../reorder';
 import type { MenuConfigState } from '../useMenuConfig';
 
@@ -44,6 +45,28 @@ const editing = shallowRef<MenuCategory | null>(null);
 const name = ref('');
 const gridId = ref(NO_GRID);
 const nameError = ref<string | null>(null);
+/** Os grupos de adicionais ligados, na ordem da ligação. */
+const linkedIds = ref<string[]>([]);
+const groups = computed(() => menu.value?.optionGroups ?? []);
+/** Os grupos que a categoria aceita, pela grade escolhida no diálogo (C4). */
+const allowedGroups = computed(() =>
+  groupsForCategory(groups.value, gridId.value === NO_GRID ? null : gridId.value),
+);
+const groupOptions = computed(() =>
+  allowedGroups.value.map((group) => ({
+    value: group.id,
+    label: group.active ? group.name : `${group.name} (inativo)`,
+  })),
+);
+const groupLabel = (id: string) => groupOptions.value.find((o) => o.value === id)?.label ?? id;
+const sameIds = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id, index) => id === b[index]);
+
+/** Trocar a grade tira da seleção o que a nova grade não aceita. */
+watch(allowedGroups, (allowed) => {
+  const keep = new Set(allowed.map((group) => group.id));
+  linkedIds.value = linkedIds.value.filter((id) => keep.has(id));
+});
 const gridLocked = computed(() => editing.value !== null && count(editing.value) > 0);
 
 function openDialog(category?: MenuCategory) {
@@ -53,6 +76,7 @@ function openDialog(category?: MenuCategory) {
   editing.value = category ?? null;
   name.value = category?.name ?? '';
   gridId.value = category?.gridId ?? NO_GRID;
+  linkedIds.value = [...(category?.optionGroupIds ?? [])];
   nameError.value = null;
   open.value = true;
 }
@@ -72,7 +96,12 @@ async function submit() {
   const original = editing.value;
   if (!original) {
     const created = { name: text, ...(gridId.value === NO_GRID ? {} : { gridId: gridId.value }) };
-    if (await save(() => api.createMenuCategory(created))) open.value = false;
+    const links = [...linkedIds.value];
+    const done = await save(async () => {
+      const category = await api.createMenuCategory(created);
+      if (links.length > 0) await api.setMenuCategoryOptionGroups(category.id, { groupIds: links });
+    });
+    if (done) open.value = false;
     return;
   }
   const nextGrid = gridId.value === NO_GRID ? null : gridId.value;
@@ -80,11 +109,17 @@ async function submit() {
     ...(text === original.name ? {} : { name: text }),
     ...(nextGrid === original.gridId ? {} : { gridId: nextGrid }),
   };
+  const links = [...linkedIds.value];
+  const linksChanged = !sameIds(links, original.optionGroupIds);
   if (
-    Object.keys(changes).length === 0 ||
-    (await save(() =>
-      api.updateMenuCategory(original.id, { version: original.version, ...changes }),
-    ))
+    (Object.keys(changes).length === 0 && !linksChanged) ||
+    (await save(async () => {
+      if (Object.keys(changes).length > 0) {
+        await api.updateMenuCategory(original.id, { version: original.version, ...changes });
+      }
+      // Depois do PATCH: a grade nova já vale quando os grupos são conferidos.
+      if (linksChanged) await api.setMenuCategoryOptionGroups(original.id, { groupIds: links });
+    }))
   ) {
     open.value = false;
     return;
@@ -193,6 +228,50 @@ async function submit() {
               />
             </template>
           </FfField>
+          <FfField
+            label="Adicionais"
+            :help="
+              groupOptions.length === 0
+                ? 'Nenhum grupo serve para esta categoria. Crie um na aba Adicionais.'
+                : 'Os grupos aparecem em todos os produtos da categoria, nesta ordem'
+            "
+          >
+            <template #default="{ id }">
+              <q-select
+                v-model="linkedIds"
+                :for="id"
+                :options="groupOptions"
+                multiple
+                use-chips
+                emit-value
+                map-options
+                outlined
+                hide-bottom-space
+                :disable="groupOptions.length === 0"
+              />
+            </template>
+          </FfField>
+          <ol v-if="linkedIds.length > 0" class="cat-links" aria-label="Ordem dos adicionais">
+            <li v-for="(groupId, index) in linkedIds" :key="groupId" class="cat-links__row">
+              <span class="cat-links__name">{{ groupLabel(groupId) }}</span>
+              <FfButton
+                variant="text"
+                icon="arrow_upward"
+                icon-only
+                :aria-label="`Subir ${groupLabel(groupId)}`"
+                :disable="index === 0"
+                @click="linkedIds = moveUp(linkedIds, index)"
+              />
+              <FfButton
+                variant="text"
+                icon="arrow_downward"
+                icon-only
+                :aria-label="`Descer ${groupLabel(groupId)}`"
+                :disable="index === linkedIds.length - 1"
+                @click="linkedIds = moveDown(linkedIds, index)"
+              />
+            </li>
+          </ol>
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
@@ -216,8 +295,31 @@ async function submit() {
   }
 }
 
+.cat-links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.cat-links__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cat-links__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+
 .dialog-card {
   width: min(480px, 92vw);
+  max-height: 92vh;
+  overflow: auto;
   border-radius: var(--ff-radius-card);
 }
 
