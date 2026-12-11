@@ -38,6 +38,7 @@ O modelo de dados **de hoje**, conferido no `packages/db/schema.sql`. Esse arqui
 | `20270101000001_appearance.sql` | Aparência da loja |
 | `20270102000001_coupons.sql` | Cupons e as colunas do cupom no pedido |
 | `20270104000001_menu.sql` | O cardápio unificado (spec 013): 14 tabelas `menu_*` e o `kind = 'item'` no `order_items` |
+| `20270105000002_first_unit.sql` | Só dados: uma unidade, com o nome do tenant, para cada tenant que não tinha nenhuma (spec 014) |
 
 As datas no nome só ordenam as migrations; não são datas reais.
 

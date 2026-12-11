@@ -125,6 +125,31 @@ describe('POST /platform/tenants', () => {
     await expect(errorCode(taken)).resolves.toBe('slug_taken');
   });
 
+  it('a unidade nasce com o restaurante e não vaza na resposta (spec 014)', async () => {
+    const t = await setup();
+    const { body, created } = await t.create({ name: 'Pizzaria Uma Loja' });
+    expect(Object.keys(created).sort()).toEqual(['invite', 'tenant']);
+
+    const unitsOf = (tenantId: string) =>
+      withTenant({ tenantId, accountId: null }, async (tx) => ({
+        units: await tx.selectFrom('units').selectAll().execute(),
+        settings: await tx.selectFrom('unitSettings').selectAll().execute(),
+      }));
+    const first = await unitsOf(created.tenant.id);
+    expect(first.units).toHaveLength(1);
+    expect(first.units[0]).toMatchObject({
+      name: 'Pizzaria Uma Loja',
+      phone: null,
+      addressLine: null,
+    });
+    expect(first.settings).toHaveLength(0);
+
+    const taken = await t.post('/platform/tenants', newBody({ slug: body.slug }));
+    expect(taken.status).toBe(409);
+    await expect(errorCode(taken)).resolves.toBe('slug_taken');
+    expect((await unitsOf(created.tenant.id)).units).toHaveLength(1);
+  });
+
   it('R2: grava tenant, domínio, conta sem senha, membership, convite e auditoria sem o token', async () => {
     const t = await setup();
     const { body, created } = await t.create({ plan: 'basico', storeModel: 'custom' });

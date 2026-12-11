@@ -63,6 +63,15 @@ describe('tenant:create', () => {
     ]);
   });
 
+  it('cria uma unidade com o nome do restaurante', async () => {
+    const data = input({ name: 'Pizzaria Unica' });
+    const created = await createTenantFromCli(data);
+    const units = await withTenant({ tenantId: created.tenantId, accountId: null }, (tx) =>
+      tx.selectFrom('units').select(['name', 'phone', 'addressLine']).execute(),
+    );
+    expect(units).toEqual([{ name: 'Pizzaria Unica', phone: null, addressLine: null }]);
+  });
+
   it('grava o e-mail em minúsculas e sem espaços', async () => {
     const data = input();
     await createTenantFromCli({ ...data, ownerEmail: `  ${data.ownerEmail.toUpperCase()} ` });
