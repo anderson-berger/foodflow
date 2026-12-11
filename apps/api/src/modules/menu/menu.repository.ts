@@ -1083,3 +1083,55 @@ export async function groupHasGridTarget(tx: TenantTx, groupId: string): Promise
     .executeTakeFirst();
   return row !== undefined;
 }
+
+type MenuSoldOutTable = 'menuProducts' | 'menuVariants';
+
+/** Grava só o esgotado, sem mexer no version (decisão 89). Devolve false se o id não existe neste tenant. */
+async function writeSoldOut(
+  tx: TenantTx,
+  table: MenuSoldOutTable,
+  id: string,
+  soldOut: boolean,
+  until: Date | null,
+): Promise<boolean> {
+  const updated = await tx
+    .updateTable(table)
+    .set({ soldOut, soldOutUntil: soldOut ? until : null, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .returning('id')
+    .executeTakeFirst();
+  return updated !== undefined;
+}
+
+export const setMenuProductSoldOut = (
+  tx: TenantTx,
+  id: string,
+  soldOut: boolean,
+  until: Date | null,
+) => writeSoldOut(tx, 'menuProducts', id, soldOut, until);
+
+export const setMenuVariantSoldOut = (
+  tx: TenantTx,
+  id: string,
+  soldOut: boolean,
+  until: Date | null,
+) => writeSoldOut(tx, 'menuVariants', id, soldOut, until);
+
+/** A opção de combo (variant_id preenchido) segue a variação e o produto (4.5): para este alvo ela "não existe". */
+export async function setMenuOptionItemSoldOut(
+  tx: TenantTx,
+  id: string,
+  soldOut: boolean,
+  until: Date | null,
+): Promise<boolean> {
+  const updated = await tx
+    .updateTable('menuOptionItems')
+    .set({ soldOut, soldOutUntil: soldOut ? until : null, updatedAt: sql<Date>`now()` })
+    .where('tenantId', '=', tx.tenantId)
+    .where('id', '=', id)
+    .where('variantId', 'is', null)
+    .returning('id')
+    .executeTakeFirst();
+  return updated !== undefined;
+}

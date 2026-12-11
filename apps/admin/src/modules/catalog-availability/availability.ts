@@ -1,10 +1,5 @@
 // Linhas da tela de disponibilidade (spec 004, 11.2): regras puras, sem Vue.
-import type {
-  Availability,
-  AvailabilityTarget,
-  StaffPizzaCatalog,
-  StaffProductCatalog,
-} from '@foodflow/contracts';
+import type { Availability, AvailabilityTarget, StaffMenu } from '@foodflow/contracts';
 
 export interface AvailabilityRow {
   target: AvailabilityTarget;
@@ -33,46 +28,39 @@ const row = (
   until: item.availability.until,
 });
 
-/** Só itens ativos (um item inativo já não aparece na loja). */
-export function availabilityRows(
-  pizza: StaffPizzaCatalog,
-  products: StaffProductCatalog,
-): AvailabilityRow[] {
-  const pizzaFlavors = 'Sabores de pizza';
-  const pizzaOptions = 'Bordas e adicionais da pizza';
-  const productOptions = 'Adicionais de produto';
-
-  return [
-    ...pizza.flavors
-      .filter((flavor) => flavor.active)
-      .map((flavor) => row('pizza_flavor', pizzaFlavors, flavor)),
-    ...pizza.optionGroups
-      .filter((group) => group.active)
-      .flatMap((group) =>
-        group.items
-          .filter((item) => item.active)
-          .map((item) => row('pizza_option', pizzaOptions, item, group.name)),
-      ),
-    ...products.categories
-      .filter((category) => category.active)
-      .flatMap((category) =>
-        products.products
-          .filter((product) => product.active && product.categoryId === category.id)
-          .flatMap((product) => [
-            row('product', category.name, product),
-            ...product.variants
-              .filter((variant) => variant.active)
-              .map((variant) => row('product_variant', category.name, variant, product.name)),
-          ]),
-      ),
-    ...products.optionGroups
-      .filter((group) => group.active)
-      .flatMap((group) =>
-        group.items
-          .filter((item) => item.active)
-          .map((item) => row('product_option', productOptions, item, group.name)),
-      ),
-  ];
+/**
+ * O cardápio novo (spec 013, seção 8): uma seção por categoria ativa, com os produtos ativos na ordem do
+ * `StaffMenu` (destaques, depois o nome), e uma seção "Adicionais". Só itens ativos.
+ * Cada linha mostra só o próprio esgotado: o produto esgotado esgota as variações na loja, mas não aqui.
+ */
+export function availabilityRows(menu: StaffMenu): AvailabilityRow[] {
+  const productRows = menu.categories
+    .filter((category) => category.active)
+    .flatMap((category) =>
+      menu.products
+        .filter((product) => product.active && product.categoryId === category.id)
+        .flatMap((product) => {
+          const variants = product.variants.filter((variant) => variant.active);
+          return [
+            row('menu_product', category.name, product),
+            // Com uma variação só, o produto já basta.
+            ...(variants.length > 1
+              ? variants.map((variant) => row('menu_variant', category.name, variant, product.name))
+              : []),
+          ];
+        }),
+    );
+  // A opção de combo segue a variação e o produto: não se esgota sozinha.
+  const optionRows = menu.optionGroups
+    .filter((group) => group.active)
+    .flatMap((group) =>
+      group.items
+        .filter((item) => item.active && item.variantId === null)
+        .map((item) =>
+          row('menu_option', 'Adicionais', { ...item, name: item.name ?? '' }, group.name),
+        ),
+    );
+  return [...productRows, ...optionRows];
 }
 
 const TIME_ZONE = 'America/Sao_Paulo';

@@ -10,13 +10,16 @@ import {
 const ID = '01a227dd-5ac1-7f50-8e7d-ff8cacfb1150';
 
 describe('SetAvailabilityInput', () => {
-  it('aceita os cinco alvos', () => {
+  it('aceita os oito alvos', () => {
     for (const target of [
       'pizza_flavor',
       'pizza_option',
       'product',
       'product_variant',
       'product_option',
+      'menu_product',
+      'menu_variant',
+      'menu_option',
     ]) {
       expect(SetAvailabilityInput.safeParse({ target, id: ID, soldOut: true }).success).toBe(true);
     }

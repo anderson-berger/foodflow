@@ -1,10 +1,5 @@
 // Esgotar, modo e configurações (spec 004, 9.3; tarefa 004/T06b: B4 a B7, B9, B10, B14, B15, A15, S1, S2).
-import {
-  AvailabilityResult,
-  CatalogSettings,
-  StaffProductCatalog,
-  type AvailabilityTarget,
-} from '@foodflow/contracts';
+import { AvailabilityResult, CatalogSettings, StaffProductCatalog } from '@foodflow/contracts';
 import { isOrderable } from '@foodflow/product-pricing';
 import { sql } from 'kysely';
 import { describe, expect, it, vi } from 'vitest';
@@ -16,6 +11,7 @@ import {
   publicCatalogs,
   soldOutInPublic,
   tableOf,
+  type LegacyTarget,
   targetIds,
   type AvailabilitySetup,
 } from './fixtures.js';
@@ -27,7 +23,7 @@ const A = '/staff/catalog/availability';
 const S = '/staff/catalog/settings';
 const HOUR = 3_600_000;
 
-const TARGETS: { target: AvailabilityTarget; notFound: string }[] = [
+const TARGETS: { target: LegacyTarget; notFound: string }[] = [
   { target: 'pizza_flavor', notFound: 'flavor_not_found' },
   { target: 'pizza_option', notFound: 'option_not_found' },
   { target: 'product', notFound: 'product_not_found' },
@@ -37,7 +33,7 @@ const TARGETS: { target: AvailabilityTarget; notFound: string }[] = [
 
 const setAvailability = (
   base: AvailabilitySetup,
-  target: AvailabilityTarget,
+  target: LegacyTarget,
   id: string,
   soldOut: boolean,
 ) => base.send('PUT', A, { target, id, soldOut });

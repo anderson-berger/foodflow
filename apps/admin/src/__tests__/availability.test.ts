@@ -1,6 +1,6 @@
 // Disponibilidade (spec 004, 11.2): regras da lista e estado da página (T10).
 import { ApiError } from '@foodflow/api-client';
-import { ERRORS } from '@foodflow/contracts';
+import { ERRORS, type StaffMenu } from '@foodflow/contracts';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -11,7 +11,7 @@ import {
 import { CONFLICT_MESSAGE, useAvailability } from '../modules/catalog-availability/useAvailability';
 import { useSessionStore } from '../stores/session';
 import { api } from './api-mock';
-import { demoStaffCatalog, meAs, staffCatalog, staffProductCatalog } from './fixtures';
+import { meAs } from './fixtures';
 
 vi.mock('../boot/api', () => import('./api-mock'));
 
@@ -35,8 +35,63 @@ describe('availabilityLabel', () => {
   });
 });
 
+const av = (soldOut = false) => ({ soldOut, until: null });
+const stamps = { createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' };
+
+const variant = (name: string, productId: string, active = true) =>
+  ({ id: `${productId}/${name}`, productId, name, active, availability: av() }) as never;
+const product = (name: string, categoryId: string, variants: string[] = [], active = true) =>
+  ({
+    id: name,
+    categoryId,
+    name,
+    active,
+    availability: av(),
+    variants: variants.map((v) => variant(v, name)),
+  }) as never;
+const optionItem = (name: string | null, variantId: string | null = null, active = true) =>
+  ({
+    id: `opt/${name ?? variantId}`,
+    name,
+    variantId,
+    active,
+    availability: av(),
+    ...stamps,
+  }) as never;
+
+/** Duas categorias ativas, uma inativa, e os grupos Adicionais e Combo. */
+function menu(): StaffMenu {
+  return {
+    grids: [],
+    tiers: [],
+    ingredients: [],
+    categories: [
+      { id: 'refri', name: 'Refrigerantes', active: true },
+      { id: 'sobremesa', name: 'Sobremesas', active: true },
+      { id: 'velha', name: 'Velha', active: false },
+    ],
+    products: [
+      product('Coca-Cola', 'refri', ['Lata 350 ml', '2 L']),
+      product('Guaraná', 'refri', ['Lata 350 ml', '2 L']),
+      product('Pudim', 'sobremesa', ['Fatia']),
+      product('Fora', 'sobremesa', [], false),
+      product('Sumiu', 'velha'),
+    ],
+    optionGroups: [
+      {
+        id: 'calda',
+        name: 'Calda extra',
+        active: true,
+        items: [optionItem('Chocolate'), optionItem('Morango', null, false)],
+      },
+      { id: 'combo', name: 'Bebida do combo', active: true, items: [optionItem(null, 'v1')] },
+      { id: 'off', name: 'Desligado', active: false, items: [optionItem('Ghost')] },
+    ],
+  } as unknown as StaffMenu;
+}
+
 describe('filterRows', () => {
-  const rows = availabilityRows(demoStaffCatalog(), staffProductCatalog());
+  const rows = availabilityRows(menu());
 
   it('M6: "coca" só acha a Coca-Cola e as variações dela', () => {
     expect(filterRows(rows, 'coca').map((row) => `${row.name}|${row.parent}`)).toEqual([
@@ -47,7 +102,11 @@ describe('filterRows', () => {
   });
 
   it('M15: sem caixa e sem acento', () => {
-    expect(filterRows(rows, 'PUDIM').map((row) => row.name)).toEqual(['Pudim', 'Fatia']);
+    expect(filterRows(rows, 'GUARANA').map((row) => row.name)).toEqual([
+      'Guaraná',
+      'Lata 350 ml',
+      '2 L',
+    ]);
     const sugar = { ...rows[0]!, name: 'Açúcar', parent: null };
     expect(filterRows([sugar], 'acucar')).toEqual([sugar]);
   });
@@ -58,46 +117,49 @@ describe('filterRows', () => {
 });
 
 describe('availabilityRows', () => {
-  it('M16: sabor, variação e grupo inativos não aparecem', () => {
-    const pizza = staffCatalog();
-    pizza.flavors[1] = { ...pizza.flavors[1]!, active: false };
-    const products = staffProductCatalog();
-    const coca = products.products[0]!;
-    products.products[0] = {
-      ...coca,
-      variants: [coca.variants[0]!, { ...coca.variants[1]!, active: false }],
-    };
-    products.optionGroups[0] = { ...products.optionGroups[0]!, active: false };
+  const rows = availabilityRows(menu());
 
-    const names = availabilityRows(pizza, products).map((row) => row.id);
-
-    expect(names).not.toContain('flavor-chocolate');
-    expect(names).not.toContain('Coca-Cola/2 L');
-    expect(names).toContain('Coca-Cola/Lata 350 ml');
-    expect(names).not.toContain('Calda extra/Chocolate');
+  it('M16: categoria, produto, variação e grupo inativos não aparecem', () => {
+    const ids = rows.map((row) => row.id);
+    expect(ids).not.toContain('Fora');
+    expect(ids).not.toContain('Sumiu');
+    expect(ids).not.toContain('opt/Morango');
+    expect(ids).not.toContain('opt/Ghost');
+    const inactive = menu();
+    inactive.products[0]!.variants[1] = variant('2 L', 'Coca-Cola', false);
+    expect(availabilityRows(inactive).map((row) => row.id)).not.toContain('Coca-Cola/2 L');
   });
 
-  it('M17: seções na ordem, com as variações logo depois do produto', () => {
-    const rows = availabilityRows(demoStaffCatalog(), staffProductCatalog());
-
+  it('M17: seções na ordem da categoria, com as variações logo depois do produto', () => {
     expect([...new Set(rows.map((row) => row.section))]).toEqual([
-      'Sabores de pizza',
-      'Bordas e adicionais da pizza',
       'Refrigerantes',
       'Sobremesas',
-      'Adicionais de produto',
+      'Adicionais',
     ]);
-    const refri = rows.filter((row) => row.section === 'Refrigerantes');
-    expect(refri.map((row) => row.name)).toEqual([
-      'Coca-Cola',
-      'Lata 350 ml',
-      '2 L',
-      'Guaraná',
-      'Lata 350 ml',
-      '2 L',
+    expect(rows.filter((row) => row.section === 'Refrigerantes').map((row) => row.target)).toEqual([
+      'menu_product',
+      'menu_variant',
+      'menu_variant',
+      'menu_product',
+      'menu_variant',
+      'menu_variant',
     ]);
-    expect(rows.find((row) => row.target === 'pizza_option')?.parent).toBe('Borda');
-    expect(rows.find((row) => row.target === 'product_option')?.parent).toBe('Calda extra');
+  });
+
+  it('a variação única fica escondida: o produto já basta', () => {
+    expect(rows.filter((row) => row.section === 'Sobremesas').map((row) => row.name)).toEqual([
+      'Pudim',
+    ]);
+  });
+
+  it('a opção de combo fica fora; o adicional mostra o grupo', () => {
+    const extras = rows.filter((row) => row.section === 'Adicionais');
+    expect(extras).toHaveLength(1);
+    expect(extras[0]).toMatchObject({
+      target: 'menu_option',
+      name: 'Chocolate',
+      parent: 'Calda extra',
+    });
   });
 });
 
@@ -105,28 +167,27 @@ describe('useAvailability', () => {
   async function loadedAs(role: Parameters<typeof meAs>[0]) {
     api.me.mockResolvedValue(meAs(role));
     await useSessionStore().load();
-    api.getStaffPizzaCatalog.mockResolvedValue(staffCatalog());
-    api.getStaffProductCatalog.mockResolvedValue(staffProductCatalog());
+    api.getStaffMenu.mockResolvedValue(menu());
     api.getCatalogSettings.mockResolvedValue(settings);
     const state = useAvailability();
     await state.load();
-    api.getStaffPizzaCatalog.mockClear();
+    api.getStaffMenu.mockClear();
     return state;
   }
 
   it('M18: toggle chama o setAvailability invertido e recarrega', async () => {
     const state = await loadedAs('attendant');
     api.setAvailability.mockResolvedValue({});
-    const row = state.rows.value.find((entry) => entry.id === 'flavor-calabresa')!;
+    const row = state.rows.value.find((entry) => entry.id === 'Pudim')!;
 
     await expect(state.toggle(row)).resolves.toBe(true);
 
     expect(api.setAvailability).toHaveBeenCalledWith({
-      target: 'pizza_flavor',
-      id: 'flavor-calabresa',
+      target: 'menu_product',
+      id: 'Pudim',
       soldOut: true,
     });
-    expect(api.getStaffPizzaCatalog).toHaveBeenCalledTimes(1);
+    expect(api.getStaffMenu).toHaveBeenCalledTimes(1);
   });
 
   it('M19: a cozinha liga o esgotado, mas não muda o modo', async () => {
@@ -143,7 +204,7 @@ describe('useAvailability', () => {
     await state.setMode('manual');
 
     expect(api.putCatalogSettings).toHaveBeenCalledWith({ version: 3, soldOutMode: 'manual' });
-    expect(api.getStaffPizzaCatalog).toHaveBeenCalledTimes(1);
+    expect(api.getStaffMenu).toHaveBeenCalledTimes(1);
   });
 
   it('409: recarrega e avisa', async () => {
@@ -159,6 +220,6 @@ describe('useAvailability', () => {
     await expect(state.setMode('manual')).resolves.toBe(false);
 
     expect(state.notice.value).toBe(CONFLICT_MESSAGE);
-    expect(api.getStaffPizzaCatalog).toHaveBeenCalledTimes(1);
+    expect(api.getStaffMenu).toHaveBeenCalledTimes(1);
   });
 });
