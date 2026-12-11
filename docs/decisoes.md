@@ -276,6 +276,14 @@ Pedido do usuário (11/12/2026): o produto terá foto, e a montagem deixa de mos
 |---|---|---|---|
 | 182 | O produto não tem cor, e a loja não desenha a pizza em fatias. A montagem lista as partes ("1/2 Calabresa") com a foto de cada uma; sem foto, a inicial no fundo de reserva. Sai a coluna `menu_products.color`, o campo Cor do admin e a paleta `--ff-flavor-fallback-*`. Substitui a 63 (11/12/2026) | Aceita | — |
 
+## Spec 009d — Moldura do admin
+
+Com a [spec 009d](specs/009d-admin-moldura.md) (11/12/2026), aprovada pelo usuário sobre a maquete.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 187 | O menu lateral do admin vira seções planas, sem sanfona: Operação (Início, Pedidos, Promoções), Cardápio e Loja, preso à borda, sem sombra, com ícones de traço. Entra um cabeçalho com onde estou, o estado da loja numa pílula (com Pausar) e o perfil, que abre "Trocar de empresa" e "Sair". As telas perdem o `eyebrow`, e Cupons passa a se chamar Promoções. Muda a 160 (grupos e `eyebrow`) e a 181 ("Trocar de empresa" sai do rodapé do menu) (11/12/2026) | Aceita | — |
+
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |
