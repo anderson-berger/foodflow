@@ -58,7 +58,7 @@ function viewKey(): string {
 </script>
 
 <template>
-  <q-layout view="hHh lpR fFf">
+  <q-layout view="hHh LpR fFf">
     <!-- A faixa de suporte vale em toda largura. No celular, a barra branca traz o botão do
          menu; no desktop o menu é fixo. -->
     <q-header class="main-header">
