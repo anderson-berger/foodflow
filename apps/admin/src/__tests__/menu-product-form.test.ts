@@ -13,7 +13,6 @@ import {
   productChanges,
   productFormErrors,
   showsColor,
-  suggestDescription,
   toCreateProduct,
   toProductForm,
   variantPlan,
@@ -29,27 +28,6 @@ const filled = (categoryId: string, extra = {}) => ({
   ...toProductForm(menu, undefined, categoryId),
   name: 'Calabresa',
   ...extra,
-});
-
-describe('sugerir pelos ingredientes', () => {
-  it('monta a frase', () => {
-    expect(suggestDescription(['Mussarela', 'Calabresa', 'Cebola'])).toBe(
-      'Mussarela, calabresa e cebola.',
-    );
-    expect(suggestDescription(['Mussarela', 'Calabresa'])).toBe('Mussarela e calabresa.');
-    expect(suggestDescription(['Mussarela'])).toBe('Mussarela.');
-    expect(suggestDescription([])).toBe('');
-  });
-
-  it('só põe minúscula na inicial comum; sigla fica como está', () => {
-    expect(suggestDescription(['Molho', 'BBQ', 'Mussarela de búfala'])).toBe(
-      'Molho, BBQ e mussarela de búfala.',
-    );
-  });
-
-  it('nunca passa de 300 letras', () => {
-    expect(suggestDescription(Array.from({ length: 30 }, () => 'x'.repeat(40))).length).toBe(300);
-  });
 });
 
 describe('ingrediente repetido', () => {

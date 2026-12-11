@@ -40,7 +40,6 @@ import {
   productFormErrors,
   sameIds,
   showsColor,
-  suggestDescription,
   toCreateProduct,
   toProductForm,
   variantPlan,
@@ -179,16 +178,6 @@ async function addIngredient(text: string, accept: () => void) {
     createdId = (await api.createMenuIngredient({ name })).id;
   });
   if (ok) addIngredientId(createdId);
-}
-
-const suggestOpen = ref(false);
-function suggest() {
-  if (form.description.trim() === '') return applySuggestion();
-  suggestOpen.value = true;
-}
-function applySuggestion() {
-  form.description = suggestDescription(form.ingredientIds.map(ingredientName));
-  suggestOpen.value = false;
 }
 
 // Foto
@@ -418,16 +407,6 @@ function discard() {
                 :error="errors.description !== undefined"
                 hide-bottom-space
               />
-              <div v-if="canManage">
-                <FfButton
-                  variant="text"
-                  compact
-                  icon="auto_awesome"
-                  label="Sugerir pelos ingredientes"
-                  :disable="form.ingredientIds.length === 0"
-                  @click="suggest"
-                />
-              </div>
             </template>
           </FfField>
           <FfSwitchRow
@@ -721,19 +700,6 @@ function discard() {
 
     <NewCategoryDialog v-model="newCategoryOpen" :state="state" @created="onCategoryCreated" />
     <LeaveDialog v-model="leaveOpen" @answer="answer" />
-
-    <q-dialog v-model="suggestOpen">
-      <q-card class="pf__dialog">
-        <q-card-section>
-          <h2 class="pf__dialog-title">Trocar a descrição?</h2>
-          <p class="pf__muted">A descrição atual será substituída pelos ingredientes.</p>
-        </q-card-section>
-        <q-card-actions align="right">
-          <FfButton v-close-popup variant="secondary" label="Manter a atual" />
-          <FfButton label="Trocar" @click="applySuggestion" />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
   </PageShell>
 </template>
 
@@ -854,16 +820,5 @@ function discard() {
   flex: 1;
   min-width: 0;
   font-size: 14px;
-}
-
-.pf__dialog {
-  width: min(440px, 92vw);
-  border-radius: var(--ff-radius-card);
-}
-
-.pf__dialog-title {
-  margin: 0 0 8px;
-  font-size: 20px;
-  font-weight: 700;
 }
 </style>

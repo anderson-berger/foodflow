@@ -198,21 +198,6 @@ export function findIngredient(
   return ingredients.find((ingredient) => normalizeSearch(ingredient.name) === wanted) ?? null;
 }
 
-const lowerFirst = (text: string): string =>
-  /^\p{Lu}\p{Ll}/u.test(text) ? text.charAt(0).toLocaleLowerCase('pt-BR') + text.slice(1) : text;
-
-/** "Mussarela, calabresa e cebola.": os nomes em frase, no máximo 300 letras. */
-export function suggestDescription(names: readonly string[]): string {
-  const parts = names
-    .map((name) => name.trim())
-    .filter((name) => name !== '')
-    .map((name, index) => (index === 0 ? name : lowerFirst(name)));
-  if (parts.length === 0) return '';
-  const last = parts[parts.length - 1]!;
-  const sentence = parts.length === 1 ? last : `${parts.slice(0, -1).join(', ')} e ${last}`;
-  return `${sentence}.`.slice(0, 300);
-}
-
 // Adicionais
 
 /** Os grupos que o produto aceita (C4), pela grade da categoria dele. */
