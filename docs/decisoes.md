@@ -243,7 +243,7 @@ Aprovadas com a [spec 010](specs/010-admin-plataforma.md) (09/12/2026).
 | 162 | Tudo é produto: pizza, hambúrguer, bebida e combo usam um catálogo só, e "sabor" deixa de ser uma entidade. Substitui a 85 e muda as specs 001 e 004 onde conflitam. Estudo em [`specs/013/estudo.md`](specs/013/estudo.md) (10/12/2026) | Aceita | — |
 | 163 | O combo é um produto cujas escolhas oferecem outros produtos (10/12/2026) | Aceita | — |
 | 164 | Ingredientes são um cadastro do tenant, só selecionados no produto. Esgotar por ingrediente e "sem cebola" ficam fora da 013 (10/12/2026) | Aceita | — |
-| 165 | Categorias cadastradas pelo dono; a pizzaria começa com "Salgadas" e "Doces" pré-cadastradas, que ela pode apagar (10/12/2026) | Aceita | — |
+| 165 | Categorias cadastradas pelo dono; a pizzaria começa com "Salgadas" e "Doces" pré-cadastradas, que ela pode apagar (10/12/2026). Revista pela 178: desativar, não apagar | Aceita | — |
 | 166 | Todo produto tem preço próprio ou entra numa faixa; a faixa é opcional (10/12/2026) | Aceita | — |
 | 167 | Produtos aparecem com os destaques primeiro e depois em ordem alfabética, sem ordem manual (10/12/2026) | Aceita | — |
 | 168 | Sem venda por peso: a porção de peso fixo ("batata 300 g") é uma variação com rótulo e preço (10/12/2026) | Aceita | — |
@@ -256,6 +256,7 @@ Aprovadas com a [spec 010](specs/010-admin-plataforma.md) (09/12/2026).
 | 175 | O cardápio público entrega o preço efetivo por tamanho; a faixa existe só no admin (10/12/2026) | Aceita | — |
 | 176 | Item do pedido com `kind = 'item'`; `pizza` e `product` antigos seguem legíveis pelo retrato; carrinho `ff.cart.v3`, o v1 e o v2 são descartados. Muda a 91. Corrigida em 11/12/2026: dizia `v2`, que já era a chave da 102 (10/12/2026) | Aceita | — |
 | 177 | A 013 vem antes do deploy de stage, sem dado real para migrar (10/12/2026) | Aceita | — |
+| 178 | No cardápio novo, categoria, grade, tamanho, faixa, grupo, opção, produto e variação só se desativam; apagar fica só para o ingrediente. As categorias Salgadas e Doces do modelo de pizzaria se desativam quando não servem. Muda a 165 ("pode apagar") (11/12/2026) | Aceita | — |
 
 ## Ordem de trabalho
 
