@@ -1,0 +1,248 @@
+<script setup lang="ts">
+// Molde: modules/pizza-catalog/tabs/TiersTab.vue (preços por tamanho), agora em cartão por grade
+// e com diálogo, porque a faixa tem um preço por tamanho da grade, inativos inclusive.
+import type { MenuGrid, MenuTier } from '@foodflow/contracts';
+import { computed, reactive, ref, shallowRef } from 'vue';
+import { RouterLink } from 'vue-router';
+import { api } from '../../../boot/api';
+import EmptyState from '../../../components/EmptyState.vue';
+import FfButton from '../../../components/ui/FfButton.vue';
+import FfCard from '../../../components/ui/FfCard.vue';
+import FfField from '../../../components/ui/FfField.vue';
+import FfNotice from '../../../components/ui/FfNotice.vue';
+import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
+import { formatReais } from '../money';
+import { moveDown, moveUp } from '../reorder';
+import { tierChanges, tierFormErrors, tierPrices, toTierForm } from '../tier-form';
+import type { MenuConfigState } from '../useMenuConfig';
+
+const props = defineProps<{ state: MenuConfigState }>();
+const { menu, saving, error, notice, canManage, save } = props.state;
+
+const grids = computed(() => menu.value?.grids ?? []);
+const tiersOf = (grid: MenuGrid) => (menu.value?.tiers ?? []).filter((t) => t.gridId === grid.id);
+
+function columnsOf(grid: MenuGrid): FfTableColumn[] {
+  return [
+    { key: 'name', label: 'Faixa' },
+    ...grid.sizes.map((size) => ({ key: size.id, label: size.name, num: true })),
+    ...(canManage.value ? [{ key: 'actions', label: 'Ações', srOnly: true }] : []),
+  ];
+}
+
+const priceText = (tier: MenuTier, sizeId: string) => {
+  const price = tier.prices.find((stored) => stored.sizeId === sizeId);
+  return price ? formatReais(price.priceCents) : '—';
+};
+
+const open = ref(false);
+/** A faixa em edição; null: criando em `dialogGrid`. */
+const editing = shallowRef<MenuTier | null>(null);
+const dialogGrid = shallowRef<MenuGrid | null>(null);
+const form = reactive(toTierForm([]));
+const submitted = ref(false);
+const sizes = computed(() => dialogGrid.value?.sizes ?? []);
+const errors = computed(() => (submitted.value ? tierFormErrors(form, sizes.value) : {}));
+
+function fill(grid: MenuGrid, tier?: MenuTier) {
+  dialogGrid.value = grid;
+  editing.value = tier ?? null;
+  submitted.value = false;
+  const next = toTierForm(grid.sizes, tier);
+  form.name = next.name;
+  form.cells = next.cells;
+}
+
+function openDialog(grid: MenuGrid, tier?: MenuTier) {
+  // Um aviso de uma ação anterior não é deste diálogo.
+  error.value = null;
+  notice.value = null;
+  fill(grid, tier);
+  open.value = true;
+}
+
+const ids = (grid: MenuGrid) => tiersOf(grid).map((tier) => tier.id);
+const move = (grid: MenuGrid, list: string[]) => save(() => api.reorderMenuTiers(grid.id, list));
+
+async function submit() {
+  submitted.value = true;
+  const grid = dialogGrid.value;
+  if (!grid || Object.keys(tierFormErrors(form, grid.sizes)).length > 0) return;
+  const original = editing.value;
+  if (!original) {
+    const input = { gridId: grid.id, name: form.name.trim(), prices: tierPrices(form, grid.sizes) };
+    if (await save(() => api.createMenuTier(input))) open.value = false;
+    return;
+  }
+  const changes = tierChanges(original, form, grid.sizes);
+  if (!changes || (await save(() => api.updateMenuTier(original.id, changes)))) {
+    open.value = false;
+    return;
+  }
+  // Depois de um conflito, o formulário passa a mostrar o que está gravado.
+  const current = menu.value?.tiers.find((tier) => tier.id === original.id);
+  const freshGrid = menu.value?.grids.find((g) => g.id === grid.id);
+  if (current && freshGrid && current.version !== original.version) fill(freshGrid, current);
+}
+</script>
+
+<template>
+  <EmptyState
+    v-if="grids.length === 0"
+    icon="payments"
+    title="Crie uma grade de tamanhos antes"
+    text="As faixas dão um preço por tamanho da grade."
+  >
+    <RouterLink :to="{ query: { aba: 'tamanhos' } }">Ir para Tamanhos</RouterLink>
+  </EmptyState>
+  <template v-else>
+    <p class="tiers__intro">
+      A faixa é opcional: um produto pode entrar numa faixa ou ter preço próprio, tamanho a tamanho.
+    </p>
+    <FfCard
+      v-for="grid in grids"
+      :key="grid.id"
+      flush
+      :title="grid.name"
+      description="A ordem aqui é a ordem das faixas no produto."
+    >
+      <template v-if="canManage && grid.sizes.length > 0" #actions>
+        <FfButton icon="add" collapse label="Nova faixa" @click="openDialog(grid)" />
+      </template>
+      <p v-if="grid.sizes.length === 0" class="tiers__empty">
+        Crie os tamanhos antes das faixas.
+        <RouterLink :to="{ query: { aba: 'tamanhos' } }">Ir para Tamanhos</RouterLink>
+      </p>
+      <p v-else-if="tiersOf(grid).length === 0" class="tiers__empty">
+        Nenhuma faixa nesta grade ainda.
+      </p>
+      <FfTable
+        v-else
+        class="cfg-table"
+        :columns="columnsOf(grid)"
+        :label="`Faixas de ${grid.name}`"
+      >
+        <tr
+          v-for="(tier, index) in tiersOf(grid)"
+          :key="tier.id"
+          :class="{ 'ff-table__click': canManage }"
+          @click="canManage ? openDialog(grid, tier) : undefined"
+        >
+          <td data-label="Faixa">{{ tier.name }}</td>
+          <td
+            v-for="size in grid.sizes"
+            :key="size.id"
+            :data-label="size.active ? size.name : `${size.name} (inativo)`"
+            class="ff-table__num"
+            :class="{ tiers__off: !size.active }"
+          >
+            {{ priceText(tier, size.id) }}
+          </td>
+          <td v-if="canManage" class="ff-table__actions" @click.stop @keydown.stop>
+            <FfButton
+              variant="text"
+              icon="edit"
+              icon-only
+              :aria-label="`Editar ${tier.name}`"
+              @click="openDialog(grid, tier)"
+            />
+            <FfButton
+              variant="text"
+              icon="arrow_upward"
+              icon-only
+              :aria-label="`Subir ${tier.name}`"
+              :disable="saving || index === 0"
+              @click="move(grid, moveUp(ids(grid), index))"
+            />
+            <FfButton
+              variant="text"
+              icon="arrow_downward"
+              icon-only
+              :aria-label="`Descer ${tier.name}`"
+              :disable="saving || index === tiersOf(grid).length - 1"
+              @click="move(grid, moveDown(ids(grid), index))"
+            />
+          </td>
+        </tr>
+      </FfTable>
+    </FfCard>
+  </template>
+
+  <q-dialog v-model="open">
+    <q-card class="dialog-card">
+      <q-card-section>
+        <h2 class="dialog-card__title">{{ editing ? 'Editar faixa' : 'Nova faixa' }}</h2>
+      </q-card-section>
+      <q-card-section class="dialog-card__body">
+        <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
+        <FfNotice v-if="error" tone="error">{{ error }}</FfNotice>
+        <form id="tier-form" class="dialog-card__body" @submit.prevent="submit">
+          <FfField v-model="form.name" label="Nome" :error="errors.name" />
+          <FfField
+            v-for="size in sizes"
+            :key="size.id"
+            :model-value="form.cells[size.id] ?? ''"
+            @update:model-value="(text) => (form.cells[size.id] = String(text ?? ''))"
+            :label="size.active ? size.name : `${size.name} (inativo)`"
+            prefix="R$"
+            inputmode="decimal"
+            :help="size.active ? '' : 'Pode ficar vazio enquanto o tamanho está inativo'"
+            :error="errors[size.id]"
+          />
+        </form>
+      </q-card-section>
+      <q-card-actions align="right" class="dialog-card__actions">
+        <FfButton v-close-popup variant="secondary" label="Cancelar" />
+        <FfButton type="submit" form="tier-form" label="Salvar" :loading="saving" />
+      </q-card-actions>
+    </q-card>
+  </q-dialog>
+</template>
+
+<style scoped>
+.tiers__intro {
+  margin: 0 0 16px;
+  color: var(--ff-text-3);
+}
+
+.tiers__empty {
+  padding: 0 28px;
+  margin: 0;
+  color: var(--ff-text-3);
+}
+
+.tiers__off {
+  color: var(--ff-text-3);
+  opacity: 0.6;
+}
+
+@media (max-width: 599px) {
+  .cfg-table :deep(td:first-child) {
+    padding-right: 150px;
+  }
+}
+
+.dialog-card {
+  width: min(440px, 92vw);
+  max-height: 92vh;
+  overflow: auto;
+  border-radius: var(--ff-radius-card);
+}
+
+.dialog-card__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.dialog-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dialog-card__actions {
+  gap: 8px;
+  padding: 8px 16px 20px;
+}
+</style>

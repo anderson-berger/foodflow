@@ -13,7 +13,7 @@ describe('menu', () => {
     expect(labels('owner')).toEqual(['Início', 'Pedidos', 'Cardápio', 'Promoções', 'Loja']);
   });
 
-  it('Cardápio é um grupo com Pizzas, Produtos e Disponibilidade hoje', () => {
+  it('Cardápio é um grupo com Pizzas, Produtos, Disponibilidade hoje e Configuração', () => {
     const cardapio = visibleMenu(canAs('owner')).find((group) => group.label === 'Cardápio');
 
     expect(cardapio?.prefix).toBe('/cardapio');
@@ -21,6 +21,7 @@ describe('menu', () => {
       ['Pizzas', '/cardapio/pizzas'],
       ['Produtos', '/cardapio/produtos'],
       ['Disponibilidade hoje', '/cardapio/disponibilidade'],
+      ['Configuração', '/cardapio/configuracao'],
     ]);
   });
 
