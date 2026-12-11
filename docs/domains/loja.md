@@ -23,7 +23,7 @@ Em `apps/loja/src/modules/`. Cada um tem `components/` e, quando há tela, `page
 
 | Módulo | O que tem |
 |---|---|
-| `store` | Cabeçalho, barra de condições, horários, aviso de fechada, abas de categoria, unidades e o esqueleto de carregamento. `apps/loja/src/modules/store/sectionSpy.ts` marca a aba da seção à vista (no fim da página, a última). `apps/loja/src/modules/store/applyTheme.ts` grava as variáveis do tema no `:root` |
+| `store` | Cabeçalho, barra de condições, horários, aviso de fechada, abas de categoria, unidades (com uma só, a seção vira "Nossa loja" e o cartão não repete o nome; spec 014) e o esqueleto de carregamento. `apps/loja/src/modules/store/sectionSpy.ts` marca a aba da seção à vista (no fim da página, a última). `apps/loja/src/modules/store/applyTheme.ts` grava as variáveis do tema no `:root` |
 | `products` | Destaques, seção por categoria, cartão e o diálogo do produto. `apps/loja/src/modules/menu/tone.ts` escolhe o tom da foto de reserva pela categoria |
 | `pizza-builder` | O montador: passos, tamanho, sabores e frações, borda e adicionais, resumo, rodapé, o desenho da pizza e a lista de sabores da loja |
 | `cart` | `CartDock` (barra e sheet no celular, coluna no desktop), `CartPanel` e `CartLine` |

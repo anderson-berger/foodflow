@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // "Nossas unidades" no fim da loja (spec 003, 7.1).
+import { computed } from 'vue';
 import UiStatus from '../../../ui/UiStatus.vue';
 
-defineProps<{
+const props = defineProps<{
   units: {
     id: string;
     name: string;
@@ -12,18 +13,21 @@ defineProps<{
   }[];
 }>();
 
+// Spec 014: com uma unidade só, ela leva o nome do restaurante, que já está no topo da loja.
+const single = computed(() => props.units.length === 1);
+
 /** 10 ou 11 dígitos: (11) 3333-4444 ou (11) 98765-4321. */
 const formatPhone = (phone: string) => phone.replace(/^(\d{2})(\d+)(\d{4})$/, '($1) $2-$3');
 </script>
 
 <template>
   <section class="units">
-    <h2 class="units__title">Nossas unidades</h2>
+    <h2 class="units__title">{{ single ? 'Nossa loja' : 'Nossas unidades' }}</h2>
     <p v-if="units.length === 0" class="units__empty">Nenhuma unidade disponível no momento.</p>
     <ul v-else class="units__list">
       <li v-for="unit in units" :key="unit.id" class="unit">
         <div class="unit__header">
-          <h2 class="unit__name">{{ unit.name }}</h2>
+          <h2 v-if="!single" class="unit__name">{{ unit.name }}</h2>
           <UiStatus :open="unit.isOpen">{{ unit.isOpen ? 'Aberta agora' : 'Fechada' }}</UiStatus>
         </div>
         <p v-if="unit.addressLine" class="unit__detail">{{ unit.addressLine }}</p>
