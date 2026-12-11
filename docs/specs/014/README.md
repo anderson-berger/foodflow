@@ -1,10 +1,10 @@
 # 014 — Uma loja por tenant · tarefas
 
-Spec: [`014-uma-loja-por-tenant.md`](../014-uma-loja-por-tenant.md). O arquivo de cada tarefa é escrito depois da aprovação da spec; o da tarefa 2 vai no PR da 1 (decisão 98).
+Spec: [`014-uma-loja-por-tenant.md`](../014-uma-loja-por-tenant.md). Spec aprovada no PR #184. O arquivo da tarefa 2 vai no PR da 1 (decisão 98).
 
 | Ordem | Tarefa | Módulo | Depende de | Modelo | Revisão Opus |
 |---|---|---|---|---|---|
-| 1 | `plataforma/unidade-no-cadastro` | plataforma, unidades, db | — | Sonnet | ✔ |
+| 1 | [`plataforma/unidade-no-cadastro`](plataforma-unidade-no-cadastro.md) | plataforma, unidades, db | — | Sonnet | ✔ |
 | 2 | `admin/uma-loja` | admin, contratos, e2e | 1, `cardapio/remover-antigos-telas` | Sonnet | |
 
 ## 1 · `plataforma/unidade-no-cadastro`
