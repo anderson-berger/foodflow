@@ -26,7 +26,7 @@ SaaS multi-tenant de delivery para restaurantes; a v1 substitui o MenuDino numa 
 ## Regras que não se negociam
 
 - **Não começar tarefa, não fazer push, não abrir PR e não fazer merge sem autorização explícita.** Push, PR e merge são do usuário.
-- Uma tarefa por sessão, numa branch criada da `main` atualizada.
+- Uma tarefa por sessão. Uma branch e um PR por funcionalidade entregue, com spec, código e docs juntos (decisão 186), criada da `main` atualizada.
 - Não ampliar o escopo em silêncio. Se algo invalida a tarefa, pare e relate.
 - Não declarar pronto só porque os testes passaram: confira cada critério de aceite.
 - Decisão de arquitetura aprovada é respeitada; mudar exige decisão nova no `decisoes.md`.

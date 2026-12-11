@@ -1,10 +1,10 @@
 # 015 — Cadastro de produto · tarefas
 
-Spec: [`015-cadastro-produto.md`](../015-cadastro-produto.md).
+Spec: [`015-cadastro-produto.md`](../015-cadastro-produto.md). Branch única: `feat/015-cadastro-produto`, com um PR só no fim (decisão 186).
 
 | Ordem | Tarefa | Módulo | Depende de | Modelo | Revisão Opus |
 |---|---|---|---|---|---|
-| 1 | [`admin/produto-essencial`](admin-produto-essencial.md) | admin | `fix/produto-sem-cor` | Sonnet | ✔ |
+| 1 | [`admin/produto-essencial`](admin-produto-essencial.md) | admin | — | Sonnet | ✔ |
 | 2 | `admin/produto-foto-ao-criar` | admin | 1 | Sonnet | ✔ |
 | 3 | `admin/produto-previa` | admin | 1 | Sonnet | |
 

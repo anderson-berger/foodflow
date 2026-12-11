@@ -1,8 +1,8 @@
 # `admin/produto-essencial`: o formulário de produto com o essencial primeiro
 
 > Spec [015](../015-cadastro-produto.md): seções "Layout" (só a coluna da esquerda), "Essencial", "Seções recolhidas" e "Salvar", e a decisão 183. Critérios: 1 a 6, 9 a 11.
-> Depende de: `fix/produto-sem-cor` (decisão 182; tira o campo Cor desta tela) · Modelo: Sonnet · Revisão Opus: sim
-> Branch: `feat/admin-produto-essencial` · Commit: `feat(admin): cadastro de produto com o essencial primeiro (admin/produto-essencial)`
+> Depende de: `fix/produto-sem-cor` (decisão 182, já na `main`) · Modelo: Sonnet · Revisão Opus: sim
+> Branch: `feat/015-cadastro-produto` (decisão 186) · Commit: `feat(admin): cadastro de produto com o essencial primeiro (admin/produto-essencial)`
 
 ## Objetivo
 
@@ -156,7 +156,7 @@ Com o dev do usuário no ar, siga a memória de capturas: admin do worktree em 9
   - produto novo em Pizzas salgadas;
   - produto novo em Refrigerantes;
   - edição da Calabresa, com as seções fechadas e com "Adicionais" aberta.
-- Confira o critério 1 (o essencial e a barra aparecem sem rolar) e meça a altura da edição da Calabresa a 1440. O alvo final é de 1100 px, na tarefa 3. Aqui, registre o número no PR.
+- Confira o critério 1 (o essencial e a barra aparecem sem rolar) e meça a altura da edição da Calabresa a 1440. O alvo final é de 1100 px, na tarefa 3. Aqui, registre o número no relato da tarefa.
 
 ## Verificação
 
@@ -168,6 +168,6 @@ O `npm run e2e` roda antes do push, com o dev parado. Nenhum e2e abre esta tela 
 
 ## Entrega
 
-- Um commit na `feat/admin-produto-essencial`, criada da `main` depois do merge da `fix/produto-sem-cor`.
-- ROADMAP: a 015 com a tarefa 1 em revisão.
-- O arquivo da tarefa 2 (`015/admin-produto-foto-ao-criar.md`) vai neste PR (decisão 98).
+- Um commit ou mais na `feat/015-cadastro-produto`, sem push: o PR é um só, com a 015 completa (decisão 186).
+- ROADMAP: a 015 com a tarefa 1 concluída na branch.
+- O arquivo da tarefa 2 (`015/admin-produto-foto-ao-criar.md`) entra na mesma branch.

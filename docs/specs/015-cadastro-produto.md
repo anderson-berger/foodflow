@@ -143,11 +143,11 @@ Cada seção é uma linha clicável com o título, o resumo à direita e a seta.
 
 | Ordem | Tarefa | Módulo | Depende de |
 |---|---|---|---|
-| 1 | [`admin/produto-essencial`](015/admin-produto-essencial.md) | admin | `fix/produto-sem-cor` (decisão 182) |
+| 1 | [`admin/produto-essencial`](015/admin-produto-essencial.md) | admin | — |
 | 2 | `admin/produto-foto-ao-criar` | admin | 1 |
 | 3 | `admin/produto-previa` | admin | 1 |
 
-As tarefas 2 e 3 não dependem uma da outra. O arquivo de cada uma vai no PR da anterior (decisão 98).
+As tarefas 2 e 3 não dependem uma da outra. Tudo vai na branch `feat/015-cadastro-produto`, com um PR só no fim (decisão 186).
 
 ## Critérios de aceite
 
