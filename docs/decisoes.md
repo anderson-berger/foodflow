@@ -260,13 +260,13 @@ Aprovadas com a [spec 010](specs/010-admin-plataforma.md) (09/12/2026).
 
 ## Spec 014 — Uma loja por tenant
 
-Com a [spec 014](specs/014-uma-loja-por-tenant.md) (11/12/2026). A 179 foi decidida pelo usuário; a 180 e a 181 entram com a aprovação da spec.
+Com a [spec 014](specs/014-uma-loja-por-tenant.md) (11/12/2026). A 179 foi decidida pelo usuário; a 180 e a 181 foram aprovadas com a spec (PR #184).
 
 | # | Decisão | Status | ADR |
 |---|---|---|---|
 | 179 | Na v1, um tenant é uma loja: uma marca, um cardápio, uma aparência, uma URL e uma unidade. Outro negócio do mesmo dono (outra marca, outro CNPJ ou filial) é outro tenant, com outra URL; a mesma conta entra nos dois e troca pela tela de empresa. O banco continua multiunidade (decisão 1): `units`, o `unit_id` do pedido e o `membership_units` ficam, para a filial voltar sem refazer o banco. O seletor de unidade do checkout (110) fica no código e não aparece com uma unidade. Motivo: pizzaria, hamburgueria e sorveteria do mesmo dono têm cardápios e CNPJs diferentes, e várias unidades num tenant misturavam empresa e loja no admin (11/12/2026) | Aceita | — |
-| 180 | A unidade nasce com o tenant, na mesma transação do `createTenant`, com o nome do restaurante e sem `unit_settings`. Vale para a plataforma, o `tenant:create` e o `dev:seed`. Tenant sem unidade ganha uma por migration. Muda a 151 no que nasce com o tenant (11/12/2026) | Proposta | — |
-| 181 | O admin perde a lista de Unidades e o criar unidade: `units.create` sai do dono e do `support` e fica sem papel; as rotas de Unidades levam a Loja › Dados. "Trocar de empresa" entra no rodapé do menu para quem tem mais de um vínculo. Muda o menu da 144 (11/12/2026) | Proposta | — |
+| 180 | A unidade nasce com o tenant, na mesma transação do `createTenant`, com o nome do restaurante e sem `unit_settings`. Vale para a plataforma, o `tenant:create` e o `dev:seed`. Tenant sem unidade ganha uma por migration. Muda a 151 no que nasce com o tenant (11/12/2026) | Aceita | — |
+| 181 | O admin perde a lista de Unidades e o criar unidade: `units.create` sai do dono e do `support` e fica sem papel; as rotas de Unidades levam a Loja › Dados. "Trocar de empresa" entra no rodapé do menu para quem tem mais de um vínculo. Muda o menu da 144 (11/12/2026) | Aceita | — |
 
 ## Ordem de trabalho
 
