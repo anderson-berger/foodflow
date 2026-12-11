@@ -2,4 +2,4 @@
 export { fractionLabel, partShares, summary, type PartShare } from './labels.js';
 export { divHalfUp } from './math.js';
 export { compareProducts } from './order.js';
-export { quoteItem, type MenuQuoteResult } from './quote.js';
+export { groupsOfItem, quoteItem, type MenuQuoteResult } from './quote.js';

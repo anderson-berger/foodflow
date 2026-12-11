@@ -253,11 +253,13 @@ export function useCheckout() {
     const next: Record<string, string> = {};
     for (const item of [...cart.items]) {
       try {
-        const quote =
-          item.kind === 'pizza'
-            ? await api.quotePizza(host(), item.input)
-            : await api.quoteProduct(host(), item.input);
-        cart.updateQuote(item.id, quote);
+        if (item.kind === 'pizza') {
+          cart.updateQuote(item.id, await api.quotePizza(host(), item.input));
+        } else if (item.kind === 'product') {
+          cart.updateQuote(item.id, await api.quoteProduct(host(), item.input));
+        } else {
+          cart.updateQuote(item.id, await api.quoteMenuItem(host(), item.input));
+        }
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 422) throw error;
         next[item.id] = messageOf(error.code);

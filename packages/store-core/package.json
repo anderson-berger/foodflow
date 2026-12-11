@@ -9,6 +9,7 @@
   "dependencies": {
     "@foodflow/api-client": "*",
     "@foodflow/contracts": "*",
+    "@foodflow/menu-pricing": "*",
     "@foodflow/pizza-pricing": "*",
     "@foodflow/product-pricing": "*",
     "pinia": "^4.1.0",

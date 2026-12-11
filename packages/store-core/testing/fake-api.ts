@@ -23,6 +23,10 @@ export function fakeApi(fakeRoutes: FakeRoutes) {
     if (url.endsWith('/products/catalog')) {
       return Promise.resolve(json({ categories: [], optionGroups: [] }));
     }
+    // O cardápio novo (spec 013) também é buscado, e a loja segue sem ele: o mesmo vale aqui.
+    if (url.endsWith('/menu')) {
+      return Promise.resolve(json({ grids: [], categories: [], optionGroups: [] }));
+    }
     unknown.push(url);
     return Promise.reject(new Error(`fakeApi: sem rota para ${url}`));
   });

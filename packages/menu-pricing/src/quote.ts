@@ -37,7 +37,10 @@ function findProduct(menu: PublicMenu, productId: string) {
 }
 
 /** Os grupos de uma lista de produtos: categoria e depois produto, sem repetir (4.5). */
-function groupsOf(menu: PublicMenu, owners: readonly { category: Category; product: Product }[]) {
+export function groupsOfItem(
+  menu: PublicMenu,
+  owners: readonly { category: Category; product: Product }[],
+) {
   const ids = new Set<string>();
   for (const { category, product } of owners) {
     for (const id of [...category.optionGroupIds, ...product.optionGroupIds]) ids.add(id);
@@ -116,7 +119,7 @@ function quoteSized(menu: PublicMenu, input: SizedItemInput): MenuQuoteResult {
   }
 
   // 8. Toda opção está num grupo do item (4.5).
-  const groups = groupsOf(menu, chosen);
+  const groups = groupsOfItem(menu, chosen);
   const byId = itemsById(groups);
   const selected: (Selected & { parts: number[] | undefined })[] = [];
   for (const { itemId, parts } of input.options) {
@@ -229,7 +232,7 @@ function quoteVariant(menu: PublicMenu, input: VariantItemInput): MenuQuoteResul
   if (variant.soldOut) return fail('variant_sold_out', { variantId: variant.id });
 
   // 5. Toda opção está num grupo do item (4.5).
-  const groups = groupsOf(menu, [found]);
+  const groups = groupsOfItem(menu, [found]);
   const byId = itemsById(groups);
   const selected: Selected[] = [];
   for (const { itemId } of input.options) {

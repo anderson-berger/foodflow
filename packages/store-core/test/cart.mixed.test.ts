@@ -13,7 +13,7 @@ import {
   SIZE,
 } from '../testing/index.js';
 
-const KEY = 'ff.cart.v2';
+const KEY = 'ff.cart.v3';
 
 function pizzaInput() {
   return {

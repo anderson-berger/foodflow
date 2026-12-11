@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCartStore } from '../src/index.js';
 import { DEMO_CATALOG, FLAVOR, ITEM, SIZE } from '../testing/index.js';
 
-const KEY = 'ff.cart.v2';
+const KEY = 'ff.cart.v3';
 const LEGACY_KEY = 'ff.cart.v1';
 const HOUR = 60 * 60 * 1000;
 

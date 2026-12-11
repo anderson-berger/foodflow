@@ -2,3 +2,4 @@
 export * from './catalog-fixture.js';
 export * from './fake-api.js';
 export * from './product-fixture.js';
+export * from './menu-fixture.js';

@@ -30,7 +30,7 @@ Com migration, rode também `npm run lint:sql`. Nas tarefas que pedem, rode `npm
 | 7b | [`admin/cardapio-adicionais`](admin-cardapio-adicionais.md) | admin | A aba Adicionais: grupos, opções com preço por tamanho, combo, e os adicionais de cada categoria | 7a | Sonnet | ✔ | C4 (admin), C11 |
 | 8 | `admin/cardapio-produtos` | admin | Lista por categoria, formulário do produto, cardápio vazio com o modelo e o menu lateral novo | 7a | Sonnet | ✔ | C6 (admin), C7, C8, C11 |
 | 9a | [`loja/cardapio-store-core`](loja-cardapio-store-core.md) | loja | `store-core`: cardápio novo, montadores de tamanho e de variação, adicionar ao carrinho, carrinho `ff.cart.v3` e checkout com `kind: 'item'`; as telas não mudam | 6 | Sonnet | ✔ | C5, C6 e C9 (`store-core`) |
-| 9b | `loja/cardapio-telas` | loja | As telas da loja no cardápio novo: cardápio, página do produto, montador e combo; e2e reescritos | 9a | Sonnet | ✔ | C5, C6 (loja), C9, C11, C12 |
+| 9b | [`loja/cardapio-telas`](loja-cardapio-telas.md) | loja | As telas da loja no cardápio novo: cardápio, página do produto, montador e combo; e2e reescritos | 9a | Sonnet | ✔ | C5, C6 (loja), C9, C11, C12 |
 | 10 | `cardapio/disponibilidade` | cardápio, admin | Alvos novos do esgotado e a Disponibilidade hoje lendo o cardápio novo | 5, 9b | Sonnet | | Seção 7 |
 | 11 | `cardapio/remover-antigos` | todos | Apaga os motores antigos: tabelas, módulos, pacotes, telas e rotas. Unifica o tratamento do grupo sem opções e a ordem das opções no resumo | 8, 9b, 10 | Sonnet | ✔ | C10 |
 | 12 | `cardapio/aceite` | — | Roteiro de ponta a ponta, `docs/domains/cardapio.md` no lugar de `catalogo.md` e `produtos.md`, capturas | todas | Sonnet | ✔ | C1 a C12 |

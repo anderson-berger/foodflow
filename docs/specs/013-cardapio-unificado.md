@@ -50,7 +50,7 @@ Substitui os dois motores de hoje, o da pizza (spec 001) e o de produtos (spec 0
 | 173 | **Combo:** a opção aponta para uma variação de produto sem grade, com um acréscimo (0 = incluso). O combo fica numa categoria sem grade. Sem pizza dentro do combo e sem combo dentro de combo | Cobre "lanche + bebida" sem montador dentro de montador | Pizza no combo: o montador dentro de outra escolha, muito maior |
 | 174 | **Modelo de pizzaria:** um botão no cardápio vazio cria a grade, as categorias Salgadas e Doces, o grupo Borda e os ingredientes comuns. Nada fica preso: tudo é cadastro comum | Realiza a 165 sem guardar o tipo de negócio no tenant | Criar na criação do restaurante: toda hamburgueria nasceria com Salgadas e Doces |
 | 175 | O catálogo público entrega o **preço efetivo** de cada produto por tamanho. A faixa existe só no admin | A loja não precisa saber de faixa, e o cálculo fica igual para preço próprio e faixa | Mandar faixas e resolver na loja |
-| 176 | O item do pedido ganha o **`kind = 'item'`**. Os itens `pizza` e `product` gravados antes continuam legíveis pelo retrato e deixam de ser aceitos na troca da loja. O carrinho passa a `ff.cart.v2`, e o v1 salvo é descartado | Pedido antigo não muda (decisão 14), e não há cliente real com carrinho salvo. Muda a 91 | Apagar os pedidos antigos: dado gravado não se apaga |
+| 176 | O item do pedido ganha o **`kind = 'item'`**. Os itens `pizza` e `product` gravados antes continuam legíveis pelo retrato e deixam de ser aceitos na troca da loja. O carrinho passa a `ff.cart.v3` (a v2 já era da decisão 102), e o v1 e o v2 salvos são descartados | Pedido antigo não muda (decisão 14), e não há cliente real com carrinho salvo. Muda a 91 | Apagar os pedidos antigos: dado gravado não se apaga |
 | 177 | A 013 vem **antes do deploy de stage** (item 8 do Marco 2) | Sem dado real, a troca não migra nada | Depois do stage: migração de dados em toda tabela trocada |
 
 ## 4. Regras
@@ -223,7 +223,7 @@ Módulo `menu`, com as mesmas permissões de hoje:
 
 **Produto sem grade e combo:** abrem a página do produto. A opção de combo mostra o nome do produto e da variação ("Coca-Cola 350 ml") e o acréscimo, quando há.
 
-**Carrinho:** `ff.cart.v2` (decisão 176), com o `MenuItemInput` e o retrato da cotação.
+**Carrinho:** `ff.cart.v3` (decisão 176), com o `MenuItemInput` e o retrato da cotação.
 
 ## 10. Seed
 

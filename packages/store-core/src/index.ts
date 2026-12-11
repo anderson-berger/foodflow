@@ -10,6 +10,31 @@ export { couponOffer } from './checkout/coupon.js';
 export { formatCents } from './format.js';
 export { featuredItems, type FeaturedItem } from './menu/featured.js';
 export { fromPriceCents, maxFlavorsOf, tierBadge } from './pizza-builder/menu.js';
+// Cardápio novo (spec 013). Os nomes que a loja de hoje já usa ganham o prefixo "menu".
+export {
+  featuredProducts,
+  fromPriceCents as menuFromPriceCents,
+  groupsOfItem,
+  isDivisible,
+  isOrderable as isMenuProductOrderable,
+  productOf,
+  type MenuCategory,
+  type MenuGroup,
+  type MenuProduct,
+  type ProductRef,
+} from './menu-builder/menu.js';
+export {
+  useAddMenuItem,
+  type AddMenuItem,
+  type MenuItemBuilder,
+} from './menu-builder/useAddMenuItem.js';
+export {
+  useSizedBuilder,
+  type SizedBreakdown,
+  type SizedBuilder,
+  type SizedGroupCost,
+} from './menu-builder/useSizedBuilder.js';
+export { useVariantBuilder, type VariantBuilder } from './menu-builder/useVariantBuilder.js';
 export { useAddToCart, type AddOutcome, type AddToCart } from './pizza-builder/useAddToCart.js';
 export {
   usePizzaBuilder,
