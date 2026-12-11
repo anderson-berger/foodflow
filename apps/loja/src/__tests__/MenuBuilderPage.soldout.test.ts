@@ -4,7 +4,6 @@ import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MenuBuilderPage from '../modules/menu-builder/pages/MenuBuilderPage.vue';
 import {
-  DEMO_CATALOG,
   DEMO_MENU,
   FORNO_ALTO_STORE,
   MENU_ID as ID,
@@ -18,7 +17,6 @@ let app: App | undefined;
 async function openBuilder(menu: PublicMenu, productId: string = ID.calabresa) {
   fakeApi({
     '/by-host/forno-alto.loja.localhost': () => json(FORNO_ALTO_STORE),
-    '/by-host/forno-alto.loja.localhost/pizza/catalog': () => json(DEMO_CATALOG),
     '/by-host/forno-alto.loja.localhost/menu': () => json(menu),
   });
   app = (await mountPage(MenuBuilderPage, { path: `/montar?produto=${productId}` })).app;

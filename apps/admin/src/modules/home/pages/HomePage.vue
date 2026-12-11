@@ -6,7 +6,7 @@ import PageShell from '../../../components/PageShell.vue';
 import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfListRow from '../../../components/ui/FfListRow.vue';
-import { formatCents } from '../../pizza-catalog/money';
+import { formatCents } from '../../menu/money';
 import { useSessionStore } from '../../../stores/session';
 import { useThemeStore } from '../../../stores/theme';
 import { currentStep, doneCount, setupComplete } from '../setup-steps';

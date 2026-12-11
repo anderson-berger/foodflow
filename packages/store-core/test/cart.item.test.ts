@@ -1,25 +1,10 @@
-// O item do cardápio novo no carrinho (spec 013, decisão 176): salvar, trocar, a chave v3 e
-// a convivência com a pizza e o produto de hoje.
+// O item do cardápio unificado no carrinho (spec 013, decisão 176): salvar, trocar e a chave v3.
 import type { MenuItemInput } from '@foodflow/contracts';
 import { quoteItem } from '@foodflow/menu-pricing';
-import { quotePizza } from '@foodflow/pizza-pricing';
-import { quoteProduct } from '@foodflow/product-pricing';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCartQuantity, useCartStore } from '../src/index.js';
-import {
-  DEMO_CATALOG,
-  DEMO_MENU,
-  DEMO_PRODUCT_CATALOG,
-  FLAVOR,
-  ITEM,
-  MENU_ID as ID,
-  PRODUCT_ID,
-  SIZE,
-  apiError,
-  fakeApi,
-  json,
-} from '../testing/index.js';
+import { DEMO_MENU, MENU_ID as ID, apiError, fakeApi, json } from '../testing/index.js';
 
 const KEY = 'ff.cart.v3';
 
@@ -48,29 +33,13 @@ function quoteOf(input: MenuItemInput) {
   return result.quote;
 }
 
-function pizza() {
-  const input = {
-    sizeId: SIZE.media,
-    fractions: [{ position: 0, flavorId: FLAVOR.calabresa }],
-    options: [{ itemId: ITEM.semBorda }],
-    quantity: 1,
-  };
-  const result = quotePizza(DEMO_CATALOG, input);
-  if (!result.ok) throw new Error(result.error);
-  return { input, quote: result.quote };
-}
-
-function product() {
-  const input = {
-    productId: PRODUCT_ID.coke,
-    variantId: PRODUCT_ID.coke2l,
-    options: [],
-    quantity: 1,
-  };
-  const result = quoteProduct(DEMO_PRODUCT_CATALOG, input);
-  if (!result.ok) throw new Error(result.error);
-  return { input, quote: result.quote };
-}
+/** Um item salvo no formato antigo (pizza ou produto): o carrinho de hoje não o conhece. */
+const legacyItem = (kind: 'pizza' | 'product') => ({
+  id: 'velho',
+  kind,
+  input: { quantity: 1 },
+  quote: { totalCents: 1000 },
+});
 
 /** "Recarregar a página": um Pinia novo lê de novo o que está salvo. */
 function reload() {
@@ -132,19 +101,17 @@ describe('item novo no carrinho', () => {
     expect(reload().items[0]).toMatchObject({ input: sizedInput(3) });
   });
 
-  it('um carrinho misto (pizza, produto e item novo) se mantém', () => {
-    const cart = useCartStore();
-    cart.add('Média', pizza().input, pizza().quote);
-    cart.addProduct(product().input, product().quote);
-    cart.addItem(sizedInput(), quoteOf(sizedInput()));
-
-    const again = reload();
-
-    expect(again.items).toEqual(cart.items);
-    expect(again.items.map((item) => item.kind)).toEqual(['pizza', 'product', 'item']);
-    expect(again.totalCents).toBe(
-      pizza().quote.totalCents + product().quote.totalCents + quoteOf(sizedInput()).totalCents,
+  it('um ff.cart.v3 com pizza ou produto antigo é descartado inteiro, como um carrinho inválido', () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        savedAt: Date.now(),
+        items: [legacyItem('pizza'), legacyItem('product')],
+      }),
     );
+
+    expect(reload().count).toBe(0);
+    expect(localStorage.getItem(KEY)).toBeNull();
   });
 
   it('um item novo malformado descarta o carrinho inteiro', () => {
@@ -162,7 +129,7 @@ describe('item novo no carrinho', () => {
       'ff.cart.v2',
       JSON.stringify({
         savedAt: Date.now(),
-        items: [{ id: 'a', kind: 'product', input: product().input, quote: product().quote }],
+        items: [legacyItem('product')],
       }),
     );
 

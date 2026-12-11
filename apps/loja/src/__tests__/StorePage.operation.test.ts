@@ -1,18 +1,8 @@
 // A loja com o funcionamento da unidade (spec 005, 13.4: L1 a L5).
-import { DEFAULT_THEME, type PublicStore } from '@foodflow/contracts';
-import { quotePizza } from '@foodflow/pizza-pricing';
+import { DEFAULT_THEME, type MenuItemInput, type PublicStore } from '@foodflow/contracts';
+import { quoteItem } from '@foodflow/menu-pricing';
 import { useCartStore } from '@foodflow/store-core';
-import {
-  DEMO_CATALOG,
-  DEMO_MENU,
-  MENU_ID,
-  FLAVOR,
-  FORNO_ALTO_STORE,
-  ITEM,
-  SIZE,
-  fakeApi,
-  json,
-} from '@foodflow/store-core/testing';
+import { DEMO_MENU, MENU_ID, FORNO_ALTO_STORE, fakeApi, json } from '@foodflow/store-core/testing';
 import { Screen } from 'quasar';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,7 +43,6 @@ let app: App | undefined;
 async function openStore(store: PublicStore) {
   const fetch = fakeApi({
     [STORE_PATH]: () => json(store),
-    '/pizza/catalog': () => json(DEMO_CATALOG),
     '/menu': () => json(DEMO_MENU),
   });
   const mounted = await mountPage(StorePage);
@@ -156,15 +145,16 @@ describe('L3. loja fechada', () => {
 
   it('fechada, uma pizza entra no carrinho', async () => {
     await openStore(storeWith({ status: status({}) }));
-    const input = {
-      sizeId: SIZE.media,
-      fractions: [{ position: 0, flavorId: FLAVOR.calabresa }],
-      options: [{ itemId: ITEM.semBorda }],
+    const input: MenuItemInput = {
+      kind: 'sized',
+      sizeId: MENU_ID.media,
+      parts: [{ position: 0, productId: MENU_ID.calabresa }],
+      options: [{ itemId: MENU_ID.semBorda }],
       quantity: 1,
     };
-    const result = quotePizza(DEMO_CATALOG, input);
+    const result = quoteItem(DEMO_MENU, input);
     if (!result.ok) throw new Error(result.error);
-    useCartStore().add('Média', input, result.quote);
+    useCartStore().addItem(input, result.quote);
     await settle();
 
     expect(text(get('footer button'))).toContain('Ver carrinho');

@@ -1,3 +1,4 @@
+// Veio de modules/pizza-builder/geometry.ts (cardápio antigo, removido na spec 013).
 const round = (value: number) => Math.round(value * 100) / 100;
 
 /**

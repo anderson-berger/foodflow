@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// Veio de modules/pizza-builder/components/BuilderSteps.vue (cardápio antigo, removido na spec 013).
 // Os dois passos do montador. Visual do UiSegmented, mas com papel de aba: é navegação
 // entre passos, não escolha de valor (spec 003, 7.1).
 import { shallowRef } from 'vue';

@@ -1,6 +1,6 @@
 // O cupom no useCheckout (008, loja/cupom-checkout: K7 a K16). Só o fetch é falso.
-import type { PublicCoupon, PublicStore } from '@foodflow/contracts';
-import { quotePizza } from '@foodflow/pizza-pricing';
+import type { MenuItemInput, PublicCoupon, PublicStore } from '@foodflow/contracts';
+import { quoteItem } from '@foodflow/menu-pricing';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
@@ -8,16 +8,7 @@ import { useCartStore, useCheckout, useStorefrontStore } from '../src/index.js';
 import { newTrackingToken } from '../src/checkout/attempt.js';
 import { loadCoupon } from '../src/cart/coupon-storage.js';
 import { formatCents } from '../src/format.js';
-import {
-  DEMO_CATALOG,
-  FLAVOR,
-  FORNO_ALTO_STORE,
-  ITEM,
-  SIZE,
-  apiError,
-  fakeApi,
-  json,
-} from '../testing/index.js';
+import { DEMO_MENU, FORNO_ALTO_STORE, MENU_ID, apiError, fakeApi, json } from '../testing/index.js';
 
 const store: PublicStore = structuredClone(FORNO_ALTO_STORE);
 store.units[0]!.pickup = { enabled: true, minutes: { min: 20, max: 30 } };
@@ -36,15 +27,16 @@ beforeEach(() => setActivePinia(createPinia()));
 afterEach(() => vi.unstubAllGlobals());
 
 function addPizza() {
-  const input = {
-    sizeId: SIZE.media,
-    fractions: [{ position: 0, flavorId: FLAVOR.calabresa }],
-    options: [{ itemId: ITEM.semBorda }],
+  const input: MenuItemInput = {
+    kind: 'sized',
+    sizeId: MENU_ID.media,
+    parts: [{ position: 0, productId: MENU_ID.calabresa }],
+    options: [{ itemId: MENU_ID.semBorda }],
     quantity: 1,
   };
-  const result = quotePizza(DEMO_CATALOG, input);
+  const result = quoteItem(DEMO_MENU, input);
   if (!result.ok) throw new Error(result.error);
-  useCartStore().add('Média', input, result.quote);
+  useCartStore().addItem(input, result.quote);
   return result.quote.totalCents;
 }
 
@@ -58,7 +50,6 @@ interface Routes {
 async function setup({ check = () => json(percent()), orders, phone, saved }: Routes = {}) {
   const fetch = fakeApi({
     '/by-host/forno-alto.loja.localhost': () => json(store),
-    '/pizza/catalog': () => json(DEMO_CATALOG),
     '/coupons/check': check,
     '/orders': orders ?? (() => json({ number: 7, trackingToken: TOKEN }, 201)),
   });

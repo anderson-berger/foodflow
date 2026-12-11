@@ -11,8 +11,8 @@ import {
 } from '@foodflow/store-core';
 import { computed } from 'vue';
 import UiProductCard from '../../../ui/UiProductCard.vue';
-import PizzaDrawing from '../../pizza-builder/components/PizzaDrawing.vue';
-import { toneOfCategory } from '../../products/tone';
+import PizzaDrawing from '../../menu-builder/components/PizzaDrawing.vue';
+import { toneOfCategory } from '../tone';
 
 const props = defineProps<{
   menu: PublicMenu;

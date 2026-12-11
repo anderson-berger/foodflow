@@ -1,7 +1,7 @@
 // Formulário de cupom: valores da tela ↔ contrato.
 import type { CouponChanges, NewCoupon } from '@foodflow/api-client';
 import type { CouponRule, StaffCoupon } from '@foodflow/contracts';
-import { formatReais, parseReais } from '../pizza-catalog/money';
+import { formatReais, parseReais } from '../menu/money';
 
 export interface CouponFormValues {
   code: string;

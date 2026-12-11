@@ -1,6 +1,6 @@
 // A linha do cupom no detalhe do pedido (spec 008, seção 10).
 import { describe, expect, it } from 'vitest';
-import { formatCents } from '../modules/pizza-catalog/money';
+import { formatCents } from '../modules/menu/money';
 import { couponLine } from '../modules/orders/order-totals';
 
 describe('couponLine', () => {

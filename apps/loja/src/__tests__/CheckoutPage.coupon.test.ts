@@ -1,8 +1,8 @@
 // O cupom na página /checkout (008, loja/cupom-checkout: L1 a L5). Só o fetch é falso.
-import { DEFAULT_THEME, type PublicStore } from '@foodflow/contracts';
-import { quotePizza } from '@foodflow/pizza-pricing';
+import { DEFAULT_THEME, type MenuItemInput, type PublicStore } from '@foodflow/contracts';
+import { quoteItem } from '@foodflow/menu-pricing';
 import { formatCents, useCartStore } from '@foodflow/store-core';
-import { DEMO_CATALOG, FLAVOR, FORNO_ALTO_STORE, ITEM, SIZE } from '@foodflow/store-core/testing';
+import { DEMO_MENU, FORNO_ALTO_STORE, MENU_ID } from '@foodflow/store-core/testing';
 import { createPinia, setActivePinia } from 'pinia';
 import type { App as VueApp } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,15 +31,16 @@ const money = (cents: number) => formatCents(cents).replace(/\s/g, ' ');
 let app: VueApp | undefined;
 
 function addPizza() {
-  const input = {
-    sizeId: SIZE.media,
-    fractions: [{ position: 0, flavorId: FLAVOR.calabresa }],
-    options: [{ itemId: ITEM.semBorda }],
+  const input: MenuItemInput = {
+    kind: 'sized',
+    sizeId: MENU_ID.media,
+    parts: [{ position: 0, productId: MENU_ID.calabresa }],
+    options: [{ itemId: MENU_ID.semBorda }],
     quantity: 1,
   };
-  const result = quotePizza(DEMO_CATALOG, input);
+  const result = quoteItem(DEMO_MENU, input);
   if (!result.ok) throw new Error(result.error);
-  useCartStore().add('Média', input, result.quote);
+  useCartStore().addItem(input, result.quote);
   return result.quote.totalCents;
 }
 
@@ -57,7 +58,7 @@ async function open({ check = () => json(COUPON), orders }: Routes = {}) {
         featuredCoupon: null,
         units: [unit()],
       }),
-    '/pizza/catalog': () => json(DEMO_CATALOG),
+    '/menu': () => json(DEMO_MENU),
     '/coupons/check': check,
     '/orders': orders ?? (() => json({ number: 7, trackingToken: TOKEN }, 201)),
   });

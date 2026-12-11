@@ -102,11 +102,7 @@ export function toPlaceOrderInput(
         ? { method: 'cash', changeForCents: changeFor }
         : { method: form.paymentMethod },
     ...(notes ? { notes } : {}),
-    items: items.map((item) => {
-      if (item.kind === 'pizza') return { kind: 'pizza' as const, input: item.input };
-      if (item.kind === 'product') return { kind: 'product' as const, input: item.input };
-      return { kind: 'item' as const, input: item.input };
-    }),
+    items: items.map((item) => ({ kind: 'item' as const, input: item.input })),
     ...(coupon ? { couponCode: coupon.code } : {}),
     expectedTotalCents: totalCents(
       subtotalOf(items),

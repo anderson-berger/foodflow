@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   deliveryShortcutText,
   greeting,
-  menuShortcutText,
   pendingSentence,
   waitingText,
 } from '../modules/home/home-view';
@@ -29,11 +28,6 @@ describe('pendingSentence', () => {
 });
 
 describe('atalhos', () => {
-  it('Cardápio com e sem dados', () => {
-    expect(menuShortcutText(12, 1)).toBe('12 sabores · 1 produto');
-    expect(menuShortcutText(null, 4)).toBe('Sabores e produtos');
-  });
-
   it('Entrega: bairros, modo ou linha fixa', () => {
     expect(deliveryShortcutText({ mode: 'neighborhoods', neighborhoods: 3, pickup: true })).toBe(
       '3 bairros',

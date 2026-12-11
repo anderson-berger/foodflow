@@ -12,7 +12,7 @@ import FfOptionCards, { type FfOption } from '../../../components/ui/FfOptionCar
 import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
 import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import FfTag from '../../../components/ui/FfTag.vue';
-import { parseReais } from '../../pizza-catalog/money';
+import { parseReais } from '../../menu/money';
 import {
   discardedForms,
   failureText,

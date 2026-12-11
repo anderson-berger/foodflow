@@ -20,7 +20,7 @@ import UiAlert from '../../../ui/UiAlert.vue';
 import UiChoice from '../../../ui/UiChoice.vue';
 import UiLayer from '../../../ui/UiLayer.vue';
 import UiQuantity from '../../../ui/UiQuantity.vue';
-import { toneOfCategory } from '../../products/tone';
+import { toneOfCategory } from '../tone';
 import MenuOptionGroup from './MenuOptionGroup.vue';
 
 const props = defineProps<{ menu: PublicMenu; productId: string | null }>();

@@ -58,6 +58,7 @@ describe('regras do dependency-cruiser', () => {
     ['store-core-only-allowed', 'packages/store-core/src/imports-quasar.ts'],
     ['store-core-only-allowed', 'packages/store-core/src/imports-library.ts'],
     ['store-core-only-allowed', 'packages/store-core/src/imports-db-package.ts'],
+    ['store-core-only-allowed', 'packages/store-core/src/imports-pizza-pricing.ts'],
     ['store-core-no-visual-files', 'packages/store-core/src/imports-vue-file.ts'],
     ['store-core-no-visual-files', 'packages/store-core/src/imports-css.ts'],
     ['store-core-public-entry', 'apps/loja/src/imports-store-core-deep.ts'],

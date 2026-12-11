@@ -1,23 +1,27 @@
-import { quotePizza } from '@foodflow/pizza-pricing';
+import type { MenuItemInput } from '@foodflow/contracts';
+import { quoteItem } from '@foodflow/menu-pricing';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useCartStore } from '../src/index.js';
-import { DEMO_CATALOG, FLAVOR, ITEM, SIZE } from '../testing/index.js';
+import { DEMO_MENU, MENU_ID as ID } from '../testing/index.js';
 
-function inputOf(flavorId: string) {
+function inputOf(productId: string): MenuItemInput {
   return {
-    sizeId: SIZE.media,
-    fractions: [{ position: 0, flavorId }],
-    options: [{ itemId: ITEM.semBorda }],
+    kind: 'sized',
+    sizeId: ID.media,
+    parts: [{ position: 0, productId }],
+    options: [{ itemId: ID.semBorda }],
     quantity: 1,
   };
 }
 
-function quoteOf(flavorId: string) {
-  const result = quotePizza(DEMO_CATALOG, inputOf(flavorId));
+function quoteOf(productId: string) {
+  const result = quoteItem(DEMO_MENU, inputOf(productId));
   if (!result.ok) throw new Error(result.error);
   return result.quote;
 }
+
+const FLAVOR = { calabresa: ID.calabresa, quatroQueijos: ID.quatroQueijos };
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -26,31 +30,35 @@ describe('carrinho', () => {
     const cart = useCartStore();
     expect([cart.count, cart.totalCents]).toEqual([0, 0]);
 
-    cart.add('Média', inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
-    cart.add('Média', inputOf(FLAVOR.quatroQueijos), quoteOf(FLAVOR.quatroQueijos));
+    cart.addItem(inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
+    cart.addItem(inputOf(FLAVOR.quatroQueijos), quoteOf(FLAVOR.quatroQueijos));
 
     expect(cart.count).toBe(2);
-    expect(cart.totalCents).toBe(4990 + 5790);
+    expect(cart.totalCents).toBe(
+      quoteOf(FLAVOR.calabresa).totalCents + quoteOf(FLAVOR.quatroQueijos).totalCents,
+    );
     expect(new Set(cart.items.map((item) => item.id)).size).toBe(2);
   });
 
   it('remove só o item escolhido', () => {
     const cart = useCartStore();
-    cart.add('Média', inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
-    cart.add('Média', inputOf(FLAVOR.quatroQueijos), quoteOf(FLAVOR.quatroQueijos));
+    cart.addItem(inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
+    cart.addItem(inputOf(FLAVOR.quatroQueijos), quoteOf(FLAVOR.quatroQueijos));
 
     cart.remove(cart.items[0]!.id);
 
-    expect(cart.items.map((item) => item.quote.summary)).toEqual(['Quatro queijos (inteira)']);
-    expect(cart.totalCents).toBe(5790);
+    expect(cart.items.map((item) => item.quote.summary)).toEqual([
+      quoteOf(FLAVOR.quatroQueijos).summary,
+    ]);
+    expect(cart.totalCents).toBe(quoteOf(FLAVOR.quatroQueijos).totalCents);
   });
 
   describe('remover com desfazer', () => {
     function three() {
       const cart = useCartStore();
-      cart.add('Média', inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
-      cart.add('Média', inputOf(FLAVOR.quatroQueijos), quoteOf(FLAVOR.quatroQueijos));
-      cart.add('Média', inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
+      cart.addItem(inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
+      cart.addItem(inputOf(FLAVOR.quatroQueijos), quoteOf(FLAVOR.quatroQueijos));
+      cart.addItem(inputOf(FLAVOR.calabresa), quoteOf(FLAVOR.calabresa));
       return cart;
     }
 

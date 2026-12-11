@@ -4,7 +4,7 @@
 import type { PublicMenu } from '@foodflow/contracts';
 import { partShares, productOf, type SizedBuilder } from '@foodflow/store-core';
 import { computed } from 'vue';
-import PizzaDrawing from '../../pizza-builder/components/PizzaDrawing.vue';
+import PizzaDrawing from './PizzaDrawing.vue';
 import { partColor } from '../colors';
 
 const props = defineProps<{ menu: PublicMenu; builder: SizedBuilder }>();

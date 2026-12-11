@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { StaffCoupon } from '@foodflow/contracts';
 import { useQuasar } from 'quasar';
-import { formatCents } from '../../pizza-catalog/money';
+import { formatCents } from '../../menu/money';
 import { computed, onMounted, ref } from 'vue';
 import CouponDialog from '../components/CouponDialog.vue';
 import {

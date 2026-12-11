@@ -6,7 +6,7 @@ import type {
   PutUnitSettingsInput,
   UnitSettings,
 } from '@foodflow/contracts';
-import { formatReais, parseReais } from '../pizza-catalog/money';
+import { formatReais, parseReais } from '../menu/money';
 
 export interface SettingsForm {
   deliveryMode: DeliveryMode;

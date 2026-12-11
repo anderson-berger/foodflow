@@ -8,8 +8,6 @@ export {
 } from './cart/useCartQuantity.js';
 export { couponOffer } from './checkout/coupon.js';
 export { formatCents } from './format.js';
-export { featuredItems, type FeaturedItem } from './menu/featured.js';
-export { fromPriceCents, maxFlavorsOf, tierBadge } from './pizza-builder/menu.js';
 // Cardápio novo (spec 013). Os nomes que a loja de hoje já usa ganham o prefixo "menu".
 export {
   featuredProducts,
@@ -28,6 +26,7 @@ export { partShares, type PartShare } from '@foodflow/menu-pricing';
 export {
   useAddMenuItem,
   type AddMenuItem,
+  type AddOutcome,
   type MenuItemBuilder,
 } from './menu-builder/useAddMenuItem.js';
 export {
@@ -37,20 +36,9 @@ export {
   type SizedGroupCost,
 } from './menu-builder/useSizedBuilder.js';
 export { useVariantBuilder, type VariantBuilder } from './menu-builder/useVariantBuilder.js';
-export { useAddToCart, type AddOutcome, type AddToCart } from './pizza-builder/useAddToCart.js';
-export {
-  usePizzaBuilder,
-  type Breakdown,
-  type GroupCost,
-  type PizzaBuilder,
-} from './pizza-builder/usePizzaBuilder.js';
 export { deliverySummary, paymentNames, weekRows, type WeekRow } from './operation/conditions.js';
 export { primaryUnit, statusText } from './operation/status-text.js';
 export { useStorefrontStore, type StorefrontStatus } from './storefront/storefront.js';
-export { useAddProduct, type AddProduct } from './product/useAddProduct.js';
-export { useProductBuilder, type ProductBuilder } from './product/useProductBuilder.js';
-// O fromPriceCents da pizza já usa esse nome.
-export { fromPriceCents as productFromPriceCents, isOrderable } from '@foodflow/product-pricing';
 export { maskPhone } from './checkout/form.js';
 export { findOrder as findPlacedOrder } from './checkout/orders-storage.js';
 export { useCheckout, type Checkout } from './checkout/useCheckout.js';

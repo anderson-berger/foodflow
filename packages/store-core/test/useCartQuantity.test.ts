@@ -1,66 +1,49 @@
 // A quantidade no carrinho (carrinho/quantidade, Q4 a Q10 e Q12). Só o fetch é falso.
-import {
-  PizzaItemInput,
-  ProductItemInput,
-  type PizzaQuote,
-  type ProductQuote,
-} from '@foodflow/contracts';
-import { quotePizza } from '@foodflow/pizza-pricing';
-import { quoteProduct } from '@foodflow/product-pricing';
+import { MenuItemInput, type MenuQuote } from '@foodflow/contracts';
+import { quoteItem } from '@foodflow/menu-pricing';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_ITEM_QUANTITY, useCartQuantity, useCartStore } from '../src/index.js';
-import {
-  DEMO_CATALOG,
-  DEMO_PRODUCT_CATALOG,
-  FLAVOR,
-  PRODUCT_ID as ID,
-  ITEM,
-  SIZE,
-  apiError,
-  fakeApi,
-  json,
-} from '../testing/index.js';
+import { DEMO_MENU, MENU_ID as ID, apiError, fakeApi, json } from '../testing/index.js';
 
 beforeEach(() => setActivePinia(createPinia()));
 afterEach(() => vi.unstubAllGlobals());
 
-const productInput = (quantity: number): ProductItemInput => ({
-  productId: ID.coke,
-  variantId: ID.cokeCan,
+// A Coca (item de variação) e a pizza (item com tamanho): os dois cotam em /menu/quote.
+const productInput = (quantity: number): MenuItemInput => ({
+  kind: 'variant',
+  productId: ID.coca,
+  variantId: ID.cocaLata,
   options: [],
   quantity,
 });
-const pizzaInput = (quantity: number): PizzaItemInput => ({
-  sizeId: SIZE.media,
-  fractions: [{ position: 0, flavorId: FLAVOR.calabresa }],
-  options: [{ itemId: ITEM.semBorda }],
+const pizzaInput = (quantity: number): MenuItemInput => ({
+  kind: 'sized',
+  sizeId: ID.media,
+  parts: [{ position: 0, productId: ID.calabresa }],
+  options: [{ itemId: ID.semBorda }],
   quantity,
 });
 
-function productQuote(quantity: number): ProductQuote {
-  const result = quoteProduct(DEMO_PRODUCT_CATALOG, productInput(quantity));
+function quoteOf(input: MenuItemInput): MenuQuote {
+  const result = quoteItem(DEMO_MENU, input);
   if (!result.ok) throw new Error(result.error);
   return result.quote;
 }
-function pizzaQuote(quantity: number): PizzaQuote {
-  const result = quotePizza(DEMO_CATALOG, pizzaInput(quantity));
-  if (!result.ok) throw new Error(result.error);
-  return result.quote;
-}
+const productQuote = (quantity: number) => quoteOf(productInput(quantity));
+const pizzaQuote = (quantity: number) => quoteOf(pizzaInput(quantity));
 
 type Route = () => Response | Promise<Response>;
 
 /** Carrinho com uma pizza, uma Coca e uma pizza, nessa ordem. */
 function setup(routes: { product?: Route; pizza?: Route } = {}) {
   const fetch = fakeApi({
-    '/products/quote': routes.product ?? (() => json(productQuote(3))),
-    '/pizza/quote': routes.pizza ?? (() => json(pizzaQuote(2))),
+    '/menu/quote': routes.product ?? routes.pizza ?? (() => json(productQuote(3))),
   });
   const cart = useCartStore();
-  cart.add('Média', pizzaInput(1), pizzaQuote(1));
-  cart.addProduct(productInput(1), productQuote(1));
-  cart.add('Média', pizzaInput(1), pizzaQuote(1));
+  cart.addItem(pizzaInput(1), pizzaQuote(1));
+  cart.addItem(productInput(1), productQuote(1));
+  cart.addItem(pizzaInput(1), pizzaQuote(1));
   const ids = cart.items.map((item) => item.id);
   return { fetch, cart, ids, quantity: useCartQuantity() };
 }
@@ -84,7 +67,7 @@ describe('useCartQuantity', () => {
 
     expect(await quantity.change(ids[1]!, 3)).toBe('changed');
 
-    expect(fetch.mock.calls[0]![0]).toMatch(/\/products\/quote$/);
+    expect(fetch.mock.calls[0]![0]).toMatch(/\/menu\/quote$/);
     expect(fetch.mock.calls[0]![1]!.method).toBe('POST');
     expect(bodyOf(fetch).quantity).toBe(3);
     expect(cart.items.map((item) => item.id)).toEqual(ids);
@@ -101,15 +84,14 @@ describe('useCartQuantity', () => {
     expect(cart.items[1]!.quote.totalCents).toBe(2997);
   });
 
-  it('Q5: pizza: usa a cotação de pizza e o sizeName continua', async () => {
-    const { fetch, cart, ids, quantity } = setup();
+  it('Q5: pizza (item com tamanho): cota em /menu/quote e a cotação do servidor vale', async () => {
+    const { fetch, cart, ids, quantity } = setup({ pizza: () => json(pizzaQuote(2)) });
 
     expect(await quantity.change(ids[0]!, 2)).toBe('changed');
 
-    expect(fetch.mock.calls[0]![0]).toMatch(/\/pizza\/quote$/);
+    expect(fetch.mock.calls[0]![0]).toMatch(/\/menu\/quote$/);
     expect(bodyOf(fetch).quantity).toBe(2);
     const item = cart.items[0]!;
-    expect(item.kind === 'pizza' && item.sizeName).toBe('Média');
     expect(item.input.quantity).toBe(2);
     expect(item.quote.totalCents).toBe(pizzaQuote(2).totalCents);
   });
@@ -204,10 +186,11 @@ describe('useCartQuantity', () => {
 
   it('Q12: MAX_ITEM_QUANTITY é o limite do contrato', () => {
     expect(MAX_ITEM_QUANTITY).toBe(50);
-    for (const schema of [ProductItemInput, PizzaItemInput]) {
-      const base = schema === ProductItemInput ? productInput(1) : pizzaInput(1);
-      expect(schema.safeParse({ ...base, quantity: MAX_ITEM_QUANTITY }).success).toBe(true);
-      expect(schema.safeParse({ ...base, quantity: MAX_ITEM_QUANTITY + 1 }).success).toBe(false);
+    for (const input of [productInput(1), pizzaInput(1)]) {
+      expect(MenuItemInput.safeParse({ ...input, quantity: MAX_ITEM_QUANTITY }).success).toBe(true);
+      expect(MenuItemInput.safeParse({ ...input, quantity: MAX_ITEM_QUANTITY + 1 }).success).toBe(
+        false,
+      );
     }
   });
 });

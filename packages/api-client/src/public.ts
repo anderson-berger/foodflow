@@ -3,19 +3,13 @@ import type { z } from 'zod';
 import {
   CheckCouponInput,
   MenuQuote,
-  PizzaQuote,
   PlaceOrderInput,
   PlaceOrderResult,
-  ProductQuote,
   PublicCoupon,
   PublicMenu,
   PublicOrder,
-  PublicPizzaCatalog,
-  PublicProductCatalog,
   PublicStore,
   type MenuItemInput,
-  type PizzaItemInput,
-  type ProductItemInput,
 } from '@foodflow/contracts';
 import type { Request } from './http.js';
 
@@ -25,18 +19,6 @@ export function publicApi(request: Request) {
   return {
     /** O host vai sem porta: em um front, location.hostname (10.7). Vale para as três. */
     getStoreByHost: (host: string) => request(storePath(host), PublicStore),
-
-    getPizzaCatalog: (host: string) =>
-      request(`${storePath(host)}/pizza/catalog`, PublicPizzaCatalog),
-
-    quotePizza: (host: string, input: PizzaItemInput) =>
-      request(`${storePath(host)}/pizza/quote`, PizzaQuote, { method: 'POST', body: input }),
-
-    getProductCatalog: (host: string) =>
-      request(`${storePath(host)}/products/catalog`, PublicProductCatalog),
-
-    quoteProduct: (host: string, input: ProductItemInput) =>
-      request(`${storePath(host)}/products/quote`, ProductQuote, { method: 'POST', body: input }),
 
     getMenu: (host: string) => request(`${storePath(host)}/menu`, PublicMenu),
 

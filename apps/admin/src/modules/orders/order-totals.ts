@@ -1,6 +1,6 @@
 // As linhas de total do detalhe do pedido que dependem do cupom (spec 008, seção 10).
 import type { StaffOrder } from '@foodflow/contracts';
-import { formatCents } from '../pizza-catalog/money';
+import { formatCents } from '../menu/money';
 
 /** "Cupom ABC10" e "− R$ 15,00"; null sem cupom. */
 export function couponLine(
