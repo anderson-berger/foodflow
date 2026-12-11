@@ -1,11 +1,5 @@
 // O roteiro do Início (spec 009, fase C): o estado de cada passo, sem Vue e sem api.
-import type {
-  Appearance,
-  StaffPizzaCatalog,
-  StaffProductCatalog,
-  Unit,
-  UnitOperation,
-} from '@foodflow/contracts';
+import type { Appearance, StaffMenu, Unit, UnitOperation } from '@foodflow/contracts';
 
 /** O que uma chamada devolveu: os dados, ou a falha (o passo vira "Não foi possível verificar"). */
 export type Fetched<T> = { status: 'ok'; data: T } | { status: 'error' };
@@ -13,14 +7,14 @@ export type Fetched<T> = { status: 'ok'; data: T } | { status: 'error' };
 export type StepId = 'dados' | 'horarios' | 'entrega' | 'pagamento' | 'cardapio' | 'aparencia';
 export type StepState = 'done' | 'pending' | 'unknown';
 /** O que cada passo lê; a tela recarrega só as fontes do passo que falhou. */
-export type StepSource = 'units' | 'operation' | 'pizzas' | 'products' | 'appearance';
+export type StepSource = 'units' | 'operation' | 'menu' | 'appearance';
 
 export interface SetupInput {
   /** A unidade ativa; null: não há unidade (ou a lista ainda não veio). */
   unit: Fetched<Unit | null>;
   operation: Fetched<UnitOperation> | null;
-  pizzas: Fetched<StaffPizzaCatalog>;
-  products: Fetched<StaffProductCatalog>;
+  /** O cardápio novo (spec 013). */
+  menu: Fetched<StaffMenu>;
   appearance: Fetched<Appearance>;
 }
 
@@ -71,10 +65,10 @@ const STEPS: Omit<SetupStep, 'state'>[] = [
   {
     id: 'cardapio',
     title: 'Cardápio',
-    description: 'Pelo menos um sabor de pizza ou um produto ativo.',
-    to: '/cardapio/pizzas',
+    description: 'Pelo menos um produto ativo.',
+    to: '/cardapio/produtos',
     action: 'Montar o cardápio',
-    sources: ['pizzas', 'products'],
+    sources: ['menu'],
   },
   {
     id: 'aparencia',
@@ -102,13 +96,8 @@ function stateOf(id: StepId, input: SetupInput): StepState {
     return logoUrl && coverUrl ? 'done' : 'pending';
   }
   if (id === 'cardapio') {
-    const pizza =
-      input.pizzas.status === 'ok' ? input.pizzas.data.flavors.some((f) => f.active) : null;
-    const product =
-      input.products.status === 'ok' ? input.products.data.products.some((p) => p.active) : null;
-    // Um lado com item basta; sem item, só dá para dizer "pendente" se os dois responderam.
-    if (pizza || product) return 'done';
-    return pizza === null || product === null ? 'unknown' : 'pending';
+    if (input.menu.status === 'error') return 'unknown';
+    return input.menu.data.products.some((product) => product.active) ? 'done' : 'pending';
   }
 
   // Horários, entrega e pagamento vivem na operação da unidade.

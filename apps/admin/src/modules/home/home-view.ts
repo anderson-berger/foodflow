@@ -22,6 +22,11 @@ export function menuShortcutText(flavors: number | null, products: number | null
   return `${plural(flavors, 'sabor', 'sabores')} · ${plural(products, 'produto', 'produtos')}`;
 }
 
+/** O atalho do Cardápio no cardápio novo: "N produtos"; sem o dado, uma linha fixa. */
+export function productsShortcutText(products: number | null): string {
+  return products === null ? 'Produtos e categorias' : plural(products, 'produto', 'produtos');
+}
+
 export interface DeliveryShortcutInput {
   mode: 'off' | 'fixed' | 'neighborhoods';
   neighborhoods: number;

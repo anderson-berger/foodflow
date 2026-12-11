@@ -9,7 +9,8 @@ import {
   type Fetched,
   type SetupInput,
 } from '../modules/home/setup-steps';
-import { appearance, staffCatalog, staffProductCatalog, unit } from './fixtures';
+import { appearance, unit } from './fixtures';
+import { product, staffMenu } from './menu-fixtures';
 
 const ok = <T>(data: T): Fetched<T> => ({ status: 'ok', data });
 const failed = { status: 'error' } as const;
@@ -38,14 +39,13 @@ const operation = (over: Partial<UnitOperation> = {}, settings: Partial<UnitSett
     ...over,
   }) satisfies UnitOperation;
 
-const emptyPizzas = () => ({ ...staffCatalog(), flavors: [] });
-const emptyProducts = () => ({ ...staffProductCatalog(), products: [] });
+const withProducts = (...active: boolean[]) =>
+  staffMenu({ products: active.map((isActive, n) => product(100 + n, { active: isActive })) });
 
 const empty = (): SetupInput => ({
   unit: ok(unit({ id: 'u' })),
   operation: ok(operation()),
-  pizzas: ok(emptyPizzas()),
-  products: ok(emptyProducts()),
+  menu: ok(withProducts()),
   appearance: ok(appearance()),
 });
 
@@ -61,8 +61,7 @@ const full = (): SetupInput => ({
       },
     ),
   ),
-  pizzas: ok(staffCatalog()),
-  products: ok(emptyProducts()),
+  menu: ok(withProducts(true)),
   appearance: ok(appearance({ logoUrl: '/l.png', coverUrl: '/c.png' })),
 });
 
@@ -142,23 +141,21 @@ describe('roteiro do Início', () => {
     expect(stateOf(withKey, 'pagamento')).toBe('done');
   });
 
-  it('cardápio: um sabor ativo basta, e um produto ativo também', () => {
-    const inactive = {
-      ...staffCatalog(),
-      flavors: staffCatalog().flavors.map((flavor) => ({ ...flavor, active: false })),
-    };
-    const products = staffProductCatalog();
-    const onlyInactive = { ...empty(), pizzas: ok(inactive) };
-    const withProduct = {
-      ...onlyInactive,
-      products: ok({
-        ...products,
-        products: products.products.map((p) => ({ ...p, active: true })),
-      }),
-    };
+  it('cardápio: um produto ativo basta; só inativos ou nenhum, pendente', () => {
+    const none = { ...empty(), menu: ok(withProducts()) };
+    const onlyInactive = { ...empty(), menu: ok(withProducts(false, false)) };
+    const withActive = { ...empty(), menu: ok(withProducts(false, true)) };
 
+    expect(stateOf(none, 'cardapio')).toBe('pending');
     expect(stateOf(onlyInactive, 'cardapio')).toBe('pending');
-    expect(stateOf(withProduct, 'cardapio')).toBe('done');
+    expect(stateOf(withActive, 'cardapio')).toBe('done');
+  });
+
+  it('cardápio: o passo leva a Produtos e lê só o cardápio novo', () => {
+    const step = setupSteps(empty()).find((entry) => entry.id === 'cardapio');
+
+    expect(step?.to).toBe('/cardapio/produtos');
+    expect(step?.sources).toEqual(['menu']);
   });
 
   it('chamada que falha: só o passo dela fica sem verificar', () => {
@@ -177,8 +174,7 @@ describe('roteiro do Início', () => {
       ...full(),
       unit: failed,
       operation: failed,
-      pizzas: failed,
-      products: failed,
+      menu: failed,
       appearance: failed,
     };
 
@@ -194,12 +190,8 @@ describe('roteiro do Início', () => {
     expect(stateOf(input, 'dados')).toBe('done');
   });
 
-  it('cardápio: falha de um lado sem item do outro é "sem verificar"; com item, pronto', () => {
-    const noItems = { ...empty(), pizzas: failed };
-    const withFlavor = { ...empty(), products: failed, pizzas: ok(staffCatalog()) };
-
-    expect(stateOf(noItems, 'cardapio')).toBe('unknown');
-    expect(stateOf(withFlavor, 'cardapio')).toBe('done');
+  it('cardápio: a leitura que falha deixa o passo sem verificar', () => {
+    expect(stateOf({ ...full(), menu: failed }, 'cardapio')).toBe('unknown');
   });
 
   it('a lista de unidades com falha deixa os passos da unidade sem verificar', () => {
