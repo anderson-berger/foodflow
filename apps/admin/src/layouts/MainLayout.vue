@@ -91,12 +91,25 @@ function viewKey(): string {
           <q-menu anchor="bottom right" self="top right" :offset="[0, 8]">
             <q-list class="main-profile__menu">
               <div class="main-profile__email">{{ session.me?.account.email }}</div>
-              <q-item v-if="canSwitchTenant" v-close-popup clickable to="/empresa">
-                <q-item-section avatar><q-icon name="sym_r_swap_horiz" /></q-item-section>
+              <q-item
+                v-if="canSwitchTenant"
+                v-close-popup
+                clickable
+                class="main-profile__item"
+                to="/empresa"
+              >
+                <q-item-section avatar
+                  ><q-icon name="sym_r_swap_horiz" size="20px"
+                /></q-item-section>
                 <q-item-section>Trocar de empresa</q-item-section>
               </q-item>
-              <q-item v-close-popup clickable class="text-negative" @click="logout">
-                <q-item-section avatar><q-icon name="sym_r_logout" /></q-item-section>
+              <q-item
+                v-close-popup
+                clickable
+                class="main-profile__item text-negative"
+                @click="logout"
+              >
+                <q-item-section avatar><q-icon name="sym_r_logout" size="20px" /></q-item-section>
                 <q-item-section>Sair</q-item-section>
               </q-item>
             </q-list>
@@ -324,6 +337,17 @@ function viewKey(): string {
 .main-profile__menu {
   width: 220px;
   padding: 4px 0;
+}
+
+.main-profile__item {
+  min-height: 40px;
+  margin: 0 4px;
+  border-radius: 10px;
+}
+
+.main-profile__item :deep(.q-item__section--avatar) {
+  min-width: 0;
+  padding-right: 12px;
 }
 
 .main-profile__email {
