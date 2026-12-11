@@ -1,9 +1,9 @@
 // As abas da Configuração do cardápio; a escolhida fica em ?aba=.
-// A aba Adicionais entra aqui na tarefa admin/cardapio-adicionais (7b), depois de Ingredientes.
 export const TABS = [
   { name: 'categorias', label: 'Categorias' },
   { name: 'tamanhos', label: 'Tamanhos' },
   { name: 'faixas', label: 'Faixas' },
+  { name: 'adicionais', label: 'Adicionais' },
   { name: 'ingredientes', label: 'Ingredientes' },
 ] as const;
 

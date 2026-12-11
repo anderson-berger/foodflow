@@ -104,11 +104,12 @@ describe('missingPricesMessage', () => {
 });
 
 describe('tabFrom', () => {
-  it('conhece as quatro abas, na ordem', () => {
+  it('conhece as cinco abas, na ordem', () => {
     expect(TABS.map((tab) => tab.name)).toEqual([
       'categorias',
       'tamanhos',
       'faixas',
+      'adicionais',
       'ingredientes',
     ]);
     expect(tabFrom('faixas')).toBe('faixas');
@@ -116,7 +117,8 @@ describe('tabFrom', () => {
 
   it('valor ausente ou desconhecido cai em categorias', () => {
     expect(tabFrom(undefined)).toBe('categorias');
-    expect(tabFrom('adicionais')).toBe('categorias');
+    expect(tabFrom('adicionais')).toBe('adicionais');
+    expect(tabFrom('outra')).toBe('categorias');
   });
 });
 
