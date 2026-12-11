@@ -23,7 +23,6 @@ export type Permission = (typeof PERMISSIONS)[number];
 
 const OWNER_PERMISSIONS = [
   'units.read',
-  'units.create',
   'units.update',
   'units.toggle_open',
   'catalog.read',

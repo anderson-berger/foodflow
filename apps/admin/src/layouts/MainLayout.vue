@@ -8,7 +8,7 @@ import { errorMessage } from '../errors';
 import { useActiveUnitStore } from '../stores/active-unit';
 import { useSessionStore } from '../stores/session';
 import { useThemeStore } from '../stores/theme';
-import { visibleMenu } from './menu';
+import { showTenantSwitch, visibleMenu } from './menu';
 
 const router = useRouter();
 const route = useRoute();
@@ -22,6 +22,7 @@ const logoBroken = ref(false);
 const error = ref<string | null>(null);
 
 const menu = computed(() => visibleMenu(session.can));
+const canSwitchTenant = computed(() => showTenantSwitch(session.memberships));
 const tenantName = computed(() => session.me?.activeTenant?.name ?? '');
 const initial = computed(() => tenantName.value.trim().charAt(0).toUpperCase() || 'F');
 
@@ -125,6 +126,10 @@ function viewKey(): string {
           </div>
         </div>
         <q-list class="main-list" padding>
+          <q-item v-if="canSwitchTenant" clickable class="main-item" to="/empresa">
+            <q-item-section avatar><q-icon name="swap_horiz" /></q-item-section>
+            <q-item-section>Trocar de empresa</q-item-section>
+          </q-item>
           <q-item clickable class="main-item" @click="logout">
             <q-item-section avatar><q-icon name="logout" /></q-item-section>
             <q-item-section>Sair</q-item-section>

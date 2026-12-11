@@ -85,7 +85,7 @@ describe('o /me falha por outro motivo', () => {
 });
 
 describe('tabela de rotas', () => {
-  it('criar e editar pedem permissão; a lista, destino dos redirecionamentos, não', () => {
+  it('as telas da loja pedem permissão; as de Unidades são redirecionamentos, sem permissão', () => {
     const flatten = (list: RouteRecordRaw[]): RouteRecordRaw[] =>
       list.flatMap((route) => [route, ...flatten(route.children ?? [])]);
     const children = flatten(routes.flatMap((route) => route.children ?? []));
@@ -95,8 +95,8 @@ describe('tabela de rotas', () => {
 
     expect(permissions).toMatchObject({
       'loja/unidades': undefined,
-      'loja/unidades/nova': 'units.create',
-      'loja/unidades/:id': 'units.update',
+      'loja/unidades/nova': undefined,
+      'loja/unidades/:id': undefined,
       'loja/dados': 'units.update',
       'loja/horarios': 'units.update',
       'loja/entrega': 'units.update',

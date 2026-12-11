@@ -71,9 +71,11 @@ Definidos em `packages/contracts/src/authz.ts`, que a API usa para autorizar e o
 | Permissão | owner | manager | attendant | kitchen | courier |
 |---|---|---|---|---|---|
 | `units.read` | sim | sim | sim | sim | não |
-| `units.create` | sim | não | não | não | não |
+| `units.create` | não | não | não | não | não |
 | `units.update` | sim | sim | não | não | não |
 | `units.toggle_open` | sim | sim | sim | não | não |
+
+`units.create` não tem papel (spec 014, decisão 181): a unidade nasce com o tenant e `POST /staff/units` responde `403` a todos.
 
 O papel `support` (só a plataforma o cria) tem as mesmas permissões do dono. O dono e o suporte alcançam todas as unidades; os demais, só as de `membership_units`. Recurso de outra empresa ou fora do escopo responde `404`; `403` é falta de permissão.
 

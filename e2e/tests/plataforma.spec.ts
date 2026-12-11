@@ -79,7 +79,7 @@ test('E8: operador cria o restaurante, o dono entra, o suporte implanta e a susp
     await expect(row).toContainText('Suporte ativo');
   });
 
-  await test.step('6. Implantação: o operador entra no admin e cria a unidade Centro', async () => {
+  await test.step('6. Implantação: o operador entra no admin e dá nome à unidade', async () => {
     await support.goto(`${ADMIN}/`);
     await support.getByLabel('E-mail').fill('operador@foodflow.test');
     await support.getByLabel('Senha').fill(PASSWORD);
@@ -88,13 +88,12 @@ test('E8: operador cria o restaurante, o dono entra, o suporte implanta e a susp
     await expect(support.getByText('Modo suporte')).toBeVisible();
 
     await support.getByText('Loja', { exact: true }).click();
-    await support.getByRole('link', { name: 'Unidades' }).click();
-    await expect(support.getByRole('heading', { name: 'Unidades' })).toBeVisible();
-    await support.getByRole('link', { name: 'Nova unidade' }).click();
+    await support.getByRole('link', { name: 'Dados', exact: true }).click();
+    // A unidade nasceu com o tenant, com o nome dele.
+    await expect(support.getByLabel('Nome')).toHaveValue('Cantina Aceite');
     await support.getByLabel('Nome').fill('Centro');
-    await support.getByRole('button', { name: 'Salvar' }).click();
-    await expect(support.getByRole('heading', { name: 'Unidades' })).toBeVisible();
-    await expect(support.getByText('Centro', { exact: true })).toBeVisible();
+    await support.getByRole('button', { name: 'Salvar alterações' }).click();
+    await expect(support.getByText('Dados salvos.')).toBeVisible();
   });
 
   await test.step('7. Sair: o admin volta ao login e o selo some na plataforma', async () => {
