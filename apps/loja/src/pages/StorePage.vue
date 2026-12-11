@@ -15,15 +15,12 @@ import StoreHeader from '../modules/store/components/StoreHeader.vue';
 import StoreSkeleton from '../modules/store/components/StoreSkeleton.vue';
 import StoreUnits from '../modules/store/components/StoreUnits.vue';
 import CartDock from '../modules/cart/components/CartDock.vue';
-import BuilderBanner from '../modules/pizza-builder/components/BuilderBanner.vue';
-import FlavorMenuList from '../modules/pizza-builder/components/FlavorMenuList.vue';
-import FeaturedList from '../modules/products/components/FeaturedList.vue';
-import ProductDialog from '../modules/products/components/ProductDialog.vue';
-import ProductSection from '../modules/products/components/ProductSection.vue';
+import MenuFeatured from '../modules/menu/components/MenuFeatured.vue';
+import MenuProductDialog from '../modules/menu/components/MenuProductDialog.vue';
+import MenuSection from '../modules/menu/components/MenuSection.vue';
 import {
   deliverySummary,
-  featuredItems,
-  maxFlavorsOf,
+  featuredProducts,
   primaryUnit,
   statusText,
   useCartStore,
@@ -47,30 +44,35 @@ const headerText = computed(() =>
   main.value ? statusText(main.value.status, new Date()) : 'Fechada',
 );
 const hoursOpen = shallowRef(false);
-const featured = computed(() => featuredItems(storefront.catalog, storefront.products));
-/** O produto aberto no diálogo; null com o diálogo fechado. */
+/** As categorias com produto, na ordem do admin. */
+const categories = computed(() =>
+  (storefront.menu?.categories ?? []).filter((category) => category.products.length > 0),
+);
+const featured = computed(() => (storefront.menu ? featuredProducts(storefront.menu) : []));
+/** O produto aberto na página do produto; null com ela fechada. */
 const openProductId = shallowRef<string | null>(null);
-/** Zero sem tamanho ativo: aí nem o banner nem o cardápio de pizzas aparecem. */
-const maxFlavors = computed(() => (storefront.catalog ? maxFlavorsOf(storefront.catalog) : 0));
 
 /** As seções do cardápio na ordem da página; o id é o do h2 de cada uma. */
 const tabs = computed(() => {
   const sections: { id: string; label: string }[] = [];
-  if (storefront.products && featured.value.length > 0) {
-    sections.push({ id: 'featured-title', label: 'Destaques' });
-  }
-  if (maxFlavors.value > 0 && storefront.catalog) {
-    const categories = new Set(storefront.catalog.flavors.map((flavor) => flavor.category));
-    if (categories.has('savory')) sections.push({ id: 'pizza-savory-title', label: 'Pizzas' });
-    if (categories.has('sweet')) {
-      sections.push({ id: 'pizza-sweet-title', label: 'Pizzas doces' });
-    }
-  }
-  for (const category of storefront.products?.categories ?? []) {
+  if (featured.value.length > 0) sections.push({ id: 'featured-title', label: 'Destaques' });
+  for (const category of categories.value) {
     sections.push({ id: `category-${category.id}`, label: category.name });
   }
   return sections;
 });
+
+/** Só os cards sem link emitem "open": o de grade com divisão já é um link para o montador. */
+const open = (productId: string) => (openProductId.value = productId);
+
+/** O cardápio novo pode falhar sozinho: a loja não sobe sem ele. */
+async function reloadMenu() {
+  try {
+    await storefront.reloadMenu();
+  } catch {
+    // A tela segue no aviso; quem tentou de novo pode tentar mais uma vez.
+  }
+}
 
 // O estado de aberta vem da API: a página só relê a loja de tempos em tempos.
 const RELOAD_MS = 60_000;
@@ -101,8 +103,23 @@ onUnmounted(() => clearInterval(timer));
     </div>
   </main>
 
+  <main v-else-if="storefront.status === 'ready' && !storefront.menu" class="store__state">
+    <div role="alert">
+      <UiEmpty
+        :level="1"
+        :icon="symRoundedCloudOff"
+        title="Algo deu errado"
+        text="Não foi possível carregar o cardápio."
+      >
+        <template #action>
+          <UiButton @click="reloadMenu">Tentar de novo</UiButton>
+        </template>
+      </UiEmpty>
+    </div>
+  </main>
+
   <main
-    v-else-if="storefront.status === 'ready' && storefront.store && storefront.catalog"
+    v-else-if="storefront.status === 'ready' && storefront.store && storefront.menu"
     class="store"
     :class="{ 'store--bar': barShown }"
   >
@@ -138,31 +155,28 @@ onUnmounted(() => clearInterval(timer));
     </div>
     <div class="store__body">
       <CategoryTabs :sections="tabs" />
-      <FeaturedList
-        v-if="storefront.products && featured.length > 0"
-        :items="featured"
-        :products="storefront.products"
-        :pizza="storefront.catalog"
-        @open="openProductId = $event"
+      <MenuFeatured
+        v-if="featured.length > 0"
+        :menu="storefront.menu"
+        :products="featured"
+        @open="open"
       />
-      <template v-if="maxFlavors > 0">
-        <BuilderBanner :max-flavors="maxFlavors" />
-        <FlavorMenuList :catalog="storefront.catalog" />
-      </template>
-      <template v-if="storefront.products">
-        <ProductSection
-          v-for="(category, index) in storefront.products.categories"
-          :key="category.id"
-          :catalog="storefront.products"
-          :category="category"
-          :index="index"
-          @open="openProductId = $event"
-        />
-      </template>
+      <MenuSection
+        v-for="(category, index) in categories"
+        :key="category.id"
+        :menu="storefront.menu"
+        :category="category"
+        :index="index"
+        @open="open"
+      />
       <StoreUnits :units="storefront.store.units" />
     </div>
     <div class="store__cart"><CartDock /></div>
-    <ProductDialog :product-id="openProductId" @close="openProductId = null" />
+    <MenuProductDialog
+      :menu="storefront.menu"
+      :product-id="openProductId"
+      @close="openProductId = null"
+    />
   </main>
 
   <!-- idle e loading -->

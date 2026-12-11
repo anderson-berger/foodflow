@@ -53,6 +53,7 @@ const TENANTS = [
     ] satisfies Member[],
     pizza: DEMO_PIZZA_SEED,
     products: DEMO_PRODUCT_SEED,
+    menu: DEMO_MENU_SEED,
     operation: DEMO_OPERATION['forno-alto'],
   },
   {
@@ -62,6 +63,11 @@ const TENANTS = [
     members: [SHARED],
     pizza: { ...DEMO_PIZZA_SEED, settings: { pricingRule: 'average' as const } },
     products: DEMO_PRODUCT_SEED,
+    // Como no cardápio de pizza antigo, o nonna-verde cobra a média das partes.
+    menu: {
+      ...DEMO_MENU_SEED,
+      grids: DEMO_MENU_SEED.grids.map((grid) => ({ ...grid, pricingRule: 'average' as const })),
+    },
     operation: DEMO_OPERATION['nonna-verde'],
   },
 ];
@@ -118,7 +124,7 @@ async function seedTenant(
   await withTenant({ tenantId, accountId: null }, async (tx) => {
     await seedPizzaCatalog(tx, seed.pizza);
     await seedProductCatalog(tx, seed.products);
-    await seedMenu(tx, DEMO_MENU_SEED);
+    await seedMenu(tx, seed.menu);
     await seedUnitOperation(tx, unitId, seed.operation);
   });
 }
@@ -131,7 +137,7 @@ async function seedMissing(): Promise<boolean> {
     if (!tenant) continue;
     const seeded = await withTenant({ tenantId: tenant.id, accountId: null }, async (tx) => {
       const products = await seedProductCatalog(tx, seed.products);
-      const menu = await seedMenu(tx, DEMO_MENU_SEED);
+      const menu = await seedMenu(tx, seed.menu);
       const unit = await tx
         .selectFrom('units')
         .select('id')

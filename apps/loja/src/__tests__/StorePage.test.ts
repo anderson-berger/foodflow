@@ -1,12 +1,17 @@
 // A página da loja, montada com o Quasar. Só o fetch é falso: o api-client é o de verdade.
-import { DEFAULT_THEME, type PublicPizzaCatalog, type PublicStore } from '@foodflow/contracts';
-import { quotePizza } from '@foodflow/pizza-pricing';
+import {
+  DEFAULT_THEME,
+  type PublicMenu,
+  type PublicStore,
+  type SizedItemInput,
+} from '@foodflow/contracts';
 import { Screen } from 'quasar';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StorePage from '../pages/StorePage.vue';
+import { quoteItem } from '@foodflow/menu-pricing';
 import { statusText, useCartStore } from '@foodflow/store-core';
-import { DEMO_CATALOG, FLAVOR, ITEM, SIZE } from '@foodflow/store-core/testing';
+import { DEMO_CATALOG, DEMO_MENU, MENU_ID } from '@foodflow/store-core/testing';
 import { all, apiError, fakeApi, get, json, mountPage, settle, text, setMobile } from './helpers';
 
 const CLOSES_AT = '2026-12-03T23:30:00.000Z';
@@ -48,26 +53,27 @@ const store: PublicStore = {
 const STORE_PATH = '/by-host/forno-alto.loja.localhost';
 const CATALOG_PATH = '/by-host/forno-alto.loja.localhost/pizza/catalog';
 
-const EMPTY_CATALOG: PublicPizzaCatalog = {
-  settings: DEMO_CATALOG.settings,
-  sizes: [],
-  tiers: [],
-  flavors: [],
-  optionGroups: [],
-};
+const MENU_PATH = '/by-host/forno-alto.loja.localhost/menu';
+const EMPTY_MENU: PublicMenu = { grids: [], categories: [], optionGroups: [] };
 
 let app: App | undefined;
 
 interface Responses {
   store?: () => Response | Promise<Response>;
   catalog?: () => Response | Promise<Response>;
+  menu?: () => Response | Promise<Response>;
 }
 
 async function openStore({
   store: storeResponse = () => json(store),
   catalog = () => json(DEMO_CATALOG),
+  menu = () => json(DEMO_MENU),
 }: Responses = {}) {
-  const fetch = fakeApi({ [STORE_PATH]: storeResponse, [CATALOG_PATH]: catalog });
+  const fetch = fakeApi({
+    [STORE_PATH]: storeResponse,
+    [CATALOG_PATH]: catalog,
+    [MENU_PATH]: menu,
+  });
   const mounted = await mountPage(StorePage);
   app = mounted.app;
   return { fetch, router: mounted.router };
@@ -75,7 +81,7 @@ async function openStore({
 
 const units = () => all('li.unit');
 const headings = (selector: string) => all(selector).map((heading) => text(heading));
-const FLAVOR_LINKS = 'a[href^="/montar?sabor="]';
+const PRODUCT_LINKS = 'a[href^="/montar?produto="]';
 /** O nome acessível do card: o texto do elemento do aria-labelledby. */
 const accessibleName = (element: HTMLElement) =>
   text(document.getElementById(element.getAttribute('aria-labelledby') ?? '') ?? element);
@@ -188,61 +194,102 @@ describe('cabeçalho', () => {
 });
 
 describe('cardápio', () => {
-  it('mostra o banner e os sabores por categoria, na ordem do catálogo', async () => {
+  it('mostra as categorias na ordem do cardápio, com os produtos da grade como links', async () => {
     await openStore();
 
-    expect(text(get('a[href="/montar"]'))).toContain('Até 4 sabores');
-    expect(headings('h2').slice(0, 3)).toEqual(['Pizzas', 'Pizzas doces', 'Nossas unidades']);
-    expect(all(FLAVOR_LINKS).map(accessibleName)).toEqual(
-      DEMO_CATALOG.flavors.map((flavor) => flavor.name),
-    );
+    expect(headings('h2').slice(0, 6)).toEqual([
+      'Salgadas',
+      'Doces',
+      'Bebidas',
+      'Lanches',
+      'Combos',
+      'Nossas unidades',
+    ]);
+    // Calabresa e as outras são de grade com divisão: cada uma abre o montador.
+    expect(all(PRODUCT_LINKS).map(accessibleName)).toEqual([
+      'Calabresa',
+      'Margherita',
+      'Portuguesa',
+      'Frango com catupiry',
+      'Quatro queijos',
+      'Parma e rúcula',
+      'Chocolate com morango',
+      'Romeu e Julieta',
+    ]);
+    expect(all('a[href="/montar"]')).toHaveLength(0);
     expect(text()).toContain('a partir de R$ 34,90');
   });
 
-  it('cada sabor abre o montador com ele escolhido', async () => {
+  it('cada produto de grade abre o montador com ele na primeira parte', async () => {
     const { router } = await openStore();
 
-    const link = get(`a[href="/montar?sabor=${FLAVOR.quatroQueijos}"]`);
+    const link = get(`a[href="/montar?produto=${MENU_ID.quatroQueijos}"]`);
     expect(text(link)).toContain('Quatro queijos');
-    expect(text(link)).toContain('ESPECIAL');
     expect(text(link)).toContain('a partir de R$ 39,90');
 
     link.click();
 
     // A rota carrega a página sob demanda: um settle só não basta.
     await vi.waitFor(() => {
-      expect(router.currentRoute.value.fullPath).toBe(`/montar?sabor=${FLAVOR.quatroQueijos}`);
+      expect(router.currentRoute.value.fullPath).toBe(`/montar?produto=${MENU_ID.quatroQueijos}`);
     });
   });
 
-  it('categoria sem sabor não ganha seção', async () => {
-    const flavors = DEMO_CATALOG.flavors.filter((flavor) => flavor.category === 'savory');
-    await openStore({ catalog: () => json({ ...DEMO_CATALOG, flavors }) });
+  it('o produto sem grade e o combo abrem a página do produto, e não o montador', async () => {
+    await openStore();
 
-    expect(headings('h2')).not.toContain('Pizzas doces');
-    expect(headings('h2')).toContain('Pizzas');
+    const card = all('button').find((candidate) => accessibleName(candidate) === 'Coca-Cola')!;
+    card.click();
+    await settle();
+
+    expect(get('[role="dialog"]')).toBeTruthy();
   });
 
-  it('catálogo vazio: sem banner e sem seções', async () => {
-    await openStore({ catalog: () => json(EMPTY_CATALOG) });
+  it('categoria sem produto não ganha seção', async () => {
+    const menu = structuredClone(DEMO_MENU);
+    menu.categories.find((category) => category.id === MENU_ID.catDoces)!.products = [];
+    await openStore({ menu: () => json(menu) });
+
+    expect(headings('h2')).not.toContain('Doces');
+    expect(headings('h2')).toContain('Salgadas');
+  });
+
+  it('cardápio vazio: sem seções', async () => {
+    await openStore({ menu: () => json(EMPTY_MENU) });
 
     expect(text()).not.toContain('Monte sua pizza');
     expect(headings('h2')).toEqual(['Nossas unidades', 'Aeroporto', 'Centro']);
-    expect(all(FLAVOR_LINKS)).toHaveLength(0);
+    expect(all(PRODUCT_LINKS)).toHaveLength(0);
+  });
+
+  it('sem o cardápio novo, avisa e "Tentar de novo" recarrega só ele', async () => {
+    let calls = 0;
+    const { fetch } = await openStore({
+      menu: () => (calls++ === 0 ? apiError(500, 'internal_error') : json(DEMO_MENU)),
+    });
+
+    expect(text()).toContain('Não foi possível carregar o cardápio.');
+
+    get('button').click();
+    await settle();
+
+    expect(fetch.mock.calls.filter(([url]) => url.endsWith('/menu'))).toHaveLength(2);
+    expect(headings('h2')).toContain('Salgadas');
   });
 });
 
 describe('carrinho', () => {
   function addItem() {
-    const input = {
-      sizeId: SIZE.media,
-      fractions: [{ position: 0, flavorId: FLAVOR.calabresa }],
-      options: [{ itemId: ITEM.semBorda }],
+    const input: SizedItemInput = {
+      kind: 'sized',
+      sizeId: MENU_ID.media,
+      parts: [{ position: 0, productId: MENU_ID.calabresa }],
+      options: [{ itemId: MENU_ID.semBorda }],
       quantity: 1,
     };
-    const result = quotePizza(DEMO_CATALOG, input);
+    const result = quoteItem(DEMO_MENU, input);
     if (!result.ok) throw new Error(result.error);
-    useCartStore().add('Média', input, result.quote);
+    useCartStore().addItem(input, result.quote);
   }
 
   const bar = () => all('footer button');
@@ -273,7 +320,7 @@ describe('carrinho', () => {
     await settle();
 
     expect(text()).toContain('Calabresa (inteira)');
-    expect(text()).toContain('Média');
+    expect(text()).toContain('Média · Sem borda recheada');
     expect(text()).toContain('Finalizar pedido');
 
     button('Remover')!.click();

@@ -1,35 +1,29 @@
 // As abas de categoria e o carregando da loja (loja/cardapio, K2 a K7).
-import type { PublicPizzaCatalog, PublicProductCatalog } from '@foodflow/contracts';
+import type { PublicMenu } from '@foodflow/contracts';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StorePage from '../pages/StorePage.vue';
-import {
-  DEMO_CATALOG,
-  DEMO_PRODUCT_CATALOG,
-  FLAVOR,
-  FORNO_ALTO_STORE,
-} from '@foodflow/store-core/testing';
+import { DEMO_CATALOG, DEMO_MENU, FORNO_ALTO_STORE, MENU_ID } from '@foodflow/store-core/testing';
 import { all, fakeApi, get, json, mountPage, settle, text } from './helpers';
 
 let app: App | undefined;
 
-async function openStore({
-  pizza = DEMO_CATALOG,
-  products,
-}: { pizza?: PublicPizzaCatalog; products?: PublicProductCatalog } = {}) {
+async function openStore({ menu = DEMO_MENU }: { menu?: PublicMenu } = {}) {
   fakeApi({
     '/by-host/forno-alto.loja.localhost': () => json(FORNO_ALTO_STORE),
-    '/pizza/catalog': () => json(pizza),
-    ...(products ? { '/products/catalog': () => json(products) } : {}),
+    '/pizza/catalog': () => json(DEMO_CATALOG),
+    '/menu': () => json(menu),
   });
   app = (await mountPage(StorePage)).app;
 }
 
 /** Calabresa em destaque, para a faixa "Destaques" existir. */
-function pizzaWithFeatured(): PublicPizzaCatalog {
-  const catalog = structuredClone(DEMO_CATALOG);
-  catalog.flavors.find((flavor) => flavor.id === FLAVOR.calabresa)!.featured = true;
-  return catalog;
+function menuWithFeatured(): PublicMenu {
+  const menu = structuredClone(DEMO_MENU);
+  menu.categories
+    .flatMap((category) => category.products)
+    .find((product) => product.id === MENU_ID.calabresa)!.featured = true;
+  return menu;
 }
 
 const tabs = () => all('button', get('nav[aria-label="Categorias"]'));
@@ -73,32 +67,22 @@ afterEach(() => {
 
 describe('abas de categoria', () => {
   it('K2: um botão por seção, na ordem dos h2, sem "Nossas unidades"', async () => {
-    await openStore({
-      pizza: pizzaWithFeatured(),
-      products: structuredClone(DEMO_PRODUCT_CATALOG),
-    });
+    await openStore({ menu: menuWithFeatured() });
 
     const labels = tabs().map((tab) => text(tab));
-    expect(labels).toEqual([
-      'Destaques',
-      'Pizzas',
-      'Pizzas doces',
-      'Refrigerantes',
-      'Sobremesas',
-      'Lanches',
-    ]);
+    expect(labels).toEqual(['Destaques', 'Salgadas', 'Doces', 'Bebidas', 'Lanches', 'Combos']);
     expect(h2s().slice(0, labels.length)).toEqual(labels);
     expect(labels).not.toContain('Nossas unidades');
   });
 
   it('K3: clicar na aba rola até o h2 da seção e leva o foco para ele', async () => {
-    await openStore({ products: structuredClone(DEMO_PRODUCT_CATALOG) });
+    await openStore();
 
-    const tab = tabs().find((candidate) => text(candidate) === 'Sobremesas')!;
+    const tab = tabs().find((candidate) => text(candidate) === 'Lanches')!;
     tab.click();
     await settle();
 
-    const heading = all('h2').find((candidate) => text(candidate) === 'Sobremesas')!;
+    const heading = all('h2').find((candidate) => text(candidate) === 'Lanches')!;
     expect(scrollIntoView.mock.contexts).toContain(heading);
     expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }));
     expect(document.activeElement).toBe(heading);
@@ -106,20 +90,20 @@ describe('abas de categoria', () => {
 
   it('K4: a seção que o observador marca como visível deixa a aba ativa, e só ela', async () => {
     vi.stubGlobal('IntersectionObserver', FakeObserver);
-    await openStore({ products: structuredClone(DEMO_PRODUCT_CATALOG) });
+    await openStore();
 
-    const heading = all('h2').find((candidate) => text(candidate) === 'Refrigerantes')!;
+    const heading = all('h2').find((candidate) => text(candidate) === 'Bebidas')!;
     const section = observed.find((element) => element.contains(heading))!;
     notify([{ target: section, isIntersecting: true }]);
     await settle();
 
     const current = tabs().filter((tab) => tab.getAttribute('aria-current') === 'true');
-    expect(current.map((tab) => text(tab))).toEqual(['Refrigerantes']);
+    expect(current.map((tab) => text(tab))).toEqual(['Bebidas']);
   });
 
   it('B8: com a página rolada até o fim, só a última aba fica ativa', async () => {
     vi.stubGlobal('IntersectionObserver', FakeObserver);
-    await openStore({ products: structuredClone(DEMO_PRODUCT_CATALOG) });
+    await openStore();
     // O jsdom não tem layout: a página "rolável" e rolada até o fim é montada à mão.
     vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(3000);
     vi.stubGlobal('scrollY', 3000 - window.innerHeight);
@@ -128,25 +112,23 @@ describe('abas de categoria', () => {
     await settle();
 
     const current = tabs().filter((tab) => tab.getAttribute('aria-current') === 'true');
-    expect(current.map((tab) => text(tab))).toEqual(['Lanches']);
+    expect(current.map((tab) => text(tab))).toEqual(['Combos']);
   });
 
   it('K5: sem IntersectionObserver a página monta e a primeira aba fica ativa', async () => {
     vi.stubGlobal('IntersectionObserver', undefined);
-    await openStore({ products: structuredClone(DEMO_PRODUCT_CATALOG) });
+    await openStore({ menu: menuWithFeatured() });
 
     const current = tabs().filter((tab) => tab.getAttribute('aria-current') === 'true');
     expect(current.map((tab) => text(tab))).toEqual(['Destaques']);
   });
 
   it('K6: com uma seção só, não há abas', async () => {
-    const savory = {
-      ...DEMO_CATALOG,
-      flavors: DEMO_CATALOG.flavors.filter((flavor) => flavor.category === 'savory'),
-    };
-    await openStore({ pizza: savory });
+    const menu = structuredClone(DEMO_MENU);
+    menu.categories = menu.categories.slice(0, 1);
+    await openStore({ menu });
 
-    expect(h2s()[0]).toBe('Pizzas');
+    expect(h2s()[0]).toBe('Salgadas');
     expect(all('nav[aria-label="Categorias"]')).toHaveLength(0);
   });
 });

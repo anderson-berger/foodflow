@@ -1,12 +1,18 @@
 // A sacola do Balcão: barra e sheet no celular, coluna no desktop (loja/carrinho, K1 a K12).
-import type { PizzaItemInput, PizzaQuote } from '@foodflow/contracts';
+import type { MenuItemInput, PizzaItemInput, PizzaQuote } from '@foodflow/contracts';
+import { quoteItem } from '@foodflow/menu-pricing';
 import { quotePizza } from '@foodflow/pizza-pricing';
+import { quoteProduct } from '@foodflow/product-pricing';
 import { useCartStore } from '@foodflow/store-core';
 import {
   DEMO_CATALOG,
+  DEMO_MENU,
+  DEMO_PRODUCT_CATALOG,
   FLAVOR,
   FORNO_ALTO_STORE,
   ITEM,
+  MENU_ID,
+  PRODUCT_ID,
   SIZE,
   apiError,
   fakeApi,
@@ -15,7 +21,7 @@ import {
 import { Screen } from 'quasar';
 import { defineComponent, h, type App, type Component } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import BuilderPage from '../modules/pizza-builder/pages/BuilderPage.vue';
+import MenuBuilderPage from '../modules/menu-builder/pages/MenuBuilderPage.vue';
 import StorePage from '../pages/StorePage.vue';
 import UiToastHost from '../ui/UiToastHost.vue';
 import { useToast } from '../ui/toast';
@@ -41,6 +47,7 @@ function addItem() {
 }
 
 const STORE = '/by-host/forno-alto.loja.localhost';
+const BUILDER_PATH = `/montar?produto=${MENU_ID.calabresa}`;
 
 /** A loja (ou o montador) com o toast ao lado, como o App monta. */
 async function openPage(
@@ -51,6 +58,7 @@ async function openPage(
   fakeApi({
     [STORE]: () => json(FORNO_ALTO_STORE),
     [`${STORE}/pizza/catalog`]: () => json(DEMO_CATALOG),
+    [`${STORE}/menu`]: () => json(DEMO_MENU),
     '/pizza/quote': quote,
   });
   const Root = defineComponent({ render: () => [h(page), h(UiToastHost)] });
@@ -242,11 +250,100 @@ describe('celular', () => {
 
   it('K11: no montador do celular, a barra do carrinho não aparece', async () => {
     addItem();
-    await openPage(BuilderPage, undefined, '/montar');
+    await openPage(MenuBuilderPage, undefined, BUILDER_PATH);
 
     expect(all('footer')).toHaveLength(1);
     expect(text(get('footer'))).not.toContain('Ver carrinho');
     expect(all('aside')).toHaveLength(0);
+  });
+});
+
+describe('os três tipos de linha', () => {
+  beforeEach(() => setMobile(false));
+
+  /** Pizza antiga, produto antigo e item novo (com tamanho e com variação) na mesma sacola. */
+  function addAllKinds() {
+    const cart = useCartStore();
+    addItem();
+    const product = quoteProduct(DEMO_PRODUCT_CATALOG, {
+      productId: PRODUCT_ID.coke,
+      variantId: PRODUCT_ID.coke2l,
+      options: [],
+      quantity: 1,
+    });
+    if (!product.ok) throw new Error(product.error);
+    cart.addProduct(
+      { productId: PRODUCT_ID.coke, variantId: PRODUCT_ID.coke2l, options: [], quantity: 1 },
+      product.quote,
+    );
+    const sized: MenuItemInput = {
+      kind: 'sized',
+      sizeId: MENU_ID.media,
+      parts: [
+        { position: 0, productId: MENU_ID.calabresa },
+        { position: 1, productId: MENU_ID.margherita },
+      ],
+      options: [{ itemId: MENU_ID.catupiry }],
+      quantity: 1,
+    };
+    const variant: MenuItemInput = {
+      kind: 'variant',
+      productId: MENU_ID.combo,
+      variantId: MENU_ID.comboUnico,
+      options: [{ itemId: MENU_ID.combo2l }],
+      quantity: 1,
+    };
+    for (const entry of [sized, variant]) {
+      const result = quoteItem(DEMO_MENU, entry);
+      if (!result.ok) throw new Error(result.error);
+      cart.addItem(entry, result.quote);
+    }
+  }
+
+  it('K14: o item novo mostra o nome, o rótulo e as opções, como os antigos mostram os deles', async () => {
+    await openPage();
+    addAllKinds();
+    await settle();
+
+    const lines = all('li', get('aside')).map((line) => text(line).replace(/Remover.*/, ''));
+    expect(lines[0]).toContain('Calabresa (inteira)');
+    expect(lines[0]).toContain('Média · Sem borda recheada');
+    expect(lines[1]).toContain('Coca-Cola');
+    // Item com tamanho: sem produto único, o título é o resumo das partes.
+    expect(lines[2]).toContain('1/2 Calabresa · 1/2 Margherita');
+    expect(lines[2]).toContain('Média · Catupiry');
+    // Item com variação: o nome do produto, e a bebida do combo como opção.
+    expect(lines[3]).toContain('Combo X-Burger');
+    expect(lines[3]).toContain('Coca-Cola 2 L');
+    expect(text(get('aside'))).toContain('Subtotal');
+  });
+
+  it('K14: a quantidade do item novo é recotada pelo servidor', async () => {
+    const result = quoteItem(DEMO_MENU, {
+      kind: 'variant',
+      productId: MENU_ID.combo,
+      variantId: MENU_ID.comboUnico,
+      options: [{ itemId: MENU_ID.combo2l }],
+      quantity: 2,
+    });
+    if (!result.ok) throw new Error(result.error);
+    fakeApi({
+      [STORE]: () => json(FORNO_ALTO_STORE),
+      [`${STORE}/pizza/catalog`]: () => json(DEMO_CATALOG),
+      [`${STORE}/menu`]: () => json(DEMO_MENU),
+      '/menu/quote': () => json(result.quote),
+    });
+    app = (await mountPage(StorePage)).app;
+    addAllKinds();
+    await settle();
+
+    const more = all('button[aria-label="Aumentar"]', get('aside'));
+    expect(more).toHaveLength(4);
+    await click(more[3]!);
+
+    const items = useCartStore().items;
+    expect(items[3]!.input.quantity).toBe(2);
+    expect(items[3]!.quote.totalCents).toBe(result.quote.totalCents);
   });
 });
 
@@ -283,7 +380,7 @@ describe('desktop', () => {
   it('K10: de 1024 a 1279 px o montador fica sem a sacola (decisão 129)', async () => {
     Screen.width = 1100;
     addItem();
-    await openPage(BuilderPage, undefined, '/montar');
+    await openPage(MenuBuilderPage, undefined, BUILDER_PATH);
 
     expect(all('aside')).toHaveLength(0);
     expect(all('.builder__cart')).toHaveLength(0);
@@ -292,7 +389,7 @@ describe('desktop', () => {
   it('K10: no montador, a coluna da sacola fica ao lado do resumo e dos passos', async () => {
     Screen.width = 1280;
     addItem();
-    await openPage(BuilderPage, undefined, '/montar');
+    await openPage(MenuBuilderPage, undefined, BUILDER_PATH);
 
     const grid = get('.builder__grid');
     expect([...grid.children].map((child) => child.className)).toEqual([

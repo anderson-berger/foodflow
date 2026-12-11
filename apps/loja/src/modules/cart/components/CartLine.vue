@@ -6,6 +6,7 @@ import UiAlert from '../../../ui/UiAlert.vue';
 import UiButton from '../../../ui/UiButton.vue';
 import UiPrice from '../../../ui/UiPrice.vue';
 import UiQuantity from '../../../ui/UiQuantity.vue';
+import { lineDetail, lineTitle } from '../lines';
 
 const props = defineProps<{
   item: CartItem;
@@ -16,13 +17,9 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ quantity: [value: number]; remove: [] }>();
 
-const summary = computed(() => props.item.quote.summary);
-/** O tamanho e as opções da pizza; o resumo do produto já traz as dele. */
-const detail = computed(() => {
-  const { item } = props;
-  if (item.kind !== 'pizza') return '';
-  return [item.sizeName, ...item.quote.options.map((option) => option.name)].join(' · ');
-});
+const summary = computed(() => lineTitle(props.item));
+/** O tamanho ou o rótulo e as opções; o resumo do produto antigo já traz as dele. */
+const detail = computed(() => lineDetail(props.item));
 </script>
 
 <template>

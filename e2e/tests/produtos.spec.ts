@@ -1,4 +1,4 @@
-// E5 (spec 004, 14.3): um produto e uma pizza meio a meio no mesmo carrinho, com o cardápio do dev:seed.
+// E5 (spec 004, 14.3): um produto e uma pizza meio a meio no mesmo carrinho, com o cardápio novo do dev:seed.
 import { expect, test, type Page } from '@playwright/test';
 
 // O Playwright roda em Desktop Chrome: o carrinho é a coluna "Sua sacola".
@@ -20,9 +20,11 @@ test('E5: Coca-Cola 2 L e a meio a meio do E2 no forno-alto somam R$ 63,90', asy
   await dialog.getByRole('button', { name: /^Adicionar/ }).click();
   await expect(dialog).toBeHidden();
 
-  await store.getByRole('link', { name: /Monte sua pizza/ }).click();
+  await store
+    .getByRole('region', { name: 'Pizzas salgadas' })
+    .getByRole('link', { name: 'Calabresa', exact: true })
+    .click();
   await expect(store.getByRole('heading', { name: 'Monte sua pizza' })).toBeVisible();
-  await store.getByRole('button', { name: 'Adicionar Calabresa', exact: true }).click();
   await store.getByRole('button', { name: 'Adicionar Margherita', exact: true }).click();
   await store.getByRole('button', { name: /^Continuar,?\s+R\$\s49,90$/ }).click();
   await store.getByRole('button', { name: /^Adicionar,?\s+R\$\s49,90$/ }).click();
