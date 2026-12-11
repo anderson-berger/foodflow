@@ -14,6 +14,8 @@ A unidade está aberta **pelo horário e sem pausa** (D3). A conta é o `opening
 - O evento `unit.status_changed` sai só quando o estado muda, com `{ unitId, isOpen, changedBy }` e o `isOpen` já depois da mudança. Pausar e retomar não mexem no `version`.
 - O `Unit` do admin traz `status` (`open`, `paused`, `closesAt`, `opensAt`) e `pausedUntil`. O `GET /operation` traz o mesmo `status`.
 
+A unidade nasce com o tenant (spec 014, decisão 180): o `createTenant` chama `insertFirstUnit`, com o nome do restaurante, sem telefone nem endereço e sem `unit_settings`.
+
 ## Conceitos
 
 | Termo | No código | O que é |

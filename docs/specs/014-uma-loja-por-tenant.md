@@ -61,7 +61,7 @@ O texto completo está no [`decisoes.md`](../decisoes.md). Elas mudam o menu da 
 | Ordem | Tarefa | Módulo | Depende de |
 |---|---|---|---|
 | 1 | [`plataforma/unidade-no-cadastro`](014/plataforma-unidade-no-cadastro.md) | plataforma, unidades, db | — |
-| 2 | `admin/uma-loja` | admin, contratos, e2e | 1 e `cardapio/remover-antigos-telas` (as duas mexem no `menu.ts`) |
+| 2 | [`admin/uma-loja`](014/admin-uma-loja.md) | admin, contratos, e2e | 1 e `cardapio/remover-antigos-telas` (as duas mexem no `menu.ts`) |
 
 ## Critérios de aceite
 

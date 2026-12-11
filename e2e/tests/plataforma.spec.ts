@@ -112,7 +112,7 @@ test('E8: operador cria o restaurante, o dono entra, o suporte implanta e a susp
     // Antes, a loja responde: sem isso, o passo 9 passaria mesmo sem a loja ter existido.
     const store = await (await browser.newContext()).newPage();
     await store.goto(STORE);
-    await expect(store.getByRole('heading', { name: 'Cantina Aceite' })).toBeVisible();
+    await expect(store.getByRole('heading', { name: 'Cantina Aceite', level: 1 })).toBeVisible();
     await store.context().close();
 
     await platform.getByRole('link', { name: 'Cantina Aceite' }).click();

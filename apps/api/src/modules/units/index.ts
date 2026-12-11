@@ -1,4 +1,5 @@
 // API pública do módulo: outros módulos só importam daqui.
+export { insertFirstUnit } from './units.first-unit.js';
 export { registerUnitOperationRoutes } from './units.operation.routes.js';
 export {
   DEMO_OPERATION,
