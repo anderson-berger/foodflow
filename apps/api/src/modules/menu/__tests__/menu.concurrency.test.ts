@@ -15,6 +15,11 @@ import {
   updateSize,
   updateVariant,
 } from '../menu.service.js';
+import {
+  createOptionGroup,
+  createOptionItem,
+  setProductOptionGroups,
+} from '../menu.options.service.js';
 import { fullMenuOf } from './fixtures.js';
 
 // Uma rodada só pode passar por sorte sem a trava; várias, não.
@@ -158,6 +163,76 @@ describe('desativar as duas variações ativas de um produto, ao mesmo tempo', (
       expect(failureCodes(results)).toEqual(['product_without_variant']);
       const stored = (await fullMenuOf(ctx.tenantId)).products[0]!;
       expect(stored.variants.filter((v) => v.active)).toHaveLength(1);
+    }
+  }, 60_000);
+});
+
+describe('ativar um tamanho e criar uma opção de grade sem o preço dele, ao mesmo tempo', () => {
+  it('uma das duas é recusada, e nenhuma opção fica sem preço de tamanho ativo', async () => {
+    for (let round = 0; round < ROUNDS; round++) {
+      const ctx = await emptyStore();
+      const grid = await createGrid(ctx, { name: 'Pizza' });
+      const sizeInput = { gridId: grid.id, maxParts: 2, diameterCm: null, slices: null };
+      const base = await createSize(ctx, { ...sizeInput, name: 'Média' });
+      const target = await createSize(ctx, { ...sizeInput, name: 'Grande' });
+      await updateSize(ctx, base.id, { version: 1, active: true });
+      const group = await createOptionGroup(ctx, {
+        name: 'Borda',
+        minSelect: 0,
+        maxSelect: 1,
+        gridId: grid.id,
+        allowPerPart: false,
+      });
+
+      const results = await Promise.allSettled([
+        updateSize(ctx, target.id, { version: 1, active: true }),
+        createOptionItem(ctx, group.id, {
+          name: 'Catupiry',
+          prices: [{ sizeId: base.id, priceCents: 800 }],
+        }),
+      ]);
+
+      expect(failureCodes(results)).toEqual(['prices_incomplete']);
+      const menu = await fullMenuOf(ctx.tenantId);
+      const activeSizes = menu.grids[0]!.sizes.filter((size) => size.active).map((s) => s.id);
+      for (const item of menu.optionGroups[0]!.items) {
+        expect(item.prices.map((p) => p.sizeId)).toEqual(expect.arrayContaining(activeSizes));
+      }
+    }
+  }, 60_000);
+});
+
+describe('ligar um grupo com combo a um produto e fazer dele alvo de combo, ao mesmo tempo', () => {
+  it('uma das duas é recusada: não nasce combo dentro de combo', async () => {
+    for (let round = 0; round < ROUNDS; round++) {
+      const ctx = await emptyStore();
+      const category = await createCategory(ctx, { name: 'Bebidas' });
+      const product = (name: string) =>
+        createProduct(ctx, {
+          categoryId: category.id,
+          name,
+          description: '',
+          color: null,
+          featured: false,
+          variants: [{ name: 'Único', priceCents: 500 }],
+          ingredientIds: [],
+        });
+      const [outer, inner] = [await product('Combo'), await product('Coca')];
+      const group = (name: string) =>
+        createOptionGroup(ctx, { name, minSelect: 0, maxSelect: 1, allowPerPart: false });
+      const [withCombo, empty] = [await group('Leva a Coca'), await group('Vazio')];
+      await createOptionItem(ctx, withCombo.id, {
+        variantId: inner.variants[0]!.id,
+        priceCents: 0,
+      });
+
+      // O produto "Combo" recebe um grupo com combo; ao mesmo tempo, vira alvo de outra opção.
+      const results = await Promise.allSettled([
+        setProductOptionGroups(ctx, outer.id, [withCombo.id]),
+        createOptionItem(ctx, empty.id, { variantId: outer.variants[0]!.id, priceCents: 0 }),
+      ]);
+
+      expect(failureCodes(results)).toEqual(['combo_nesting_not_allowed']);
     }
   }, 60_000);
 });

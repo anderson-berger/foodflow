@@ -34,7 +34,9 @@ import {
   type ImageStorage,
 } from '../../platform/images/index.js';
 import { lockMenu } from './menu.lock.js';
+import { assertLinkAllowed } from './menu.links.js';
 import {
+  linkedGroupIds,
   toMenuCategory,
   toMenuGrid,
   toMenuIngredient,
@@ -52,10 +54,11 @@ export function getStaffMenu(ctx: ServiceContext): Promise<StaffMenu> {
 }
 
 /** Nenhuma linha mudou: ou a versão é antiga, ou o registro não existe neste tenant. */
-const staleOrMissing = (exists: unknown) => new AppError(exists ? 'version_conflict' : 'not_found');
+export const staleOrMissing = (exists: unknown) =>
+  new AppError(exists ? 'version_conflict' : 'not_found');
 
 /** O conjunto enviado tem de ser exatamente o gravado: falta, sobra ou id de outro tenant. */
-function assertSameIds(sent: string[], stored: string[]): void {
+export function assertSameIds(sent: string[], stored: string[]): void {
   const known = new Set(stored);
   if (sent.length !== stored.length || !sent.every((id) => known.has(id))) {
     throw new AppError('order_mismatch');
@@ -63,7 +66,7 @@ function assertSameIds(sent: string[], stored: string[]): void {
 }
 
 /** A grade vem no body: se não é do tenant, é 422, e não 404 (decisão 59). */
-async function assertGridExists(tx: TenantTx, gridId: string): Promise<void> {
+export async function assertGridExists(tx: TenantTx, gridId: string): Promise<void> {
   if (!(await repo.findGrid(tx, gridId))) {
     throw new AppError('grid_not_found', [{ path: 'gridId', issue: gridId }]);
   }
@@ -244,8 +247,14 @@ export function createCategory(
       gridId: input.gridId ?? null,
       sort,
     });
-    return toMenuCategory(row);
+    return toMenuCategory(row, []);
   });
+}
+
+/** A categoria pronta para a resposta, com os grupos ligados. */
+export async function categoryOf(tx: TenantTx, row: repo.CategoryRow): Promise<MenuCategory> {
+  const links = await repo.listOptionLinks(tx, { categoryId: row.id });
+  return toMenuCategory(row, linkedGroupIds(links, { categoryId: row.id }));
 }
 
 export function updateCategory(
@@ -263,11 +272,23 @@ export function updateCategory(
         if (await repo.hasProductsInCategory(tx, categoryId)) {
           throw new AppError('category_has_products');
         }
+        // Os grupos já ligados precisam servir para a grade nova (4.5).
+        const groups = await repo.findOptionGroups(
+          tx,
+          (await repo.listOptionLinks(tx, { categoryId })).map((link) => link.groupId),
+        );
+        const withCombo = await repo.groupIdsWithCombo(
+          tx,
+          groups.map((group) => group.id),
+        );
+        for (const group of groups) {
+          assertLinkAllowed(group, withCombo.has(group.id), changes.gridId);
+        }
       }
     }
     const updated = await repo.updateCategory(tx, categoryId, version, changes);
     if (!updated) throw staleOrMissing(await repo.findCategory(tx, categoryId));
-    return toMenuCategory(updated);
+    return categoryOf(tx, updated);
   });
 }
 
@@ -275,14 +296,17 @@ export function reorderCategories(ctx: ServiceContext, ids: string[]): Promise<M
   return withTenant(ctx, async (tx) => {
     assertSameIds(ids, await repo.listCategoryIds(tx));
     await repo.writeOrder(tx, 'menuCategories', ids);
-    return (await repo.listCategories(tx)).map(toMenuCategory);
+    const links = await repo.listOptionLinks(tx);
+    return (await repo.listCategories(tx)).map((category) =>
+      toMenuCategory(category, linkedGroupIds(links, { categoryId: category.id })),
+    );
   });
 }
 
 // ── Ingredientes ───────────────────────────────────────────────────
 
 /** Sem acento, sem caixa e com os espaços colapsados. */
-const nameKey = (name: string): string =>
+export const nameKey = (name: string): string =>
   name
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -343,7 +367,7 @@ const PRODUCT_LIMIT = 200;
 const VARIANT_LIMIT = 10;
 
 /** O produto pronto para a resposta, com preços, variações e ingredientes. */
-async function productOf(tx: TenantTx, id: string): Promise<MenuProduct> {
+export async function productOf(tx: TenantTx, id: string): Promise<MenuProduct> {
   const row = await repo.findProduct(tx, id);
   if (!row) throw new AppError('not_found');
   const category = await repo.findCategory(tx, row.categoryId);
@@ -352,6 +376,9 @@ async function productOf(tx: TenantTx, id: string): Promise<MenuProduct> {
     variants: await repo.listVariants(tx, { productIds: [id] }),
     ingredients: await repo.listProductIngredients(tx, [id]),
     sizes: category?.gridId ? await repo.listSizes(tx, category.gridId) : [],
+    optionGroupIds: linkedGroupIds(await repo.listOptionLinks(tx, { productId: id }), {
+      productId: id,
+    }),
   });
 }
 
@@ -377,7 +404,7 @@ async function assertTierInGrid(tx: TenantTx, tierId: string, gridId: string): P
   }
 }
 
-const priceModeInvalid = (path: string) =>
+export const priceModeInvalid = (path: string) =>
   new AppError('price_mode_invalid', [{ path, issue: 'invalid' }]);
 
 /** Todo id precisa existir no tenant. FOR SHARE: apagar o ingrediente espera esta transação. */
@@ -450,6 +477,13 @@ export function updateProduct(
     if (categoryId !== undefined && categoryId !== current.categoryId) {
       target = await categoryOrThrow(tx, categoryId);
       if (target.gridId !== from.gridId) throw new AppError('category_grid_mismatch');
+      // Alvo de combo não vira combo ao entrar numa categoria com grupo de combo (decisão 173).
+      if (
+        (await repo.productHasComboGroup(tx, { id: productId, categoryId })) &&
+        (await repo.comboTargetProductIds(tx, [productId])).size > 0
+      ) {
+        throw new AppError('combo_nesting_not_allowed');
+      }
       changes.categoryId = categoryId;
     }
     if (active !== undefined) changes.active = active;

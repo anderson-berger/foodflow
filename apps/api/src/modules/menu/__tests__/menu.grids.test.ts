@@ -1,14 +1,7 @@
 // Grades e tamanhos do admin (spec 013, 4.1; C3): preços completos ao ativar um tamanho.
 import type { MenuGrid, MenuSize } from '@foodflow/contracts';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  activateSize,
-  errorOf,
-  fullMenuOf,
-  insertGridOption,
-  menuStaffSetup,
-  staffMenuOf,
-} from './fixtures.js';
+import { activateSize, errorOf, fullMenuOf, menuStaffSetup, staffMenuOf } from './fixtures.js';
 
 // Cada login roda o scrypt de verdade, que é lento de propósito.
 vi.setConfig({ testTimeout: 30_000 });
@@ -130,7 +123,16 @@ describe('tamanhos', () => {
       version: inactive.version,
       active: false,
     });
-    const itemId = await insertGridOption(s.tenantId, grid.id);
+    const borda = await s.createOptionGroup({
+      name: 'Borda',
+      minSelect: 0,
+      maxSelect: 1,
+      gridId: grid.id,
+    });
+    const { id: itemId } = await s.createOptionItem(borda.id, {
+      name: 'Catupiry',
+      prices: [{ sizeId: baseActive.id, priceCents: 800 }],
+    });
     const big = await s.createSize(grid.id, 'Grande');
 
     const res = await s.send('PATCH', `/staff/menu/sizes/${big.id}`, {

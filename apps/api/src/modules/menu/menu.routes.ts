@@ -5,20 +5,27 @@ import {
   CreateGridInput,
   ConfirmImageInput,
   CreateIngredientInput,
+  CreateMenuOptionGroupInput,
+  CreateMenuOptionItemInput,
   CreateMenuProductInput,
   CreateMenuVariantInput,
   CreateSizeInput,
   CreateTierInput,
   GridIdParams,
   IngredientIdParams,
+  OptionGroupIdParams,
+  OptionItemIdParams,
   ProductIdParams,
   ReorderInput,
+  SetOptionGroupLinksInput,
   SetProductIngredientsInput,
   SizeIdParams,
   TierIdParams,
   UpdateCategoryInput,
   UpdateGridInput,
   UpdateIngredientInput,
+  UpdateMenuOptionGroupInput,
+  UpdateMenuOptionItemInput,
   UpdateMenuProductInput,
   UpdateMenuVariantInput,
   UpdateSizeInput,
@@ -29,6 +36,16 @@ import type { Context, Hono } from 'hono';
 import type { AppEnv } from '../../platform/http/context.js';
 import { route } from '../../platform/http/route.js';
 import type { ServiceContext } from '../../platform/http/service-context.js';
+import {
+  createOptionGroup,
+  createOptionItem,
+  reorderOptionGroups,
+  reorderOptionItems,
+  setCategoryOptionGroups,
+  setProductOptionGroups,
+  updateOptionGroup,
+  updateOptionItem,
+} from './menu.options.service.js';
 import {
   createCategory,
   createGrid,
@@ -55,6 +72,7 @@ import {
   updateTier,
   updateVariant,
 } from './menu.service.js';
+import { applyPizzeriaStarter } from './menu.starter.js';
 
 const serviceContext = (c: Context<AppEnv>): ServiceContext => ({
   ...c.get('auth'),
@@ -235,5 +253,73 @@ export function registerMenuRoutes(app: Hono<AppEnv>): void {
     { params: VariantIdParams, body: UpdateMenuVariantInput },
     async (c, { params, body }) =>
       c.json(await updateVariant(serviceContext(c), params.variantId, body)),
+  );
+
+  // ── Grupos de opções ──
+  route(
+    app,
+    { method: 'post', path: '/staff/menu/option-groups', permission: MANAGE },
+    { body: CreateMenuOptionGroupInput },
+    async (c, { body }) => c.json(await createOptionGroup(serviceContext(c), body), 201),
+  );
+  route(
+    app,
+    { method: 'put', path: '/staff/menu/option-groups/order', permission: MANAGE },
+    { body: ReorderInput },
+    async (c, { body }) => c.json(await reorderOptionGroups(serviceContext(c), body.ids)),
+  );
+  route(
+    app,
+    { method: 'patch', path: '/staff/menu/option-groups/:groupId', permission: MANAGE },
+    { params: OptionGroupIdParams, body: UpdateMenuOptionGroupInput },
+    async (c, { params, body }) =>
+      c.json(await updateOptionGroup(serviceContext(c), params.groupId, body)),
+  );
+
+  // ── Opções ──
+  route(
+    app,
+    { method: 'post', path: '/staff/menu/option-groups/:groupId/items', permission: MANAGE },
+    { params: OptionGroupIdParams, body: CreateMenuOptionItemInput },
+    async (c, { params, body }) =>
+      c.json(await createOptionItem(serviceContext(c), params.groupId, body), 201),
+  );
+  route(
+    app,
+    { method: 'put', path: '/staff/menu/option-groups/:groupId/items/order', permission: MANAGE },
+    { params: OptionGroupIdParams, body: ReorderInput },
+    async (c, { params, body }) =>
+      c.json(await reorderOptionItems(serviceContext(c), params.groupId, body.ids)),
+  );
+  route(
+    app,
+    { method: 'patch', path: '/staff/menu/option-items/:itemId', permission: MANAGE },
+    { params: OptionItemIdParams, body: UpdateMenuOptionItemInput },
+    async (c, { params, body }) =>
+      c.json(await updateOptionItem(serviceContext(c), params.itemId, body)),
+  );
+
+  // ── Ligações ──
+  route(
+    app,
+    { method: 'put', path: '/staff/menu/categories/:categoryId/option-groups', permission: MANAGE },
+    { params: CategoryIdParams, body: SetOptionGroupLinksInput },
+    async (c, { params, body }) =>
+      c.json(await setCategoryOptionGroups(serviceContext(c), params.categoryId, body.groupIds)),
+  );
+  route(
+    app,
+    { method: 'put', path: '/staff/menu/products/:productId/option-groups', permission: MANAGE },
+    { params: ProductIdParams, body: SetOptionGroupLinksInput },
+    async (c, { params, body }) =>
+      c.json(await setProductOptionGroups(serviceContext(c), params.productId, body.groupIds)),
+  );
+
+  // ── Modelo de pizzaria ──
+  route(
+    app,
+    { method: 'post', path: '/staff/menu/starter/pizzeria', permission: MANAGE },
+    {},
+    async (c) => c.json(await applyPizzeriaStarter(serviceContext(c)), 201),
   );
 }

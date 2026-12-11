@@ -60,6 +60,15 @@ export const ERRORS = {
   flavor_sold_out: { status: 422, message: 'Sabor esgotado hoje' },
   category_not_found: { status: 422, message: 'Categoria não encontrada' },
   option_group_not_found: { status: 422, message: 'Grupo de adicionais não encontrado' },
+  option_group_grid_mismatch: {
+    status: 422,
+    message: 'Este grupo não serve para essa categoria ou produto',
+  },
+  combo_nesting_not_allowed: { status: 422, message: 'Um combo não pode ter outro combo' },
+  menu_not_empty: {
+    status: 409,
+    message: 'O cardápio já tem itens: o modelo só entra num cardápio vazio',
+  },
   product_without_variant: {
     status: 422,
     message: 'O produto precisa de pelo menos uma variação ativa',
