@@ -2,17 +2,33 @@
 // Barra presa no rodapé da tela: aparece quando há mudança (ou enquanto salva).
 import FfButton from './FfButton.vue';
 
-withDefaults(defineProps<{ dirty: boolean; saving?: boolean; saveLabel?: string }>(), {
-  saveLabel: 'Salvar alterações',
-});
+withDefaults(
+  defineProps<{
+    dirty: boolean;
+    saving?: boolean;
+    saveLabel?: string;
+    /** Vazio: a barra mostra só os botões. */
+    text?: string;
+    hideDiscard?: boolean;
+  }>(),
+  { saveLabel: 'Salvar alterações', text: 'Alterações não salvas' },
+);
 defineEmits<{ save: []; discard: [] }>();
 </script>
 
 <template>
   <div v-if="dirty || saving" class="ff-savebar" role="region" aria-label="Salvar alterações">
-    <span class="ff-savebar__text" role="status">Alterações não salvas</span>
+    <span v-if="text" class="ff-savebar__text" role="status">{{ text }}</span>
     <div class="ff-savebar__actions">
-      <FfButton variant="secondary" label="Descartar" :disable="saving" @click="$emit('discard')" />
+      <FfButton
+        v-if="!hideDiscard"
+        variant="secondary"
+        label="Descartar"
+        :disable="saving"
+        @click="$emit('discard')"
+      />
+      <!-- Uma ação a mais, antes da principal (ex.: "Criar e cadastrar outro"). -->
+      <slot name="extra" />
       <FfButton :label="saveLabel" :loading="saving" @click="$emit('save')" />
     </div>
   </div>
@@ -43,7 +59,9 @@ defineEmits<{ save: []; discard: [] }>();
 
 .ff-savebar__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
+  margin-left: auto;
 }
 
 @media (max-width: 599px) {
@@ -51,6 +69,10 @@ defineEmits<{ save: []; discard: [] }>();
     flex-direction: column;
     align-items: stretch;
     padding: 14px;
+  }
+
+  .ff-savebar__actions {
+    margin-left: 0;
   }
 
   .ff-savebar__actions > * {

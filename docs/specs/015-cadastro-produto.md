@@ -1,6 +1,6 @@
 # 015 — Cadastro de produto
 
-Status: proposta em 11/12/2026 (decisões 183 a 185). Tarefas em [`015/README.md`](015/README.md).
+Status: concluída em 11/12/2026, numa branch só (`feat/015-cadastro-produto`, decisão 186; decisões 183 a 185). Tarefas em [`015/README.md`](015/README.md).
 
 ## Por que
 
@@ -108,7 +108,7 @@ Cada seção é uma linha clicável com o título, o resumo à direita e a seta.
 
 ### Foto ao criar (decisão 185)
 
-- Num produto novo, a área da foto aceita escolher o arquivo. A tela prepara a imagem (`prepareImage`, como hoje) e mostra a prévia local, sem enviar.
+- A foto do formulário é o [`ProductPhoto.vue`](../../apps/admin/src/modules/menu/components/ProductPhoto.vue), no lugar do `ImageSlot` (que continua na Aparência). Num produto novo, ele aceita escolher o arquivo, prepara a imagem (`prepareImage`, como hoje) e mostra a prévia local, sem enviar.
 - No "Criar produto", nesta ordem:
   1. cria o produto;
   2. liga os adicionais;

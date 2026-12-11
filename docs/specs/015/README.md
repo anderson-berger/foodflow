@@ -4,9 +4,11 @@ Spec: [`015-cadastro-produto.md`](../015-cadastro-produto.md). Branch única: `f
 
 | Ordem | Tarefa | Módulo | Depende de | Modelo | Revisão Opus |
 |---|---|---|---|---|---|
-| 1 | [`admin/produto-essencial`](admin-produto-essencial.md) | admin | — | Sonnet | ✔ |
-| 2 | `admin/produto-foto-ao-criar` | admin | 1 | Sonnet | ✔ |
-| 3 | `admin/produto-previa` | admin | 1 | Sonnet | |
+| 1 | [`admin/produto-essencial`](admin-produto-essencial.md) | admin | — | Opus | Concluída |
+| 2 | `admin/produto-foto-ao-criar` | admin | 1 | Opus | Concluída |
+| 3 | `admin/produto-previa` | admin | 1 | Opus | Concluída |
+
+As três foram feitas na mesma sessão, na mesma branch (decisão 186). Por isso as tarefas 2 e 3 não têm arquivo próprio: a spec e o resumo abaixo bastam.
 
 ## 1 · `admin/produto-essencial`
 
