@@ -1,5 +1,4 @@
 import type { RouteRecordRaw } from 'vue-router';
-import { abaRedirect } from './aba-redirect';
 
 export const unitsRoutes: RouteRecordRaw[] = [
   {
@@ -13,26 +12,12 @@ export const unitsRoutes: RouteRecordRaw[] = [
     props: { tab },
     meta: { permission: 'units.update' as const },
   })),
-  // Sem meta.permission: é o destino dos redirecionamentos, e a própria tela trata quem não lê.
-  { path: 'loja/unidades', component: () => import('./pages/UnitsListPage.vue') },
-  {
-    path: 'loja/unidades/nova',
-    component: () => import('./pages/UnitFormPage.vue'),
-    meta: { permission: 'units.create' },
-  },
-  {
-    path: 'loja/unidades/:id',
-    component: () => import('./pages/UnitFormPage.vue'),
-    props: true,
-    meta: { permission: 'units.update' },
-    // ?aba=horarios|entrega|pagamento: vai à tela de Loja, com esta unidade ativa.
-    beforeEnter: abaRedirect,
-  },
-  // URLs antigas: continuam levando à tela certa, com a query (?aba=) preservada.
-  { path: 'unidades', redirect: '/loja/unidades' },
-  { path: 'unidades/nova', redirect: '/loja/unidades/nova' },
-  {
-    path: 'unidades/:id',
-    redirect: (to) => ({ path: `/loja/unidades/${String(to.params.id)}`, query: to.query }),
-  },
+  // Uma loja por tenant (spec 014): a lista e o criar unidade saíram. Sem meta.permission.
+  { path: 'loja/unidades', redirect: '/loja/dados' },
+  { path: 'loja/unidades/nova', redirect: '/loja/dados' },
+  { path: 'loja/unidades/:id', redirect: '/loja/dados' },
+  // URLs antigas.
+  { path: 'unidades', redirect: '/loja/dados' },
+  { path: 'unidades/nova', redirect: '/loja/dados' },
+  { path: 'unidades/:id', redirect: '/loja/dados' },
 ];

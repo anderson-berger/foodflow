@@ -94,14 +94,15 @@ describe('Z2. matriz papel × endpoint', () => {
 });
 
 describe('respostas', () => {
-  it('POST → 201 com a unidade no formato do contrato (U1)', async () => {
-    const { send } = await ownerSetup();
-    const res = await send('POST', '/staff/units', {
+  it('PATCH → 200 com a unidade no formato do contrato (U1)', async () => {
+    const { unitId, send } = await ownerSetup();
+    const res = await send('PATCH', `/staff/units/${unitId}`, {
+      version: 1,
       name: '  Filial  ',
       phone: ' 11987654321 ',
     });
 
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toBe('no-store');
     const body = await res.json();
     // strict: nenhum campo além do contrato (ex.: tenantId).
@@ -112,14 +113,14 @@ describe('respostas', () => {
       isOpen: false,
       status: { open: false, paused: false, closesAt: null, opensAt: null },
       pausedUntil: null,
-      version: 1,
+      version: 2,
     });
   });
 
   it('name com dois emojis é aceito pelo contrato e pelo banco', async () => {
-    const { send } = await ownerSetup();
-    const res = await send('POST', '/staff/units', { name: '🍕🍔' });
-    expect(res.status).toBe(201);
+    const { unitId, send } = await ownerSetup();
+    const res = await send('PATCH', `/staff/units/${unitId}`, { version: 1, name: '🍕🍔' });
+    expect(res.status).toBe(200);
   });
 
   it('GET lista → { items }, e PATCH com version antiga → 409', async () => {
@@ -137,23 +138,19 @@ describe('respostas', () => {
 });
 
 describe('U2. entrada inválida → 400 apontando o campo', () => {
-  it.each<[string, 'POST' | 'PATCH', unknown, string]>([
-    ['name com 1 caractere', 'POST', { name: 'A' }, 'name'],
-    ['name só com espaços', 'POST', { name: '     ' }, 'name'],
-    ['name com um só emoji', 'POST', { name: '🍕' }, 'name'],
-    ['telefone com hífen', 'POST', { name: 'Filial', phone: '12-3456' }, 'phone'],
-    ['endereço longo', 'POST', { name: 'Filial', addressLine: 'x'.repeat(201) }, 'addressLine'],
+  it.each<[string, 'PATCH', unknown, string]>([
     ['name com 1 caractere', 'PATCH', { version: 1, name: 'A' }, 'name'],
+    ['name só com espaços', 'PATCH', { version: 1, name: '     ' }, 'name'],
     ['name com um só emoji', 'PATCH', { version: 1, name: '🍕' }, 'name'],
     ['telefone com hífen', 'PATCH', { version: 1, phone: '12-3456' }, 'phone'],
+    ['endereço longo', 'PATCH', { version: 1, addressLine: 'x'.repeat(201) }, 'addressLine'],
     ['sem version', 'PATCH', { name: 'Nova' }, 'version'],
     ['nada para alterar', 'PATCH', { version: 1 }, ''],
     ['só campo desconhecido', 'PATCH', { version: 1, isOpen: true }, ''],
   ])('%s (%s)', async (_name, method, body, field) => {
     const { unitId, send } = await ownerSetup();
-    const path = method === 'POST' ? '/staff/units' : `/staff/units/${unitId}`;
 
-    const res = await send(method, path, body);
+    const res = await send(method, `/staff/units/${unitId}`, body);
 
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({

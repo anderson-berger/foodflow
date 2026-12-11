@@ -58,10 +58,14 @@ export const MENU: MenuGroup[] = [
       { label: 'Entrega', icon: 'two_wheeler', to: '/loja/entrega', permission: 'units.update' },
       { label: 'Pagamento', icon: 'payments', to: '/loja/pagamento', permission: 'units.update' },
       { label: 'Aparência', icon: 'palette', to: '/loja/aparencia', permission: 'catalog.read' },
-      { label: 'Unidades', icon: 'store', to: '/loja/unidades', permission: 'units.read' },
     ],
   },
 ];
+
+/** "Trocar de empresa" só faz sentido com mais de um vínculo. */
+export function showTenantSwitch(memberships: readonly unknown[]): boolean {
+  return memberships.length > 1;
+}
 
 /** O menu que a pessoa vê: sem item que ela não pode abrir, e sem grupo vazio. */
 export function visibleMenu(can: (permission: Permission) => boolean): MenuGroup[] {

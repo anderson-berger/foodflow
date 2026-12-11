@@ -7,11 +7,9 @@ import FfButton from '../../../components/ui/FfButton.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import { useActiveUnitStore } from '../../../stores/active-unit';
-import { useSessionStore } from '../../../stores/session';
 
 defineProps<{ title: string; description: string }>();
 
-const session = useSessionStore();
 const store = useActiveUnitStore();
 
 onMounted(() => void store.load());
@@ -53,10 +51,7 @@ onMounted(() => void store.load());
     <q-linear-progress v-if="store.loading && !store.loaded" indeterminate />
 
     <FfNotice v-else-if="store.loaded && store.units.length === 0" tone="attention">
-      Você ainda não tem uma unidade. Crie a unidade para configurar a loja.
-      <template v-if="session.can('units.create')" #action>
-        <FfButton variant="text" compact label="Criar unidade" to="/loja/unidades/nova" />
-      </template>
+      Esta loja ainda não tem unidade. Fale com o suporte.
     </FfNotice>
 
     <slot v-else-if="store.activeId" :key="store.activeId" :unit-id="store.activeId" />

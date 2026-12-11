@@ -1,7 +1,7 @@
 // Menu do admin: grupos, ordem e itens escondidos sem permissão.
 import { ROLE_PERMISSIONS, type Permission, type Role } from '@foodflow/contracts';
 import { describe, expect, it } from 'vitest';
-import { visibleMenu } from '../layouts/menu';
+import { showTenantSwitch, visibleMenu } from '../layouts/menu';
 
 const canAs = (role: Role) => (permission: Permission) =>
   ROLE_PERMISSIONS[role].includes(permission);
@@ -35,7 +35,6 @@ describe('menu', () => {
       '/loja/entrega',
       '/loja/pagamento',
       '/loja/aparencia',
-      '/loja/unidades',
     ]);
   });
 
@@ -58,7 +57,13 @@ describe('menu', () => {
         .find((group) => group.label === 'Loja')
         ?.children?.map((child) => child.label);
 
-    expect(children(readOnly)).toEqual(['Unidades']);
-    expect(children(canEdit)).toEqual(['Dados', 'Horários', 'Entrega', 'Pagamento', 'Unidades']);
+    expect(children(readOnly)).toBeUndefined();
+    expect(children(canEdit)).toEqual(['Dados', 'Horários', 'Entrega', 'Pagamento']);
+  });
+
+  it('"Trocar de empresa" aparece só com mais de um vínculo', () => {
+    expect(showTenantSwitch([{}, {}])).toBe(true);
+    expect(showTenantSwitch([{}])).toBe(false);
+    expect(showTenantSwitch([])).toBe(false);
   });
 });

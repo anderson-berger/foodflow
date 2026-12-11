@@ -168,7 +168,7 @@ onUnmounted(() => {
       v-else-if="!loading && !error && units.length === 0"
       icon="store"
       title="Nenhuma unidade disponível"
-      text="Crie uma unidade em Loja para receber pedidos."
+      text="Esta loja ainda não tem unidade. Fale com o suporte."
     />
     <q-dialog :model-value="askShift && !alarm.shiftStarted.value" persistent maximized>
       <q-card class="flex flex-center column q-pa-lg text-center">
