@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStorefrontStore } from '../src/index.js';
 import {
   DEMO_CATALOG,
+  DEMO_MENU,
   DEMO_PRODUCT_CATALOG,
   FORNO_ALTO_STORE,
   apiError,
@@ -14,6 +15,7 @@ import {
 const STORE_URL = '/by-host/forno-alto.loja.localhost';
 const CATALOG_URL = '/pizza/catalog';
 const PRODUCTS_URL = '/products/catalog';
+const MENU_URL = '/menu';
 
 const routes = (overrides: FakeRoutes = {}): FakeRoutes => ({
   [STORE_URL]: () => json(FORNO_ALTO_STORE),
@@ -36,6 +38,7 @@ describe('load', () => {
 
     expect(fetch.mock.calls.map(([url]) => url).sort()).toEqual([
       '/api/public/stores/by-host/forno-alto.loja.localhost',
+      '/api/public/stores/by-host/forno-alto.loja.localhost/menu',
       '/api/public/stores/by-host/forno-alto.loja.localhost/pizza/catalog',
       '/api/public/stores/by-host/forno-alto.loja.localhost/products/catalog',
     ]);
@@ -51,7 +54,7 @@ describe('load', () => {
     await storefront.load();
     await storefront.load();
 
-    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(fetch).toHaveBeenCalledTimes(4);
   });
 
   it.each([STORE_URL, CATALOG_URL])('404 em %s → not-found', async (url) => {
@@ -157,5 +160,58 @@ describe('reloadProducts', () => {
     expect(storefront.catalog).toBe(catalog);
     expect(storefront.store).toBe(store);
     expect(storefront.status).toBe('ready');
+  });
+});
+
+describe('cardápio novo (spec 013)', () => {
+  it('load preenche o menu', async () => {
+    fakeApi(routes({ [MENU_URL]: () => json(DEMO_MENU) }));
+    const storefront = useStorefrontStore();
+
+    await storefront.load();
+
+    expect(storefront.menu).toEqual(DEMO_MENU);
+    expect(storefront.status).toBe('ready');
+  });
+
+  it('uma falha no menu não derruba a loja: o menu fica nulo', async () => {
+    fakeApi(routes({ [MENU_URL]: () => apiError(500, 'internal_error') }));
+    const storefront = useStorefrontStore();
+
+    await storefront.load();
+
+    expect(storefront.status).toBe('ready');
+    expect(storefront.menu).toBeNull();
+    expect(storefront.catalog).toEqual(DEMO_CATALOG);
+  });
+
+  it('um 404 só no menu também não vira not-found', async () => {
+    fakeApi(routes({ [MENU_URL]: () => apiError(404, 'not_found') }));
+    const storefront = useStorefrontStore();
+
+    await storefront.load();
+
+    expect(storefront.status).toBe('ready');
+  });
+
+  it('reloadMenu troca só o menu', async () => {
+    const changed = structuredClone(DEMO_MENU);
+    changed.categories[0]!.products[0]!.soldOut = true;
+    let current = DEMO_MENU;
+    const fetch = fakeApi(routes({ [MENU_URL]: () => json(current) }));
+    const storefront = useStorefrontStore();
+    await storefront.load();
+    const { store, catalog } = storefront;
+    fetch.mockClear();
+
+    current = changed;
+    await storefront.reloadMenu();
+
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      '/api/public/stores/by-host/forno-alto.loja.localhost/menu',
+    ]);
+    expect(storefront.menu).toEqual(changed);
+    expect(storefront.catalog).toBe(catalog);
+    expect(storefront.store).toBe(store);
   });
 });

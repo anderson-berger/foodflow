@@ -4,7 +4,7 @@ import { ApiError, createApiClient } from '@foodflow/api-client';
 import { readonly, shallowRef } from 'vue';
 import { useCartStore } from './cart.js';
 
-/** O limite do contrato (z.number().max(50) em PizzaItemInput e ProductItemInput). */
+/** O limite do contrato (z.number().max(50) em PizzaItemInput, ProductItemInput e MenuItemInput). */
 export const MAX_ITEM_QUANTITY = 50;
 
 export type QuantityOutcome = 'changed' | 'unchanged' | 'unavailable' | 'failed';
@@ -41,9 +41,13 @@ export function useCartQuantity() {
       const input = { ...item.input, quantity };
       const quote = await api.quotePizza(host, input);
       cart.replaceItem(id, input, quote);
-    } else {
+    } else if (item.kind === 'product') {
       const input = { ...item.input, quantity };
       const quote = await api.quoteProduct(host, input);
+      cart.replaceItem(id, input, quote);
+    } else {
+      const input = { ...item.input, quantity };
+      const quote = await api.quoteMenuItem(host, input);
       cart.replaceItem(id, input, quote);
     }
   }

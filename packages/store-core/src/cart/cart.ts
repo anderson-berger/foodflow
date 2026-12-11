@@ -1,5 +1,7 @@
 // Carrinho, salvo no aparelho por 24 h desde a última mudança (tarefa 003/T05).
 import type {
+  MenuItemInput,
+  MenuQuote,
   PizzaItemInput,
   PizzaQuote,
   ProductItemInput,
@@ -10,11 +12,12 @@ import { computed, shallowRef } from 'vue';
 import { forgetCoupon, loadCoupon, saveCoupon } from './coupon-storage.js';
 import { loadCart, saveCart } from './storage.js';
 
-// Pizza e produto no mesmo carrinho (spec 004, decisão 91). O item guarda a entrada que
+// Pizza, produto e item do cardápio novo no mesmo carrinho (spec 004, decisão 91; spec 013, decisão 176). O item guarda a entrada que
 // gerou a cotação (spec 006, decisão 102): é o que o checkout envia ao servidor.
 export type CartItem =
   | { id: string; kind: 'pizza'; sizeName: string; input: PizzaItemInput; quote: PizzaQuote }
-  | { id: string; kind: 'product'; input: ProductItemInput; quote: ProductQuote };
+  | { id: string; kind: 'product'; input: ProductItemInput; quote: ProductQuote }
+  | { id: string; kind: 'item'; input: MenuItemInput; quote: MenuQuote };
 
 export const useCartStore = defineStore('cart', () => {
   const items = shallowRef<CartItem[]>(loadCart());
@@ -38,6 +41,10 @@ export const useCartStore = defineStore('cart', () => {
     set([...items.value, { id: crypto.randomUUID(), kind: 'product', input, quote }]);
   }
 
+  function addItem(input: MenuItemInput, quote: MenuQuote) {
+    set([...items.value, { id: crypto.randomUUID(), kind: 'item', input, quote }]);
+  }
+
   /** Tira o item e devolve o que saiu, com a posição, para o Desfazer. */
   function remove(id: string): { item: CartItem; index: number } | null {
     const index = items.value.findIndex((item) => item.id === id);
@@ -58,6 +65,7 @@ export const useCartStore = defineStore('cart', () => {
   /** Troca a entrada e a cotação de um item, mantendo o id e a posição. O kind não muda. */
   function replaceItem(id: string, input: PizzaItemInput, quote: PizzaQuote): void;
   function replaceItem(id: string, input: ProductItemInput, quote: ProductQuote): void;
+  function replaceItem(id: string, input: MenuItemInput, quote: MenuQuote): void;
   function replaceItem(id: string, input: CartItem['input'], quote: CartItem['quote']) {
     set(
       items.value.map((item) => (item.id === id ? ({ ...item, input, quote } as CartItem) : item)),
@@ -90,6 +98,7 @@ export const useCartStore = defineStore('cart', () => {
     totalCents,
     add,
     addProduct,
+    addItem,
     remove,
     restore,
     replaceItem,

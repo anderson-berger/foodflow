@@ -31,6 +31,9 @@ defineEmits<{ remove: [id: string] }>();
           <span class="summary__name">
             <span class="summary__text">{{ item.quote.summary }}</span>
             <small v-if="item.kind === 'pizza'" class="summary__size">{{ item.sizeName }}</small>
+            <small v-else-if="item.kind === 'item' && item.quote.label" class="summary__size">{{
+              item.quote.label
+            }}</small>
           </span>
           <UiPrice :cents="item.quote.totalCents" />
         </div>

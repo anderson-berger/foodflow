@@ -6,6 +6,15 @@ describe('entrada pública do store-core', () => {
     expect(Object.keys(core).sort()).toEqual(
       [
         'couponOffer',
+        'featuredProducts',
+        'groupsOfItem',
+        'isDivisible',
+        'isMenuProductOrderable',
+        'menuFromPriceCents',
+        'productOf',
+        'useAddMenuItem',
+        'useSizedBuilder',
+        'useVariantBuilder',
         'deliverySummary',
         'paymentNames',
         'primaryUnit',

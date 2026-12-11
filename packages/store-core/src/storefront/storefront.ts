@@ -1,6 +1,11 @@
 // Loja e cardápio, carregados uma vez e usados por todas as telas.
 import { ApiError, createApiClient } from '@foodflow/api-client';
-import type { PublicPizzaCatalog, PublicProductCatalog, PublicStore } from '@foodflow/contracts';
+import type {
+  PublicMenu,
+  PublicPizzaCatalog,
+  PublicProductCatalog,
+  PublicStore,
+} from '@foodflow/contracts';
 import { defineStore } from 'pinia';
 import { shallowRef } from 'vue';
 
@@ -11,6 +16,8 @@ export const useStorefrontStore = defineStore('storefront', () => {
   const store = shallowRef<PublicStore | null>(null);
   const catalog = shallowRef<PublicPizzaCatalog | null>(null);
   const products = shallowRef<PublicProductCatalog | null>(null);
+  // O cardápio novo (spec 013). Nesta fase as telas ainda leem o antigo: falhar aqui não derruba a loja.
+  const menu = shallowRef<PublicMenu | null>(null);
   const status = shallowRef<StorefrontStatus>('idle');
 
   // hostname, e nunca host: o endereço da loja é gravado sem porta (spec 000, 10.7).
@@ -24,8 +31,9 @@ export const useStorefrontStore = defineStore('storefront', () => {
       api.getStoreByHost(host()),
       api.getPizzaCatalog(host()),
       api.getProductCatalog(host()),
+      api.getMenu(host()),
     ]);
-    const [storeResult, catalogResult, productsResult] = results;
+    const [storeResult, catalogResult, productsResult, menuResult] = results;
     if (
       storeResult.status === 'fulfilled' &&
       catalogResult.status === 'fulfilled' &&
@@ -34,15 +42,18 @@ export const useStorefrontStore = defineStore('storefront', () => {
       store.value = storeResult.value;
       catalog.value = catalogResult.value;
       products.value = productsResult.value;
+      menu.value = menuResult.status === 'fulfilled' ? menuResult.value : null;
       status.value = 'ready';
       return;
     }
-    const notFound = results.some(
-      (result) =>
-        result.status === 'rejected' &&
-        result.reason instanceof ApiError &&
-        result.reason.status === 404,
-    );
+    const notFound = results
+      .slice(0, 3)
+      .some(
+        (result) =>
+          result.status === 'rejected' &&
+          result.reason instanceof ApiError &&
+          result.reason.status === 404,
+      );
     status.value = notFound ? 'not-found' : 'error';
   }
 
@@ -56,6 +67,11 @@ export const useStorefrontStore = defineStore('storefront', () => {
     products.value = await api.getProductCatalog(host());
   }
 
+  /** Só o cardápio novo, como o reloadProducts. */
+  async function reloadMenu() {
+    menu.value = await api.getMenu(host());
+  }
+
   /** Só a loja (o estado de aberta muda sozinho). Se falhar, mantém o que já tem. */
   async function reloadStore() {
     try {
@@ -65,5 +81,16 @@ export const useStorefrontStore = defineStore('storefront', () => {
     }
   }
 
-  return { store, catalog, products, status, load, reloadCatalog, reloadProducts, reloadStore };
+  return {
+    store,
+    catalog,
+    products,
+    menu,
+    status,
+    load,
+    reloadCatalog,
+    reloadProducts,
+    reloadMenu,
+    reloadStore,
+  };
 });
