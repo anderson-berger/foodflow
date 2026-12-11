@@ -1,12 +1,14 @@
 // O "Adicionar" do item do cardápio novo (spec 013, seção 9): o servidor confirma o preço
-// antes de o item entrar no carrinho. Mesmo molde do useAddToCart e do useAddProduct.
+// antes de o item entrar no carrinho.
 import { ApiError, createApiClient } from '@foodflow/api-client';
 import type { MenuItemInput } from '@foodflow/contracts';
 import type { MenuQuoteResult } from '@foodflow/menu-pricing';
 import { readonly, shallowRef, watch, type Ref } from 'vue';
 import { useCartStore } from '../cart/cart.js';
-import type { AddOutcome } from '../pizza-builder/useAddToCart.js';
 import { useStorefrontStore } from '../storefront/storefront.js';
+
+// Veio de pizza-builder/useAddToCart.ts (cardápio antigo, removido na spec 013).
+export type AddOutcome = 'added' | 'price-changed' | 'catalog-changed' | 'failed';
 
 /** O que o "Adicionar" precisa de um montador: os dois (tamanho e variação) cumprem. */
 export interface MenuItemBuilder {

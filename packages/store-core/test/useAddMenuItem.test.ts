@@ -12,7 +12,6 @@ import {
   useVariantBuilder,
 } from '../src/index.js';
 import {
-  DEMO_CATALOG,
   DEMO_MENU,
   FORNO_ALTO_STORE,
   MENU_ID as ID,
@@ -59,7 +58,6 @@ async function setup(
   let menuCalls = 0;
   const fetch = fakeApi({
     '/by-host/forno-alto.loja.localhost': () => json(FORNO_ALTO_STORE),
-    '/pizza/catalog': () => json(DEMO_CATALOG),
     '/menu/quote': quote,
     '/menu': () => (menuCalls++ === 0 ? json(DEMO_MENU) : reloaded()),
   });

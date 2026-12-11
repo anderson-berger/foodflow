@@ -1,9 +1,9 @@
 // A página /checkout, montadas pelas rotas da loja. Só o fetch é
 // falso: o api-client e o store-core são os de verdade.
-import { DEFAULT_THEME, ERRORS, type PublicStore } from '@foodflow/contracts';
-import { quotePizza } from '@foodflow/pizza-pricing';
+import { DEFAULT_THEME, ERRORS, type MenuItemInput, type PublicStore } from '@foodflow/contracts';
+import { quoteItem } from '@foodflow/menu-pricing';
 import { useCartStore } from '@foodflow/store-core';
-import { DEMO_CATALOG, FLAVOR, FORNO_ALTO_STORE, ITEM, SIZE } from '@foodflow/store-core/testing';
+import { DEMO_MENU, FORNO_ALTO_STORE, MENU_ID } from '@foodflow/store-core/testing';
 import { createPinia, setActivePinia } from 'pinia';
 import type { App as VueApp } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -50,16 +50,17 @@ function pickupUnit(changes: Partial<Unit> = {}): Unit {
 
 let app: VueApp | undefined;
 
-function addPizza(flavorId: string = FLAVOR.calabresa) {
-  const input = {
-    sizeId: SIZE.media,
-    fractions: [{ position: 0, flavorId }],
-    options: [{ itemId: ITEM.semBorda }],
+function addPizza(productId: string = MENU_ID.calabresa) {
+  const input: MenuItemInput = {
+    kind: 'sized',
+    sizeId: MENU_ID.media,
+    parts: [{ position: 0, productId }],
+    options: [{ itemId: MENU_ID.semBorda }],
     quantity: 1,
   };
-  const result = quotePizza(DEMO_CATALOG, input);
+  const result = quoteItem(DEMO_MENU, input);
   if (!result.ok) throw new Error(result.error);
-  useCartStore().add('Média', input, result.quote);
+  useCartStore().addItem(input, result.quote);
   return result.quote;
 }
 
@@ -80,10 +81,10 @@ async function open(path: string, { units = [pickupUnit()], orders, track, quote
         featuredCoupon: null,
         units,
       }),
-    '/pizza/catalog': () => json(DEMO_CATALOG),
+    '/menu': () => json(DEMO_MENU),
     ...(orders ? { '/orders': orders } : {}),
     ...(track ? { '/orders/track': track } : {}),
-    ...(quote ? { '/pizza/quote': quote } : {}),
+    ...(quote ? { '/menu/quote': quote } : {}),
   });
   const mounted = await mountPage(AppRoot, { path });
   app = mounted.app;
@@ -339,8 +340,8 @@ describe('erros do envio', () => {
   });
 
   it('L7: erro no item 0 marca só ele, e "Remover" tira só ele', async () => {
-    addPizza(FLAVOR.calabresa);
-    addPizza(FLAVOR.margherita);
+    addPizza(MENU_ID.calabresa);
+    addPizza(MENU_ID.margherita);
     await open('/checkout', {
       orders: () =>
         json(

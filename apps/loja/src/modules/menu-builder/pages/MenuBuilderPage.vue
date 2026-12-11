@@ -15,8 +15,8 @@ import { useQuasar } from 'quasar';
 import { useRoute, useRouter } from 'vue-router';
 import CartDock from '../../cart/components/CartDock.vue';
 import StoreNotFoundPage from '../../../pages/StoreNotFoundPage.vue';
-import BuilderSteps from '../../pizza-builder/components/BuilderSteps.vue';
-import FractionChooser from '../../pizza-builder/components/FractionChooser.vue';
+import BuilderSteps from '../components/BuilderSteps.vue';
+import FractionChooser from '../components/FractionChooser.vue';
 import MenuOptionGroup from '../../menu/components/MenuOptionGroup.vue';
 import MenuBuilderFooter from '../components/MenuBuilderFooter.vue';
 import MenuBuilderSummary from '../components/MenuBuilderSummary.vue';
@@ -96,10 +96,8 @@ const partNames = computed(() =>
   ),
 );
 
-/** Um grupo sem opções não tem o que mostrar. */
-const groups = computed<MenuGroup[]>(() =>
-  (builder.value?.groups.value ?? []).filter((group) => group.items.length > 0),
-);
+/** O cardápio já tira o grupo sem opção ativa: aqui não há o que filtrar. */
+const groups = computed<MenuGroup[]>(() => builder.value?.groups.value ?? []);
 /** Sem grupo, não há passo 2: o "Adicionar" já vem no passo 1. */
 const hasStep2 = computed(() => groups.value.length > 0);
 

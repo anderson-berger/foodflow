@@ -1,35 +1,15 @@
 // O carrinho salvo no aparelho (tarefa 003/T05). Nada aqui lança: sem localStorage, o
 // carrinho continua só em memória.
-import {
-  MenuItemInput,
-  MenuQuote,
-  PizzaItemInput,
-  PizzaQuote,
-  ProductItemInput,
-  ProductQuote,
-} from '@foodflow/contracts';
+import { MenuItemInput, MenuQuote } from '@foodflow/contracts';
 import { z } from 'zod';
 
 export const CART_STORAGE_KEY = 'ff.cart.v3';
 // Chaves de formatos antigos: apagadas sempre, sem migrar (spec 006, decisão 102; spec 013,
 // decisão 176: a v2 guardava só pizza e produto, e não há cliente real).
+// Um ff.cart.v3 com item de pizza ou produto não passa no MenuItem: vale como carrinho salvo inválido.
 export const LEGACY_CART_KEYS = ['ff.cart.v1', 'ff.cart.v2'] as const;
 export const CART_TTL_MS = 24 * 60 * 60 * 1000;
 
-// Sem default de kind: o item sem kind era do formato da 003-T05, só existe na chave v1.
-const PizzaItem = z.object({
-  id: z.string().min(1),
-  kind: z.literal('pizza'),
-  sizeName: z.string(),
-  input: PizzaItemInput,
-  quote: PizzaQuote,
-});
-const ProductItem = z.object({
-  id: z.string().min(1),
-  kind: z.literal('product'),
-  input: ProductItemInput,
-  quote: ProductQuote,
-});
 const MenuItem = z.object({
   id: z.string().min(1),
   kind: z.literal('item'),
@@ -38,7 +18,7 @@ const MenuItem = z.object({
 });
 const SavedCart = z.object({
   savedAt: z.number().int().nonnegative(),
-  items: z.array(z.union([ProductItem, PizzaItem, MenuItem])),
+  items: z.array(MenuItem),
 });
 export type SavedItem = z.infer<typeof SavedCart>['items'][number];
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// Veio de modules/pizza-builder/components/FractionChooser.vue (cardápio antigo, removido na spec 013).
 // Onde vai uma opção: na pizza inteira ou em frações (spec 001, 001c, item 4).
 import UiChip from '../../../ui/UiChip.vue';
 

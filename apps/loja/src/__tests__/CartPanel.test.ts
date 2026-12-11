@@ -1,19 +1,11 @@
 // A sacola do Balcão: barra e sheet no celular, coluna no desktop (loja/carrinho, K1 a K12).
-import type { MenuItemInput, PizzaItemInput, PizzaQuote } from '@foodflow/contracts';
+import type { MenuItemInput, MenuQuote } from '@foodflow/contracts';
 import { quoteItem } from '@foodflow/menu-pricing';
-import { quotePizza } from '@foodflow/pizza-pricing';
-import { quoteProduct } from '@foodflow/product-pricing';
 import { useCartStore } from '@foodflow/store-core';
 import {
-  DEMO_CATALOG,
   DEMO_MENU,
-  DEMO_PRODUCT_CATALOG,
-  FLAVOR,
   FORNO_ALTO_STORE,
-  ITEM,
   MENU_ID,
-  PRODUCT_ID,
-  SIZE,
   apiError,
   fakeApi,
   json,
@@ -31,19 +23,20 @@ let app: App | undefined;
 const wide = Screen.lt.md;
 const width = Screen.width;
 
-const input = (quantity: number): PizzaItemInput => ({
-  sizeId: SIZE.media,
-  fractions: [{ position: 0, flavorId: FLAVOR.calabresa }],
-  options: [{ itemId: ITEM.semBorda }],
+const input = (quantity: number, sizeId: string = MENU_ID.media): MenuItemInput => ({
+  kind: 'sized',
+  sizeId,
+  parts: [{ position: 0, productId: MENU_ID.calabresa }],
+  options: [{ itemId: MENU_ID.semBorda }],
   quantity,
 });
-function quoteOf(quantity: number): PizzaQuote {
-  const result = quotePizza(DEMO_CATALOG, input(quantity));
+function quoteOf(quantity: number, sizeId: string = MENU_ID.media): MenuQuote {
+  const result = quoteItem(DEMO_MENU, input(quantity, sizeId));
   if (!result.ok) throw new Error(result.error);
   return result.quote;
 }
 function addItem() {
-  useCartStore().add('Média', input(1), quoteOf(1));
+  useCartStore().addItem(input(1), quoteOf(1));
 }
 
 const STORE = '/by-host/forno-alto.loja.localhost';
@@ -57,9 +50,8 @@ async function openPage(
 ) {
   fakeApi({
     [STORE]: () => json(FORNO_ALTO_STORE),
-    [`${STORE}/pizza/catalog`]: () => json(DEMO_CATALOG),
     [`${STORE}/menu`]: () => json(DEMO_MENU),
-    '/pizza/quote': quote,
+    '/menu/quote': quote,
   });
   const Root = defineComponent({ render: () => [h(page), h(UiToastHost)] });
   const mounted = await mountPage(Root, { path });
@@ -199,7 +191,7 @@ describe('celular', () => {
     await openPage();
     const cart = useCartStore();
     addItem();
-    useCartStore().add('Grande', { ...input(1), sizeId: SIZE.grande }, quoteOf(1));
+    useCartStore().addItem(input(1, MENU_ID.grande), quoteOf(1, MENU_ID.grande));
     await settle();
     const [first, second] = cart.items;
     await click(bar());
@@ -258,24 +250,23 @@ describe('celular', () => {
   });
 });
 
-describe('os três tipos de linha', () => {
+describe('os dois tipos de linha', () => {
   beforeEach(() => setMobile(false));
 
-  /** Pizza antiga, produto antigo e item novo (com tamanho e com variação) na mesma sacola. */
+  /** Um item com tamanho de uma parte, a Coca, e um com tamanho de duas partes e um com variação na mesma sacola. */
   function addAllKinds() {
     const cart = useCartStore();
     addItem();
-    const product = quoteProduct(DEMO_PRODUCT_CATALOG, {
-      productId: PRODUCT_ID.coke,
-      variantId: PRODUCT_ID.coke2l,
+    const coke: MenuItemInput = {
+      kind: 'variant',
+      productId: MENU_ID.coca,
+      variantId: MENU_ID.coca2l,
       options: [],
       quantity: 1,
-    });
-    if (!product.ok) throw new Error(product.error);
-    cart.addProduct(
-      { productId: PRODUCT_ID.coke, variantId: PRODUCT_ID.coke2l, options: [], quantity: 1 },
-      product.quote,
-    );
+    };
+    const cokeQuote = quoteItem(DEMO_MENU, coke);
+    if (!cokeQuote.ok) throw new Error(cokeQuote.error);
+    cart.addItem(coke, cokeQuote.quote);
     const sized: MenuItemInput = {
       kind: 'sized',
       sizeId: MENU_ID.media,
@@ -300,7 +291,7 @@ describe('os três tipos de linha', () => {
     }
   }
 
-  it('K14: o item novo mostra o nome, o rótulo e as opções, como os antigos mostram os deles', async () => {
+  it('K14: o item mostra o nome, o rótulo e as opções', async () => {
     await openPage();
     addAllKinds();
     await settle();
@@ -318,7 +309,7 @@ describe('os três tipos de linha', () => {
     expect(text(get('aside'))).toContain('Subtotal');
   });
 
-  it('K14: a quantidade do item novo é recotada pelo servidor', async () => {
+  it('K14: a quantidade do item é recotada pelo servidor', async () => {
     const result = quoteItem(DEMO_MENU, {
       kind: 'variant',
       productId: MENU_ID.combo,
@@ -329,7 +320,6 @@ describe('os três tipos de linha', () => {
     if (!result.ok) throw new Error(result.error);
     fakeApi({
       [STORE]: () => json(FORNO_ALTO_STORE),
-      [`${STORE}/pizza/catalog`]: () => json(DEMO_CATALOG),
       [`${STORE}/menu`]: () => json(DEMO_MENU),
       '/menu/quote': () => json(result.quote),
     });

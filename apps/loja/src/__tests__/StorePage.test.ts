@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StorePage from '../pages/StorePage.vue';
 import { quoteItem } from '@foodflow/menu-pricing';
 import { statusText, useCartStore } from '@foodflow/store-core';
-import { DEMO_CATALOG, DEMO_MENU, MENU_ID } from '@foodflow/store-core/testing';
+import { DEMO_MENU, MENU_ID } from '@foodflow/store-core/testing';
 import { all, apiError, fakeApi, get, json, mountPage, settle, text, setMobile } from './helpers';
 
 const CLOSES_AT = '2026-12-03T23:30:00.000Z';
@@ -51,7 +51,6 @@ const store: PublicStore = {
 };
 
 const STORE_PATH = '/by-host/forno-alto.loja.localhost';
-const CATALOG_PATH = '/by-host/forno-alto.loja.localhost/pizza/catalog';
 
 const MENU_PATH = '/by-host/forno-alto.loja.localhost/menu';
 const EMPTY_MENU: PublicMenu = { grids: [], categories: [], optionGroups: [] };
@@ -60,18 +59,15 @@ let app: App | undefined;
 
 interface Responses {
   store?: () => Response | Promise<Response>;
-  catalog?: () => Response | Promise<Response>;
   menu?: () => Response | Promise<Response>;
 }
 
 async function openStore({
   store: storeResponse = () => json(store),
-  catalog = () => json(DEMO_CATALOG),
   menu = () => json(DEMO_MENU),
 }: Responses = {}) {
   const fetch = fakeApi({
     [STORE_PATH]: storeResponse,
-    [CATALOG_PATH]: catalog,
     [MENU_PATH]: menu,
   });
   const mounted = await mountPage(StorePage);
@@ -113,8 +109,6 @@ describe('endereço da loja', () => {
     expect(fetch.mock.calls.map(([url]) => url).sort()).toEqual([
       '/api/public/stores/by-host/forno-alto.loja.localhost',
       '/api/public/stores/by-host/forno-alto.loja.localhost/menu',
-      '/api/public/stores/by-host/forno-alto.loja.localhost/pizza/catalog',
-      '/api/public/stores/by-host/forno-alto.loja.localhost/products/catalog',
     ]);
   });
 });
@@ -342,7 +336,6 @@ describe('erros', () => {
   it('404 → "Loja não encontrada", sem botão de tentar de novo', async () => {
     await openStore({
       store: () => apiError(404, 'not_found'),
-      catalog: () => apiError(404, 'not_found'),
     });
 
     expect(text(get('h1'))).toBe('Loja não encontrada');
@@ -365,7 +358,7 @@ describe('erros', () => {
     get('button').click();
     await settle();
 
-    expect(fetch).toHaveBeenCalledTimes(8);
+    expect(fetch).toHaveBeenCalledTimes(4);
     expect(text(get('h1'))).toBe('Forno Alto');
   });
 });

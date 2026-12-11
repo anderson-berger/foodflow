@@ -9,7 +9,7 @@ Definidas em `apps/loja/src/router/routes.ts`. Cada loja é um subdomínio (`<sl
 | Rota | Página | O que mostra |
 |---|---|---|
 | `/` | `apps/loja/src/pages/StorePage.vue` | Topo, abas, destaques, pizzas, produtos e unidades |
-| `/montar` | `apps/loja/src/modules/pizza-builder/pages/BuilderPage.vue` | O montador de pizza |
+| `/montar` | `apps/loja/src/modules/menu-builder/pages/MenuBuilderPage.vue` | O montador de pizza |
 | `/checkout` | `apps/loja/src/modules/checkout/pages/CheckoutPage.vue` | Dados do cliente, entrega, pagamento e envio |
 | `/pedido` | `apps/loja/src/modules/orders/pages/OrderPage.vue` | O acompanhamento do pedido (consulta a cada 15 s) |
 | `/_componentes` | `apps/loja/src/dev/ComponentsPage.vue` | Galeria dos componentes, só em desenvolvimento |
@@ -24,7 +24,7 @@ Em `apps/loja/src/modules/`. Cada um tem `components/` e, quando há tela, `page
 | Módulo | O que tem |
 |---|---|
 | `store` | Cabeçalho, barra de condições, horários, aviso de fechada, abas de categoria, unidades e o esqueleto de carregamento. `apps/loja/src/modules/store/sectionSpy.ts` marca a aba da seção à vista (no fim da página, a última). `apps/loja/src/modules/store/applyTheme.ts` grava as variáveis do tema no `:root` |
-| `products` | Destaques, seção por categoria, cartão e o diálogo do produto. `apps/loja/src/modules/products/tone.ts` escolhe o tom da foto de reserva pela categoria |
+| `products` | Destaques, seção por categoria, cartão e o diálogo do produto. `apps/loja/src/modules/menu/tone.ts` escolhe o tom da foto de reserva pela categoria |
 | `pizza-builder` | O montador: passos, tamanho, sabores e frações, borda e adicionais, resumo, rodapé, o desenho da pizza e a lista de sabores da loja |
 | `cart` | `CartDock` (barra e sheet no celular, coluna no desktop), `CartPanel` e `CartLine` |
 | `checkout` | A página de checkout e o resumo do pedido |
@@ -40,9 +40,9 @@ O comportamento sem visual (decisão 76): nenhum arquivo Vue e nenhum CSS. A loj
 | Persistência | `packages/store-core/src/cart/storage.ts` | Salva o carrinho no `localStorage` por 24 h desde a última mudança. Sem `localStorage`, nada lança |
 | Quantidade | `packages/store-core/src/cart/useCartQuantity.ts` | Mudar a quantidade de um item e o teto `MAX_ITEM_QUANTITY` |
 | Loja e cardápio | `packages/store-core/src/storefront/storefront.ts` | Carrega a loja e os dois catálogos (pizza e produtos); `reloadStore` relê a loja, e a `StorePage` o chama a cada 60 s |
-| Montador | `packages/store-core/src/pizza-builder/usePizzaBuilder.ts` | O estado do montador e a cotação (`@foodflow/pizza-pricing`) |
-| Adicionar | `packages/store-core/src/pizza-builder/useAddToCart.ts` e `packages/store-core/src/product/useAddProduct.ts` | Pedem a cotação ao servidor e só então põem no carrinho |
-| Produto | `packages/store-core/src/product/useProductBuilder.ts` | O estado do diálogo do produto e a cotação (`@foodflow/product-pricing`) |
+| Montador | `packages/store-core/src/menu-builder/useSizedBuilder.ts` | O estado do montador e a cotação (`@foodflow/pizza-pricing`) |
+| Adicionar | `packages/store-core/src/menu-builder/useAddMenuItem.ts` | Pedem a cotação ao servidor e só então põem no carrinho |
+| Produto | `packages/store-core/src/menu-builder/useVariantBuilder.ts` | O estado do diálogo do produto e a cotação (`@foodflow/product-pricing`) |
 | Checkout | `packages/store-core/src/checkout/useCheckout.ts` | O formulário, o envio e a tentativa de pedido |
 | Pedido | `packages/store-core/src/order/useOrderTracking.ts` | Consulta o pedido a cada 15 s |
 | Tema | `packages/store-core/src/theme/deriveTheme.ts` | Das escolhas do restaurante às variáveis CSS |

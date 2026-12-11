@@ -1,7 +1,6 @@
 // O tema do restaurante aplicado no :root pela App (spec 003, 6.2).
 import { DEFAULT_THEME, type PublicStore } from '@foodflow/contracts';
 import { deriveTheme } from '@foodflow/store-core';
-import { DEMO_CATALOG, DEMO_PRODUCT_CATALOG } from '@foodflow/store-core/testing';
 import type { App as VueApp } from 'vue';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -35,8 +34,7 @@ describe('tema na loja', () => {
     const never = () => new Promise<Response>(() => {});
     fakeApi({
       [STORE_PATH]: never,
-      [`${STORE_PATH}/pizza/catalog`]: never,
-      [`${STORE_PATH}/products/catalog`]: never,
+      [`${STORE_PATH}/menu`]: never,
     });
     ({ app } = await mountPage(AppRoot));
     for (const [name, value] of Object.entries(deriveTheme(DEFAULT_THEME))) {
@@ -47,8 +45,6 @@ describe('tema na loja', () => {
   it('T9: com a loja carregada, vale o tema dela', async () => {
     fakeApi({
       [STORE_PATH]: () => json(store),
-      [`${STORE_PATH}/pizza/catalog`]: () => json(DEMO_CATALOG),
-      [`${STORE_PATH}/products/catalog`]: () => json(DEMO_PRODUCT_CATALOG),
     });
     ({ app } = await mountPage(AppRoot));
     expect(document.body.querySelector('h1')).not.toBeNull();

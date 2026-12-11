@@ -1,5 +1,6 @@
 // Dinheiro nas telas do cardápio, sempre em centavos inteiros: sem ponto flutuante.
-// Copiado de modules/pizza-catalog/money.ts (que sai na tarefa 11); só reais, sem exemplos.
+// Veio de modules/pizza-catalog/money.ts (cardápio antigo, removido na spec 013). O formatCents
+// é usado também por pedidos, cupons, início e unidades.
 /** R$ 10.000,00: o teto do contrato e do banco. */
 const MAX_CENTS = 1_000_000;
 
@@ -14,3 +15,8 @@ export function parseReais(text: string): number | null {
   const cents = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
   return cents <= MAX_CENTS ? cents : null;
 }
+
+const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+/** "R$ 57,90", para os exemplos. O espaço depois do R$ não quebra linha (U+00A0). */
+export const formatCents = (cents: number): string => currency.format(cents / 100);

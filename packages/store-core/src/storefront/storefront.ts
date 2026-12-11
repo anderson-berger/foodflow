@@ -1,11 +1,6 @@
 // Loja e cardápio, carregados uma vez e usados por todas as telas.
 import { ApiError, createApiClient } from '@foodflow/api-client';
-import type {
-  PublicMenu,
-  PublicPizzaCatalog,
-  PublicProductCatalog,
-  PublicStore,
-} from '@foodflow/contracts';
+import type { PublicMenu, PublicStore } from '@foodflow/contracts';
 import { defineStore } from 'pinia';
 import { shallowRef } from 'vue';
 
@@ -14,9 +9,7 @@ export type StorefrontStatus = 'idle' | 'loading' | 'ready' | 'not-found' | 'err
 export const useStorefrontStore = defineStore('storefront', () => {
   const api = createApiClient();
   const store = shallowRef<PublicStore | null>(null);
-  const catalog = shallowRef<PublicPizzaCatalog | null>(null);
-  const products = shallowRef<PublicProductCatalog | null>(null);
-  // O cardápio novo (spec 013). Nesta fase as telas ainda leem o antigo: falhar aqui não derruba a loja.
+  // O cardápio unificado (spec 013).
   const menu = shallowRef<PublicMenu | null>(null);
   const status = shallowRef<StorefrontStatus>('idle');
 
@@ -26,48 +19,23 @@ export const useStorefrontStore = defineStore('storefront', () => {
   async function load() {
     if (status.value === 'ready') return;
     status.value = 'loading';
-    // allSettled: um 404 vale mesmo que a outra chamada falhe antes por outro motivo.
-    const results = await Promise.allSettled([
+    // allSettled: a loja manda no estado. Sem o cardápio, a loja segue 'ready' com menu nulo
+    // e as telas mostram o aviso; o 404 só vale se vier da loja.
+    const [storeResult, menuResult] = await Promise.allSettled([
       api.getStoreByHost(host()),
-      api.getPizzaCatalog(host()),
-      api.getProductCatalog(host()),
       api.getMenu(host()),
     ]);
-    const [storeResult, catalogResult, productsResult, menuResult] = results;
-    if (
-      storeResult.status === 'fulfilled' &&
-      catalogResult.status === 'fulfilled' &&
-      productsResult.status === 'fulfilled'
-    ) {
+    if (storeResult.status === 'fulfilled') {
       store.value = storeResult.value;
-      catalog.value = catalogResult.value;
-      products.value = productsResult.value;
       menu.value = menuResult.status === 'fulfilled' ? menuResult.value : null;
       status.value = 'ready';
       return;
     }
-    const notFound = results
-      .slice(0, 3)
-      .some(
-        (result) =>
-          result.status === 'rejected' &&
-          result.reason instanceof ApiError &&
-          result.reason.status === 404,
-      );
+    const notFound = storeResult.reason instanceof ApiError && storeResult.reason.status === 404;
     status.value = notFound ? 'not-found' : 'error';
   }
 
   /** Só o cardápio. Quem chama trata o erro; o cardápio atual continua valendo. */
-  async function reloadCatalog() {
-    catalog.value = await api.getPizzaCatalog(host());
-  }
-
-  /** Só os produtos, como o reloadCatalog. */
-  async function reloadProducts() {
-    products.value = await api.getProductCatalog(host());
-  }
-
-  /** Só o cardápio novo, como o reloadProducts. */
   async function reloadMenu() {
     menu.value = await api.getMenu(host());
   }
@@ -83,13 +51,9 @@ export const useStorefrontStore = defineStore('storefront', () => {
 
   return {
     store,
-    catalog,
-    products,
     menu,
     status,
     load,
-    reloadCatalog,
-    reloadProducts,
     reloadMenu,
     reloadStore,
   };

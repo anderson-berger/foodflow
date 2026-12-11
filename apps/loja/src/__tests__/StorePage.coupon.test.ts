@@ -1,7 +1,6 @@
 // A faixa do cupom divulgado na página da loja (008, loja/faixa-cupom: S1 a S4).
 import { DEFAULT_THEME, type PublicStore } from '@foodflow/contracts';
 import { useCartStore } from '@foodflow/store-core';
-import { DEMO_CATALOG } from '@foodflow/store-core/testing';
 import type { App } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StorePage from '../pages/StorePage.vue';
@@ -44,7 +43,6 @@ let app: App | undefined;
 async function open(featuredCoupon: PublicStore['featuredCoupon']) {
   fakeApi({
     [BASE]: () => json(storeWith(featuredCoupon)),
-    [`${BASE}/pizza/catalog`]: () => json(DEMO_CATALOG),
   });
   app = (await mountPage(StorePage)).app;
 }

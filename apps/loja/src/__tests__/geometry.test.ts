@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sectorPath } from '../modules/pizza-builder/geometry';
+import { sectorPath } from '../modules/menu-builder/geometry';
 
 describe('sectorPath', () => {
   it('k = 2: o setor 0 vai das 12 h às 6 h pela direita', () => {

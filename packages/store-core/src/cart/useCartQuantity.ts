@@ -1,10 +1,10 @@
 // A quantidade de um item do carrinho (spec 003, 6.6): o servidor recota e o preço dele
-// vale. Mesmo molde do useAddProduct.
+// vale. Mesmo molde do useAddMenuItem.
 import { ApiError, createApiClient } from '@foodflow/api-client';
 import { readonly, shallowRef } from 'vue';
 import { useCartStore } from './cart.js';
 
-/** O limite do contrato (z.number().max(50) em PizzaItemInput, ProductItemInput e MenuItemInput). */
+/** O limite do contrato (z.number().max(50) em MenuItemInput). */
 export const MAX_ITEM_QUANTITY = 50;
 
 export type QuantityOutcome = 'changed' | 'unchanged' | 'unavailable' | 'failed';
@@ -37,19 +37,9 @@ export function useCartQuantity() {
     const host = location.hostname;
     const item = cart.items.find((candidate) => candidate.id === id);
     if (!item) return;
-    if (item.kind === 'pizza') {
-      const input = { ...item.input, quantity };
-      const quote = await api.quotePizza(host, input);
-      cart.replaceItem(id, input, quote);
-    } else if (item.kind === 'product') {
-      const input = { ...item.input, quantity };
-      const quote = await api.quoteProduct(host, input);
-      cart.replaceItem(id, input, quote);
-    } else {
-      const input = { ...item.input, quantity };
-      const quote = await api.quoteMenuItem(host, input);
-      cart.replaceItem(id, input, quote);
-    }
+    const input = { ...item.input, quantity };
+    const quote = await api.quoteMenuItem(host, input);
+    cart.replaceItem(id, input, quote);
   }
 
   async function change(id: string, wanted: number): Promise<QuantityOutcome> {

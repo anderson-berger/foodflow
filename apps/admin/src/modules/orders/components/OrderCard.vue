@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import FfTag from '../../../components/ui/FfTag.vue';
-import { formatCents } from '../../pizza-catalog/money';
+import { formatCents } from '../../menu/money';
 import type { OrderCardView } from '../order-board';
 import { elapsedText } from '../elapsed-text';
 

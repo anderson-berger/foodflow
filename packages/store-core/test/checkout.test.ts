@@ -1,7 +1,7 @@
 // As regras puras do checkout (spec 006, 10.2): opções, valores, formulário e entrada do pedido.
 import { PlaceOrderInput, TrackingToken } from '@foodflow/contracts';
-import { quotePizza } from '@foodflow/pizza-pricing';
-import { quoteProduct } from '@foodflow/product-pricing';
+import type { MenuItemInput } from '@foodflow/contracts';
+import { quoteItem } from '@foodflow/menu-pricing';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useCartStore, type CartItem } from '../src/index.js';
@@ -24,15 +24,7 @@ import {
 } from '../src/checkout/options.js';
 import { addOrder, findOrder, loadOrders } from '../src/checkout/orders-storage.js';
 import { loadCustomer, saveCustomer } from '../src/checkout/customer-storage.js';
-import {
-  DEMO_CATALOG,
-  DEMO_PRODUCT_CATALOG,
-  FLAVOR,
-  FORNO_ALTO_STORE,
-  ITEM,
-  PRODUCT_ID,
-  SIZE,
-} from '../testing/index.js';
+import { DEMO_MENU, FORNO_ALTO_STORE, MENU_ID } from '../testing/index.js';
 
 const NEIGHBORHOOD = '00000000-0000-7000-8000-000000000501';
 
@@ -64,23 +56,25 @@ let items: CartItem[];
 beforeEach(() => {
   setActivePinia(createPinia());
   const cart = useCartStore();
-  const pizza = {
-    sizeId: SIZE.media,
-    fractions: [{ position: 0, flavorId: FLAVOR.calabresa }],
-    options: [{ itemId: ITEM.semBorda }],
+  const sized: MenuItemInput = {
+    kind: 'sized',
+    sizeId: MENU_ID.media,
+    parts: [{ position: 0, productId: MENU_ID.calabresa }],
+    options: [{ itemId: MENU_ID.semBorda }],
     quantity: 1,
   };
-  const pizzaQuote = quotePizza(DEMO_CATALOG, pizza);
-  const product = {
-    productId: PRODUCT_ID.coke,
-    variantId: PRODUCT_ID.cokeCan,
+  const variant: MenuItemInput = {
+    kind: 'variant',
+    productId: MENU_ID.coca,
+    variantId: MENU_ID.cocaLata,
     options: [],
     quantity: 2,
   };
-  const productQuote = quoteProduct(DEMO_PRODUCT_CATALOG, product);
-  if (!pizzaQuote.ok || !productQuote.ok) throw new Error('fixture');
-  cart.add('Média', pizza, pizzaQuote.quote);
-  cart.addProduct(product, productQuote.quote);
+  const sizedQuote = quoteItem(DEMO_MENU, sized);
+  const variantQuote = quoteItem(DEMO_MENU, variant);
+  if (!sizedQuote.ok || !variantQuote.ok) throw new Error('fixture');
+  cart.addItem(sized, sizedQuote.quote);
+  cart.addItem(variant, variantQuote.quote);
   items = [...cart.items];
 });
 
