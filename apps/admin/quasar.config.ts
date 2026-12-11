@@ -4,7 +4,7 @@ import { defineConfig } from '#q-app';
 export default defineConfig(() => ({
   boot: ['api'],
   css: ['fonts.css', 'app.css'],
-  extras: ['material-icons'],
+  extras: ['material-icons', 'material-symbols-rounded'],
   build: {
     typescript: { strict: true, vueShim: true },
     // Rotas sem '#': o servidor devolve o index.html nelas (CloudFront e e2e/serve.ts).

@@ -53,7 +53,7 @@ onMounted(load);
 <template>
   <PageShell>
     <PageHeader
-      title="Cupons"
+      title="Promoções"
       description="Descontos que o cliente aplica no checkout com um código."
     >
       <template v-if="coupons.length > 0" #actions>

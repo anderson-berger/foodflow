@@ -11,7 +11,6 @@ test('C7: "Alho poró" criado no campo fica no produto depois de salvar', async 
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Cardápio', expanded: false }).click();
   await page.getByRole('link', { name: 'Produtos', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Produtos', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Editar Margherita' }).click();

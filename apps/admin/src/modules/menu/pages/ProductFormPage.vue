@@ -330,10 +330,7 @@ function discard() {
 
 <template>
   <PageShell narrow>
-    <PageHeader
-      eyebrow="Cardápio"
-      :title="productId ? (original?.name ?? 'Produto') : 'Novo produto'"
-    >
+    <PageHeader :title="productId ? (original?.name ?? 'Produto') : 'Novo produto'">
       <template #actions>
         <FfButton
           variant="secondary"

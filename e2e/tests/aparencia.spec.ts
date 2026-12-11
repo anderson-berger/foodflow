@@ -24,7 +24,6 @@ test('V10: logo e foto enviados no admin aparecem na loja', async ({ page, brows
   });
 
   await test.step('envia o logo em PNG na Aparência', async () => {
-    await page.getByText('Loja', { exact: true }).click();
     await page.getByRole('link', { name: 'Aparência', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Aparência' })).toBeVisible();
     const logo = page
@@ -65,7 +64,6 @@ test('V10: logo e foto enviados no admin aparecem na loja', async ({ page, brows
   });
 
   await test.step('envia a foto do Pudim em Produtos', async () => {
-    await page.getByRole('button', { name: 'Cardápio', expanded: false }).click();
     await page.getByRole('link', { name: 'Produtos', exact: true }).click();
     await page.getByRole('button', { name: 'Editar Pudim' }).click();
     // A seção da foto é a do ImageSlot, logo acima do título dela.
