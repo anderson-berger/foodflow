@@ -15,7 +15,7 @@ O que o código faz **hoje**, depois da 008. O comportamento pedido está na [sp
 | Pedido | `apps/api/src/modules/orders/orders.service.ts` | O `placeInTx` chama o `applyCoupon` do módulo |
 | Loja pública | `apps/api/src/modules/units/units.service.ts` | Põe o `featuredCoupon` no `PublicStore` |
 | Cliente da API | `packages/api-client/src/coupons-staff.ts` e `packages/api-client/src/public.ts` | `listCoupons`, `createCoupon`, `updateCoupon`, `archiveCoupon` e `checkCoupon` |
-| Admin | `apps/admin/src/modules/coupons/` | A tela **Cupons** (`pages/CouponsPage.vue`) e o formulário (`components/CouponDialog.vue`) |
+| Admin | `apps/admin/src/modules/coupons/` | A tela **Promoções** (`pages/CouponsPage.vue`) e o formulário (`components/CouponDialog.vue`) |
 | Loja | `apps/loja/src/modules/store/components/CouponBanner.vue`, `apps/loja/src/modules/checkout/components/CouponField.vue` | A faixa do cardápio e o campo do checkout |
 | Núcleo da loja | `packages/store-core/src/cart/cart.ts`, `packages/store-core/src/cart/coupon-storage.ts`, `packages/store-core/src/checkout/useCheckout.ts`, `packages/store-core/src/checkout/coupon.ts` | `setCoupon`, o código salvo no aparelho, a prévia e a recusa, e os textos |
 | Painel | `apps/admin/src/modules/orders/order-totals.ts` | A linha "Cupom ABC10" do detalhe do pedido |
@@ -32,7 +32,7 @@ Registradas no `apps/api/src/app.ts`.
 | `POST /staff/coupons/:couponId/archive` | `coupons.manage` | Arquiva, com `version`. Tira o `featured` |
 | `POST /public/stores/by-host/:host/coupons/check` | visitante | A prévia. `no-store` e `storeOriginGuard`. Limite de 30 por hora por IP |
 
-Na tela, o menu **Cupons** vai para `/cupons` e só aparece com `coupons.manage`.
+Na tela, o item **Promoções** do menu (seção Operação) vai para `/cupons` e só aparece com `coupons.manage`.
 
 ## A situação
 

@@ -1,6 +1,6 @@
 # Domínio: cardápio
 
-Tudo o que o restaurante vende é um **produto**: pizza, lanche, bebida, combo. Este documento diz o que o código faz **hoje**. O comportamento pedido está na [spec 013](../specs/013-cardapio-unificado.md), e as decisões, em [`decisoes.md`](../decisoes.md) (162 a 183). O que a spec deixou de fora está na [seção 12](../specs/013-cardapio-unificado.md#12-fora-do-escopo) dela.
+Tudo o que o restaurante vende é um **produto**: pizza, lanche, bebida, combo. Este documento diz o que o código faz **hoje**. O comportamento pedido está na [spec 013](../specs/013-cardapio-unificado.md), e as decisões, em [`decisoes.md`](../decisoes.md) (162 a 186 e 188). O que a spec deixou de fora está na [seção 12](../specs/013-cardapio-unificado.md#12-fora-do-escopo) dela.
 
 Substitui o `catalogo.md` (pizza) e o `produtos.md` (produtos), que saíram na 013.
 
@@ -68,9 +68,12 @@ O cardápio é do tenant, não da unidade. As tabelas têm RLS e vêm da migrati
 
 ### Admin
 
-- **Menu lateral:** Cardápio › Produtos, Disponibilidade hoje e Configuração.
+- **Menu lateral** ([`layouts/menu.ts`](../../apps/admin/src/layouts/menu.ts), spec 009d, decisão 188): seções planas. **Cardápio** tem Produtos, Disponibilidade hoje e Configuração. O cabeçalho mostra "Cardápio / Produtos" e a pílula do estado da loja; as seções Operação (Início, Pedidos, Promoções) e Loja ficam fora deste domínio.
 - **Produtos** (`/cardapio/produtos`): um cartão por categoria, na ordem dela, com foto, nome, preço ("R$ 34,90 a R$ 79,90"), destaque e ativo. Com o cardápio vazio, oferece "Novo produto" e "Começar com o modelo de pizzaria".
-- **Formulário do produto** (`/cardapio/produtos/novo` e `/cardapio/produtos/:id`): Dados (nome, categoria com "Nova categoria", descrição e destaque), Ingredientes (digitar um nome novo e dar Enter cria o ingrediente), Foto, Preço (com grade, "Faixa" ou "Preço próprio", uma linha por tamanho; sem grade, a lista de variações) e Adicionais (os da categoria, só leitura, e os do produto).
+- **Formulário do produto** (`/cardapio/produtos/novo` e `/cardapio/produtos/:id`, [`ProductFormPage.vue`](../../apps/admin/src/modules/menu/pages/ProductFormPage.vue), spec 015): o essencial primeiro, num cartão (decisão 184): **foto** ([`ProductPhoto.vue`](../../apps/admin/src/modules/menu/components/ProductPhoto.vue)), **Nome**, **Categoria** (com "+ Nova categoria") e **Preço**. Com grade, o preço é **Faixa** ou **Por tamanho** (uma linha por tamanho); sem grade, é a lista de variações. Abaixo, três seções recolhidas com um resumo ([`ProductSection.vue`](../../apps/admin/src/modules/menu/components/ProductSection.vue)): **Descrição e ingredientes** (digitar um nome novo e dar Enter cria o ingrediente), **Adicionais** ("Da categoria", só leitura, e "Só deste produto") e **Destaque**. Erro de campo numa seção fechada a abre ao salvar.
+  - **Prévia da loja** ([`ProductStorePreview.vue`](../../apps/admin/src/modules/menu/components/ProductStorePreview.vue)): coluna à direita no desktop, presa ao rolar (decisão 185); some no celular.
+  - **Foto ao criar** (decisão 186): a foto escolhida fica na tela e sobe depois que o produto é criado. Se a foto falhar, o produto fica criado e a tela abre a edição.
+  - **Botões:** produto novo tem "Criar produto" e "Criar e cadastrar outro" ("Criar e novo" no celular), que limpa o nome e mantém a categoria; produto existente tem "Salvar alterações". Não há "Voltar aos produtos".
 - **Configuração** (`/cardapio/configuracao`, aba em `?aba=`): Categorias, Tamanhos (as grades, com o botão Regras), Faixas, Adicionais e Ingredientes, cada uma com contador.
 - **Disponibilidade hoje** (`/cardapio/disponibilidade`): uma seção por categoria ativa, com produtos e variações, e a seção "Adicionais". Tem o seletor do modo do esgotado.
 - Sem `catalog.manage`, as telas ficam só de leitura.
@@ -113,7 +116,7 @@ Os itens `pizza` e `product` gravados antes da 013 continuam abrindo no painel p
 | Leitura e cotação públicas | [`menu.public.test.ts`](../../apps/api/src/modules/menu/__tests__/menu.public.test.ts) |
 | Esgotado | [`catalog-availability.menu.test.ts`](../../apps/api/src/modules/catalog-availability/__tests__/catalog-availability.menu.test.ts) |
 | Pedido com item novo e pedido antigo | [`orders.menu-items.test.ts`](../../apps/api/src/modules/orders/__tests__/orders.menu-items.test.ts) |
-| Admin: lista, formulário, Configuração, adicionais | [`menu-product-list`](../../apps/admin/src/__tests__/menu-product-list.test.ts), [`menu-product-form`](../../apps/admin/src/__tests__/menu-product-form.test.ts), [`menu-config`](../../apps/admin/src/__tests__/menu-config.test.ts) e [`menu-options`](../../apps/admin/src/__tests__/menu-options.test.ts) |
+| Admin: lista, formulário, Configuração, adicionais | [`menu-product-list`](../../apps/admin/src/__tests__/menu-product-list.test.ts), [`menu-product-form`](../../apps/admin/src/__tests__/menu-product-form.test.ts), [`product-form-page`](../../apps/admin/src/__tests__/product-form-page.test.ts) (cadastro da 015: criar sem abrir seção, criar e cadastrar outro, seção aberta por erro, foto ao criar), [`menu`](../../apps/admin/src/__tests__/menu.test.ts) (menu e cabeçalho da 009d), [`menu-config`](../../apps/admin/src/__tests__/menu-config.test.ts) e [`menu-options`](../../apps/admin/src/__tests__/menu-options.test.ts) |
 | Loja: regras, carrinho e Adicionar | [`packages/store-core/test`](../../packages/store-core/test/menu-builder.test.ts) |
 | Loja: telas | [`apps/loja/src/__tests__`](../../apps/loja/src/__tests__/StorePage.products.test.ts) |
 | Ponta a ponta | [`roteiro.spec.ts`](../../e2e/tests/roteiro.spec.ts), [`cardapio-produtos.spec.ts`](../../e2e/tests/cardapio-produtos.spec.ts) e [`disponibilidade.spec.ts`](../../e2e/tests/disponibilidade.spec.ts) |
