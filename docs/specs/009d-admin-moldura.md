@@ -47,7 +47,7 @@ Em 11/12/2026 o usuário achou o menu lateral e o admin feios. A análise das ca
 
 ## Regras visuais do conteúdo (decisão 189)
 
-Propostas em 12/12/2026 na página "Conteúdo (tarefa 2)" da maquete. Detalhe em [`009d/admin-regras-visuais.md`](009d/admin-regras-visuais.md).
+Aprovadas em 12/12/2026 sobre a página "Conteúdo (tarefa 2)" da maquete. Detalhe em [`009d/admin-regras-visuais.md`](009d/admin-regras-visuais.md).
 
 - **Verde só onde importa:** na ação principal, no item ativo, na opção escolhida, na chave ligada e no passo concluído. Ícones de ação e botões de texto em cinza; a estrela de destaque em âmbar.
 - **Cartão:** borda de 1 px, raio de 16 px, sem sombra.
