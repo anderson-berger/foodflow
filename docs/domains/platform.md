@@ -2,7 +2,7 @@
 
 O que a base do FoodFlow faz **hoje**: empresas, unidades, contas, permissões, sessões e outbox. Foi conferido no código. Onde ele difere da [spec 000](../specs/000-base-ponta-a-ponta.md), este documento segue o código.
 
-O sistema roda **só em ambiente local e no CI**. Não há deploy (decisão 62): o código do Lambda existe, mas não há pasta `infra/` nem workflows de deploy. Para criar um módulo, veja o [guia](../guides/novo-modulo.md). O catálogo de pizza tem [documento próprio](catalogo.md), e o pedido também ([pedidos](pedidos.md)). Veja também o [banco de dados](../database.md), as [integrações](../integracoes.md) e a [operação](../operacao.md).
+O sistema roda **só em ambiente local e no CI**. Não há deploy (decisão 62): o código do Lambda existe, mas não há pasta `infra/` nem workflows de deploy. Para criar um módulo, veja o [guia](../guides/novo-modulo.md). O cardápio tem [documento próprio](cardapio.md), e o pedido também ([pedidos](pedidos.md)). Veja também o [banco de dados](../database.md), as [integrações](../integracoes.md) e a [operação](../operacao.md).
 
 ## As partes
 
@@ -15,7 +15,7 @@ O sistema roda **só em ambiente local e no CI**. Não há deploy (decisão 62):
 | `packages/contracts` | Schemas Zod, erros, papéis e permissões, usados pela API e pelos fronts |
 | `packages/api-client` | A única forma de os fronts chamarem a API |
 | `packages/db` | Migrations em SQL, schema e tipos gerados |
-| `packages/menu-pricing` | Cálculo do preço da pizza |
+| `packages/menu-pricing` | Cálculo do preço do item do cardápio |
 | `e2e` | Testes de ponta a ponta com Playwright |
 
 Quem pode importar o quê está em `.dependency-cruiser.cjs`, conferido no CI. Não existe app da cozinha (KDS): o valor `kds` já é aceito como app de sessão, mas nada o usa.
@@ -101,7 +101,7 @@ O papel `support` (só a plataforma o cria) tem as mesmas permissões do dono. O
 - Toda rota é registrada por `apps/api/src/platform/http/route.ts`, que exige `permission` ou `public`, valida a entrada com Zod e checa a permissão **antes** de validar. Um teste reprova rota fora desse caminho.
 - O mesmo arquivo recusa com `400` um body com byte nulo, que o Postgres não guarda. O `version` de uma edição usa o `inputVersion` de `packages/contracts/src/version.ts`, que tem o teto do `integer`.
 - Erros têm um formato só, com os códigos de `packages/contracts/src/errors.ts`.
-- `/api/staff/*` e `/api/auth/*` respondem com `no-store`. As leituras públicas, quando dão certo, com `max-age=10`. A área pública tem dois `POST`: o cálculo da pizza, que não grava nada (decisão 60), e o pedido, que grava, sempre com `no-store` (decisão 104, ADR-002). O pedido tem o `storeOriginGuard`, o limite de 20 por hora por IP e 10 por hora por telefone, e a idempotência: a mesma `idempotencyKey` com o mesmo token devolve o pedido (`200`), com outro token, `403`.
+- `/api/staff/*` e `/api/auth/*` respondem com `no-store`. As leituras públicas, quando dão certo, com `max-age=10`. A área pública tem dois `POST`: a cotação do cardápio, que não grava nada (decisão 60), e o pedido, que grava, sempre com `no-store` (decisão 104, ADR-002). O pedido tem o `storeOriginGuard`, o limite de 20 por hora por IP e 10 por hora por telefone, e a idempotência: a mesma `idempotencyKey` com o mesmo token devolve o pedido (`200`), com outro token, `403`.
 - Os logs são JSON, com o id da requisição. Campos de senha, token e cookie são ocultados.
 - A configuração é validada na partida (`apps/api/src/platform/config.ts`). Em `stage` e `prod`, `ORIGIN_SECRET` é obrigatório.
 

@@ -53,7 +53,7 @@ A loja já responde no endereço durante a implantação, vazia: o restaurante n
 2. Toque em **Abrir o admin** e entre com a **sua própria** senha. A faixa **Modo suporte** aparece no topo.
 3. Configure, pelo menu:
    - **Loja > Unidades**: as unidades.
-   - **Cardápio**: categorias, produtos e pizzas.
+   - **Cardápio**: categorias e produtos (pizza inclusa).
    - **Loja > Horários**: o funcionamento.
    - **Loja > Aparência**: o visual da loja.
 4. Ao terminar, toque em **Sair do suporte** na faixa. O admin volta ao login com o aviso "Você saiu do modo suporte." Também dá para sair pelo detalhe, no botão **Sair do suporte**.

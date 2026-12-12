@@ -42,7 +42,7 @@ Pedido de outro tenant ou de unidade fora do escopo do membro responde `404`.
    - trava a unidade (advisory lock e `for update`, decisão 105), que precisa existir (`unit_not_found`) e estar aberta (`store_closed`);
    - entrega ou retirada ligada (`fulfillment_unavailable`); na entrega por bairro, o bairro existe (`neighborhood_not_found`). Na taxa fixa, o bairro enviado é ignorado;
    - forma de pagamento ligada; o Pix precisa da chave (`payment_method_unavailable`);
-   - cada item é recalculado pelo `quotePizza` ou pelo `quoteProduct`, com o cardápio lido na mesma transação. Erro de item aponta `items.N`;
+   - cada item (`kind: 'item'`) é recalculado pelo `quoteItem`, com o cardápio lido na mesma transação (`loadPublicMenu`). Os itens `pizza` e `product` não são mais aceitos (decisão 176). Erro de item aponta `items.N`;
    - subtotal abaixo do mínimo da unidade: `below_min_order`;
    - cupom, se veio (veja [cupons](cupons.md));
    - total = subtotal + taxa − desconto. Diferente do `expectedTotalCents` da loja: `order_total_changed`, com o total novo;
@@ -51,7 +51,7 @@ Pedido de outro tenant ou de unidade fora do escopo do membro responde `404`.
 6. Grava o pedido e os itens, gera o Pix (com `txid` `PED<número>`) e põe os eventos no outbox.
 7. **Recusa na corrida.** Se a transação falha, a chave é relida antes de responder: o primeiro envio pode ter gravado enquanto este corria.
 
-O pedido guarda um **retrato** de tudo: nome e tamanho do item, preços, bairro, taxa, prazo e cupom. Mudar o cardápio ou a unidade depois não muda o pedido. Cada item guarda o que o cliente escolheu (`input`) e a cotação do servidor (`quote`).
+O pedido guarda um **retrato** de tudo: nome e tamanho do item, preços, bairro, taxa, prazo e cupom. Mudar o cardápio ou a unidade depois não muda o pedido. Cada item guarda o que o cliente escolheu (`input`) e a cotação do servidor (`quote`). Os itens `pizza` e `product` gravados antes da 013 continuam abrindo no painel pelo retrato ([`cardapio.md`](cardapio.md#pedidos-antigos)).
 
 ## O acompanhamento
 
