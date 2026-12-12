@@ -33,3 +33,36 @@ test('C7: "Alho poró" criado no campo fica no produto depois de salvar', async 
   await page.getByRole('button', { name: /^Descrição e ingredientes/ }).click();
   await expect(page.locator('.q-chip').filter({ hasText: 'Alho poró' })).toBeVisible();
 });
+
+// Spec 017: o rascunho do produto novo. Não cria produto (ele só se desativa, decisão 178).
+test('017: o rascunho do produto novo sobrevive a fechar e recarregar, e se descarta', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByLabel('E-mail').fill('dono@forno-alto.test');
+  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Produtos', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Produtos', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Novo produto' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Novo produto' });
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(/\/cardapio\/produtos\?novo=1/);
+
+  await dialog.getByLabel('Nome', { exact: true }).fill('Rascunho E2E');
+  await dialog.getByRole('button', { name: 'Fechar' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Continuar: Rascunho E2E' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar: Rascunho E2E' }).click();
+  await expect(dialog.getByLabel('Nome', { exact: true })).toHaveValue('Rascunho E2E');
+
+  await dialog.getByRole('button', { name: 'Descartar rascunho' }).click();
+  await page.getByRole('button', { name: 'Descartar', exact: true }).click();
+  await expect(dialog.getByLabel('Nome', { exact: true })).toHaveValue('');
+  await dialog.getByRole('button', { name: 'Fechar' }).click();
+  await expect(page.getByRole('button', { name: 'Novo produto' })).toBeVisible();
+});

@@ -92,7 +92,7 @@ export function visibleMenu(can: (permission: Permission) => boolean): MenuSecti
 
 /**
  * O "onde estou" do cabeçalho: o item cujo `to` é o caminho ou um prefixo dele
- * (`/cardapio/produtos/novo` → Produtos). Sem item, `null`.
+ * (`/cardapio/produtos/<id>` → Produtos). Sem item, `null`.
  */
 export function breadcrumb(path: string): { section: string | null; label: string } | null {
   for (const section of MENU) {

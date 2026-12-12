@@ -16,6 +16,8 @@ const props = defineProps<{
   lock: string | null;
   confirm: (key: string) => Promise<boolean>;
   remove: () => Promise<boolean>;
+  /** Uma dica pequena abaixo da foto (ex.: rascunho que tinha foto). */
+  hint?: string | null;
 }>();
 const emit = defineEmits<{ staged: [blob: Blob | null] }>();
 
@@ -142,6 +144,7 @@ const shown = () => previewUrl.value ?? props.url;
     </div>
     <p v-if="localError" class="pp__note pp__note--error" role="alert">{{ localError }}</p>
     <p v-else-if="lock && canManage" class="pp__note">{{ lock }}</p>
+    <p v-else-if="hint && !previewUrl" class="pp__note">{{ hint }}</p>
   </div>
 </template>
 

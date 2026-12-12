@@ -13,11 +13,10 @@ export const menuRoutes: RouteRecordRaw[] = [
     component: () => import('./pages/ProductsPage.vue'),
     meta: { permission: 'catalog.read' },
   },
-  // Sem catalog.manage não há o que criar; um produto que já existe abre só para leitura.
+  // Criar é um modal sobre Produtos (spec 017, decisão 192); o endereço antigo leva para ele.
   {
     path: 'produtos/novo',
-    component: () => import('./pages/ProductFormPage.vue'),
-    meta: { permission: 'catalog.manage' },
+    redirect: (to) => ({ path: '/cardapio/produtos', query: { ...to.query, novo: '1' } }),
   },
   {
     path: 'produtos/:id',
