@@ -53,7 +53,9 @@ onMounted(load);
     <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
     <FfNotice v-if="error" tone="error">
       {{ error }}
-      <template #action><q-btn label="Recarregar" @click="load" flat no-caps /></template>
+      <template #action
+        ><q-btn class="ff-btn" label="Recarregar" @click="load" flat no-caps
+      /></template>
     </FfNotice>
     <q-spinner v-if="loading" size="2em" aria-label="Carregando" />
 

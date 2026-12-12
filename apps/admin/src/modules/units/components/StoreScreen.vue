@@ -39,7 +39,7 @@ onMounted(() => void store.load());
     <FfNotice v-if="store.error" tone="error">
       {{ store.error }}
       <template #action>
-        <q-btn label="Recarregar" @click="store.load" flat no-caps dense />
+        <q-btn class="ff-btn" label="Recarregar" @click="store.load" flat no-caps dense />
       </template>
     </FfNotice>
     <q-linear-progress v-if="store.loading && !store.loaded" indeterminate />

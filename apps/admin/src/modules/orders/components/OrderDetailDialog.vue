@@ -128,6 +128,7 @@ function close() {
 
       <footer class="detail__actions">
         <q-btn
+          class="ff-btn"
           v-for="action in actions"
           :key="action.to"
           :label="action.label"
@@ -140,6 +141,7 @@ function close() {
           no-caps
         />
         <q-btn
+          class="ff-btn"
           v-if="payment"
           :label="payment.label"
           :loading="busy"
@@ -148,7 +150,7 @@ function close() {
           outline
           no-caps
         />
-        <q-btn label="Fechar" @click="close" outline no-caps />
+        <q-btn class="ff-btn" label="Fechar" @click="close" outline no-caps />
       </footer>
 
       <ReasonDialog

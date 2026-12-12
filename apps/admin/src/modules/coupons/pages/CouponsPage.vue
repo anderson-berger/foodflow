@@ -57,6 +57,7 @@ onMounted(load);
     >
       <template v-if="coupons.length > 0" #actions>
         <q-btn
+          class="ff-btn"
           icon="add"
           label="Novo cupom"
           @click="openDialog(null)"
@@ -70,7 +71,7 @@ onMounted(load);
     <FfNotice v-if="error && !dialogOpen" tone="error">
       {{ error }}
       <template #action>
-        <q-btn label="Recarregar" @click="load" flat no-caps dense />
+        <q-btn class="ff-btn" label="Recarregar" @click="load" flat no-caps dense />
       </template>
     </FfNotice>
 
@@ -81,7 +82,14 @@ onMounted(load);
       title="Crie o seu primeiro cupom"
       text="Um cupom dá um desconto em porcentagem ou em reais, com validade e limite de uso. Você pode divulgar um cupom numa faixa no topo da loja."
     >
-      <q-btn label="Criar cupom" @click="openDialog(null)" color="primary" unelevated no-caps />
+      <q-btn
+        class="ff-btn"
+        label="Criar cupom"
+        @click="openDialog(null)"
+        color="primary"
+        unelevated
+        no-caps
+      />
     </EmptyState>
 
     <FfCard v-if="coupons.length > 0 && wide" flush>
@@ -117,6 +125,7 @@ onMounted(load);
             </td>
             <td class="text-right coupons__actions">
               <q-btn
+                class="ff-btn"
                 label="Editar"
                 :aria-label="`Editar ${coupon.code}`"
                 @click="openDialog(coupon)"
@@ -125,6 +134,7 @@ onMounted(load);
                 dense
               />
               <q-btn
+                class="ff-btn"
                 :label="coupon.active ? 'Pausar' : 'Retomar'"
                 :aria-label="`${coupon.active ? 'Pausar' : 'Retomar'} ${coupon.code}`"
                 :disable="saving"
@@ -134,7 +144,7 @@ onMounted(load);
                 dense
               />
               <q-btn
-                class="coupons__archive"
+                class="ff-btn coupons__archive"
                 label="Arquivar"
                 :aria-label="`Arquivar ${coupon.code}`"
                 :disable="saving"
@@ -163,7 +173,14 @@ onMounted(load);
             :tone="coupon.situation === 'active' ? 'success' : 'neutral'"
             :label="SITUATION_LABEL[coupon.situation]"
           />
-          <q-btn icon="more_vert" :aria-label="`Ações do cupom ${coupon.code}`" flat no-caps round>
+          <q-btn
+            class="ff-btn"
+            icon="more_vert"
+            :aria-label="`Ações do cupom ${coupon.code}`"
+            flat
+            no-caps
+            round
+          >
             <q-menu auto-close anchor="bottom right" self="top right">
               <q-list style="min-width: 160px">
                 <q-item clickable @click="openDialog(coupon)">
@@ -199,8 +216,9 @@ onMounted(load);
           cupom novo. Pedidos antigos não mudam.
         </q-card-section>
         <q-card-actions align="right" class="confirm-card__actions">
-          <q-btn label="Voltar" @click="confirmOpen = false" outline no-caps />
+          <q-btn class="ff-btn" label="Voltar" @click="confirmOpen = false" outline no-caps />
           <q-btn
+            class="ff-btn"
             label="Arquivar"
             :disable="saving"
             @click="confirmArchive"

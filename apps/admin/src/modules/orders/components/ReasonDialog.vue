@@ -45,8 +45,15 @@ watch(
         </FfField>
       </q-card-section>
       <q-card-actions align="right" class="reason__actions">
-        <q-btn label="Voltar" @click="emit('update:modelValue', false)" outline no-caps />
         <q-btn
+          class="ff-btn"
+          label="Voltar"
+          @click="emit('update:modelValue', false)"
+          outline
+          no-caps
+        />
+        <q-btn
+          class="ff-btn"
           label="Confirmar"
           :disable="!valid"
           @click="emit('confirm', reason)"

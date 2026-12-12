@@ -146,6 +146,7 @@ async function submitGrid() {
     text="A grade reúne os tamanhos e as regras de divisão, como a das pizzas."
   >
     <q-btn
+      class="ff-btn"
       v-if="canManage"
       icon="add"
       label="Nova grade"
@@ -161,7 +162,7 @@ async function submitGrid() {
         Cada grade reúne os tamanhos e as regras de divisão. A categoria escolhe a grade.
       </p>
       <q-btn
-        class="ff-tap"
+        class="ff-btn ff-tap"
         v-if="canManage"
         icon="add"
         @click="openGrid()"
@@ -181,6 +182,7 @@ async function submitGrid() {
     >
       <template v-if="canManage" #actions>
         <q-btn
+          class="ff-btn"
           v-if="grids.length > 1"
           icon="arrow_upward"
           :aria-label="`Subir a grade ${grid.name}`"
@@ -191,6 +193,7 @@ async function submitGrid() {
           round
         />
         <q-btn
+          class="ff-btn"
           v-if="grids.length > 1"
           icon="arrow_downward"
           :aria-label="`Descer a grade ${grid.name}`"
@@ -201,7 +204,7 @@ async function submitGrid() {
           round
         />
         <q-btn
-          class="ff-tap"
+          class="ff-btn ff-tap"
           icon="tune"
           :aria-label="`Regras da grade ${grid.name}`"
           @click="openGrid(grid)"
@@ -211,7 +214,7 @@ async function submitGrid() {
           :round="$q.screen.lt.sm"
         />
         <q-btn
-          class="ff-tap"
+          class="ff-btn ff-tap"
           icon="add"
           @click="openSize(grid)"
           color="primary"
@@ -245,6 +248,7 @@ async function submitGrid() {
           </td>
           <td v-if="canManage" class="ff-table__actions" @click.stop @keydown.stop>
             <q-btn
+              class="ff-btn"
               icon="edit"
               :aria-label="`Editar ${size.name}`"
               @click="openSize(grid, size)"
@@ -253,6 +257,7 @@ async function submitGrid() {
               round
             />
             <q-btn
+              class="ff-btn"
               icon="arrow_upward"
               :aria-label="`Subir ${size.name}`"
               :disable="saving || index === 0"
@@ -262,6 +267,7 @@ async function submitGrid() {
               round
             />
             <q-btn
+              class="ff-btn"
               icon="arrow_downward"
               :aria-label="`Descer ${size.name}`"
               :disable="saving || index === grid.sizes.length - 1"
@@ -318,8 +324,9 @@ async function submitGrid() {
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn class="ff-btn" v-close-popup label="Cancelar" outline no-caps />
         <q-btn
+          class="ff-btn"
           type="submit"
           form="size-form"
           label="Salvar"
@@ -376,8 +383,9 @@ async function submitGrid() {
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn class="ff-btn" v-close-popup label="Cancelar" outline no-caps />
         <q-btn
+          class="ff-btn"
           type="submit"
           form="grid-form"
           label="Salvar"

@@ -101,7 +101,7 @@ onUnmounted(() => {
     <FfNotice v-if="!alarm.shiftStarted.value && !askShift" tone="attention">
       Sem som: os pedidos novos não vão tocar.
       <template #action>
-        <q-btn label="Iniciar turno" @click="beginShift" outline no-caps dense />
+        <q-btn class="ff-btn" label="Iniciar turno" @click="beginShift" outline no-caps dense />
       </template>
     </FfNotice>
     <FfNotice v-if="alarm.shiftStarted.value && !alarm.notificationsAllowed.value" tone="attention">
@@ -172,6 +172,7 @@ onUnmounted(() => {
     <q-dialog :model-value="askShift && !alarm.shiftStarted.value" persistent maximized>
       <q-card class="flex flex-center column q-pa-lg text-center">
         <q-btn
+          class="ff-btn"
           label="Iniciar turno"
           data-testid="start-shift"
           @click="beginShift"
@@ -180,7 +181,13 @@ onUnmounted(() => {
           no-caps
         />
         <p class="q-mt-md">Libera o som do alarme e mantém a tela acesa.</p>
-        <q-btn label="Continuar sem som" class="q-mt-sm" @click="askShift = false" flat no-caps />
+        <q-btn
+          label="Continuar sem som"
+          class="ff-btn q-mt-sm"
+          @click="askShift = false"
+          flat
+          no-caps
+        />
       </q-card>
     </q-dialog>
     <OrderDetailDialog :order="openOrder" :upsert="upsert" @close="openId = null" />

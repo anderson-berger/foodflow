@@ -137,6 +137,7 @@ async function submit() {
     text="Crie a primeira categoria, como Pizzas ou Bebidas."
   >
     <q-btn
+      class="ff-btn"
       v-if="canManage"
       icon="add"
       label="Nova categoria"
@@ -154,7 +155,7 @@ async function submit() {
   >
     <template v-if="canManage" #actions>
       <q-btn
-        class="ff-tap"
+        class="ff-btn ff-tap"
         icon="add"
         @click="openDialog()"
         color="primary"
@@ -186,6 +187,7 @@ async function submit() {
         </td>
         <td v-if="canManage" class="ff-table__actions" @click.stop @keydown.stop>
           <q-btn
+            class="ff-btn"
             icon="edit"
             :aria-label="`Editar ${category.name}`"
             @click="openDialog(category)"
@@ -194,6 +196,7 @@ async function submit() {
             round
           />
           <q-btn
+            class="ff-btn"
             icon="arrow_upward"
             :aria-label="`Subir ${category.name}`"
             :disable="saving || index === 0"
@@ -203,6 +206,7 @@ async function submit() {
             round
           />
           <q-btn
+            class="ff-btn"
             icon="arrow_downward"
             :aria-label="`Descer ${category.name}`"
             :disable="saving || index === categories.length - 1"
@@ -275,6 +279,7 @@ async function submit() {
             <li v-for="(groupId, index) in linkedIds" :key="groupId" class="cat-links__row">
               <span class="cat-links__name">{{ groupLabel(groupId) }}</span>
               <q-btn
+                class="ff-btn"
                 icon="arrow_upward"
                 :aria-label="`Subir ${groupLabel(groupId)}`"
                 :disable="index === 0"
@@ -284,6 +289,7 @@ async function submit() {
                 round
               />
               <q-btn
+                class="ff-btn"
                 icon="arrow_downward"
                 :aria-label="`Descer ${groupLabel(groupId)}`"
                 :disable="index === linkedIds.length - 1"
@@ -297,8 +303,9 @@ async function submit() {
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn class="ff-btn" v-close-popup label="Cancelar" outline no-caps />
         <q-btn
+          class="ff-btn"
           type="submit"
           form="category-form"
           label="Salvar"

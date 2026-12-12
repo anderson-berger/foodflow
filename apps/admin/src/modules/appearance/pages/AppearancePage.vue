@@ -65,7 +65,7 @@ onMounted(load);
     <FfNotice v-if="error" tone="error">
       {{ error }}
       <template #action>
-        <q-btn label="Recarregar" @click="load" flat no-caps dense />
+        <q-btn class="ff-btn" label="Recarregar" @click="load" flat no-caps dense />
       </template>
     </FfNotice>
     <q-spinner v-if="loading" size="2em" aria-label="Carregando" />
@@ -210,6 +210,7 @@ onMounted(load);
 
         <div v-if="canManage">
           <q-btn
+            class="ff-btn"
             label="Salvar tema"
             :loading="saving"
             @click="onSaveTheme"

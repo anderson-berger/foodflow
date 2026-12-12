@@ -161,7 +161,7 @@ onMounted(() => {
           <template #prepend><q-icon name="search" /></template>
         </q-input>
         <q-btn
-          class="ff-tap"
+          class="ff-btn ff-tap"
           v-if="canManage && menu && !empty"
           icon="add"
           @click="startNew()"
@@ -180,6 +180,7 @@ onMounted(() => {
       {{ notice }}
       <template #action>
         <q-btn
+          class="ff-btn"
           label="Abrir Configuração"
           @click="router.push('/cardapio/configuracao')"
           flat
@@ -189,7 +190,9 @@ onMounted(() => {
     </FfNotice>
     <FfNotice v-if="error" tone="error">
       {{ error }}
-      <template #action><q-btn label="Recarregar" @click="load" flat no-caps /></template>
+      <template #action
+        ><q-btn class="ff-btn" label="Recarregar" @click="load" flat no-caps
+      /></template>
     </FfNotice>
     <q-spinner v-if="loading && !menu" size="2em" aria-label="Carregando" />
 
@@ -202,6 +205,7 @@ onMounted(() => {
       >
         <div v-if="canManage" class="products-empty__actions">
           <q-btn
+            class="ff-btn"
             icon="local_pizza"
             label="Começar com o modelo de pizzaria"
             :loading="saving"
@@ -210,7 +214,14 @@ onMounted(() => {
             unelevated
             no-caps
           />
-          <q-btn icon="add" label="Novo produto" @click="startNew()" outline no-caps />
+          <q-btn
+            class="ff-btn"
+            icon="add"
+            label="Novo produto"
+            @click="startNew()"
+            outline
+            no-caps
+          />
         </div>
       </EmptyState>
 
@@ -281,7 +292,7 @@ onMounted(() => {
               <span class="prow__ctl" @click.stop @keydown.stop>
                 <q-btn
                   icon="more_horiz"
-                  class="prow__more"
+                  class="ff-btn prow__more"
                   :aria-label="`Mais ações de ${product.name}`"
                   flat
                   no-caps
@@ -386,6 +397,7 @@ onMounted(() => {
               <td data-label="Preço">{{ productPriceText(product, category, menu) }}</td>
               <td class="ff-table__ctl products-star" @click.stop @keydown.stop>
                 <q-btn
+                  class="ff-btn"
                   :class="{ 'products-star--on': product.featured }"
                   :icon="product.featured ? 'star' : 'star_border'"
                   :aria-label="
@@ -423,6 +435,7 @@ onMounted(() => {
               </td>
               <td class="ff-table__actions" @click.stop @keydown.stop>
                 <q-btn
+                  class="ff-btn"
                   icon="edit"
                   :aria-label="`Editar ${product.name}`"
                   @click="openProduct(product)"
@@ -479,8 +492,15 @@ onMounted(() => {
           </h2>
         </q-card-section>
         <q-card-actions align="right" class="products-ask__actions">
-          <q-btn label="Começar outro" @click="startOther" outline no-caps />
-          <q-btn label="Continuar" @click="continueDraft" color="primary" unelevated no-caps />
+          <q-btn class="ff-btn" label="Começar outro" @click="startOther" outline no-caps />
+          <q-btn
+            class="ff-btn"
+            label="Continuar"
+            @click="continueDraft"
+            color="primary"
+            unelevated
+            no-caps
+          />
         </q-card-actions>
       </q-card>
     </q-dialog>

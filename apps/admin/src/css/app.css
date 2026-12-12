@@ -90,25 +90,27 @@ h3 {
   border-radius: 50%;
 }
 
-/* Variantes do q-btn no admin (decisão 193): as cores do antigo FfButton. */
-.q-btn--outline {
+/* Variantes do q-btn no admin (decisão 193): as cores do antigo FfButton.
+   Só valem para o q-btn com a classe `ff-btn` (os que eram FfButton); o ☰, o perfil, o
+   ImageSlot, o login e o q-btn-toggle ficam como o Quasar os desenha. */
+.q-btn.ff-btn.q-btn--outline {
   color: var(--ff-text);
   background: var(--ff-surface);
 }
 
-.q-btn--outline::before {
+.q-btn.ff-btn.q-btn--outline::before {
   border: 1.5px solid var(--ff-border);
 }
 
-.q-btn--flat:not([class*='text-']) {
+.q-btn.ff-btn.q-btn--flat:not([class*='text-']) {
   color: var(--ff-text-secondary);
 }
 
-.q-btn--flat.q-btn--round:not([class*='text-']) {
+.q-btn.ff-btn.q-btn--flat.q-btn--round:not([class*='text-']) {
   color: var(--ff-text-3);
 }
 
-.q-btn--flat.text-negative {
+.q-btn.ff-btn.q-btn--flat.text-negative {
   color: var(--ff-error) !important;
   background: var(--ff-error-bg);
 }

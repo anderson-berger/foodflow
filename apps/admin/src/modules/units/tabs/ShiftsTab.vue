@@ -125,7 +125,7 @@ async function submit() {
                 />
                 <q-btn
                   v-if="canManage"
-                  class="shift__remove"
+                  class="ff-btn shift__remove"
                   icon="delete"
                   :aria-label="`Remover turno ${index + 1} de ${name}`"
                   @click="removeRow(day, index)"
@@ -138,6 +138,7 @@ async function submit() {
             </div>
             <div v-if="canManage" class="day__actions">
               <q-btn
+                class="ff-btn"
                 v-if="(week.days[day] ?? []).length < MAX_ROWS"
                 label="+ turno"
                 @click="addRow(day)"
@@ -146,6 +147,7 @@ async function submit() {
                 dense
               />
               <q-btn
+                class="ff-btn"
                 v-if="(week.days[day] ?? []).length > 0"
                 label="Copiar para todos os dias"
                 @click="copyDay(day)"

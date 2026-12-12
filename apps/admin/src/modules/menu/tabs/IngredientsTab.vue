@@ -96,6 +96,7 @@ async function confirmRemove() {
     text="Os ingredientes aparecem na descrição dos produtos, como muçarela e tomate."
   >
     <q-btn
+      class="ff-btn"
       v-if="canManage"
       icon="add"
       label="Novo ingrediente"
@@ -113,7 +114,7 @@ async function confirmRemove() {
   >
     <template v-if="canManage" #actions>
       <q-btn
-        class="ff-tap"
+        class="ff-btn ff-tap"
         icon="add"
         @click="openDialog()"
         color="primary"
@@ -148,6 +149,7 @@ async function confirmRemove() {
     >
       <template v-if="canManage" #actions>
         <q-btn
+          class="ff-btn"
           icon="edit"
           :aria-label="`Editar ${ingredient.name}`"
           @click.stop="openDialog(ingredient)"
@@ -156,6 +158,7 @@ async function confirmRemove() {
           round
         />
         <q-btn
+          class="ff-btn"
           icon="delete"
           :aria-label="`Excluir ${ingredient.name}`"
           @click.stop="askRemove(ingredient)"
@@ -182,8 +185,9 @@ async function confirmRemove() {
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn class="ff-btn" v-close-popup label="Cancelar" outline no-caps />
         <q-btn
+          class="ff-btn"
           type="submit"
           form="ingredient-form"
           label="Salvar"
@@ -208,8 +212,9 @@ async function confirmRemove() {
         </p>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn class="ff-btn" v-close-popup label="Cancelar" outline no-caps />
         <q-btn
+          class="ff-btn"
           label="Excluir"
           :loading="saving"
           @click="confirmRemove"

@@ -105,7 +105,7 @@ const HELP: Record<(typeof PAYMENT_LABELS)[number]['key'], string> = {
       description="Gera o “copia e cola” de R$ 1,00 com a chave gravada. Cole no app do banco para testar. Se mudou a chave, salve antes."
     >
       <div>
-        <q-btn label="Gerar prévia de R$ 1,00" @click="generate" outline no-caps />
+        <q-btn class="ff-btn" label="Gerar prévia de R$ 1,00" @click="generate" outline no-caps />
       </div>
       <div v-if="preview" class="pay__preview">
         <FfField label="Pix copia e cola">
@@ -113,7 +113,7 @@ const HELP: Record<(typeof PAYMENT_LABELS)[number]['key'], string> = {
             <q-input :model-value="preview" :for="id" readonly outlined />
           </template>
         </FfField>
-        <q-btn label="Copiar" @click="copy" outline no-caps />
+        <q-btn class="ff-btn" label="Copiar" @click="copy" outline no-caps />
         <span v-if="copied" role="status">Copiado.</span>
       </div>
     </FfCard>

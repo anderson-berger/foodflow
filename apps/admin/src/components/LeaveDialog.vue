@@ -13,8 +13,15 @@ const open = defineModel<boolean>({ required: true });
         <p class="leave-card__text">As alterações desta tela serão perdidas.</p>
       </q-card-section>
       <q-card-actions align="right" class="leave-card__actions">
-        <q-btn label="Continuar editando" @click="$emit('answer', false)" outline no-caps />
         <q-btn
+          class="ff-btn"
+          label="Continuar editando"
+          @click="$emit('answer', false)"
+          outline
+          no-caps
+        />
+        <q-btn
+          class="ff-btn"
           label="Sair sem salvar"
           @click="$emit('answer', true)"
           flat

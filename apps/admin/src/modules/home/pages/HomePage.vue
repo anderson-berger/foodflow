@@ -139,6 +139,7 @@ onMounted(() => void home.load());
             </div>
             <div class="step__action">
               <q-btn
+                class="ff-btn"
                 v-if="step.state === 'unknown'"
                 label="Tentar de novo"
                 @click="home.retry(step.sources)"
@@ -146,6 +147,7 @@ onMounted(() => void home.load());
                 no-caps
               />
               <q-btn
+                class="ff-btn"
                 v-else-if="step === current"
                 :label="step.action"
                 :to="step.to"
@@ -154,6 +156,7 @@ onMounted(() => void home.load());
                 no-caps
               />
               <q-btn
+                class="ff-btn"
                 v-else-if="step.state === 'done'"
                 label="Revisar"
                 icon-right="chevron_right"
@@ -163,6 +166,7 @@ onMounted(() => void home.load());
                 no-caps
               />
               <q-btn
+                class="ff-btn"
                 v-else
                 label="Configurar"
                 :aria-label="`Configurar ${step.title}`"
@@ -191,6 +195,7 @@ onMounted(() => void home.load());
               {{ pendingSentence(home.pending.length) }}
             </p>
             <q-btn
+              class="ff-btn"
               v-if="home.canSeeOrders"
               label="Abrir o painel de pedidos"
               to="/pedidos"
@@ -213,11 +218,18 @@ onMounted(() => void home.load());
 
         <FfCard v-if="home.canSeeOrders" title="Esperando aceite" flush class="pending-card">
           <template #actions>
-            <q-btn label="Ver todos" to="/pedidos" flat no-caps dense />
+            <q-btn class="ff-btn" label="Ver todos" to="/pedidos" flat no-caps dense />
           </template>
           <p v-if="home.orders?.status === 'error'" class="pending__note">
             Não foi possível verificar os pedidos.
-            <q-btn label="Tentar de novo" @click="home.retry(['units'])" flat no-caps dense />
+            <q-btn
+              class="ff-btn"
+              label="Tentar de novo"
+              @click="home.retry(['units'])"
+              flat
+              no-caps
+              dense
+            />
           </p>
           <p v-else-if="home.pending.length === 0" class="pending__note pending__note--muted">
             Nenhum pedido esperando aceite.
@@ -231,7 +243,7 @@ onMounted(() => void home.load());
               icon="receipt_long"
             >
               <template #actions>
-                <q-btn label="Abrir" to="/pedidos" outline no-caps dense />
+                <q-btn class="ff-btn" label="Abrir" to="/pedidos" outline no-caps dense />
               </template>
             </FfListRow>
           </template>
@@ -250,6 +262,7 @@ onMounted(() => void home.load());
         </ul>
 
         <q-btn
+          class="ff-btn"
           v-if="home.canConfigure"
           label="Ver o roteiro"
           @click="forceRoadmap = true"

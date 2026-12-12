@@ -107,7 +107,7 @@ async function submit() {
     >
       <template v-if="canManage && grid.sizes.length > 0" #actions>
         <q-btn
-          class="ff-tap"
+          class="ff-btn ff-tap"
           icon="add"
           @click="openDialog(grid)"
           color="primary"
@@ -149,6 +149,7 @@ async function submit() {
           </td>
           <td v-if="canManage" class="ff-table__actions" @click.stop @keydown.stop>
             <q-btn
+              class="ff-btn"
               icon="edit"
               :aria-label="`Editar ${tier.name}`"
               @click="openDialog(grid, tier)"
@@ -157,6 +158,7 @@ async function submit() {
               round
             />
             <q-btn
+              class="ff-btn"
               icon="arrow_upward"
               :aria-label="`Subir ${tier.name}`"
               :disable="saving || index === 0"
@@ -166,6 +168,7 @@ async function submit() {
               round
             />
             <q-btn
+              class="ff-btn"
               icon="arrow_downward"
               :aria-label="`Descer ${tier.name}`"
               :disable="saving || index === tiersOf(grid).length - 1"
@@ -204,8 +207,9 @@ async function submit() {
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn class="ff-btn" v-close-popup label="Cancelar" outline no-caps />
         <q-btn
+          class="ff-btn"
           type="submit"
           form="tier-form"
           label="Salvar"
