@@ -19,7 +19,7 @@ import FfTag from '../../../components/ui/FfTag.vue';
 import { useSessionStore } from '../../../stores/session';
 import { productCanSoldOut, soldOutLabel, soldOutText, soldOutVariants } from '../availability';
 import NewProductDialog from '../components/NewProductDialog.vue';
-import { continueLabel, draftKey, readDraft, type ProductDraft } from '../product-draft';
+import { clearDraft, draftKey, readDraft, type ProductDraft } from '../product-draft';
 import { isMenuEmpty, productPriceText, productSections, rangeText } from '../product-list';
 import { useMenuConfig } from '../useMenuConfig';
 
@@ -74,12 +74,37 @@ watch(
   { immediate: true },
 );
 
-/** O rascunho guardado: muda o botão do cabeçalho para "Continuar: …". */
+/** O rascunho guardado: o clique em "Novo produto" pergunta antes de abrir. */
 const draft = ref<ProductDraft | null>(null);
+const currentKey = () => draftKey(session.me?.activeTenant?.id, session.me?.account.id);
 const refreshDraft = () => {
-  draft.value = readDraft(draftKey(session.me?.activeTenant?.id, session.me?.account.id));
+  draft.value = readDraft(currentKey());
 };
-const newLabel = computed(() => (draft.value ? continueLabel(draft.value) : 'Novo produto'));
+
+const askOpen = ref(false);
+const askCategory = ref<string | undefined>(undefined);
+const draftName = computed(() => draft.value?.values.name.trim() ?? '');
+
+/** Sem rascunho abre direto; com rascunho pergunta (só no clique, não ao recarregar). */
+function startNew(categoryId?: string) {
+  refreshDraft();
+  if (!draft.value) {
+    void router.push(newTo(categoryId));
+    return;
+  }
+  askCategory.value = categoryId;
+  askOpen.value = true;
+}
+function continueDraft() {
+  askOpen.value = false;
+  void router.push(newTo());
+}
+function startOther() {
+  askOpen.value = false;
+  clearDraft(currentKey());
+  refreshDraft();
+  void router.push(newTo(askCategory.value));
+}
 
 const setActive = (product: MenuProduct, active: boolean) =>
   save(() => api.updateMenuProduct(product.id, { version: product.version, active }));
@@ -139,9 +164,9 @@ onMounted(() => {
         <FfButton
           v-if="canManage && menu && !empty"
           icon="add"
-          :label="newLabel"
+          label="Novo produto"
           collapse
-          @click="router.push(newTo())"
+          @click="startNew()"
         />
       </template>
     </PageHeader>
@@ -177,12 +202,7 @@ onMounted(() => {
             :loading="saving"
             @click="applyStarter"
           />
-          <FfButton
-            variant="secondary"
-            icon="add"
-            label="Novo produto"
-            @click="router.push(newTo())"
-          />
+          <FfButton variant="secondary" icon="add" label="Novo produto" @click="startNew()" />
         </div>
       </EmptyState>
 
@@ -205,7 +225,12 @@ onMounted(() => {
         </template>
         <div v-if="products.length === 0" class="products-card__empty">
           <span>Nenhum produto</span>
-          <router-link v-if="canManage" :to="newTo(category.id)">Novo produto</router-link>
+          <a
+            v-if="canManage"
+            :href="router.resolve(newTo(category.id)).href"
+            @click.prevent="startNew(category.id)"
+            >Novo produto</a
+          >
         </div>
         <ul v-else-if="mobile" class="prow-list" :aria-label="`Produtos de ${category.name}`">
           <template v-for="product in products" :key="product.id">
@@ -431,6 +456,24 @@ onMounted(() => {
       </FfCard>
     </template>
 
+    <q-dialog v-model="askOpen">
+      <q-card class="products-ask">
+        <q-card-section>
+          <h2 class="products-ask__title">
+            {{
+              draftName
+                ? `Você tem um produto começado: ${draftName}.`
+                : 'Você tem um produto começado.'
+            }}
+          </h2>
+        </q-card-section>
+        <q-card-actions align="right" class="products-ask__actions">
+          <FfButton variant="secondary" label="Começar outro" @click="startOther" />
+          <FfButton label="Continuar" @click="continueDraft" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
     <NewProductDialog
       v-if="menu && canManage"
       :model-value="newOpen"
@@ -553,6 +596,24 @@ onMounted(() => {
 
 .prow__menu .q-item {
   min-height: 44px;
+}
+
+.products-ask {
+  width: min(440px, 92vw);
+}
+
+.products-ask__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.products-ask__actions {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px 16px;
 }
 
 .products-search {
