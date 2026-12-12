@@ -42,8 +42,8 @@ const emit = defineEmits<{ open: [] }>();
   padding: 16px 18px;
   cursor: pointer;
   background: var(--ff-surface);
-  border-radius: var(--ff-radius-option);
-  box-shadow: var(--ff-shadow-card);
+  border-radius: var(--ff-radius-card);
+  border: 1px solid var(--ff-border);
 }
 
 .order-card:focus-visible {

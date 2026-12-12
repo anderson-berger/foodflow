@@ -36,6 +36,7 @@ async function submit() {
 
     <form @submit.prevent="submit">
       <FfCard
+        aside
         title="Identificação"
         description="O nome da loja que aparece no checkout e nos pedidos."
       >
@@ -47,7 +48,7 @@ async function submit() {
         />
       </FfCard>
 
-      <FfCard title="Contato" description="O telefone da unidade.">
+      <FfCard aside title="Contato" description="O telefone da unidade.">
         <FfField label="Telefone" help="DDD + número" :error="fieldErrors.phone">
           <template #default="{ id }">
             <q-input
@@ -66,7 +67,7 @@ async function submit() {
         </FfField>
       </FfCard>
 
-      <FfCard title="Endereço" description="Onde fica a unidade.">
+      <FfCard aside title="Endereço" description="Onde fica a unidade.">
         <FfField
           v-model="form.addressLine"
           label="Endereço"

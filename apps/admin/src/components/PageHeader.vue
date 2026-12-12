@@ -20,7 +20,7 @@ defineProps<{ title: string; description?: string }>();
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .page-header__text {
@@ -31,7 +31,7 @@ defineProps<{ title: string; description?: string }>();
 .page-header__title {
   margin: 0;
   font-family: var(--ff-font-display);
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 700;
   line-height: 1.2;
 }
@@ -39,7 +39,7 @@ defineProps<{ title: string; description?: string }>();
 .page-header__description {
   margin: 6px 0 0;
   color: var(--ff-text-3);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .page-header__actions {
@@ -50,7 +50,7 @@ defineProps<{ title: string; description?: string }>();
 
 @media (max-width: 599px) {
   .page-header__title {
-    font-size: 26px;
+    font-size: 24px;
   }
 }
 </style>

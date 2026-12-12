@@ -1,13 +1,10 @@
 <script setup lang="ts">
-// A coluna de toda tela do admin: à esquerda, com o respiro de `--ff-col-pad`
-// (app.css), ocupando a largura que sobra do menu (decisão 161).
-// `narrow` limita os formulários a 800 px.
-defineProps<{ narrow?: boolean }>();
+// A coluna de toda tela do admin: a largura toda que sobra do menu (decisões 161 e 189).
 </script>
 
 <template>
   <q-page class="page-shell">
-    <div class="page-shell__content" :class="{ 'page-shell__content--narrow': narrow }">
+    <div class="page-shell__content">
       <slot />
     </div>
   </q-page>
@@ -15,10 +12,11 @@ defineProps<{ narrow?: boolean }>();
 
 <style scoped>
 .page-shell {
-  padding: 32px var(--ff-col-pad);
+  padding: 28px var(--ff-col-pad) 40px;
 }
 
-.page-shell__content--narrow {
-  max-width: 800px;
+/* O FfCard `aside` muda de forma pela largura da coluna, não da janela. */
+.page-shell__content {
+  container: ff-page / inline-size;
 }
 </style>

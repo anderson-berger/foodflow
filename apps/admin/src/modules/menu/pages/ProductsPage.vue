@@ -4,6 +4,7 @@
 // (miniatura, nome, toggle e lápis), sem importar.
 import { ApiError } from '@foodflow/api-client';
 import type { MenuProduct } from '@foodflow/contracts';
+import { useQuasar } from 'quasar';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { api } from '../../../boot/api';
@@ -21,6 +22,8 @@ import { useMenuConfig } from '../useMenuConfig';
 const state = useMenuConfig();
 const { menu, loading, saving, error, notice, canManage, load, save } = state;
 const router = useRouter();
+const $q = useQuasar();
+const mobile = computed(() => $q.screen.lt.sm);
 
 const query = ref('');
 const sections = computed(() => (menu.value ? productSections(menu.value, query.value) : []));
@@ -160,6 +163,66 @@ onMounted(load);
           <span>Nenhum produto</span>
           <router-link v-if="canManage" :to="newPath(category.id)">Novo produto</router-link>
         </div>
+        <ul v-else-if="mobile" class="prow-list" :aria-label="`Produtos de ${category.name}`">
+          <li
+            v-for="product in products"
+            :key="product.id"
+            class="prow"
+            @click="openProduct(product)"
+          >
+            <img v-if="product.photoUrl" :src="product.photoUrl" alt="" class="prow__photo" />
+            <span v-else class="prow__photo prow__photo--empty" aria-hidden="true">
+              {{ product.name.charAt(0).toUpperCase() }}
+            </span>
+            <div class="prow__text">
+              <div class="prow__name" :class="{ 'prow__name--off': !product.active }">
+                {{ product.name }}
+              </div>
+              <div class="prow__detail">
+                <span class="prow__price">{{ productPriceText(product, category, menu) }}</span>
+                <q-icon
+                  v-if="product.featured"
+                  name="star"
+                  size="14px"
+                  class="prow__star"
+                  role="img"
+                  aria-label="Em destaque"
+                />
+              </div>
+            </div>
+            <span class="prow__ctl" @click.stop @keydown.stop>
+              <q-toggle
+                :model-value="product.active"
+                color="primary"
+                :aria-label="`${product.name}: ativo`"
+                :disable="saving || !canManage"
+                @update:model-value="(active: boolean) => setActive(product, active)"
+              />
+            </span>
+            <span class="prow__ctl" @click.stop @keydown.stop>
+              <FfButton
+                variant="text"
+                icon="more_horiz"
+                icon-only
+                class="prow__more"
+                :aria-label="`Mais ações de ${product.name}`"
+              >
+                <q-menu auto-close>
+                  <q-list class="prow__menu">
+                    <q-item clickable :to="editPath(product)">
+                      <q-item-section>Editar</q-item-section>
+                    </q-item>
+                    <q-item clickable :disable="saving || !canManage" @click="setFeatured(product)">
+                      <q-item-section>
+                        {{ product.featured ? 'Tirar o destaque' : 'Destacar' }}
+                      </q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-menu>
+              </FfButton>
+            </span>
+          </li>
+        </ul>
         <FfTable
           v-else
           class="products-table"
@@ -192,6 +255,7 @@ onMounted(load);
               <FfButton
                 variant="text"
                 icon-only
+                :class="{ 'products-star--on': product.featured }"
                 :icon="product.featured ? 'star' : 'star_border'"
                 :aria-label="
                   product.featured
@@ -228,15 +292,99 @@ onMounted(load);
 </template>
 
 <style scoped>
-/* No celular, a estrela, o toggle e o lápis dividem o canto de cima do cartão. */
-@media (max-width: 599px) {
-  .products-table :deep(td.products-star) {
-    right: 112px;
-  }
+/* Estrela de destaque: âmbar, também no hover. */
+.ff-btn.products-star--on.q-btn--round,
+.ff-btn.products-star--on.q-btn--round:hover {
+  color: var(--ff-star);
+}
 
-  .products-table :deep(td:first-child) {
-    padding-right: 170px;
-  }
+/* Celular: uma linha por produto, com a foto, o nome, o detalhe, a chave e o "⋯". */
+.prow-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prow {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 64px;
+  padding: 8px 8px 8px 16px;
+  border-top: 1px solid var(--ff-divider);
+  cursor: pointer;
+}
+
+.prow:first-child {
+  border-top: 0;
+}
+
+.prow__photo {
+  display: inline-flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.prow__photo--empty {
+  color: var(--ff-text-3);
+  font-weight: 700;
+  background: var(--ff-neutral-soft);
+}
+
+.prow__text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.prow__name {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prow__name--off {
+  color: var(--ff-text-3);
+}
+
+.prow__detail {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--ff-text-3);
+  font-size: 13px;
+}
+
+.prow__price {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prow__star {
+  flex: none;
+  color: var(--ff-star);
+}
+
+.prow__ctl {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.prow__more {
+  width: 44px;
+  height: 44px;
+}
+
+.prow__menu .q-item {
+  min-height: 44px;
 }
 
 .products-search {
@@ -256,7 +404,7 @@ onMounted(load);
   gap: 8px 16px;
   align-items: center;
   justify-content: space-between;
-  padding: 0 28px 24px;
+  padding: 0 24px 24px;
   color: var(--ff-text-3);
 }
 
@@ -278,8 +426,18 @@ onMounted(load);
 }
 
 .products-thumb--empty {
-  color: var(--ff-primary);
-  background: var(--ff-primary-soft);
+  color: var(--ff-text-3);
+  background: var(--ff-neutral-soft);
+}
+
+.products-card__empty a {
+  color: var(--ff-text-secondary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.products-card__empty a:hover {
+  text-decoration: underline;
 }
 
 .products-title {

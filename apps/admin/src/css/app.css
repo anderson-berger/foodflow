@@ -15,6 +15,9 @@
   --ff-text: #1c1b22;
   --ff-text-secondary: #4b4a55;
   --ff-text-3: #6e6d78;
+  --ff-neutral-soft: #f1f1f4; /* hover e fundo neutro */
+  --ff-neutral-soft-strong: #e8e8ee; /* hover do fundo neutro */
+  --ff-star: #f5a524; /* estrela de destaque */
   --ff-border: #e3e2ea;
   --ff-divider: #efeef3;
 
@@ -38,12 +41,11 @@
   --ff-positive-soft: var(--ff-success-bg);
 
   /* Forma */
-  --ff-radius-card: 22px;
+  --ff-radius-card: 16px;
   --ff-col-pad: 32px;
   --ff-radius-field: 14px;
   --ff-radius-option: 18px;
   --ff-radius: 18px;
-  --ff-shadow-card: 0 1px 2px rgb(20 20 40 / 4%), 0 8px 24px rgb(20 20 40 / 5%);
 }
 
 @media (max-width: 599px) {

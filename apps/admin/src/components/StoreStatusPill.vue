@@ -151,7 +151,7 @@ const dot = computed(() => {
   font-weight: 600;
   color: var(--ff-text);
   cursor: pointer;
-  background: #f1f1f4;
+  background: var(--ff-neutral-soft);
   border: 0;
   border-radius: 999px;
 }
@@ -199,7 +199,7 @@ const dot = computed(() => {
   font-weight: 600;
   color: var(--ff-text);
   cursor: pointer;
-  background: #f1f1f4;
+  background: var(--ff-neutral-soft);
   border: 0;
   border-radius: 999px;
 }

@@ -269,7 +269,7 @@ function viewKey(): string {
 }
 
 .main-item:hover {
-  background: #f1f1f4;
+  background: var(--ff-neutral-soft);
 }
 
 .main-item--active,

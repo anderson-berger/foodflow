@@ -12,6 +12,8 @@ const props = withDefaults(
     disable?: boolean;
     label?: string;
     icon?: string;
+    /** Ícone depois do rótulo (ex.: seta de "Revisar"). */
+    iconRight?: string;
     /** Só ícone: exige `ariaLabel`. */
     iconOnly?: boolean;
     ariaLabel?: string;
@@ -36,6 +38,7 @@ const ariaLabel = computed(() => props.ariaLabel ?? (collapsed.value ? props.lab
     :type="type"
     :label="label"
     :icon="icon"
+    :icon-right="iconRight"
     :round="iconOnly"
     :dense="compact"
     :loading="loading"
@@ -79,21 +82,31 @@ const ariaLabel = computed(() => props.ariaLabel ?? (collapsed.value ? props.lab
 }
 
 .ff-btn--tonal {
-  background: var(--ff-primary-soft);
-  color: var(--ff-primary);
+  background: var(--ff-neutral-soft);
+  color: var(--ff-text);
 }
 
 .ff-btn--tonal:hover {
-  background: var(--ff-primary-soft-strong);
+  background: var(--ff-neutral-soft-strong);
 }
 
 .ff-btn--text {
   background: transparent;
-  color: var(--ff-primary);
+  color: var(--ff-text-secondary);
 }
 
 .ff-btn--text:hover {
-  background: var(--ff-primary-soft);
+  background: var(--ff-neutral-soft);
+  color: var(--ff-text);
+}
+
+/* Só ícone: cinza mais claro; o rótulo vai no aria-label. */
+.ff-btn--text.q-btn--round {
+  color: var(--ff-text-3);
+}
+
+.ff-btn--text.q-btn--round:hover {
+  color: var(--ff-text);
 }
 
 .ff-btn--danger {

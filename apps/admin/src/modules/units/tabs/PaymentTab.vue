@@ -49,6 +49,7 @@ const HELP: Record<(typeof PAYMENT_LABELS)[number]['key'], string> = {
 <template>
   <div>
     <FfCard
+      aside
       title="Formas de pagamento"
       description="As formas que o cliente pode escolher ao fechar o pedido."
     >
@@ -63,6 +64,7 @@ const HELP: Record<(typeof PAYMENT_LABELS)[number]['key'], string> = {
     </FfCard>
 
     <FfCard
+      aside
       v-if="form.payments.pix"
       title="Chave Pix"
       description="Para onde o dinheiro do Pix vai."
@@ -98,6 +100,7 @@ const HELP: Record<(typeof PAYMENT_LABELS)[number]['key'], string> = {
     </FfCard>
 
     <FfCard
+      aside
       v-if="form.payments.pix && canManage"
       title="Como o cliente vai ver"
       description="Gera o “copia e cola” de R$ 1,00 com a chave gravada. Cole no app do banco para testar. Se mudou a chave, salve antes."

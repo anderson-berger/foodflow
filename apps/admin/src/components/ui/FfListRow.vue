@@ -80,8 +80,8 @@ const press = (event: KeyboardEvent) => (event.currentTarget as HTMLElement).cli
 }
 
 .ff-row__photo--empty {
-  color: var(--ff-primary);
-  background: var(--ff-primary-soft);
+  color: var(--ff-text-3);
+  background: var(--ff-neutral-soft);
 }
 
 .ff-row__text {
