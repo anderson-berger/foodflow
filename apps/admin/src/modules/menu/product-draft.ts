@@ -108,13 +108,6 @@ export function writeDraft(key: string | null, values: ProductFormValues, hadPho
   }
 }
 
-/** O texto do botão da lista: "Continuar: Calabresa", ou "Continuar produto" sem nome. */
-export function continueLabel(draft: ProductDraft): string {
-  const name = draft.values.name.trim();
-  if (name === '') return 'Continuar produto';
-  return `Continuar: ${name.length > 24 ? `${name.slice(0, 24)}…` : name}`;
-}
-
 /** Confere o rascunho contra o cardápio de hoje. `changed`: algo saiu ou foi trocado. */
 export function restoreDraft(
   menu: StaffMenu,

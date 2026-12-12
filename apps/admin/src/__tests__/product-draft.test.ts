@@ -3,7 +3,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearDraft,
-  continueLabel,
   draftKey,
   readDraft,
   restoreDraft,
@@ -74,18 +73,6 @@ describe('guardar e ler', () => {
     } finally {
       vi.unstubAllGlobals();
     }
-  });
-});
-
-describe('o rótulo do botão', () => {
-  it('com nome, "Continuar: nome"; sem nome, "Continuar produto"; nome longo é cortado', () => {
-    expect(continueLabel(draftOf({ ...emptyForm(), name: 'Calabresa' }))).toBe(
-      'Continuar: Calabresa',
-    );
-    expect(continueLabel(draftOf({ ...emptyForm(), name: '  ' }))).toBe('Continuar produto');
-    expect(continueLabel(draftOf({ ...emptyForm(), name: 'A'.repeat(30) }))).toBe(
-      `Continuar: ${'A'.repeat(24)}…`,
-    );
   });
 });
 

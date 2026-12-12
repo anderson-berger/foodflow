@@ -160,20 +160,60 @@ describe('abrir o modal (spec 017)', () => {
 });
 
 describe('rascunho', () => {
-  it('digitar, fechar e reabrir: o nome volta; o botão da lista vira "Continuar: nome"', async () => {
+  it('sem rascunho, "Novo produto" abre o modal direto, sem perguntar', async () => {
+    await open('/cardapio/produtos');
+    await click(buttons('Novo produto')[0]);
+
+    expect(document.body.textContent).not.toContain('Você tem um produto começado');
+    expect(modal()).not.toBeNull();
+  });
+
+  it('com rascunho, o botão segue "Novo produto" e o clique pergunta; "Continuar" traz o nome', async () => {
     await open('/cardapio/produtos?novo=1');
     await type('Nome', 'Calabresa');
     await click(byLabel('Fechar'));
 
     expect(readDraft(key())?.values.name).toBe('Calabresa');
-    expect(buttons('Continuar: Calabresa')).toHaveLength(1);
-    expect(buttons('Novo produto')).toHaveLength(0);
+    expect(buttons('Novo produto').length).toBeGreaterThan(0);
+    await click(buttons('Novo produto')[0]);
 
-    await click(buttons('Continuar: Calabresa')[0]);
+    expect(modal()).toBeNull();
+    expect(document.body.textContent).toContain('Você tem um produto começado: Calabresa.');
+    await click(buttons('Continuar')[0]);
+
+    expect(router.currentRoute.value.query).toEqual({ novo: '1' });
     expect(field('Nome').value).toBe('Calabresa');
   });
 
-  it('recarregar com ?novo=1 abre o modal com o rascunho', async () => {
+  it('rascunho sem nome: a pergunta não leva o nome', async () => {
+    await open('/cardapio/produtos');
+    writeDraft(key(), { ...toProductForm(staffMenu(), undefined, BEBIDAS), name: ' ' }, false);
+    await click(buttons('Novo produto')[0]);
+
+    expect(document.body.textContent).toContain('Você tem um produto começado.');
+    expect(document.body.textContent).not.toContain('começado:');
+  });
+
+  it('"Começar outro" pelo link da categoria apaga o rascunho e abre vazio, com a categoria', async () => {
+    await open('/cardapio/produtos?novo=1');
+    await type('Nome', 'Calabresa');
+    await click(byLabel('Fechar'));
+    const link = [...document.querySelectorAll<HTMLAnchorElement>('.products-card__empty a')].find(
+      (a) => a.closest('.products-card')?.textContent?.includes('Combos'),
+    )!;
+    await click(link);
+
+    expect(modal()).toBeNull();
+    expect(document.body.textContent).toContain('Você tem um produto começado: Calabresa.');
+    await click(buttons('Começar outro')[0]);
+
+    expect(readDraft(key())).toBeNull();
+    expect(router.currentRoute.value.query).toEqual({ novo: '1', categoria: id(24) });
+    expect(field('Nome').value).toBe('');
+    expect(modal()!.textContent).toContain('Combos');
+  });
+
+  it('recarregar com ?novo=1 abre o modal com o rascunho, sem perguntar', async () => {
     await open('/cardapio/produtos?novo=1');
     await type('Nome', 'Calabresa');
     app!.unmount();
@@ -181,6 +221,7 @@ describe('rascunho', () => {
 
     await open('/cardapio/produtos?novo=1');
     expect(field('Nome').value).toBe('Calabresa');
+    expect(document.body.textContent).not.toContain('Você tem um produto começado');
   });
 
   it('a foto não volta: o rascunho que tinha foto pede de novo', async () => {
@@ -227,7 +268,7 @@ describe('rascunho', () => {
     expect(modal()!.textContent).not.toContain('Doces');
   });
 
-  it('criar apaga o rascunho e o botão volta a "Novo produto"', async () => {
+  it('criar apaga o rascunho: o próximo "Novo produto" abre sem pergunta', async () => {
     await open(`/cardapio/produtos?novo=1&categoria=${BEBIDAS}`);
     await type('Nome', 'Coca');
     await type('Preço', '6');
@@ -236,8 +277,9 @@ describe('rascunho', () => {
     expect(modal()).toBeNull();
     expect(readDraft(key())).toBeNull();
     expect(document.body.textContent).toContain('Produto criado.');
-    expect(buttons('Novo produto').length).toBeGreaterThan(0);
-    expect(buttons('Continuar produto')).toHaveLength(0);
+    await click(buttons('Novo produto')[0]);
+    expect(document.body.textContent).not.toContain('Você tem um produto começado');
+    expect(modal()).not.toBeNull();
   });
 
   it('criar e cadastrar outro não deixa o produto criado como rascunho', async () => {

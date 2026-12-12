@@ -81,6 +81,7 @@ function discard() {
   max-width: none !important;
   height: min(920px, calc(100vh - 48px));
   background: var(--ff-bg);
+  overflow: hidden;
   border-radius: var(--ff-radius-card);
 }
 
@@ -117,6 +118,8 @@ function discard() {
   flex: 1;
   min-height: 0;
   padding: 20px 24px 24px;
+  /* Ancora o botão escondido do formulário (absolute) dentro da área que rola. */
+  position: relative;
   overflow-y: auto;
 }
 

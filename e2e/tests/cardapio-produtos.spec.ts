@@ -56,8 +56,9 @@ test('017: o rascunho do produto novo sobrevive a fechar e recarregar, e se desc
   await expect(dialog).toBeHidden();
 
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Continuar: Rascunho E2E' })).toBeVisible();
-  await page.getByRole('button', { name: 'Continuar: Rascunho E2E' }).click();
+  await page.getByRole('button', { name: 'Novo produto' }).click();
+  await expect(page.getByText('Você tem um produto começado: Rascunho E2E.')).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await expect(dialog.getByLabel('Nome', { exact: true })).toHaveValue('Rascunho E2E');
 
   await dialog.getByRole('button', { name: 'Descartar rascunho' }).click();
