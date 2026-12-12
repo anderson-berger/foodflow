@@ -16,4 +16,6 @@ npm run format:check && npm run lint && npm run typecheck && npm run depcruise &
 |---|---|---|---|---|---|
 | 1 | [`admin/menu-e-cabecalho`](admin-menu-e-cabecalho.md) | admin | Menu em seções planas, cabeçalho com onde estou, estado da loja e perfil; sai o `eyebrow`; Cupons vira Promoções | — | Sonnet |
 
-As próximas (regras visuais do conteúdo e a tela "Iniciar turno") serão escritas depois do merge da 1.
+| 2 | [`admin/regras-visuais`](admin-regras-visuais.md) | admin | Verde só na ação principal, cartões com borda, uma largura só, telas de configuração com o título à esquerda, Produtos no celular em lista (decisão 189) | 1 | Sonnet |
+
+A próxima (a tela "Iniciar turno") será escrita depois do merge da 2.

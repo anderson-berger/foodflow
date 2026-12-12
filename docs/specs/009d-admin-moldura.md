@@ -43,7 +43,19 @@ Em 11/12/2026 o usuário achou o menu lateral e o admin feios. A análise das ca
 
 - Contador de pedidos novos no item Pedidos: precisa de consulta fora da tela de Pedidos.
 - "Ver minha loja": o admin não conhece o endereço da loja.
-- Regras visuais do conteúdo (cor das ações, cartões, largura das telas) e a tela "Iniciar turno" de Pedidos, que esconde o menu: próximas tarefas, depois desta.
+- A tela "Iniciar turno" de Pedidos, que esconde o menu: próxima tarefa.
+
+## Regras visuais do conteúdo (decisão 189)
+
+Propostas em 12/12/2026 na página "Conteúdo (tarefa 2)" da maquete. Detalhe em [`009d/admin-regras-visuais.md`](009d/admin-regras-visuais.md).
+
+- **Verde só onde importa:** na ação principal, no item ativo, na opção escolhida, na chave ligada e no passo concluído. Ícones de ação e botões de texto em cinza; a estrela de destaque em âmbar.
+- **Cartão:** borda de 1 px, raio de 16 px, sem sombra.
+- **Largura:** toda tela ocupa a coluna inteira; não há mais tela de 800 px.
+- **Tela de configuração** (Dados, Horários, Entrega, Pagamento, Aparência): o título e a frase de cada seção numa coluna de 280 px à esquerda, o cartão à direita; numa coluna estreita, o título fica em cima.
+- **Tela de lista** (Início, Pedidos, Promoções, Produtos, Disponibilidade hoje, Configuração): cartões na largura toda, com o título dentro.
+- **Título da tela:** 28 px (24 px no celular).
+- **Produtos no celular:** foto, nome, preço, chave e "⋯" (Editar, Destacar).
 
 ## Tarefas
 
