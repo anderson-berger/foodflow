@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Barra presa no rodapé da tela: aparece quando há mudança (ou enquanto salva).
+// Barra presa no rodapé da tela, sempre visível (decisão 194).
 import FfButton from './FfButton.vue';
 
 withDefaults(
@@ -9,27 +9,40 @@ withDefaults(
     saveLabel?: string;
     /** Vazio: a barra mostra só os botões. */
     text?: string;
+    /** Texto sem mudança. Vazio (em `text`) esconde nos dois estados. */
+    cleanText?: string;
     hideDiscard?: boolean;
   }>(),
-  { saveLabel: 'Salvar alterações', text: 'Alterações não salvas' },
+  { saveLabel: 'Salvar alterações', text: 'Alterações não salvas', cleanText: 'Tudo salvo' },
 );
 defineEmits<{ save: []; discard: [] }>();
 </script>
 
 <template>
-  <div v-if="dirty || saving" class="ff-savebar" role="region" aria-label="Salvar alterações">
-    <span v-if="text" class="ff-savebar__text" role="status">{{ text }}</span>
+  <div class="ff-savebar" role="region" aria-label="Salvar alterações">
+    <span
+      v-if="text"
+      class="ff-savebar__text"
+      :class="{ 'ff-savebar__text--clean': !dirty }"
+      role="status"
+      >{{ dirty ? text : cleanText }}</span
+    >
     <div class="ff-savebar__actions">
       <FfButton
         v-if="!hideDiscard"
         variant="secondary"
         label="Descartar"
-        :disable="saving"
+        :disable="saving || !dirty"
         @click="$emit('discard')"
       />
       <!-- Uma ação a mais, antes da principal (ex.: "Criar e cadastrar outro"). -->
       <slot name="extra" />
-      <FfButton :label="saveLabel" :loading="saving" @click="$emit('save')" />
+      <FfButton
+        :label="saveLabel"
+        :loading="saving"
+        :disable="!dirty && !saving"
+        @click="$emit('save')"
+      />
     </div>
   </div>
 </template>
@@ -55,6 +68,11 @@ defineEmits<{ save: []; discard: [] }>();
 .ff-savebar__text {
   font-size: 15px;
   font-weight: 600;
+}
+
+.ff-savebar__text--clean {
+  font-weight: 400;
+  color: var(--ff-text-secondary);
 }
 
 .ff-savebar__actions {
