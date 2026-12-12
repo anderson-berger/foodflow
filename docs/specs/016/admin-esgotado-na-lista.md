@@ -1,9 +1,9 @@
 # `admin/esgotado-na-lista`: o esgotado em Produtos e na Configuração
 
-> Spec [016](../016-esgotado-na-lista.md): todas as seções. Decisões 183 e 189. Critérios 1 a 8.
+> Spec [016](../016-esgotado-na-lista.md): todas as seções. Decisões 183 e 191. Critérios 1 a 8.
 > Modelo: Sonnet · Revisão Opus: sim
 > Branch: `feat/016-esgotado-na-lista` · Commit: `feat(admin): esgotado na lista de Produtos e na Configuração (admin/esgotado-na-lista)`
-> Escrita contra a `main` em `2ca30e6`.
+> Escrita contra a `main` em `2ca30e6`; revisada em `c375705` (depois das regras visuais, PR #199). O 189 e o 190 já estão usados: a decisão nova é a 191.
 
 ## Objetivo
 
@@ -29,7 +29,7 @@ apps/admin/src/__tests__/menu-availability.test.ts          novo
 e2e/tests/disponibilidade.spec.ts                           caminho novo
 docs/domains/cardapio.md, docs/guides/demo-montador.md      a tela nova
 docs/specs/013-cardapio-unificado.md                        uma nota na seção 8: "Disponibilidade hoje saiu (decisão 183, spec 016)"
-docs/decisoes.md                                            + decisão 189
+docs/decisoes.md                                            + decisão 191
 docs/ROADMAP.md                                             + a 016
 ```
 
@@ -53,7 +53,10 @@ Do `useAvailability.ts`:
 - **Linhas de variação:** com mais de uma variação **ativa**, uma linha por variação logo abaixo do produto, na ordem dela. A linha tem o nome da variação recuado (sem foto), o preço da variação e o interruptor de esgotado; Destaque, Ativo e editar ficam vazios. Ela não abre o produto ao clicar. Se precisar de uma função pura para montar as linhas, ponha no `product-list.ts`, com teste.
 - **Etiqueta:** `FfTag` `tone="attention"`, "Esgotado · <availabilityLabel>", embaixo do nome do produto ou da variação, como era na tela antiga.
 - **Busca:** acha o produto pelo nome, como hoje; as variações acompanham o produto.
-- **Celular (até 599 px):** a tabela vira cartões, e o canto de cima já tem estrela, ativo e lápis. Não ponha o esgotado no canto: deixe a célula no corpo do cartão, com o rótulo "Esgotado" (`data-label`). A linha de variação vira um cartão menor, recuado. Confira nas capturas.
+- **Celular (até 599 px):** desde as regras visuais (PR #199), Produtos no celular não usa a tabela: é a lista `prow` (foto, nome, detalhe, a chave de ativo e o "⋯"). Não ponha uma segunda chave na linha do produto: ela ficaria igual à de ativo.
+  - **Produto:** o "⋯" ganha o item "Marcar esgotado" ou "Desfazer esgotado", habilitado com `catalog.toggle_availability` (o atendente também usa). Produto inativo: o item não aparece. A etiqueta "Esgotado · …" fica na linha de detalhe, embaixo do nome.
+  - **Variação:** com mais de uma variação ativa, uma sub-linha por variação logo abaixo do produto, recuada, sem foto: nome e preço da variação, a etiqueta quando esgotada, e à direita uma chave com o rótulo visível "Esgotado" (`aria-label` igual ao da tabela: "<produto> <variação>: esgotado", como no e2e). A sub-linha não abre o produto.
+  - Siga as regras visuais da decisão 189: verde só na chave ligada; ícones e textos de ação em cinza. Confira nas capturas de 390 px.
 
 ## Configuração
 
@@ -98,11 +101,11 @@ Playwright, 1440 e 390 px, logado como `dono@forno-alto.test`: Produtos com a Co
 
 ## Docs
 
-- `docs/decisoes.md`: a 189, com o texto da spec 016 (seção Decisões), status Aceita, data 12/12/2026.
+- `docs/decisoes.md`: a 191, com o texto da spec 016 (seção Decisões), status Aceita, data 12/12/2026.
 - `docs/domains/cardapio.md`: o menu lateral, a tela de Produtos e a Configuração com o esgotado; tire a "Mudança prevista" e a descrição da Disponibilidade hoje.
 - `docs/guides/demo-montador.md`: os passos do esgotado pelo caminho novo.
 - `docs/specs/013-cardapio-unificado.md`, seção 8: a nota da saída.
-- `docs/ROADMAP.md`: no parágrafo do Marco 2, a 016 em revisão (spec, PR único). A spec 016 passa de "em validação" a "concluída" só depois do merge.
+- `docs/ROADMAP.md`: no parágrafo do Marco 2, a 016 em revisão (spec, PR único). A spec 016 passa de "aprovada" a "concluída" só depois do merge.
 
 ## Fora do escopo
 

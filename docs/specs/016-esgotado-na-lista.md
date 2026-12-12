@@ -1,6 +1,6 @@
 # 016 — Esgotado na lista
 
-Status: **em validação** (12/12/2026). Realiza a decisão 183. Branch única: `feat/016-esgotado-na-lista` (decisão 187). Tarefa em [`016/README.md`](016/README.md).
+Status: **aprovada** (12/12/2026). Realiza a decisão 183. Branch única: `feat/016-esgotado-na-lista` (decisão 187). Tarefa em [`016/README.md`](016/README.md).
 
 ## Por que
 
@@ -17,7 +17,7 @@ A decisão 183 junta tudo: o esgotado fica onde o item é listado.
   - um item esgotado mostra a etiqueta "Esgotado · Volta às 05:00" ou "Esgotado · Até reativar", embaixo do nome.
 - **Configuração › Adicionais:** a tabela de cada grupo ganha a coluna **Esgotado** para as opções. A opção de combo não tem interruptor: ela segue o produto e a variação (decisão 173), e a célula diz "Segue o produto".
 - **Item inativo** não tem interruptor de esgotado: ele já não aparece na loja.
-- **Quando o esgotado volta** (`next_day` ou `manual`): vira a aba **Esgotado** da Configuração, a última e sem contador. O dono escolhe; os outros papéis só leem (decisão 189).
+- **Quando o esgotado volta** (`next_day` ou `manual`): vira a aba **Esgotado** da Configuração, a última e sem contador. O dono escolhe; os outros papéis só leem (decisão 191).
 - **Atendente e cozinha** (`catalog.read` e `catalog.toggle_availability`, sem `catalog.manage`) veem Produtos e Configuração como hoje, só para leitura, e mudam só o esgotado.
 - Nada muda na API, no banco, nos contratos ou na loja.
 
@@ -26,7 +26,7 @@ A decisão 183 junta tudo: o esgotado fica onde o item é listado.
 | # | Resumo |
 |---|---|
 | 183 | Já aprovada: sai a Disponibilidade hoje; o esgotado fica onde o item é listado |
-| 189 | **Nova:** o modo do esgotado vira a aba "Esgotado" da Configuração, a última e sem contador. Ele é escolhido uma vez, fora do dia a dia, como tamanhos e faixas. Alternativa descartada: um seletor no topo de Produtos, que empurraria a lista para baixo para uma escolha que quase nunca muda |
+| 191 | **Nova:** o modo do esgotado vira a aba "Esgotado" da Configuração, a última e sem contador. Ele é escolhido uma vez, fora do dia a dia, como tamanhos e faixas. Alternativa descartada: um seletor no topo de Produtos, que empurraria a lista para baixo para uma escolha que quase nunca muda |
 
 ## Critérios de aceite
 
