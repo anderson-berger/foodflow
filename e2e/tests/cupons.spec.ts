@@ -17,7 +17,7 @@ test('E7: cupom divulgado no admin, aplicado na loja e visto no painel (V15)', a
     await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Promoções' }).click();
-    await expect(page.getByRole('heading', { name: 'Cupons' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Promoções' })).toBeVisible();
     // Lista vazia mostra "Criar cupom"; com cupons, "Novo cupom" no cabeçalho.
     await page.getByRole('button', { name: /^(Novo cupom|Criar cupom)$/ }).click();
     await page.getByLabel('Código').fill('E2E10');

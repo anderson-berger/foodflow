@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import StoreStatusCard from '../components/StoreStatusCard.vue';
+import StoreStatusPill from '../components/StoreStatusPill.vue';
 import SupportBanner from '../components/SupportBanner.vue';
 import { roleLabel } from '../modules/home/home-view';
 import { errorMessage } from '../errors';
 import { useActiveUnitStore } from '../stores/active-unit';
 import { useSessionStore } from '../stores/session';
 import { useThemeStore } from '../stores/theme';
-import { showTenantSwitch, visibleMenu } from './menu';
+import { breadcrumb, showTenantSwitch, visibleMenu } from './menu';
 
 const router = useRouter();
 const route = useRoute();
@@ -22,6 +22,7 @@ const logoBroken = ref(false);
 const error = ref<string | null>(null);
 
 const menu = computed(() => visibleMenu(session.can));
+const where = computed(() => breadcrumb(route.path));
 const canSwitchTenant = computed(() => showTenantSwitch(session.memberships));
 const tenantName = computed(() => session.me?.activeTenant?.name ?? '');
 const initial = computed(() => tenantName.value.trim().charAt(0).toUpperCase() || 'F');
@@ -58,18 +59,66 @@ function viewKey(): string {
 </script>
 
 <template>
-  <q-layout view="hHh LpR fFf">
-    <!-- A faixa de suporte vale em toda largura. No celular, a barra branca traz o botão do
-         menu; no desktop o menu é fixo. -->
-    <q-header class="main-header">
+  <q-layout view="lHh LpR fFf">
+    <q-header class="main-header" bordered>
       <SupportBanner />
-      <q-toolbar class="main-toolbar lt-md">
-        <q-btn flat round icon="menu" aria-label="Menu" @click="drawer = !drawer" />
-        <q-toolbar-title>{{ tenantName }}</q-toolbar-title>
+      <q-toolbar class="main-toolbar">
+        <q-btn
+          class="lt-md"
+          flat
+          round
+          icon="sym_r_menu"
+          aria-label="Abrir o menu"
+          @click="drawer = !drawer"
+        />
+        <span class="main-toolbar__tenant lt-md">{{ tenantName }}</span>
+        <nav v-if="where" class="main-where gt-sm" aria-label="Onde estou">
+          <template v-if="where.section">
+            <span>{{ where.section }}</span>
+            <span class="main-where__bar" aria-hidden="true">/</span>
+          </template>
+          <span class="main-where__label">{{ where.label }}</span>
+        </nav>
+        <q-space />
+        <StoreStatusPill />
+        <q-btn flat no-caps class="main-profile" aria-label="Abrir o perfil">
+          <span class="main-profile__avatar" aria-hidden="true">{{ profileInitial }}</span>
+          <span class="main-profile__text gt-sm">
+            <span class="main-profile__name">{{ profileName }}</span>
+            <span v-if="profileRole" class="main-profile__role">{{ profileRole }}</span>
+          </span>
+          <q-icon class="gt-sm" name="sym_r_expand_more" size="20px" />
+          <q-menu anchor="bottom right" self="top right" :offset="[0, 8]">
+            <q-list class="main-profile__menu">
+              <div class="main-profile__email">{{ session.me?.account.email }}</div>
+              <q-item
+                v-if="canSwitchTenant"
+                v-close-popup
+                clickable
+                class="main-profile__item"
+                to="/empresa"
+              >
+                <q-item-section avatar
+                  ><q-icon name="sym_r_swap_horiz" size="20px"
+                /></q-item-section>
+                <q-item-section>Trocar de empresa</q-item-section>
+              </q-item>
+              <q-item
+                v-close-popup
+                clickable
+                class="main-profile__item text-negative"
+                @click="logout"
+              >
+                <q-item-section avatar><q-icon name="sym_r_logout" size="20px" /></q-item-section>
+                <q-item-section>Sair</q-item-section>
+              </q-item>
+            </q-list>
+          </q-menu>
+        </q-btn>
       </q-toolbar>
     </q-header>
 
-    <q-drawer v-model="drawer" show-if-above :width="264" class="main-drawer">
+    <q-drawer v-model="drawer" show-if-above :width="248" bordered class="main-drawer">
       <div class="column no-wrap full-height">
         <div class="main-drawer__tenant">
           <img
@@ -84,57 +133,24 @@ function viewKey(): string {
           </span>
           <span class="main-drawer__name">{{ tenantName }}</span>
         </div>
-        <q-list class="col main-list main-nav" padding>
-          <template v-for="group in menu" :key="group.label">
-            <q-expansion-item
-              v-if="group.children"
-              :label="group.label"
-              :icon="group.icon"
-              :default-opened="!!group.prefix && route.path.startsWith(group.prefix)"
-              :content-inset-level="1"
-              class="main-group"
-            >
+        <nav class="col main-nav" aria-label="Menu">
+          <section v-for="section in menu" :key="section.label" class="main-section">
+            <div class="main-section__label">{{ section.label }}</div>
+            <q-list>
               <q-item
-                v-for="child in group.children"
-                :key="child.to"
-                class="main-item"
+                v-for="item in section.items"
+                :key="item.to"
                 clickable
-                :to="child.to"
+                class="main-item"
+                :to="item.to"
                 active-class="main-item--active"
               >
-                <q-item-section>{{ child.label }}</q-item-section>
+                <q-item-section avatar><q-icon :name="item.icon" size="20px" /></q-item-section>
+                <q-item-section>{{ item.label }}</q-item-section>
               </q-item>
-            </q-expansion-item>
-            <q-item
-              v-else
-              clickable
-              class="main-item"
-              :to="group.to"
-              active-class="main-item--active"
-            >
-              <q-item-section avatar><q-icon :name="group.icon" /></q-item-section>
-              <q-item-section>{{ group.label }}</q-item-section>
-            </q-item>
-          </template>
-        </q-list>
-        <StoreStatusCard />
-        <div class="main-profile">
-          <span class="main-profile__avatar" aria-hidden="true">{{ profileInitial }}</span>
-          <div class="main-profile__text">
-            <div class="main-profile__name">{{ profileName }}</div>
-            <div v-if="profileRole" class="main-profile__role">{{ profileRole }}</div>
-          </div>
-        </div>
-        <q-list class="main-list" padding>
-          <q-item v-if="canSwitchTenant" clickable class="main-item" to="/empresa">
-            <q-item-section avatar><q-icon name="swap_horiz" /></q-item-section>
-            <q-item-section>Trocar de empresa</q-item-section>
-          </q-item>
-          <q-item clickable class="main-item" @click="logout">
-            <q-item-section avatar><q-icon name="logout" /></q-item-section>
-            <q-item-section>Sair</q-item-section>
-          </q-item>
-        </q-list>
+            </q-list>
+          </section>
+        </nav>
       </div>
     </q-drawer>
 
@@ -147,28 +163,58 @@ function viewKey(): string {
 
 <style scoped>
 .main-header {
-  background: transparent;
   color: var(--ff-text);
+  background: var(--ff-surface);
+  box-shadow: none;
 }
 
 .main-toolbar {
-  background: var(--ff-surface);
-  box-shadow: var(--ff-shadow-card);
+  min-height: 56px;
+  gap: 12px;
+  padding-inline: var(--ff-col-pad);
+}
+
+.main-toolbar__tenant {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--ff-font-display);
+  font-size: 16px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.main-where {
+  display: flex;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.main-where__bar {
+  color: var(--ff-text-3);
+}
+
+.main-where__label {
+  font-weight: 600;
+  color: var(--ff-text);
 }
 
 .main-drawer__tenant {
   display: flex;
-  align-items: center;
+  flex: none;
   gap: 12px;
-  padding: 24px 20px 12px;
+  align-items: center;
+  height: 64px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--ff-border);
 }
 
 .main-drawer__logo {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   object-fit: cover;
-  border-radius: 14px;
+  border-radius: 10px;
 }
 
 .main-drawer__logo--initial {
@@ -176,51 +222,82 @@ function viewKey(): string {
   align-items: center;
   justify-content: center;
   font-family: var(--ff-font-display);
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
-  color: var(--ff-primary);
-  background: var(--ff-primary-soft);
+  color: #fff;
+  background: var(--ff-primary);
 }
 
 .main-drawer__name {
   min-width: 0;
+  overflow: hidden;
   font-family: var(--ff-font-display);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.main-list {
-  padding-inline: 12px;
-}
-
-/* Em tela baixa, só o menu rola; o cartão da loja, o perfil e o Sair ficam embaixo. */
+/* Em tela baixa, só a lista rola. */
 .main-nav {
   min-height: 0;
+  padding: 8px 12px 16px;
   overflow-y: auto;
 }
 
-.main-item,
-.main-group :deep(.q-item) {
-  min-height: 48px;
-  margin-bottom: 2px;
-  font-size: 15px;
-  color: var(--ff-text-secondary);
-  border-radius: var(--ff-radius-field);
+.main-section__label {
+  padding: 16px 12px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ff-text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
-.main-item--active {
-  background: var(--ff-primary-soft);
-  color: var(--ff-primary);
+.main-item {
+  min-height: 44px;
+  margin-bottom: 2px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ff-text-secondary);
+  border-radius: 10px;
+}
+
+.main-item :deep(.q-item__section--avatar) {
+  min-width: 0;
+  padding-right: 12px;
+}
+
+.main-item:hover {
+  background: #f1f1f4;
+}
+
+.main-item--active,
+.main-item--active:hover {
   font-weight: 600;
+  color: var(--ff-primary);
+  background: var(--ff-primary-soft);
+}
+
+@media (min-width: 1024px) {
+  .main-toolbar {
+    min-height: 64px;
+  }
+
+  .main-item {
+    min-height: 40px;
+  }
 }
 
 .main-profile {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 8px 24px;
+  flex: none;
+  min-height: 0;
+  padding: 4px 8px;
+}
+
+.main-profile :deep(.q-btn__content) {
+  flex-wrap: nowrap;
+  gap: 10px;
 }
 
 .main-profile__avatar {
@@ -228,8 +305,8 @@ function viewKey(): string {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   font-weight: 700;
   color: var(--ff-primary);
   background: var(--ff-primary-soft);
@@ -237,12 +314,16 @@ function viewKey(): string {
 }
 
 .main-profile__text {
-  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
 }
 
 .main-profile__name {
+  max-width: 160px;
   overflow: hidden;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -251,5 +332,29 @@ function viewKey(): string {
 .main-profile__role {
   font-size: 12px;
   color: var(--ff-text-3);
+}
+
+.main-profile__menu {
+  width: 220px;
+  padding: 4px 0;
+}
+
+.main-profile__item {
+  min-height: 40px;
+  margin: 0 4px;
+  border-radius: 10px;
+}
+
+.main-profile__item :deep(.q-item__section--avatar) {
+  min-width: 0;
+  padding-right: 12px;
+}
+
+.main-profile__email {
+  padding: 8px 16px;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--ff-text-3);
+  text-overflow: ellipsis;
 }
 </style>

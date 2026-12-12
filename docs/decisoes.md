@@ -284,6 +284,24 @@ Pedido do usuário (11/12/2026): o menu "Disponibilidade hoje" não faz sentido 
 |---|---|---|---|
 | 183 | A tela e o item de menu "Disponibilidade hoje" saem do admin. O esgotado fica onde o item é listado: produto e variação na lista de Produtos, opção na tela de Configuração, ao lado do ativo. O esgotado continua diferente do inativo: o inativo some da loja e só volta pela mão do dono; o esgotado aparece bloqueado na loja, volta sozinho no dia seguinte (`sold_out_mode`) e pode ser marcado pelo atendente e pela cozinha (`catalog.toggle_availability`), sem `catalog.manage`. Esses papéis veem a lista de Produtos e mudam nela só o esgotado. Banco, API e loja não mudam. Muda a 160 e o menu lateral da spec 013 (Cardápio › Produtos e Configuração). Vira uma tarefa do admin depois da `cardapio/aceite` (11/12/2026) | Aceita | — |
 
+## Spec 015 — Cadastro de produto
+
+Com a [spec 015](specs/015-cadastro-produto.md) (11/12/2026), depois da análise da tela por capturas a 1440 e 390 px. A direção foi pedida pelo usuário: o essencial primeiro, o resto recolhido e a prévia da loja à direita.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 184 | O formulário de produto mostra primeiro o essencial (foto, nome, categoria e preço). Descrição e ingredientes, adicionais e destaque ficam em seções recolhidas, cada uma com um resumo; a seção com erro abre ao salvar. "Nova categoria" vira o último item do select. Sai o "Voltar aos produtos", que repete o menu lateral. Criar volta para a lista; "Criar e cadastrar outro" limpa o formulário e mantém a categoria (11/12/2026) | Aceita | — |
+| 185 | O formulário de produto sai do `narrow`: a partir de 1024 px, duas colunas, o formulário com até 760 px e a prévia do cartão da loja com 320 px, fixa ao rolar. Abaixo disso, uma coluna sem prévia. É exceção à 161 só para esta tela (11/12/2026) | Aceita | — |
+| 186 | A foto do produto pode ser escolhida ao criar. A tela guarda o arquivo preparado e só envia depois de o produto existir; assim nenhuma imagem sobe sem produto. Se a foto falhar, o produto continua criado e a tela abre a edição dele com o aviso (11/12/2026) | Aceita | — |
+
+## Spec 009d — Moldura do admin
+
+Com a [spec 009d](specs/009d-admin-moldura.md) (11/12/2026), aprovada pelo usuário sobre a maquete.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 188 | O menu lateral do admin vira seções planas, sem sanfona: Operação (Início, Pedidos, Promoções), Cardápio e Loja, preso à borda, sem sombra, com ícones de traço. Entra um cabeçalho com onde estou, o estado da loja numa pílula (com Pausar) e o perfil, que abre "Trocar de empresa" e "Sair". As telas perdem o `eyebrow`, e Cupons passa a se chamar Promoções. Muda a 160 (grupos e `eyebrow`) e a 181 ("Trocar de empresa" sai do rodapé do menu) (11/12/2026) | Aceita | — |
+
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |
@@ -310,5 +328,6 @@ Pedido do usuário (11/12/2026): o menu "Disponibilidade hoje" não faz sentido 
 | 27 | Primeira entrega = uma base de ponta a ponta revisada a fundo, que serve de gabarito para a IA copiar | Travada | — |
 | 28 | Guardrails no CI: TS strict, Zod, checagem de fronteiras entre módulos, teste de isolamento de tenant, lint de migrations | Travada | — |
 | 84 | Processo de desenvolvimento com IA em 7 etapas e 4 portões (começar a tarefa, aprovar o plano, push e PR, merge), descrito no [`DEVELOPMENT_WORKFLOW.md`](DEVELOPMENT_WORKFLOW.md). O [`ROADMAP.md`](ROADMAP.md) é o único lugar com status de tarefa; toda sessão começa conferindo o estado real do repositório. Push, PR e merge são do usuário. O [`PROJECT.md`](PROJECT.md) substitui o `vision.md` e o `mvp.md` (02/12/2026) | Travada | — |
-| 98 | Planejamento amplo, implementação incremental: a funcionalidade é estudada e planejada por inteiro na spec, e implementada em tarefas, uma por vez, com merge de cada uma. Módulo com risco (auth, pagamento, pedidos, tenant) começa por uma sessão de estudo separada; em módulo simples, a decisão é do usuário. Toda spec nova tem a seção "Como funciona", que o usuário valida antes de aprovar. A tarefa tem nome no lugar do número (`<modulo>/<nome>`, branch `feat/<modulo>-<nome>`) e o tamanho de uma revisão de 15 a 30 minutos; trabalho mecânico vai numa tarefa só. O ROADMAP mostra o módulo de cada tarefa. Vale a partir da spec 006; a 004, já em execução, mantém os IDs `004-Tnn`. Emenda a 84 (02/12/2026) | Travada | — |
+| 98 | Planejamento amplo, implementação incremental: a funcionalidade é estudada e planejada por inteiro na spec, e implementada em tarefas, uma por vez, com merge de cada uma. Módulo com risco (auth, pagamento, pedidos, tenant) começa por uma sessão de estudo separada; em módulo simples, a decisão é do usuário. Toda spec nova tem a seção "Como funciona", que o usuário valida antes de aprovar. A tarefa tem nome no lugar do número (`<modulo>/<nome>`, branch `feat/<modulo>-<nome>`) e o tamanho de uma revisão de 15 a 30 minutos; trabalho mecânico vai numa tarefa só. O ROADMAP mostra o módulo de cada tarefa. Vale a partir da spec 006; a 004, já em execução, mantém os IDs `004-Tnn`. Emenda a 84 (02/12/2026). O "merge de cada uma" foi trocado pela 187 | Travada | — |
 | 115 | Economia de contexto: uma tarefa ou conversa de planejamento por sessão, com `/clear` no fim; teto de cerca de 150 mil tokens de contexto, depois `/compact` ou sessão nova; documento grande e saída de `git` lidos só no trecho necessário. Até 03/12/2026, quatro sessões longas fizeram 64% do gasto de tokens do projeto (03/12/2026) | Travada | — |
+| 187 | Uma branch e um PR por funcionalidade entregue: spec, arquivos das tarefas, contratos, código, testes e docs vão juntos em `feat/NNN-<nome>`, com um commit ou mais por tarefa. Não há mais PR só de docs nem PR por tarefa; o plano é aprovado na conversa. Muda a 98 (merge por tarefa). Motivo: o usuário fazia push e merge demais. Vale a partir da 015 (11/12/2026) | Aceita | — |

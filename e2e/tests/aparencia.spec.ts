@@ -24,7 +24,6 @@ test('V10: logo e foto enviados no admin aparecem na loja', async ({ page, brows
   });
 
   await test.step('envia o logo em PNG na Aparência', async () => {
-    await page.getByText('Loja', { exact: true }).click();
     await page.getByRole('link', { name: 'Aparência', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Aparência' })).toBeVisible();
     const logo = page
@@ -65,15 +64,14 @@ test('V10: logo e foto enviados no admin aparecem na loja', async ({ page, brows
   });
 
   await test.step('envia a foto do Pudim em Produtos', async () => {
-    await page.getByRole('button', { name: 'Cardápio', expanded: false }).click();
     await page.getByRole('link', { name: 'Produtos', exact: true }).click();
     await page.getByRole('button', { name: 'Editar Pudim' }).click();
-    // A seção da foto é a do ImageSlot, logo acima do título dela.
-    const photo = page.getByRole('heading', { name: 'Foto' }).locator('..');
+    // A foto fica no topo do formulário (spec 015): escolhe, vê a prévia e salva.
+    const photo = page.getByTestId('product-photo');
     await photo.locator('input[type=file]').setInputFiles(fixture('photo-800.webp'));
-    await expect(photo.getByRole('img', { name: 'Prévia: Foto' })).toBeVisible();
-    await photo.getByRole('button', { name: 'Salvar' }).click();
-    await expect(photo.getByRole('img', { name: 'Foto', exact: true })).toBeVisible();
+    await expect(photo.getByRole('img', { name: 'Prévia da foto' })).toBeVisible();
+    await photo.getByRole('button', { name: 'Salvar foto' }).click();
+    await expect(photo.getByRole('img', { name: 'Foto do produto' })).toBeVisible();
   });
 
   await test.step('a loja mostra o logo e a foto, carregados de verdade', async () => {

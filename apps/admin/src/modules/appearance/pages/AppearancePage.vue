@@ -60,11 +60,7 @@ onMounted(load);
 
 <template>
   <PageShell narrow>
-    <PageHeader
-      eyebrow="Loja"
-      title="Aparência"
-      description="Logo, capa e cores da sua loja online."
-    />
+    <PageHeader title="Aparência" description="Logo, capa e cores da sua loja online." />
 
     <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
     <FfNotice v-if="error" tone="error">

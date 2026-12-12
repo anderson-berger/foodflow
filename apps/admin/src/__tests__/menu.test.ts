@@ -1,64 +1,70 @@
-// Menu do admin: grupos, ordem e itens escondidos sem permissão.
+// Menu do admin: seções, ordem, itens escondidos sem permissão e o "onde estou".
 import { ROLE_PERMISSIONS, type Permission, type Role } from '@foodflow/contracts';
 import { describe, expect, it } from 'vitest';
-import { showTenantSwitch, visibleMenu } from '../layouts/menu';
+import { breadcrumb, showTenantSwitch, visibleMenu } from '../layouts/menu';
 
 const canAs = (role: Role) => (permission: Permission) =>
   ROLE_PERMISSIONS[role].includes(permission);
 
-const labels = (role: Role) => visibleMenu(canAs(role)).map((group) => group.label);
+const section = (can: (permission: Permission) => boolean, label: string) =>
+  visibleMenu(can).find((item) => item.label === label);
 
 describe('menu', () => {
-  it('o dono vê os cinco grupos, na ordem', () => {
-    expect(labels('owner')).toEqual(['Início', 'Pedidos', 'Cardápio', 'Promoções', 'Loja']);
-  });
+  it('o dono vê as três seções, na ordem, com os itens e as rotas', () => {
+    const menu = visibleMenu(canAs('owner'));
 
-  it('Cardápio é um grupo com Produtos, Disponibilidade hoje e Configuração', () => {
-    const cardapio = visibleMenu(canAs('owner')).find((group) => group.label === 'Cardápio');
-
-    expect(cardapio?.prefix).toBe('/cardapio');
-    expect(cardapio?.children?.[0]?.icon).toBe('restaurant_menu');
-    expect(cardapio?.children?.map((child) => [child.label, child.to])).toEqual([
-      ['Produtos', '/cardapio/produtos'],
-      ['Disponibilidade hoje', '/cardapio/disponibilidade'],
-      ['Configuração', '/cardapio/configuracao'],
+    expect(menu.map((item) => item.label)).toEqual(['Operação', 'Cardápio', 'Loja']);
+    expect(menu.map((item) => item.items.map((i) => [i.label, i.to]))).toEqual([
+      [
+        ['Início', '/inicio'],
+        ['Pedidos', '/pedidos'],
+        ['Promoções', '/cupons'],
+      ],
+      [
+        ['Produtos', '/cardapio/produtos'],
+        ['Disponibilidade hoje', '/cardapio/disponibilidade'],
+        ['Configuração', '/cardapio/configuracao'],
+      ],
+      [
+        ['Dados', '/loja/dados'],
+        ['Horários', '/loja/horarios'],
+        ['Entrega', '/loja/entrega'],
+        ['Pagamento', '/loja/pagamento'],
+        ['Aparência', '/loja/aparencia'],
+      ],
     ]);
   });
 
-  it('Loja é um grupo com os subitens e abre nas rotas /loja', () => {
-    const loja = visibleMenu(canAs('owner')).find((group) => group.label === 'Loja');
+  it('sem permissão nenhuma, sobra o Início na Operação', () => {
+    const menu = visibleMenu(() => false);
 
-    expect(loja?.prefix).toBe('/loja');
-    expect(loja?.children?.map((child) => child.to)).toEqual([
-      '/loja/dados',
-      '/loja/horarios',
-      '/loja/entrega',
-      '/loja/pagamento',
-      '/loja/aparencia',
-    ]);
-  });
-
-  it('o Início aparece para todo mundo', () => {
-    expect(labels('attendant')).toContain('Início');
-  });
-
-  it('nenhum item aparece sem a permissão dele', () => {
-    const nothing = () => false;
-
-    expect(visibleMenu(nothing).map((group) => group.label)).toEqual(['Início']);
+    expect(menu.map((item) => item.label)).toEqual(['Operação']);
+    expect(menu[0]?.items.map((item) => item.label)).toEqual(['Início']);
   });
 
   it('as telas da unidade pedem units.update, como as abas de antes', () => {
     const readOnly = (permission: Permission) => permission === 'units.read';
     const canEdit = (permission: Permission) =>
       permission === 'units.read' || permission === 'units.update';
-    const children = (can: (permission: Permission) => boolean) =>
-      visibleMenu(can)
-        .find((group) => group.label === 'Loja')
-        ?.children?.map((child) => child.label);
 
-    expect(children(readOnly)).toBeUndefined();
-    expect(children(canEdit)).toEqual(['Dados', 'Horários', 'Entrega', 'Pagamento']);
+    expect(section(readOnly, 'Loja')).toBeUndefined();
+    expect(section(canEdit, 'Loja')?.items.map((item) => item.label)).toEqual([
+      'Dados',
+      'Horários',
+      'Entrega',
+      'Pagamento',
+    ]);
+  });
+
+  it('o "onde estou" acha o item pelo prefixo do caminho', () => {
+    expect(breadcrumb('/cardapio/produtos/novo')).toEqual({
+      section: 'Cardápio',
+      label: 'Produtos',
+    });
+    expect(breadcrumb('/pedidos')).toEqual({ section: null, label: 'Pedidos' });
+    expect(breadcrumb('/loja/entrega')).toEqual({ section: 'Loja', label: 'Entrega' });
+    expect(breadcrumb('/empresa')).toBeNull();
+    expect(breadcrumb('/cardapio')).toBeNull();
   });
 
   it('"Trocar de empresa" aparece só com mais de um vínculo', () => {

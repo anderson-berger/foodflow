@@ -51,7 +51,6 @@ onMounted(load);
 <template>
   <PageShell>
     <PageHeader
-      eyebrow="Cardápio"
       title="Disponibilidade hoje"
       description="Esgote um item só por hoje. Amanhã ele volta sozinho."
     />

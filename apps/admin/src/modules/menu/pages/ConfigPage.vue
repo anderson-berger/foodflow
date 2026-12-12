@@ -46,7 +46,6 @@ onMounted(load);
 <template>
   <PageShell>
     <PageHeader
-      eyebrow="Cardápio"
       title="Configuração"
       description="Categorias, tamanhos, faixas de preço, adicionais e ingredientes. Mudanças aparecem na loja na hora."
     />
