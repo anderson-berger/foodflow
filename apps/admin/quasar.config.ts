@@ -29,7 +29,7 @@ export default defineConfig(() => ({
         primary: '#1E6B47',
         secondary: '#5E5E58',
         accent: '#1E6B47',
-        dark: '#1A1A18',
+        dark: '#1C1B22',
         positive: '#1E7A46',
         negative: '#B42318',
         info: '#1E6B47',

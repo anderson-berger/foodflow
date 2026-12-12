@@ -209,7 +209,7 @@ async function submitItem() {
   >
     <template v-if="canManage" #actions>
       <q-btn
-        class="ff-btn ff-tap"
+        class="ff-tap"
         icon="add"
         @click="openGroup()"
         color="primary"
@@ -254,7 +254,7 @@ async function submitItem() {
         />
         <template v-if="canManage">
           <q-btn
-            class="ff-btn ff-tap"
+            class="ff-tap"
             icon="edit"
             @click="openGroup(group)"
             outline
@@ -264,7 +264,7 @@ async function submitItem() {
             aria-label="Editar"
           />
           <q-btn
-            class="ff-btn ff-tap"
+            class="ff-tap"
             icon="add"
             @click="openItem(group)"
             color="primary"
@@ -275,7 +275,6 @@ async function submitItem() {
             aria-label="Nova opção"
           />
           <q-btn
-            class="ff-btn"
             icon="arrow_upward"
             :aria-label="`Subir o grupo ${group.name}`"
             :disable="saving || index === 0"
@@ -285,7 +284,6 @@ async function submitItem() {
             round
           />
           <q-btn
-            class="ff-btn"
             icon="arrow_downward"
             :aria-label="`Descer o grupo ${group.name}`"
             :disable="saving || index === groups.length - 1"
@@ -367,7 +365,6 @@ async function submitItem() {
         </td>
         <td v-if="canManage" class="ff-table__actions" @click.stop @keydown.stop>
           <q-btn
-            class="ff-btn"
             icon="edit"
             :aria-label="`Editar ${item.variantId ? comboLabel(item, products) : item.name}`"
             @click="openItem(group, item)"
@@ -376,7 +373,6 @@ async function submitItem() {
             round
           />
           <q-btn
-            class="ff-btn"
             icon="arrow_upward"
             :aria-label="`Subir ${item.variantId ? comboLabel(item, products) : item.name}`"
             :disable="saving || itemIndex === 0"
@@ -386,7 +382,6 @@ async function submitItem() {
             round
           />
           <q-btn
-            class="ff-btn"
             icon="arrow_downward"
             :aria-label="`Descer ${item.variantId ? comboLabel(item, products) : item.name}`"
             :disable="saving || itemIndex === group.items.length - 1"
@@ -465,9 +460,8 @@ async function submitItem() {
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <q-btn class="ff-btn" v-close-popup label="Cancelar" outline no-caps />
+        <q-btn v-close-popup label="Cancelar" outline no-caps />
         <q-btn
-          class="ff-btn"
           type="submit"
           form="option-group-form"
           label="Salvar"
@@ -582,9 +576,8 @@ async function submitItem() {
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <q-btn class="ff-btn" v-close-popup label="Cancelar" outline no-caps />
+        <q-btn v-close-popup label="Cancelar" outline no-caps />
         <q-btn
-          class="ff-btn"
           type="submit"
           form="option-item-form"
           label="Salvar"

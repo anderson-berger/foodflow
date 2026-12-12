@@ -282,7 +282,6 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
             />
             <div v-if="canManage" class="hoods__moves">
               <q-btn
-                class="ff-btn"
                 icon="arrow_upward"
                 :aria-label="`Subir ${row.name}`"
                 :disable="saving || index === 0"
@@ -293,7 +292,6 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
                 round
               />
               <q-btn
-                class="ff-btn"
                 icon="arrow_downward"
                 :aria-label="`Descer ${row.name}`"
                 :disable="saving || index === (operation?.neighborhoods.length ?? 0) - 1"
@@ -312,7 +310,6 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
         <FfField v-model="created.name" label="Novo bairro" />
         <FfField v-model="created.fee" label="Taxa" prefix="R$" inputmode="decimal" />
         <q-btn
-          class="ff-btn"
           type="submit"
           icon="add"
           label="Adicionar bairro"
@@ -385,15 +382,8 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
           <FfNotice v-if="formError" tone="error">{{ formError }}</FfNotice>
         </q-card-section>
         <q-card-actions align="right" class="dialog-card__actions">
-          <q-btn class="ff-btn" label="Cancelar" @click="dialogOpen = false" outline no-caps />
-          <q-btn
-            class="ff-btn"
-            label="Pronto"
-            @click="confirmRow"
-            color="primary"
-            unelevated
-            no-caps
-          />
+          <q-btn label="Cancelar" @click="dialogOpen = false" outline no-caps />
+          <q-btn label="Pronto" @click="confirmRow" color="primary" unelevated no-caps />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -405,15 +395,8 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
           <p class="dialog-card__text">As alterações desta tela serão perdidas.</p>
         </q-card-section>
         <q-card-actions align="right" class="dialog-card__actions">
-          <q-btn class="ff-btn" label="Continuar editando" @click="answer(false)" outline no-caps />
-          <q-btn
-            class="ff-btn"
-            label="Sair sem salvar"
-            @click="answer(true)"
-            flat
-            no-caps
-            color="negative"
-          />
+          <q-btn label="Continuar editando" @click="answer(false)" outline no-caps />
+          <q-btn label="Sair sem salvar" @click="answer(true)" flat no-caps color="negative" />
         </q-card-actions>
       </q-card>
     </q-dialog>

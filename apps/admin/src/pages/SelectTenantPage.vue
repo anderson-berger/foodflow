@@ -65,7 +65,7 @@ onMounted(async () => {
             </q-item>
           </q-list>
           <q-card-actions>
-            <q-btn flat label="Sair" @click="leave()" />
+            <q-btn flat text-color="dark" label="Sair" @click="leave()" />
           </q-card-actions>
         </q-card>
       </q-page>

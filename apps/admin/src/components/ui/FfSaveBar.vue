@@ -20,7 +20,6 @@ defineEmits<{ save: []; discard: [] }>();
     <span v-if="text" class="ff-savebar__text" role="status">{{ text }}</span>
     <div class="ff-savebar__actions">
       <q-btn
-        class="ff-btn"
         v-if="!hideDiscard"
         label="Descartar"
         :disable="saving"
@@ -31,7 +30,6 @@ defineEmits<{ save: []; discard: [] }>();
       <!-- Uma ação a mais, antes da principal (ex.: "Criar e cadastrar outro"). -->
       <slot name="extra" />
       <q-btn
-        class="ff-btn"
         :label="saveLabel"
         :loading="saving"
         @click="$emit('save')"

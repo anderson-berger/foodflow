@@ -39,22 +39,13 @@ function discard() {
       <header class="npd__head">
         <h2 id="npd-title" class="npd__title">Novo produto</h2>
         <q-btn
-          class="ff-btn"
           v-if="form?.hasDraft"
           label="Descartar rascunho"
           @click="confirmOpen = true"
           flat
           no-caps
         />
-        <q-btn
-          class="ff-btn"
-          icon="close"
-          aria-label="Fechar"
-          @click="open = false"
-          flat
-          no-caps
-          round
-        />
+        <q-btn icon="close" aria-label="Fechar" @click="open = false" flat no-caps round />
       </header>
       <div class="npd__body" data-scroll-top>
         <ProductForm
@@ -74,14 +65,8 @@ function discard() {
           <p class="npd-confirm__text">Os campos preenchidos serão apagados.</p>
         </q-card-section>
         <q-card-actions align="right" class="npd-confirm__actions">
-          <q-btn
-            class="ff-btn"
-            label="Continuar editando"
-            @click="confirmOpen = false"
-            outline
-            no-caps
-          />
-          <q-btn class="ff-btn" label="Descartar" @click="discard" flat no-caps color="negative" />
+          <q-btn label="Continuar editando" @click="confirmOpen = false" outline no-caps />
+          <q-btn label="Descartar" @click="discard" flat no-caps color="negative" />
         </q-card-actions>
       </q-card>
     </q-dialog>

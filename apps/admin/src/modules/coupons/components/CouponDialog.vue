@@ -113,9 +113,8 @@ async function submit() {
       </q-card-section>
 
       <q-card-actions align="right" class="coupon-dialog__actions">
-        <q-btn class="ff-btn" v-close-popup label="Fechar" outline no-caps />
+        <q-btn v-close-popup label="Fechar" outline no-caps />
         <q-btn
-          class="ff-btn"
           type="submit"
           form="coupon-form"
           label="Salvar"

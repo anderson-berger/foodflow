@@ -526,7 +526,7 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
     <FfNotice v-if="error" tone="error">
       {{ error }}
       <template v-if="!menu" #action
-        ><q-btn class="ff-btn" label="Recarregar" @click="load" flat no-caps
+        ><q-btn label="Recarregar" @click="load" flat no-caps
       /></template>
     </FfNotice>
     <q-spinner v-if="loading && !menu" size="2em" aria-label="Carregando" />
@@ -671,7 +671,6 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
                 :disable="readonly"
               />
               <q-btn
-                class="ff-btn"
                 v-if="canManage"
                 icon="add"
                 label="Outra variação"
@@ -714,7 +713,6 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
                       :aria-label="`${row.name || 'Variação'}: ativa`"
                     />
                     <q-btn
-                      class="ff-btn"
                       icon="arrow_upward"
                       :aria-label="`Subir ${row.name || 'variação'}`"
                       :disable="index === 0"
@@ -724,7 +722,6 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
                       round
                     />
                     <q-btn
-                      class="ff-btn"
                       icon="arrow_downward"
                       :aria-label="`Descer ${row.name || 'variação'}`"
                       :disable="index === form.variants.length - 1"
@@ -734,7 +731,6 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
                       round
                     />
                     <q-btn
-                      class="ff-btn"
                       v-if="row.id === null && form.variants.length > 1"
                       icon="close"
                       :aria-label="`Remover ${row.name || 'variação'}`"
@@ -748,7 +744,6 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
               </ol>
               <div v-if="canManage">
                 <q-btn
-                  class="ff-btn"
                   icon="add"
                   label="Outra variação"
                   :disable="form.variants.length >= MAX_VARIANTS"
@@ -875,7 +870,6 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
                 <span class="pf__link-name">{{ groupLabel(groupId) }}</span>
                 <template v-if="canManage">
                   <q-btn
-                    class="ff-btn"
                     icon="arrow_upward"
                     :aria-label="`Subir ${groupLabel(groupId)}`"
                     :disable="index === 0"
@@ -885,7 +879,6 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
                     round
                   />
                   <q-btn
-                    class="ff-btn"
                     icon="arrow_downward"
                     :aria-label="`Descer ${groupLabel(groupId)}`"
                     :disable="index === form.optionGroupIds.length - 1"
@@ -928,7 +921,6 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
         >
           <template v-if="original === null" #extra>
             <q-btn
-              class="ff-btn"
               :label="$q.screen.lt.sm ? 'Criar e novo' : 'Criar e cadastrar outro'"
               :disable="saving"
               @click="submit('another')"

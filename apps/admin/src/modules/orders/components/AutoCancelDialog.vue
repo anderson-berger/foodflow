@@ -37,7 +37,7 @@ onMounted(() => {
 <template>
   <q-btn
     v-if="state.canManage.value && state.operation.value"
-    class="ff-btn auto-cancel__open"
+    class="auto-cancel__open"
     icon="schedule"
     :label="label"
     data-testid="auto-cancel-open"
@@ -69,9 +69,8 @@ onMounted(() => {
         <FfNotice v-if="state.notice.value" tone="attention">{{ state.notice.value }}</FfNotice>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <q-btn class="ff-btn" label="Cancelar" @click="open = false" outline no-caps />
+        <q-btn label="Cancelar" @click="open = false" outline no-caps />
         <q-btn
-          class="ff-btn"
           label="Salvar"
           :loading="state.saving.value"
           @click="save"

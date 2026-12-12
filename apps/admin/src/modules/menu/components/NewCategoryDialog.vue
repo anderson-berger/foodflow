@@ -78,9 +78,8 @@ async function submit() {
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <q-btn class="ff-btn" v-close-popup label="Cancelar" outline no-caps />
+        <q-btn v-close-popup label="Cancelar" outline no-caps />
         <q-btn
-          class="ff-btn"
           type="submit"
           form="new-category-form"
           label="Criar categoria"

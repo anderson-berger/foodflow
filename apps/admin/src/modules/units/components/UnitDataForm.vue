@@ -75,7 +75,6 @@ async function submit() {
         />
         <div v-if="id === undefined && !readonly" class="unit-form__actions">
           <q-btn
-            class="ff-btn"
             type="submit"
             label="Salvar"
             :loading="saving"
@@ -84,7 +83,7 @@ async function submit() {
             unelevated
             no-caps
           />
-          <q-btn class="ff-btn" v-if="cancelTo" label="Cancelar" :to="cancelTo" outline no-caps />
+          <q-btn v-if="cancelTo" label="Cancelar" :to="cancelTo" outline no-caps />
         </div>
       </FfCard>
     </form>

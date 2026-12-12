@@ -20,7 +20,7 @@ onMounted(() => void operation.load());
     <FfNotice v-if="operation.error.value" tone="error">
       {{ operation.error.value }}
       <template #action>
-        <q-btn class="ff-btn" label="Recarregar" @click="operation.load" flat no-caps dense />
+        <q-btn label="Recarregar" @click="operation.load" flat no-caps dense />
       </template>
     </FfNotice>
     <FfNotice v-if="operation.success.value">{{ operation.success.value }}</FfNotice>
