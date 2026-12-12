@@ -429,10 +429,7 @@ const nameInput = ref<{ focus: () => void } | null>(null);
 
 <template>
   <PageShell>
-    <PageHeader
-      eyebrow="Cardápio"
-      :title="productId ? (original?.name ?? 'Produto') : 'Novo produto'"
-    />
+    <PageHeader :title="productId ? (original?.name ?? 'Produto') : 'Novo produto'" />
 
     <FfNotice v-if="done" tone="info">{{ done }}</FfNotice>
     <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>

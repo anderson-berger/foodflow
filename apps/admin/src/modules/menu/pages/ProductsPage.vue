@@ -74,7 +74,7 @@ onMounted(load);
 
 <template>
   <PageShell>
-    <PageHeader eyebrow="Cardápio" title="Produtos">
+    <PageHeader title="Produtos">
       <template #actions>
         <q-input
           v-if="menu && hasProducts"

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 // Cabeçalho padrão: título, uma frase do que a tela faz e ações à direita.
-defineProps<{ title: string; description?: string; eyebrow?: string }>();
+defineProps<{ title: string; description?: string }>();
 </script>
 
 <template>
   <header class="page-header">
     <div class="page-header__text">
-      <div v-if="eyebrow" class="page-header__eyebrow">{{ eyebrow }}</div>
       <h1 class="page-header__title">{{ title }}</h1>
       <p v-if="description" class="page-header__description">{{ description }}</p>
     </div>
@@ -27,13 +26,6 @@ defineProps<{ title: string; description?: string; eyebrow?: string }>();
 .page-header__text {
   flex: 1 1 280px;
   min-width: 0;
-}
-
-.page-header__eyebrow {
-  margin-bottom: 4px;
-  color: var(--ff-primary);
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .page-header__title {

@@ -294,6 +294,14 @@ Com a [spec 015](specs/015-cadastro-produto.md) (11/12/2026), depois da análise
 | 185 | O formulário de produto sai do `narrow`: a partir de 1024 px, duas colunas, o formulário com até 760 px e a prévia do cartão da loja com 320 px, fixa ao rolar. Abaixo disso, uma coluna sem prévia. É exceção à 161 só para esta tela (11/12/2026) | Aceita | — |
 | 186 | A foto do produto pode ser escolhida ao criar. A tela guarda o arquivo preparado e só envia depois de o produto existir; assim nenhuma imagem sobe sem produto. Se a foto falhar, o produto continua criado e a tela abre a edição dele com o aviso (11/12/2026) | Aceita | — |
 
+## Spec 009d — Moldura do admin
+
+Com a [spec 009d](specs/009d-admin-moldura.md) (11/12/2026), aprovada pelo usuário sobre a maquete.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 188 | O menu lateral do admin vira seções planas, sem sanfona: Operação (Início, Pedidos, Promoções), Cardápio e Loja, preso à borda, sem sombra, com ícones de traço. Entra um cabeçalho com onde estou, o estado da loja numa pílula (com Pausar) e o perfil, que abre "Trocar de empresa" e "Sair". As telas perdem o `eyebrow`, e Cupons passa a se chamar Promoções. Muda a 160 (grupos e `eyebrow`) e a 181 ("Trocar de empresa" sai do rodapé do menu) (11/12/2026) | Aceita | — |
+
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |

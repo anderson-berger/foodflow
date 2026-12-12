@@ -21,7 +21,6 @@ test('E1: editar a unidade no admin e ver na loja certa', async ({ page, browser
   });
 
   await test.step('preenche o telefone da unidade', async () => {
-    await page.getByText('Loja', { exact: true }).click();
     await page.getByRole('link', { name: 'Dados', exact: true }).click();
     await page.getByLabel('Telefone').fill('1133334444');
     await page.getByRole('button', { name: 'Salvar alterações' }).click();

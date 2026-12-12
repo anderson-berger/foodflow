@@ -26,3 +26,9 @@ export function unitStatusText(status: OpeningStatus, now: Date): string {
     days <= 0 ? 'hoje' : days === 1 ? 'amanhã' : (WEEKDAYS[opensAt.getDay()] ?? 'em breve');
   return `Fechada · abre ${when} às ${clock(opensAt)}`;
 }
+
+/** O estado em uma palavra, para a pílula do cabeçalho no celular. */
+export function unitStatusShort(status: OpeningStatus): 'Aberta' | 'Pausada' | 'Fechada' {
+  if (status.open) return 'Aberta';
+  return status.paused ? 'Pausada' : 'Fechada';
+}

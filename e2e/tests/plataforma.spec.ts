@@ -87,7 +87,6 @@ test('E8: operador cria o restaurante, o dono entra, o suporte implanta e a susp
     // O operador só tem o vínculo de suporte: o admin já entra na Cantina Aceite.
     await expect(support.getByText('Modo suporte')).toBeVisible();
 
-    await support.getByText('Loja', { exact: true }).click();
     await support.getByRole('link', { name: 'Dados', exact: true }).click();
     // A unidade nasceu com o tenant, com o nome dele.
     await expect(support.getByLabel('Nome')).toHaveValue('Cantina Aceite');

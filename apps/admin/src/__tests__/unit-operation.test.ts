@@ -15,7 +15,7 @@ import {
   toPutSettings,
   toSettingsForm,
 } from '../modules/units/settings-form';
-import { unitStatusText } from '../modules/units/unit-status';
+import { unitStatusShort, unitStatusText } from '../modules/units/unit-status';
 import { useUnitOperation } from '../modules/units/useUnitOperation';
 import { CONFLICT_MESSAGE, useUnits } from '../modules/units/useUnits';
 import { useSessionStore } from '../stores/session';
@@ -347,5 +347,21 @@ describe('Pausar e Retomar na lista', () => {
 
     expect(error.value).toBe('erro unit_not_in_shift.');
     expect(units.value[0]).toEqual(open);
+  });
+});
+
+describe('unitStatusShort', () => {
+  const status = (overrides: Partial<OpeningStatus>): OpeningStatus => ({
+    open: false,
+    paused: false,
+    closesAt: null,
+    opensAt: null,
+    ...overrides,
+  });
+
+  it('uma palavra para aberta, pausada e fechada', () => {
+    expect(unitStatusShort(status({ open: true }))).toBe('Aberta');
+    expect(unitStatusShort(status({ paused: true }))).toBe('Pausada');
+    expect(unitStatusShort(status({}))).toBe('Fechada');
   });
 });
