@@ -16,7 +16,7 @@ onMounted(() => void store.load());
 </script>
 
 <template>
-  <PageShell narrow>
+  <PageShell>
     <PageHeader class="store-screen__header" :title="title" :description="description">
       <template v-if="store.showSelector" #actions>
         <FfField label="Unidade" class="store-screen__unit">

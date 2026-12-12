@@ -301,6 +301,7 @@ Com a [spec 009d](specs/009d-admin-moldura.md) (11/12/2026), aprovada pelo usuá
 | # | Decisão | Status | ADR |
 |---|---|---|---|
 | 188 | O menu lateral do admin vira seções planas, sem sanfona: Operação (Início, Pedidos, Promoções), Cardápio e Loja, preso à borda, sem sombra, com ícones de traço. Entra um cabeçalho com onde estou, o estado da loja numa pílula (com Pausar) e o perfil, que abre "Trocar de empresa" e "Sair". As telas perdem o `eyebrow`, e Cupons passa a se chamar Promoções. Muda a 160 (grupos e `eyebrow`) e a 181 ("Trocar de empresa" sai do rodapé do menu) (11/12/2026) | Aceita | — |
+| 189 | Regras visuais do conteúdo do admin, aprovadas sobre a maquete: (1) o verde fica só na ação principal, no item ativo, na opção escolhida, na chave ligada e no passo concluído; ícones de ação e botões de texto ficam em cinza, e a estrela de destaque é âmbar; (2) cartão com borda de 1 px e raio de 16 px, sem sombra; (3) toda tela ocupa a coluna inteira e sai o `narrow` de 800 px; (4) tela de configuração (Dados, Horários, Entrega, Pagamento, Aparência) tem o título de cada seção numa coluna de 280 px à esquerda do cartão, e tela de lista tem cartões na largura toda; (5) título da tela com 28 px; (6) Produtos no celular vira lista com foto, nome, preço, chave e "⋯". Muda o raio de 22 px e a sombra da 145 e o `narrow` da 161; a exceção da 185 (formulário de produto) continua (12/12/2026) | Aceita | — |
 
 ## Ordem de trabalho
 

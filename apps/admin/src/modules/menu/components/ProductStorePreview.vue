@@ -61,9 +61,11 @@ const initial = computed(() => title.value.charAt(0).toUpperCase());
   flex-direction: column;
   gap: 14px;
   padding: 12px;
-  border-radius: var(--ff-radius-card);
+  border-radius: 22px;
   background: var(--ff-surface);
-  box-shadow: var(--ff-shadow-card);
+  box-shadow:
+    0 1px 2px rgb(20 20 40 / 4%),
+    0 8px 24px rgb(20 20 40 / 5%);
 }
 
 .sp__media {

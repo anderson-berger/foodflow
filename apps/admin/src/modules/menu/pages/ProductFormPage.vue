@@ -968,7 +968,7 @@ const nameInput = ref<{ focus: () => void } | null>(null);
 
 .pf__new-category {
   border-top: 1px solid var(--ff-border);
-  color: var(--ff-primary);
+  color: var(--ff-text-secondary);
   font-weight: 600;
 }
 

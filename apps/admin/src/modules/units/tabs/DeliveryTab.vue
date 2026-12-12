@@ -185,7 +185,11 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
   <div class="delivery">
     <FfNotice v-if="formError && !error" tone="error">{{ formError }}</FfNotice>
 
-    <FfCard title="Como você entrega" description="O cliente vê a taxa antes de fechar o pedido.">
+    <FfCard
+      aside
+      title="Como você entrega"
+      description="O cliente vê a taxa antes de fechar o pedido."
+    >
       <FfOptionCards
         v-model="form.deliveryMode"
         :options="MODES"
@@ -223,6 +227,7 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
     </FfCard>
 
     <FfCard
+      aside
       v-if="form.deliveryMode === 'neighborhoods'"
       title="Bairros atendidos"
       :description="`${counts}. Bairro nunca se apaga: desligue o “Atende”.`"
@@ -305,7 +310,7 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
         <FfField v-model="created.fee" label="Taxa" prefix="R$" inputmode="decimal" />
         <FfButton
           type="submit"
-          variant="tonal"
+          variant="secondary"
           icon="add"
           label="Adicionar bairro"
           :disable="saving"
@@ -313,7 +318,11 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
       </form>
     </FfCard>
 
-    <FfCard title="Retirada no balcão" description="O cliente busca o pedido na loja, sem taxa.">
+    <FfCard
+      aside
+      title="Retirada no balcão"
+      description="O cliente busca o pedido na loja, sem taxa."
+    >
       <FfSwitchRow
         v-model="form.pickupEnabled"
         title="Aceitar retirada"
@@ -342,6 +351,7 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
     </FfCard>
 
     <FfCard
+      aside
       title="Pedido mínimo"
       description="Vale para entrega e retirada. Deixe 0,00 para não ter mínimo."
     >

@@ -59,7 +59,7 @@ onMounted(load);
 </script>
 
 <template>
-  <PageShell narrow>
+  <PageShell>
     <PageHeader title="Aparência" description="Logo, capa e cores da sua loja online." />
 
     <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
@@ -72,30 +72,34 @@ onMounted(load);
     <q-spinner v-if="loading" size="2em" aria-label="Carregando" />
 
     <template v-if="appearance && draft">
-      <ImageSlot
-        class="appearance__card"
-        kind="logo"
-        label="Logo"
-        empty-label="Sem logo"
-        :url="appearance.logoUrl"
-        :can-manage="canManage"
-        :busy="saving"
-        :confirm="(key) => setImage('logo', key)"
-        :remove="() => removeImage('logo')"
-      />
-      <ImageSlot
-        class="appearance__card"
-        kind="cover"
-        label="Capa"
-        empty-label="Sem capa"
-        :url="appearance.coverUrl"
-        :can-manage="canManage"
-        :busy="saving"
-        :confirm="(key) => setImage('cover', key)"
-        :remove="() => removeImage('cover')"
-      />
+      <FfCard title="Logo" description="Aparece no topo da loja, ao lado do nome." aside>
+        <ImageSlot
+          bare
+          kind="logo"
+          label="Logo"
+          empty-label="Sem logo"
+          :url="appearance.logoUrl"
+          :can-manage="canManage"
+          :busy="saving"
+          :confirm="(key) => setImage('logo', key)"
+          :remove="() => removeImage('logo')"
+        />
+      </FfCard>
+      <FfCard title="Capa" description="A foto larga no alto da loja." aside>
+        <ImageSlot
+          bare
+          kind="cover"
+          label="Capa"
+          empty-label="Sem capa"
+          :url="appearance.coverUrl"
+          :can-manage="canManage"
+          :busy="saving"
+          :confirm="(key) => setImage('cover', key)"
+          :remove="() => removeImage('cover')"
+        />
+      </FfCard>
 
-      <FfCard title="Tema" description="A cor, o fundo e a fonte da sua loja online.">
+      <FfCard title="Tema" description="A cor, o fundo e a fonte da sua loja online." aside>
         <div class="appearance__theme">
           <div class="appearance__fields">
             <FfField label="Cor">
@@ -222,22 +226,6 @@ onMounted(load);
   border: 1px solid rgb(0 0 0 / 20%);
 }
 
-/* Cada envio de imagem é um cartão: a casca do FfCard sobre o ImageSlot, que já é uma section. */
-.appearance__card {
-  margin-bottom: 24px;
-  padding: 28px;
-  background: var(--ff-surface);
-  border-radius: var(--ff-radius-card);
-  box-shadow: var(--ff-shadow-card);
-}
-
-.appearance__card :deep(h2) {
-  margin: 0 0 16px;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
 .appearance__theme {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 220px;
@@ -282,10 +270,6 @@ onMounted(load);
 }
 
 @media (max-width: 599px) {
-  .appearance__card {
-    padding: 18px;
-  }
-
   .appearance__fields {
     grid-template-columns: minmax(0, 1fr);
   }

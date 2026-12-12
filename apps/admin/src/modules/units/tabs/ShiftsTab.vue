@@ -72,7 +72,7 @@ async function submit() {
   <div>
     <FfNotice v-if="formError && !error" tone="error">{{ formError }}</FfNotice>
 
-    <FfCard title="Semana de atendimento">
+    <FfCard aside title="Semana de atendimento">
       <p v-if="operation?.shifts.length === 0" class="shifts__empty">
         Sem nenhum turno, a unidade fica sempre fechada.
       </p>

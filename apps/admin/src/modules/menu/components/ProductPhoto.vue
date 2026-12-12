@@ -225,7 +225,7 @@ const shown = () => previewUrl.value ?? props.url;
   padding: 2px 0;
   border: 0;
   background: none;
-  color: var(--ff-primary);
+  color: var(--ff-text-secondary);
   font: inherit;
   font-size: 13px;
   font-weight: 600;

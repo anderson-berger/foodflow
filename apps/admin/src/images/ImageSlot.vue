@@ -7,6 +7,8 @@ import { uploadImage } from './upload';
 const props = defineProps<{
   kind: ImageKind;
   label: string;
+  /** Sem o próprio título: a tela já o mostra (FfCard `aside`). */
+  bare?: boolean;
   emptyLabel: string;
   url: string | null;
   canManage: boolean;
@@ -65,7 +67,7 @@ onBeforeUnmount(clearPreview);
 
 <template>
   <section class="q-mb-md">
-    <h2 class="text-h6 q-mb-sm">{{ label }}</h2>
+    <h2 v-if="!bare" class="text-h6 q-mb-sm">{{ label }}</h2>
     <q-banner v-if="localError" class="bg-red-1 text-negative q-mb-sm" role="alert">
       {{ localError }}
     </q-banner>

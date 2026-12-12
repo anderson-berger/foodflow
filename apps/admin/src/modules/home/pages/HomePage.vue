@@ -86,7 +86,7 @@ onMounted(() => void home.load());
 </script>
 
 <template>
-  <PageShell narrow>
+  <PageShell>
     <PageHeader
       title="Início"
       :description="
@@ -97,16 +97,24 @@ onMounted(() => void home.load());
     <q-linear-progress v-if="home.loading" indeterminate />
 
     <template v-else-if="showRoadmap">
-      <FfCard title="Deixe a loja pronta" aria-label="Roteiro de configuração">
-        <div class="roadmap__progress">
-          <strong>{{ done }} de {{ home.steps.length }} passos concluídos</strong>
+      <FfCard flush aria-label="Roteiro de configuração">
+        <div class="roadmap__head">
+          <div class="roadmap__top">
+            <h2 class="roadmap__title">Deixe a loja pronta</h2>
+            <span class="roadmap__count"
+              >{{ done }} de {{ home.steps.length }} passos<span class="roadmap__sr">
+                concluídos</span
+              ></span
+            >
+          </div>
           <q-linear-progress
             :value="done / home.steps.length"
             rounded
-            size="8px"
+            size="6px"
             color="primary"
             track-color="grey-3"
             class="q-mt-sm"
+            :aria-label="`${done} de ${home.steps.length} passos concluídos`"
           />
         </div>
 
@@ -147,6 +155,7 @@ onMounted(() => void home.load());
                 v-else-if="step.state === 'done'"
                 variant="text"
                 label="Revisar"
+                icon-right="chevron_right"
                 :aria-label="`Revisar ${step.title}`"
                 :to="step.to"
               />
@@ -251,14 +260,39 @@ onMounted(() => void home.load());
 </template>
 
 <style scoped>
-.roadmap__progress {
-  margin-bottom: 4px;
+.roadmap__head {
+  padding: 0 24px 16px;
+}
+
+.roadmap__top {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.roadmap__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.roadmap__count {
+  color: var(--ff-text-secondary);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.roadmap__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .roadmap__list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -269,15 +303,12 @@ onMounted(() => void home.load());
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
-  background: var(--ff-surface);
-  border: 1px solid var(--ff-border);
-  border-radius: var(--ff-radius-option);
+  padding: 14px 24px;
+  border-top: 1px solid var(--ff-divider);
 }
 
 .step--current {
-  border-color: var(--ff-primary);
-  box-shadow: 0 0 0 1px var(--ff-primary);
+  background: var(--ff-primary-soft);
 }
 
 .step__number {
@@ -289,14 +320,18 @@ onMounted(() => void home.load());
   height: 28px;
   font-size: 14px;
   font-weight: 700;
-  border: 1px solid var(--ff-border);
+  border: 1.5px solid var(--ff-border);
   border-radius: 50%;
+}
+
+.step--current .step__number {
+  background: var(--ff-surface);
 }
 
 .step[data-state='done'] .step__number {
   color: #fff;
-  background: var(--q-positive);
-  border-color: var(--q-positive);
+  background: var(--ff-primary);
+  border-color: var(--ff-primary);
 }
 
 .step__text {
@@ -321,8 +356,8 @@ onMounted(() => void home.load());
   margin-bottom: 24px;
   padding: 28px;
   background: var(--ff-surface);
+  border: 1px solid var(--ff-border);
   border-radius: var(--ff-radius-card);
-  box-shadow: var(--ff-shadow-card);
 }
 
 .hero__text {
@@ -360,8 +395,8 @@ onMounted(() => void home.load());
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--ff-primary);
-  background: var(--ff-primary-soft);
+  color: var(--ff-text-3);
+  background: var(--ff-neutral-soft);
 }
 
 .pending-card :deep(.ff-card__header) {
@@ -370,7 +405,7 @@ onMounted(() => void home.load());
 
 .pending__note {
   margin: 0;
-  padding: 0 28px;
+  padding: 0 24px;
 }
 
 .pending__note--muted {
@@ -395,8 +430,8 @@ onMounted(() => void home.load());
   color: inherit;
   text-decoration: none;
   background: var(--ff-surface);
-  border-radius: var(--ff-radius-option);
-  box-shadow: var(--ff-shadow-card);
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius-card);
 }
 
 .shortcut:hover {
@@ -415,8 +450,8 @@ onMounted(() => void home.load());
   width: 44px;
   height: 44px;
   margin-bottom: 8px;
-  color: var(--ff-primary);
-  background: var(--ff-primary-soft);
+  color: var(--ff-text-3);
+  background: var(--ff-neutral-soft);
   border-radius: 14px;
 }
 
@@ -453,7 +488,7 @@ onMounted(() => void home.load());
   }
 
   .pending__note {
-    padding: 0 18px;
+    padding: 0 16px;
   }
 
   .shortcuts {

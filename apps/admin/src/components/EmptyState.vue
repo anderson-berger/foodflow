@@ -18,7 +18,7 @@ defineProps<{ icon: string; title: string; text?: string }>();
   text-align: center;
   background: var(--ff-surface);
   border-radius: var(--ff-radius-card);
-  box-shadow: var(--ff-shadow-card);
+  border: 1px solid var(--ff-border);
 }
 
 .empty-state__icon {
@@ -27,8 +27,8 @@ defineProps<{ icon: string; title: string; text?: string }>();
   justify-content: center;
   width: 64px;
   height: 64px;
-  color: var(--ff-primary);
-  background: var(--ff-primary-soft);
+  color: var(--ff-text-3);
+  background: var(--ff-neutral-soft);
   border-radius: var(--ff-radius-option);
 }
 

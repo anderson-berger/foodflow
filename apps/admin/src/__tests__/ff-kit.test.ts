@@ -1,13 +1,18 @@
 // @vitest-environment happy-dom
 // Montagem do kit: FfOptionCards (teclado e ARIA) e FfSaveBar (some sem mudança) (spec 009b).
 import { Quasar } from 'quasar';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, nextTick, ref, type App, type Component } from 'vue';
 import FfButton from '../components/ui/FfButton.vue';
+import FfCard from '../components/ui/FfCard.vue';
+import ImageSlot from '../images/ImageSlot.vue';
 import FfOptionCards from '../components/ui/FfOptionCards.vue';
 import FfSaveBar from '../components/ui/FfSaveBar.vue';
 import FfTable from '../components/ui/FfTable.vue';
 import FfTabs from '../components/ui/FfTabs.vue';
+
+// O ImageSlot importa o envio, que importa o boot da API (#q-app).
+vi.mock('../images/upload', () => ({ uploadImage: vi.fn() }));
 
 let app: App | undefined;
 afterEach(() => {
@@ -263,5 +268,83 @@ describe('FfButton collapse', () => {
     expect(button?.textContent).not.toContain('Novo tamanho');
     expect(button?.getAttribute('aria-label')).toBe('Novo tamanho');
     expect(button?.classList.contains('ff-btn--collapsed')).toBe(true);
+  });
+});
+
+describe('FfCard aside', () => {
+  const card = (aside: boolean) =>
+    defineComponent({
+      setup: () => () =>
+        h(
+          FfCard,
+          { title: 'Logo', description: 'Aparece no topo.', aside },
+          { default: () => h('p', { class: 'conteudo' }, 'corpo') },
+        ),
+    });
+
+  it('com aside, o título e a frase ficam fora do .ff-card, na mesma section', async () => {
+    const root = await mountUi(card(true));
+    const section = root.querySelector('section');
+    const inner = root.querySelector('.ff-card');
+
+    expect(section?.querySelector('h2')?.textContent).toBe('Logo');
+    expect(inner?.querySelector('h2')).toBeNull();
+    expect(inner?.textContent).not.toContain('Aparece no topo.');
+    expect(section?.contains(inner)).toBe(true);
+    expect(inner?.querySelector('.conteudo')).not.toBeNull();
+  });
+
+  it('sem aside, o título fica dentro do .ff-card', async () => {
+    const root = await mountUi(card(false));
+
+    expect(root.querySelector('.ff-card')?.querySelector('h2')?.textContent).toBe('Logo');
+  });
+});
+
+describe('FfButton iconRight', () => {
+  it('põe o ícone depois do rótulo', async () => {
+    const root = await mountUi(
+      defineComponent({
+        setup: () => () =>
+          h(FfButton, { variant: 'text', label: 'Revisar', iconRight: 'chevron_right' }),
+      }),
+    );
+    const content = root.querySelector('.q-btn__content');
+    const kids = [...(content?.children ?? [])];
+    const label = kids.findIndex((el) => el.textContent?.includes('Revisar'));
+    const icon = kids.findIndex((el) => el.classList.contains('q-icon'));
+
+    expect(label).toBeGreaterThanOrEqual(0);
+    expect(icon).toBeGreaterThan(label);
+  });
+});
+
+describe('ImageSlot bare', () => {
+  const slot = (bare: boolean) =>
+    defineComponent({
+      setup: () => () =>
+        h(ImageSlot, {
+          kind: 'logo',
+          label: 'Logo',
+          emptyLabel: 'Sem logo',
+          url: null,
+          canManage: true,
+          busy: false,
+          bare,
+          confirm: () => Promise.resolve(true),
+          remove: () => Promise.resolve(true),
+        }),
+    });
+
+  it('com bare, não tem h2', async () => {
+    const root = await mountUi(slot(true));
+
+    expect(root.querySelector('h2')).toBeNull();
+  });
+
+  it('sem bare, tem o h2', async () => {
+    const root = await mountUi(slot(false));
+
+    expect(root.querySelector('h2')?.textContent).toBe('Logo');
   });
 });
