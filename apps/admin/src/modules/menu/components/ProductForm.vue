@@ -16,7 +16,6 @@ import {
 } from 'vue';
 import { useRouter } from 'vue-router';
 import { api } from '../../../boot/api';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
@@ -527,7 +526,7 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
     <FfNotice v-if="error" tone="error">
       {{ error }}
       <template v-if="!menu" #action
-        ><FfButton variant="text" label="Recarregar" @click="load"
+        ><q-btn label="Recarregar" @click="load" flat no-caps
       /></template>
     </FfNotice>
     <q-spinner v-if="loading && !menu" size="2em" aria-label="Carregando" />
@@ -671,12 +670,13 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
                 :error="errors['variant:0:price']"
                 :disable="readonly"
               />
-              <FfButton
+              <q-btn
                 v-if="canManage"
-                variant="text"
                 icon="add"
                 label="Outra variação"
                 @click="addVariant"
+                flat
+                no-caps
               />
             </div>
 
@@ -712,40 +712,44 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
                       label="Ativa"
                       :aria-label="`${row.name || 'Variação'}: ativa`"
                     />
-                    <FfButton
-                      variant="text"
+                    <q-btn
                       icon="arrow_upward"
-                      icon-only
                       :aria-label="`Subir ${row.name || 'variação'}`"
                       :disable="index === 0"
                       @click="moveVariant(index, true)"
+                      flat
+                      no-caps
+                      round
                     />
-                    <FfButton
-                      variant="text"
+                    <q-btn
                       icon="arrow_downward"
-                      icon-only
                       :aria-label="`Descer ${row.name || 'variação'}`"
                       :disable="index === form.variants.length - 1"
                       @click="moveVariant(index, false)"
+                      flat
+                      no-caps
+                      round
                     />
-                    <FfButton
+                    <q-btn
                       v-if="row.id === null && form.variants.length > 1"
-                      variant="text"
                       icon="close"
-                      icon-only
                       :aria-label="`Remover ${row.name || 'variação'}`"
                       @click="removeVariant(index)"
+                      flat
+                      no-caps
+                      round
                     />
                   </div>
                 </li>
               </ol>
               <div v-if="canManage">
-                <FfButton
-                  variant="text"
+                <q-btn
                   icon="add"
                   label="Outra variação"
                   :disable="form.variants.length >= MAX_VARIANTS"
                   @click="addVariant"
+                  flat
+                  no-caps
                 />
               </div>
               <p class="pf__muted">
@@ -865,21 +869,23 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
               <li v-for="(groupId, index) in form.optionGroupIds" :key="groupId" class="pf__link">
                 <span class="pf__link-name">{{ groupLabel(groupId) }}</span>
                 <template v-if="canManage">
-                  <FfButton
-                    variant="text"
+                  <q-btn
                     icon="arrow_upward"
-                    icon-only
                     :aria-label="`Subir ${groupLabel(groupId)}`"
                     :disable="index === 0"
                     @click="form.optionGroupIds = moveUp(form.optionGroupIds, index)"
+                    flat
+                    no-caps
+                    round
                   />
-                  <FfButton
-                    variant="text"
+                  <q-btn
                     icon="arrow_downward"
-                    icon-only
                     :aria-label="`Descer ${groupLabel(groupId)}`"
                     :disable="index === form.optionGroupIds.length - 1"
                     @click="form.optionGroupIds = moveDown(form.optionGroupIds, index)"
+                    flat
+                    no-caps
+                    round
                   />
                 </template>
               </li>
@@ -914,11 +920,12 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
           @discard="discard"
         >
           <template v-if="original === null" #extra>
-            <FfButton
-              variant="secondary"
+            <q-btn
               :label="$q.screen.lt.sm ? 'Criar e novo' : 'Criar e cadastrar outro'"
               :disable="saving"
               @click="submit('another')"
+              outline
+              no-caps
             />
           </template>
         </FfSaveBar>

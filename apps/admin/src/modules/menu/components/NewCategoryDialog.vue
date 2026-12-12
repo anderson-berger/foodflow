@@ -3,7 +3,6 @@
 // CategoriesTab.vue, só com nome e grade: os adicionais da categoria ficam em Configuração.
 import { computed, ref, watch } from 'vue';
 import { api } from '../../../boot/api';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import type { MenuConfigState } from '../useMenuConfig';
@@ -79,12 +78,15 @@ async function submit() {
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <FfButton v-close-popup variant="secondary" label="Cancelar" />
-        <FfButton
+        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn
           type="submit"
           form="new-category-form"
           label="Criar categoria"
           :loading="saving"
+          color="primary"
+          unelevated
+          no-caps
         />
       </q-card-actions>
     </q-card>

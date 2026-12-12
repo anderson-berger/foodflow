@@ -90,6 +90,35 @@ h3 {
   border-radius: 50%;
 }
 
+/* Variantes do q-btn no admin (decisão 193): as cores do antigo FfButton. */
+.q-btn--outline {
+  color: var(--ff-text);
+  background: var(--ff-surface);
+}
+
+.q-btn--outline::before {
+  border: 1.5px solid var(--ff-border);
+}
+
+.q-btn--flat:not([class*='text-']) {
+  color: var(--ff-text-secondary);
+}
+
+.q-btn--flat.q-btn--round:not([class*='text-']) {
+  color: var(--ff-text-3);
+}
+
+.q-btn--flat.text-negative {
+  color: var(--ff-error) !important;
+  background: var(--ff-error-bg);
+}
+
+/* Botão que vira só o ícone no celular (collapse): 44 px de alvo de toque. */
+.q-btn.ff-tap.q-btn--round {
+  min-width: 44px;
+  min-height: 44px;
+}
+
 /* Campos outlined com raio de 14 px. */
 .q-field--outlined .q-field__control {
   border-radius: var(--ff-radius-field);

@@ -3,7 +3,6 @@
 import { onMounted } from 'vue';
 import PageHeader from '../../../components/PageHeader.vue';
 import PageShell from '../../../components/PageShell.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import { useActiveUnitStore } from '../../../stores/active-unit';
@@ -40,7 +39,7 @@ onMounted(() => void store.load());
     <FfNotice v-if="store.error" tone="error">
       {{ store.error }}
       <template #action>
-        <FfButton variant="text" compact label="Recarregar" @click="store.load" />
+        <q-btn label="Recarregar" @click="store.load" flat no-caps dense />
       </template>
     </FfNotice>
     <q-linear-progress v-if="store.loading && !store.loaded" indeterminate />

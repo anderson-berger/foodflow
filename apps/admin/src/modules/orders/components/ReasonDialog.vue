@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import { REASON_PRESETS } from '../order-actions';
 
@@ -46,12 +45,14 @@ watch(
         </FfField>
       </q-card-section>
       <q-card-actions align="right" class="reason__actions">
-        <FfButton variant="secondary" label="Voltar" @click="emit('update:modelValue', false)" />
-        <FfButton
-          variant="danger"
+        <q-btn label="Voltar" @click="emit('update:modelValue', false)" outline no-caps />
+        <q-btn
           label="Confirmar"
           :disable="!valid"
           @click="emit('confirm', reason)"
+          flat
+          no-caps
+          color="negative"
         />
       </q-card-actions>
     </q-card>

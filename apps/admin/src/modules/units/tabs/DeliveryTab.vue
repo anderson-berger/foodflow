@@ -4,7 +4,6 @@ import { useQuasar } from 'quasar';
 import { computed, reactive, ref, watch } from 'vue';
 import { api } from '../../../boot/api';
 import { useLeaveGuard } from '../../../composables/useLeaveGuard';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
@@ -282,23 +281,25 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
               :disable="!canManage"
             />
             <div v-if="canManage" class="hoods__moves">
-              <FfButton
-                variant="text"
-                compact
-                icon-only
+              <q-btn
                 icon="arrow_upward"
                 :aria-label="`Subir ${row.name}`"
                 :disable="saving || index === 0"
                 @click="move(index, -1)"
+                flat
+                no-caps
+                dense
+                round
               />
-              <FfButton
-                variant="text"
-                compact
-                icon-only
+              <q-btn
                 icon="arrow_downward"
                 :aria-label="`Descer ${row.name}`"
                 :disable="saving || index === (operation?.neighborhoods.length ?? 0) - 1"
                 @click="move(index, 1)"
+                flat
+                no-caps
+                dense
+                round
               />
             </div>
           </template>
@@ -308,12 +309,13 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
       <form v-if="canManage" class="hoods__new" @submit.prevent="addRow">
         <FfField v-model="created.name" label="Novo bairro" />
         <FfField v-model="created.fee" label="Taxa" prefix="R$" inputmode="decimal" />
-        <FfButton
+        <q-btn
           type="submit"
-          variant="secondary"
           icon="add"
           label="Adicionar bairro"
           :disable="saving"
+          outline
+          no-caps
         />
       </form>
     </FfCard>
@@ -380,8 +382,8 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
           <FfNotice v-if="formError" tone="error">{{ formError }}</FfNotice>
         </q-card-section>
         <q-card-actions align="right" class="dialog-card__actions">
-          <FfButton variant="secondary" label="Cancelar" @click="dialogOpen = false" />
-          <FfButton label="Pronto" @click="confirmRow" />
+          <q-btn label="Cancelar" @click="dialogOpen = false" outline no-caps />
+          <q-btn label="Pronto" @click="confirmRow" color="primary" unelevated no-caps />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -393,8 +395,8 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
           <p class="dialog-card__text">As alterações desta tela serão perdidas.</p>
         </q-card-section>
         <q-card-actions align="right" class="dialog-card__actions">
-          <FfButton variant="secondary" label="Continuar editando" @click="answer(false)" />
-          <FfButton variant="danger" label="Sair sem salvar" @click="answer(true)" />
+          <q-btn label="Continuar editando" @click="answer(false)" outline no-caps />
+          <q-btn label="Sair sem salvar" @click="answer(true)" flat no-caps color="negative" />
         </q-card-actions>
       </q-card>
     </q-dialog>

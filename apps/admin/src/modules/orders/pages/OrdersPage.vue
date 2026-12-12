@@ -7,7 +7,6 @@ import OrderDetailDialog from '../components/OrderDetailDialog.vue';
 import { cardView, COLUMN_TITLES, type BoardColumn } from '../order-board';
 import { useOrderAlarm } from '../useOrderAlarm';
 import { OFFLINE_MESSAGE, useOrderBoard } from '../useOrderBoard';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfTabs from '../../../components/ui/FfTabs.vue';
@@ -102,7 +101,7 @@ onUnmounted(() => {
     <FfNotice v-if="!alarm.shiftStarted.value && !askShift" tone="attention">
       Sem som: os pedidos novos não vão tocar.
       <template #action>
-        <FfButton variant="secondary" compact label="Iniciar turno" @click="beginShift" />
+        <q-btn label="Iniciar turno" @click="beginShift" outline no-caps dense />
       </template>
     </FfNotice>
     <FfNotice v-if="alarm.shiftStarted.value && !alarm.notificationsAllowed.value" tone="attention">
@@ -172,14 +171,16 @@ onUnmounted(() => {
     />
     <q-dialog :model-value="askShift && !alarm.shiftStarted.value" persistent maximized>
       <q-card class="flex flex-center column q-pa-lg text-center">
-        <FfButton label="Iniciar turno" data-testid="start-shift" @click="beginShift" />
-        <p class="q-mt-md">Libera o som do alarme e mantém a tela acesa.</p>
-        <FfButton
-          variant="text"
-          label="Continuar sem som"
-          class="q-mt-sm"
-          @click="askShift = false"
+        <q-btn
+          label="Iniciar turno"
+          data-testid="start-shift"
+          @click="beginShift"
+          color="primary"
+          unelevated
+          no-caps
         />
+        <p class="q-mt-md">Libera o som do alarme e mantém a tela acesa.</p>
+        <q-btn label="Continuar sem som" class="q-mt-sm" @click="askShift = false" flat no-caps />
       </q-card>
     </q-dialog>
     <OrderDetailDialog :order="openOrder" :upsert="upsert" @close="openId = null" />

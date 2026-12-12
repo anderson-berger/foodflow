@@ -4,7 +4,6 @@ import { useQuasar } from 'quasar';
 import { computed, reactive, ref, watch } from 'vue';
 import { couponFormError, ruleOf, toCouponForm } from '../coupon-form';
 import { couponPhrase } from '../coupon-text';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfOptionCards from '../../../components/ui/FfOptionCards.vue';
@@ -114,8 +113,16 @@ async function submit() {
       </q-card-section>
 
       <q-card-actions align="right" class="coupon-dialog__actions">
-        <FfButton v-close-popup variant="secondary" label="Fechar" />
-        <FfButton type="submit" form="coupon-form" label="Salvar" :loading="saving" />
+        <q-btn v-close-popup label="Fechar" outline no-caps />
+        <q-btn
+          type="submit"
+          form="coupon-form"
+          label="Salvar"
+          :loading="saving"
+          color="primary"
+          unelevated
+          no-caps
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>

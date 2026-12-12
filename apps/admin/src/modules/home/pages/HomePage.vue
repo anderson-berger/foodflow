@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from 'vue';
 import EmptyState from '../../../components/EmptyState.vue';
 import PageHeader from '../../../components/PageHeader.vue';
 import PageShell from '../../../components/PageShell.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfListRow from '../../../components/ui/FfListRow.vue';
 import { formatCents } from '../../menu/money';
@@ -139,32 +138,37 @@ onMounted(() => void home.load());
               </div>
             </div>
             <div class="step__action">
-              <FfButton
+              <q-btn
                 v-if="step.state === 'unknown'"
-                variant="text"
                 label="Tentar de novo"
                 @click="home.retry(step.sources)"
+                flat
+                no-caps
               />
-              <FfButton
+              <q-btn
                 v-else-if="step === current"
-                variant="primary"
                 :label="step.action"
                 :to="step.to"
+                color="primary"
+                unelevated
+                no-caps
               />
-              <FfButton
+              <q-btn
                 v-else-if="step.state === 'done'"
-                variant="text"
                 label="Revisar"
                 icon-right="chevron_right"
                 :aria-label="`Revisar ${step.title}`"
                 :to="step.to"
+                flat
+                no-caps
               />
-              <FfButton
+              <q-btn
                 v-else
-                variant="secondary"
                 label="Configurar"
                 :aria-label="`Configurar ${step.title}`"
                 :to="step.to"
+                outline
+                no-caps
               />
             </div>
           </li>
@@ -186,11 +190,13 @@ onMounted(() => void home.load());
             <p v-if="home.canSeeOrders && home.orders?.status === 'ok'" class="hero__sentence">
               {{ pendingSentence(home.pending.length) }}
             </p>
-            <FfButton
+            <q-btn
               v-if="home.canSeeOrders"
-              variant="primary"
               label="Abrir o painel de pedidos"
               to="/pedidos"
+              color="primary"
+              unelevated
+              no-caps
             />
           </div>
           <img
@@ -207,16 +213,11 @@ onMounted(() => void home.load());
 
         <FfCard v-if="home.canSeeOrders" title="Esperando aceite" flush class="pending-card">
           <template #actions>
-            <FfButton variant="text" compact label="Ver todos" to="/pedidos" />
+            <q-btn label="Ver todos" to="/pedidos" flat no-caps dense />
           </template>
           <p v-if="home.orders?.status === 'error'" class="pending__note">
             Não foi possível verificar os pedidos.
-            <FfButton
-              variant="text"
-              compact
-              label="Tentar de novo"
-              @click="home.retry(['units'])"
-            />
+            <q-btn label="Tentar de novo" @click="home.retry(['units'])" flat no-caps dense />
           </p>
           <p v-else-if="home.pending.length === 0" class="pending__note pending__note--muted">
             Nenhum pedido esperando aceite.
@@ -230,7 +231,7 @@ onMounted(() => void home.load());
               icon="receipt_long"
             >
               <template #actions>
-                <FfButton variant="secondary" compact label="Abrir" to="/pedidos" />
+                <q-btn label="Abrir" to="/pedidos" outline no-caps dense />
               </template>
             </FfListRow>
           </template>
@@ -248,11 +249,12 @@ onMounted(() => void home.load());
           </li>
         </ul>
 
-        <FfButton
+        <q-btn
           v-if="home.canConfigure"
-          variant="text"
           label="Ver o roteiro"
           @click="forceRoadmap = true"
+          flat
+          no-caps
         />
       </template>
     </template>

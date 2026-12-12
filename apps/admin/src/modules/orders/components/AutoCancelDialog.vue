@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // Botão e diálogo do "Pedido sem resposta". Uma instância por unidade (a página usa :key).
 import { computed, onMounted, ref } from 'vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import { AUTO_CANCEL_OPTIONS } from '../../units/settings-form';
@@ -36,15 +35,16 @@ onMounted(() => {
 </script>
 
 <template>
-  <FfButton
+  <q-btn
     v-if="state.canManage.value && state.operation.value"
-    variant="secondary"
-    compact
     class="auto-cancel__open"
     icon="schedule"
     :label="label"
     data-testid="auto-cancel-open"
     @click="show"
+    outline
+    no-caps
+    dense
   />
   <q-dialog v-model="open">
     <q-card class="dialog-card">
@@ -69,8 +69,15 @@ onMounted(() => {
         <FfNotice v-if="state.notice.value" tone="attention">{{ state.notice.value }}</FfNotice>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <FfButton variant="secondary" label="Cancelar" @click="open = false" />
-        <FfButton label="Salvar" :loading="state.saving.value" @click="save" />
+        <q-btn label="Cancelar" @click="open = false" outline no-caps />
+        <q-btn
+          label="Salvar"
+          :loading="state.saving.value"
+          @click="save"
+          color="primary"
+          unelevated
+          no-caps
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>

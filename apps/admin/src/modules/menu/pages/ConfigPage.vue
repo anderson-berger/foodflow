@@ -10,7 +10,6 @@ import SoldOutTab from '../tabs/SoldOutTab.vue';
 import TiersTab from '../tabs/TiersTab.vue';
 import { TABS, tabFrom, type TabName } from '../tabs';
 import { useMenuConfig } from '../useMenuConfig';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfTabs, { type FfTab } from '../../../components/ui/FfTabs.vue';
 import PageHeader from '../../../components/PageHeader.vue';
@@ -54,7 +53,7 @@ onMounted(load);
     <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
     <FfNotice v-if="error" tone="error">
       {{ error }}
-      <template #action><FfButton variant="text" label="Recarregar" @click="load" /></template>
+      <template #action><q-btn label="Recarregar" @click="load" flat no-caps /></template>
     </FfNotice>
     <q-spinner v-if="loading" size="2em" aria-label="Carregando" />
 

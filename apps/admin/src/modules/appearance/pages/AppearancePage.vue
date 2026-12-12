@@ -6,7 +6,6 @@ import { useThemeStore } from '../../../stores/theme';
 import { useAppearance } from '../useAppearance';
 import PageHeader from '../../../components/PageHeader.vue';
 import PageShell from '../../../components/PageShell.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
@@ -66,7 +65,7 @@ onMounted(load);
     <FfNotice v-if="error" tone="error">
       {{ error }}
       <template #action>
-        <FfButton variant="text" compact label="Recarregar" @click="load" />
+        <q-btn label="Recarregar" @click="load" flat no-caps dense />
       </template>
     </FfNotice>
     <q-spinner v-if="loading" size="2em" aria-label="Carregando" />
@@ -210,7 +209,14 @@ onMounted(load);
         </div>
 
         <div v-if="canManage">
-          <FfButton label="Salvar tema" :loading="saving" @click="onSaveTheme" />
+          <q-btn
+            label="Salvar tema"
+            :loading="saving"
+            @click="onSaveTheme"
+            color="primary"
+            unelevated
+            no-caps
+          />
         </div>
       </FfCard>
     </template>

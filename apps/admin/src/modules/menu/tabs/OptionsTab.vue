@@ -6,7 +6,6 @@ import type { MenuGrid, MenuOptionGroup, MenuOptionItem } from '@foodflow/contra
 import { computed, reactive, ref, shallowRef } from 'vue';
 import { api } from '../../../boot/api';
 import EmptyState from '../../../components/EmptyState.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
@@ -209,7 +208,17 @@ async function submitItem() {
     description="Grupos de opções, como Borda, Extras ou Combo. Cada grupo é ligado a categorias aqui, na aba Categorias, ou a produtos, no formulário do produto."
   >
     <template v-if="canManage" #actions>
-      <FfButton icon="add" collapse label="Novo grupo" @click="openGroup()" />
+      <q-btn
+        class="ff-tap"
+        icon="add"
+        @click="openGroup()"
+        color="primary"
+        unelevated
+        no-caps
+        :label="$q.screen.lt.sm ? undefined : 'Novo grupo'"
+        :round="$q.screen.lt.sm"
+        aria-label="Novo grupo"
+      />
     </template>
     <EmptyState
       v-if="groups.length === 0"
@@ -244,29 +253,44 @@ async function submitItem() {
           @update:model-value="(active: boolean) => setGroupActive(group, active)"
         />
         <template v-if="canManage">
-          <FfButton
-            variant="secondary"
+          <q-btn
+            class="ff-tap"
             icon="edit"
-            collapse
-            label="Editar"
             @click="openGroup(group)"
+            outline
+            no-caps
+            :label="$q.screen.lt.sm ? undefined : 'Editar'"
+            :round="$q.screen.lt.sm"
+            aria-label="Editar"
           />
-          <FfButton icon="add" collapse label="Nova opção" @click="openItem(group)" />
-          <FfButton
-            variant="text"
+          <q-btn
+            class="ff-tap"
+            icon="add"
+            @click="openItem(group)"
+            color="primary"
+            unelevated
+            no-caps
+            :label="$q.screen.lt.sm ? undefined : 'Nova opção'"
+            :round="$q.screen.lt.sm"
+            aria-label="Nova opção"
+          />
+          <q-btn
             icon="arrow_upward"
-            icon-only
             :aria-label="`Subir o grupo ${group.name}`"
             :disable="saving || index === 0"
             @click="moveGroup(moveUp(groupIds(), index))"
+            flat
+            no-caps
+            round
           />
-          <FfButton
-            variant="text"
+          <q-btn
             icon="arrow_downward"
-            icon-only
             :aria-label="`Descer o grupo ${group.name}`"
             :disable="saving || index === groups.length - 1"
             @click="moveGroup(moveDown(groupIds(), index))"
+            flat
+            no-caps
+            round
           />
         </template>
       </div>
@@ -340,28 +364,31 @@ async function submitItem() {
           />
         </td>
         <td v-if="canManage" class="ff-table__actions" @click.stop @keydown.stop>
-          <FfButton
-            variant="text"
+          <q-btn
             icon="edit"
-            icon-only
             :aria-label="`Editar ${item.variantId ? comboLabel(item, products) : item.name}`"
             @click="openItem(group, item)"
+            flat
+            no-caps
+            round
           />
-          <FfButton
-            variant="text"
+          <q-btn
             icon="arrow_upward"
-            icon-only
             :aria-label="`Subir ${item.variantId ? comboLabel(item, products) : item.name}`"
             :disable="saving || itemIndex === 0"
             @click="moveItem(group, moveUp(itemIds(group), itemIndex))"
+            flat
+            no-caps
+            round
           />
-          <FfButton
-            variant="text"
+          <q-btn
             icon="arrow_downward"
-            icon-only
             :aria-label="`Descer ${item.variantId ? comboLabel(item, products) : item.name}`"
             :disable="saving || itemIndex === group.items.length - 1"
             @click="moveItem(group, moveDown(itemIds(group), itemIndex))"
+            flat
+            no-caps
+            round
           />
         </td>
       </tr>
@@ -433,8 +460,16 @@ async function submitItem() {
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <FfButton v-close-popup variant="secondary" label="Cancelar" />
-        <FfButton type="submit" form="option-group-form" label="Salvar" :loading="saving" />
+        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn
+          type="submit"
+          form="option-group-form"
+          label="Salvar"
+          :loading="saving"
+          color="primary"
+          unelevated
+          no-caps
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -541,8 +576,16 @@ async function submitItem() {
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <FfButton v-close-popup variant="secondary" label="Cancelar" />
-        <FfButton type="submit" form="option-item-form" label="Salvar" :loading="saving" />
+        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn
+          type="submit"
+          form="option-item-form"
+          label="Salvar"
+          :loading="saving"
+          color="primary"
+          unelevated
+          no-caps
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>

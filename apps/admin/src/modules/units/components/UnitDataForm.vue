@@ -3,7 +3,6 @@
 // Criar termina com o botão Salvar; editar usa a barra presa no rodapé.
 import { onMounted } from 'vue';
 import LeaveDialog from '../../../components/LeaveDialog.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
@@ -75,8 +74,16 @@ async function submit() {
           :error="fieldErrors.addressLine"
         />
         <div v-if="id === undefined && !readonly" class="unit-form__actions">
-          <FfButton type="submit" label="Salvar" :loading="saving" :disable="loading || !ready()" />
-          <FfButton v-if="cancelTo" variant="secondary" label="Cancelar" :to="cancelTo" />
+          <q-btn
+            type="submit"
+            label="Salvar"
+            :loading="saving"
+            :disable="loading || !ready()"
+            color="primary"
+            unelevated
+            no-caps
+          />
+          <q-btn v-if="cancelTo" label="Cancelar" :to="cancelTo" outline no-caps />
         </div>
       </FfCard>
     </form>

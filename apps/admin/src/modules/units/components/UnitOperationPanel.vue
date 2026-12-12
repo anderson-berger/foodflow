@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // Horários, entrega ou pagamento de uma unidade, com o estado e os avisos da operação.
 import { onMounted } from 'vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import DeliveryTab from '../tabs/DeliveryTab.vue';
 import PaymentTab from '../tabs/PaymentTab.vue';
@@ -21,7 +20,7 @@ onMounted(() => void operation.load());
     <FfNotice v-if="operation.error.value" tone="error">
       {{ operation.error.value }}
       <template #action>
-        <FfButton variant="text" compact label="Recarregar" @click="operation.load" />
+        <q-btn label="Recarregar" @click="operation.load" flat no-caps dense />
       </template>
     </FfNotice>
     <FfNotice v-if="operation.success.value">{{ operation.success.value }}</FfNotice>

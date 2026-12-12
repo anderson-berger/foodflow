@@ -278,7 +278,7 @@ Botão, campo e chave passam a ser os do Quasar, sem capa (decisão 193).
 
 | Ordem | Tarefa | Módulo | Depende de | Modelo | Revisão Opus | Status |
 |---|---|---|---|---|---|---|
-| 1 | [`admin/botoes-quasar`](specs/018/admin-botoes-quasar.md) | admin | — | Sonnet | ✔ | Em execução |
+| 1 | [`admin/botoes-quasar`](specs/018/admin-botoes-quasar.md) | admin | — | Sonnet | ✔ | Concluída na branch (PR no fim da 018) |
 | 2 | [`admin/campos-quasar`](specs/018/admin-campos-quasar.md) | admin, e2e | 1 | Sonnet | ✔ | Bloqueada |
 | 3 | [`admin/chaves-quasar`](specs/018/admin-chaves-quasar.md) | admin | 2 | Sonnet | | Bloqueada |
 

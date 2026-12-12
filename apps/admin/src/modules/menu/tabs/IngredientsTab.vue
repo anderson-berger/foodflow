@@ -4,7 +4,6 @@ import type { MenuIngredient } from '@foodflow/contracts';
 import { computed, ref, shallowRef } from 'vue';
 import { api } from '../../../boot/api';
 import EmptyState from '../../../components/EmptyState.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfListRow from '../../../components/ui/FfListRow.vue';
@@ -96,7 +95,15 @@ async function confirmRemove() {
     title="Nenhum ingrediente cadastrado"
     text="Os ingredientes aparecem na descrição dos produtos, como muçarela e tomate."
   >
-    <FfButton v-if="canManage" icon="add" label="Novo ingrediente" @click="openDialog()" />
+    <q-btn
+      v-if="canManage"
+      icon="add"
+      label="Novo ingrediente"
+      @click="openDialog()"
+      color="primary"
+      unelevated
+      no-caps
+    />
   </EmptyState>
   <FfCard
     v-else
@@ -105,7 +112,17 @@ async function confirmRemove() {
     description="Ficam disponíveis para escolher em cada produto."
   >
     <template v-if="canManage" #actions>
-      <FfButton icon="add" collapse label="Novo ingrediente" @click="openDialog()" />
+      <q-btn
+        class="ff-tap"
+        icon="add"
+        @click="openDialog()"
+        color="primary"
+        unelevated
+        no-caps
+        :label="$q.screen.lt.sm ? undefined : 'Novo ingrediente'"
+        :round="$q.screen.lt.sm"
+        aria-label="Novo ingrediente"
+      />
     </template>
     <div class="ingredients__search">
       <q-input
@@ -130,19 +147,21 @@ async function confirmRemove() {
       @click="canManage ? openDialog(ingredient) : undefined"
     >
       <template v-if="canManage" #actions>
-        <FfButton
-          variant="text"
+        <q-btn
           icon="edit"
-          icon-only
           :aria-label="`Editar ${ingredient.name}`"
           @click.stop="openDialog(ingredient)"
+          flat
+          no-caps
+          round
         />
-        <FfButton
-          variant="text"
+        <q-btn
           icon="delete"
-          icon-only
           :aria-label="`Excluir ${ingredient.name}`"
           @click.stop="askRemove(ingredient)"
+          flat
+          no-caps
+          round
         />
       </template>
     </FfListRow>
@@ -163,8 +182,16 @@ async function confirmRemove() {
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <FfButton v-close-popup variant="secondary" label="Cancelar" />
-        <FfButton type="submit" form="ingredient-form" label="Salvar" :loading="saving" />
+        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn
+          type="submit"
+          form="ingredient-form"
+          label="Salvar"
+          :loading="saving"
+          color="primary"
+          unelevated
+          no-caps
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -181,8 +208,15 @@ async function confirmRemove() {
         </p>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <FfButton v-close-popup variant="secondary" label="Cancelar" />
-        <FfButton label="Excluir" :loading="saving" @click="confirmRemove" />
+        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn
+          label="Excluir"
+          :loading="saving"
+          @click="confirmRemove"
+          color="primary"
+          unelevated
+          no-caps
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>

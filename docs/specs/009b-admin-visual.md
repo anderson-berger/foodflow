@@ -48,7 +48,7 @@ Em `apps/admin/src/components/ui/`, prefixo `Ff`. Cada um embrulha o Quasar quan
 | Componente | Faz |
 |---|---|
 | `FfCard` | Cartão de seção: `title`, `description`, slot `actions` no cabeçalho, slot padrão; prop `flush` tira a margem do conteúdo (listas) |
-| `FfButton` | Pílula. `variant`: `primary`, `secondary`, `tonal`, `text`, `danger`; `compact`; `loading`; `icon` só ícone exige `aria-label` |
+| `FfButton` (saiu na 018: hoje é o `q-btn` direto, decisão 193) | Pílula. `variant`: `primary`, `secondary`, `tonal`, `text`, `danger`; `compact`; `loading`; `icon` só ícone exige `aria-label` |
 | `FfField` | Rótulo em cima, ajuda embaixo, erro no lugar da ajuda; envolve `q-input` / `q-select` (`prefix`, `suffix`) |
 | `FfOptionCards` | Escolha única em cartões (`title` e `description` por opção), `role="radiogroup"` |
 | `FfSwitchRow` | Linha com título, ajuda e chave à direita |
