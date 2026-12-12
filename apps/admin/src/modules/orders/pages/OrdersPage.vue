@@ -7,7 +7,6 @@ import OrderDetailDialog from '../components/OrderDetailDialog.vue';
 import { cardView, COLUMN_TITLES, type BoardColumn } from '../order-board';
 import { useOrderAlarm } from '../useOrderAlarm';
 import { OFFLINE_MESSAGE, useOrderBoard } from '../useOrderBoard';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfTabs from '../../../components/ui/FfTabs.vue';
 import PageHeader from '../../../components/PageHeader.vue';
@@ -80,19 +79,19 @@ onUnmounted(() => {
       <template #actions>
         <div class="board__tools">
           <AutoCancelDialog v-if="unitId" :key="unitId" :unit-id="unitId" />
-          <FfField v-if="units.length > 1" label="Unidade" class="board__unit">
-            <template #default="{ id }">
-              <q-select
-                :model-value="unitId"
-                :for="id"
-                :options="unitOptions"
-                emit-value
-                map-options
-                outlined
-                @update:model-value="selectUnit"
-              />
-            </template>
-          </FfField>
+          <q-select
+            v-if="units.length > 1"
+            :model-value="unitId"
+            :options="unitOptions"
+            emit-value
+            map-options
+            @update:model-value="selectUnit"
+            outlined
+            stack-label
+            label="Unidade"
+            hide-bottom-space
+            class="board__unit"
+          />
           <span v-else>{{ unitName }}</span>
         </div>
       </template>

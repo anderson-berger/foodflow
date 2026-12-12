@@ -5,7 +5,6 @@ import { computed, ref, shallowRef } from 'vue';
 import { api } from '../../../boot/api';
 import EmptyState from '../../../components/EmptyState.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfListRow from '../../../components/ui/FfListRow.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import { deleteIngredientText, productCountText, productsWithIngredient } from '../counts';
@@ -178,7 +177,15 @@ async function confirmRemove() {
         <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
         <FfNotice v-if="error" tone="error">{{ error }}</FfNotice>
         <form id="ingredient-form" class="dialog-card__body" @submit.prevent="submit">
-          <FfField v-model="name" label="Nome" :error="nameError" />
+          <q-input
+            v-model="name"
+            outlined
+            stack-label
+            label="Nome"
+            :error="!!nameError"
+            :error-message="nameError ?? undefined"
+            hide-bottom-space
+          />
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // Botão e diálogo do "Pedido sem resposta". Uma instância por unidade (a página usa :key).
 import { computed, onMounted, ref } from 'vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import { AUTO_CANCEL_OPTIONS } from '../../units/settings-form';
 import { useUnitOperation } from '../../units/useUnitOperation';
@@ -53,18 +52,16 @@ onMounted(() => {
         <p class="dialog-card__text">Pedido que ficar em Novos esse tempo é cancelado sozinho.</p>
       </q-card-section>
       <q-card-section class="dialog-card__body">
-        <FfField label="Cancelar pedido sem resposta">
-          <template #default="{ id }">
-            <q-select
-              v-model="minutes"
-              :for="id"
-              :options="AUTO_CANCEL_OPTIONS"
-              emit-value
-              map-options
-              outlined
-            />
-          </template>
-        </FfField>
+        <q-select
+          v-model="minutes"
+          :options="AUTO_CANCEL_OPTIONS"
+          emit-value
+          map-options
+          outlined
+          stack-label
+          label="Cancelar pedido sem resposta"
+          hide-bottom-space
+        />
         <FfNotice v-if="state.error.value" tone="error">{{ state.error.value }}</FfNotice>
         <FfNotice v-if="state.notice.value" tone="attention">{{ state.notice.value }}</FfNotice>
       </q-card-section>

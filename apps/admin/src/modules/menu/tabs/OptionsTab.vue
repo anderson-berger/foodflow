@@ -7,7 +7,6 @@ import { computed, reactive, ref, shallowRef } from 'vue';
 import { api } from '../../../boot/api';
 import EmptyState from '../../../components/EmptyState.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
@@ -405,52 +404,50 @@ async function submitItem() {
         <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
         <FfNotice v-if="error" tone="error">{{ error }}</FfNotice>
         <form id="option-group-form" class="dialog-card__body" @submit.prevent="submitGroup">
-          <FfField v-model="groupForm.name" label="Nome" :error="groupErrors.name" />
-          <FfField label="Mínimo de escolhas" :error="groupErrors.minSelect">
-            <template #default="{ id }">
-              <q-input
-                v-model.number="groupForm.minSelect"
-                :for="id"
-                outlined
-                inputmode="numeric"
-                :error="groupErrors.minSelect !== undefined"
-                hide-bottom-space
-              />
-            </template>
-          </FfField>
-          <FfField label="Máximo de escolhas" :error="groupErrors.maxSelect">
-            <template #default="{ id }">
-              <q-input
-                v-model.number="groupForm.maxSelect"
-                :for="id"
-                outlined
-                inputmode="numeric"
-                :error="groupErrors.maxSelect !== undefined"
-                hide-bottom-space
-              />
-            </template>
-          </FfField>
-          <FfField
+          <q-input
+            v-model="groupForm.name"
+            outlined
+            stack-label
+            label="Nome"
+            :error="!!groupErrors.name"
+            :error-message="groupErrors.name ?? undefined"
+            hide-bottom-space
+          />
+          <q-input
+            v-model.number="groupForm.minSelect"
+            inputmode="numeric"
+            outlined
+            stack-label
+            label="Mínimo de escolhas"
+            :error="!!groupErrors.minSelect"
+            :error-message="groupErrors.minSelect ?? undefined"
+            hide-bottom-space
+          />
+          <q-input
+            v-model.number="groupForm.maxSelect"
+            inputmode="numeric"
+            outlined
+            stack-label
+            label="Máximo de escolhas"
+            :error="!!groupErrors.maxSelect"
+            :error-message="groupErrors.maxSelect ?? undefined"
+            hide-bottom-space
+          />
+          <q-select
+            v-model="groupForm.gridId"
+            :options="gridOptions"
+            emit-value
+            map-options
+            :disable="editingGroup !== null"
+            outlined
+            stack-label
             label="Grade de tamanhos"
-            :help="
+            :hint="
               editingGroup
                 ? 'A grade de um grupo não muda'
                 : 'Com grade, cada opção tem um preço por tamanho. Sem tamanhos, o preço é único.'
             "
-          >
-            <template #default="{ id }">
-              <q-select
-                v-model="groupForm.gridId"
-                :for="id"
-                :options="gridOptions"
-                emit-value
-                map-options
-                outlined
-                hide-bottom-space
-                :disable="editingGroup !== null"
-              />
-            </template>
-          </FfField>
+          />
           <FfSwitchRow
             v-if="groupForm.gridId !== NO_GRID"
             v-model="groupForm.allowPerPart"
@@ -487,90 +484,106 @@ async function submitItem() {
         <FfNotice v-if="error" tone="error">{{ error }}</FfNotice>
         <form id="option-item-form" class="dialog-card__body" @submit.prevent="submitItem">
           <template v-if="itemGroup && itemGroup.gridId !== null">
-            <FfField v-model="itemForm.name" label="Nome" :error="itemErrors.name" />
-            <FfField
+            <q-input
+              v-model="itemForm.name"
+              outlined
+              stack-label
+              label="Nome"
+              :error="!!itemErrors.name"
+              :error-message="itemErrors.name ?? undefined"
+              hide-bottom-space
+            />
+            <q-input
               v-for="size in itemSizes"
               :key="size.id"
               :model-value="itemForm.cells[size.id] ?? ''"
-              :label="size.active ? size.name : `${size.name} (inativo)`"
               prefix="R$"
               inputmode="decimal"
-              :help="size.active ? '' : 'Pode ficar vazio enquanto o tamanho está inativo'"
-              :error="itemErrors[size.id]"
               @update:model-value="(text) => (itemForm.cells[size.id] = String(text ?? ''))"
+              outlined
+              stack-label
+              :label="size.active ? size.name : `${size.name} (inativo)`"
+              :hint="size.active ? '' : 'Pode ficar vazio enquanto o tamanho está inativo'"
+              :error="!!itemErrors[size.id]"
+              :error-message="itemErrors[size.id] ?? undefined"
             />
           </template>
           <template v-else>
-            <FfField v-if="!editingItem" label="Tipo da opção">
-              <template #default>
-                <q-btn-toggle
-                  v-model="itemForm.kind"
-                  :options="KIND_OPTIONS"
-                  no-caps
-                  unelevated
-                  toggle-color="primary"
-                  aria-label="Tipo da opção"
-                />
-              </template>
-            </FfField>
-            <FfField
+            <div v-if="!editingItem" class="options__kind">
+              <div class="text-caption">Tipo da opção</div>
+              <q-btn-toggle
+                v-model="itemForm.kind"
+                :options="KIND_OPTIONS"
+                no-caps
+                unelevated
+                toggle-color="primary"
+                role="group"
+                aria-label="Tipo da opção"
+              />
+            </div>
+            <q-input
               v-if="!isCombo"
               v-model="itemForm.name"
+              outlined
+              stack-label
               label="Nome"
-              :error="itemErrors.name"
+              :error="!!itemErrors.name"
+              :error-message="itemErrors.name ?? undefined"
+              hide-bottom-space
             />
-            <FfField
-              v-else
+            <q-select
+              v-else-if="comboLocked"
+              :model-value="comboDisplay"
+              :options="[]"
+              outlined
+              stack-label
               label="Produto e variação"
-              :error="itemErrors.variantId"
-              :help="
+              :hint="
                 comboLocked
                   ? 'A variação de uma opção de combo não muda'
                   : 'Só produtos de categorias sem tamanhos'
               "
+              disable
+            />
+            <q-select
+              v-else
+              v-model="itemForm.variantId"
+              :options="comboOptions"
+              emit-value
+              map-options
+              outlined
+              stack-label
+              label="Produto e variação"
+              :hint="
+                comboLocked
+                  ? 'A variação de uma opção de combo não muda'
+                  : 'Só produtos de categorias sem tamanhos'
+              "
+              :error="!!itemErrors.variantId"
+              :error-message="itemErrors.variantId ?? undefined"
+              option-value="value"
+              option-label="label"
+              option-disable="disable"
             >
-              <template #default="{ id }">
-                <q-select
-                  v-if="comboLocked"
-                  :model-value="comboDisplay"
-                  :for="id"
-                  :options="[]"
-                  outlined
-                  hide-bottom-space
-                  disable
-                />
-                <q-select
-                  v-else
-                  v-model="itemForm.variantId"
-                  :for="id"
-                  :options="comboOptions"
-                  emit-value
-                  map-options
-                  outlined
-                  hide-bottom-space
-                  :error="itemErrors.variantId !== undefined"
-                  option-value="value"
-                  option-label="label"
-                  option-disable="disable"
-                >
-                  <template #option="scope">
-                    <q-item-label v-if="scope.opt.header" header class="options__combo-head">
-                      {{ scope.opt.label }}
-                    </q-item-label>
-                    <q-item v-else v-bind="scope.itemProps" class="options__combo-item">
-                      <q-item-section>{{ scope.opt.label }}</q-item-section>
-                    </q-item>
-                  </template>
-                </q-select>
+              <template #option="scope">
+                <q-item-label v-if="scope.opt.header" header class="options__combo-head">
+                  {{ scope.opt.label }}
+                </q-item-label>
+                <q-item v-else v-bind="scope.itemProps" class="options__combo-item">
+                  <q-item-section>{{ scope.opt.label }}</q-item-section>
+                </q-item>
               </template>
-            </FfField>
-            <FfField
+            </q-select>
+            <q-input
               v-model="itemForm.price"
-              :label="isCombo ? 'Acréscimo' : 'Preço'"
               prefix="R$"
               inputmode="decimal"
-              :help="isCombo ? 'Zero se o produto vem incluso' : ''"
-              :error="itemErrors.price"
+              outlined
+              stack-label
+              :label="isCombo ? 'Acréscimo' : 'Preço'"
+              :hint="isCombo ? 'Zero se o produto vem incluso' : ''"
+              :error="!!itemErrors.price"
+              :error-message="itemErrors.price ?? undefined"
             />
           </template>
         </form>
@@ -592,6 +605,12 @@ async function submitItem() {
 </template>
 
 <style scoped>
+.options__kind {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .options__tools {
   display: flex;
   flex-wrap: wrap;

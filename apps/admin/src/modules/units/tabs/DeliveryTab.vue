@@ -5,7 +5,6 @@ import { computed, reactive, ref, watch } from 'vue';
 import { api } from '../../../boot/api';
 import { useLeaveGuard } from '../../../composables/useLeaveGuard';
 import FfCard from '../../../components/ui/FfCard.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfOptionCards, { type FfOption } from '../../../components/ui/FfOptionCards.vue';
 import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
@@ -196,30 +195,39 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
         :disable="!canManage"
       />
       <div v-if="form.deliveryMode === 'fixed'" class="delivery__row delivery__row--single">
-        <FfField
+        <q-input
           v-model="form.deliveryFee"
-          label="Taxa de entrega"
           prefix="R$"
           inputmode="decimal"
           :disable="!canManage"
+          outlined
+          stack-label
+          label="Taxa de entrega"
+          hide-bottom-space
         />
       </div>
       <fieldset v-if="form.deliveryMode !== 'off'" class="delivery__time">
         <legend class="delivery__legend">Tempo de entrega</legend>
         <div class="delivery__row">
-          <FfField
+          <q-input
             v-model="form.deliveryMin"
+            suffix="min"
+            inputmode="numeric"
+            :disable="!canManage"
+            outlined
+            stack-label
             label="De"
-            suffix="min"
-            inputmode="numeric"
-            :disable="!canManage"
+            hide-bottom-space
           />
-          <FfField
+          <q-input
             v-model="form.deliveryMax"
-            label="Até"
             suffix="min"
             inputmode="numeric"
             :disable="!canManage"
+            outlined
+            stack-label
+            label="Até"
+            hide-bottom-space
           />
         </div>
       </fieldset>
@@ -307,8 +315,22 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
       </div>
 
       <form v-if="canManage" class="hoods__new" @submit.prevent="addRow">
-        <FfField v-model="created.name" label="Novo bairro" />
-        <FfField v-model="created.fee" label="Taxa" prefix="R$" inputmode="decimal" />
+        <q-input
+          v-model="created.name"
+          outlined
+          stack-label
+          label="Novo bairro"
+          hide-bottom-space
+        />
+        <q-input
+          v-model="created.fee"
+          prefix="R$"
+          inputmode="decimal"
+          outlined
+          stack-label
+          label="Taxa"
+          hide-bottom-space
+        />
         <q-btn
           type="submit"
           icon="add"
@@ -334,19 +356,25 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
       <fieldset v-if="form.pickupEnabled" class="delivery__time">
         <legend class="delivery__legend">Tempo até ficar pronto</legend>
         <div class="delivery__row">
-          <FfField
+          <q-input
             v-model="form.pickupMin"
+            suffix="min"
+            inputmode="numeric"
+            :disable="!canManage"
+            outlined
+            stack-label
             label="De"
-            suffix="min"
-            inputmode="numeric"
-            :disable="!canManage"
+            hide-bottom-space
           />
-          <FfField
+          <q-input
             v-model="form.pickupMax"
-            label="Até"
             suffix="min"
             inputmode="numeric"
             :disable="!canManage"
+            outlined
+            stack-label
+            label="Até"
+            hide-bottom-space
           />
         </div>
       </fieldset>
@@ -358,12 +386,15 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
       description="Vale para entrega e retirada. Deixe 0,00 para não ter mínimo."
     >
       <div class="delivery__row delivery__row--single">
-        <FfField
+        <q-input
           v-model="form.minOrder"
-          label="Valor mínimo"
           prefix="R$"
           inputmode="decimal"
           :disable="!canManage"
+          outlined
+          stack-label
+          label="Valor mínimo"
+          hide-bottom-space
         />
       </div>
     </FfCard>
@@ -376,8 +407,22 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
           <h2 class="dialog-card__title">Editar bairro</h2>
         </q-card-section>
         <q-card-section class="dialog-card__body">
-          <FfField v-model="draft.name" label="Nome do bairro" />
-          <FfField v-model="draft.fee" label="Taxa" prefix="R$" inputmode="decimal" />
+          <q-input
+            v-model="draft.name"
+            outlined
+            stack-label
+            label="Nome do bairro"
+            hide-bottom-space
+          />
+          <q-input
+            v-model="draft.fee"
+            prefix="R$"
+            inputmode="decimal"
+            outlined
+            stack-label
+            label="Taxa"
+            hide-bottom-space
+          />
           <FfSwitchRow v-model="draft.active" title="Atende" help="Desligado, o bairro pausa." />
           <FfNotice v-if="formError" tone="error">{{ formError }}</FfNotice>
         </q-card-section>

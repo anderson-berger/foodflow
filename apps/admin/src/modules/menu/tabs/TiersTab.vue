@@ -7,7 +7,6 @@ import { RouterLink } from 'vue-router';
 import { api } from '../../../boot/api';
 import EmptyState from '../../../components/EmptyState.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
 import { formatReais } from '../money';
@@ -189,17 +188,28 @@ async function submit() {
         <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
         <FfNotice v-if="error" tone="error">{{ error }}</FfNotice>
         <form id="tier-form" class="dialog-card__body" @submit.prevent="submit">
-          <FfField v-model="form.name" label="Nome" :error="errors.name" />
-          <FfField
+          <q-input
+            v-model="form.name"
+            outlined
+            stack-label
+            label="Nome"
+            :error="!!errors.name"
+            :error-message="errors.name ?? undefined"
+            hide-bottom-space
+          />
+          <q-input
             v-for="size in sizes"
             :key="size.id"
             :model-value="form.cells[size.id] ?? ''"
             @update:model-value="(text) => (form.cells[size.id] = String(text ?? ''))"
-            :label="size.active ? size.name : `${size.name} (inativo)`"
             prefix="R$"
             inputmode="decimal"
-            :help="size.active ? '' : 'Pode ficar vazio enquanto o tamanho está inativo'"
-            :error="errors[size.id]"
+            outlined
+            stack-label
+            :label="size.active ? size.name : `${size.name} (inativo)`"
+            :hint="size.active ? '' : 'Pode ficar vazio enquanto o tamanho está inativo'"
+            :error="!!errors[size.id]"
+            :error-message="errors[size.id] ?? undefined"
           />
         </form>
       </q-card-section>

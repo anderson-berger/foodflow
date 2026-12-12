@@ -78,13 +78,15 @@ async function open(url: string) {
   return root;
 }
 
-/** O campo pelo rótulo do FfField (label for → input). */
+/** O campo pelo rótulo do Quasar (label for → input). */
 function field(_root: HTMLElement, label: string): HTMLInputElement {
   // O modal fica fora da raiz (portal): procura no documento.
-  const element = [...document.querySelectorAll<HTMLLabelElement>('label.ff-field__label')].find(
+  const element = [...document.querySelectorAll<HTMLElement>('.q-field__label')].find(
     (candidate) => candidate.textContent?.trim() === label,
   )!;
-  return document.getElementById(element.htmlFor) as HTMLInputElement;
+  return document.getElementById(
+    element.closest<HTMLLabelElement>('label.q-field')!.htmlFor,
+  ) as HTMLInputElement;
 }
 
 async function type(root: HTMLElement, label: string, value: string) {

@@ -121,9 +121,42 @@ h3 {
   min-height: 44px;
 }
 
-/* Campos outlined com raio de 14 px. */
+/* Campos outlined com raio de 14 px, 48 px de altura e fundo branco. O denso (busca) fica como o Quasar o faz. */
 .q-field--outlined .q-field__control {
+  background: var(--ff-surface);
   border-radius: var(--ff-radius-field);
+}
+
+.q-field--outlined:not(.q-field--dense) .q-field__control {
+  min-height: 48px;
+}
+
+.q-field--outlined:not(.q-field--dense):not(.q-field--auto-height) .q-field__control {
+  height: 48px;
+}
+
+.q-field--outlined.q-field--auto-height:not(.q-field--dense) .q-field__control {
+  min-height: 48px;
+}
+
+.q-field--outlined:not(.q-field--dense) .q-field__marginal {
+  height: 48px;
+}
+
+.q-field--outlined.q-field--auto-height.q-field--labeled:not(.q-field--dense)
+  .q-field__control-container {
+  padding-top: 17px;
+}
+
+.q-field--outlined.q-field--auto-height:not(.q-field--dense) .q-field__native {
+  min-height: 24px;
+  padding-bottom: 0;
+}
+
+.q-field__native,
+.q-field__prefix,
+.q-field__suffix {
+  font-size: 15px;
 }
 
 .q-field--outlined .q-field__control::before {

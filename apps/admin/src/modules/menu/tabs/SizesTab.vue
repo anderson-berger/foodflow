@@ -5,7 +5,6 @@ import { computed, reactive, ref, shallowRef } from 'vue';
 import { api } from '../../../boot/api';
 import EmptyState from '../../../components/EmptyState.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfOptionCards from '../../../components/ui/FfOptionCards.vue';
 import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
@@ -288,33 +287,43 @@ async function submitGrid() {
           O tamanho nasce inativo. Ative depois de preencher os preços.
         </FfNotice>
         <form id="size-form" class="dialog-card__body" @submit.prevent="submitSize">
-          <FfField v-model="sizeForm.name" label="Nome" :error="sizeErrors.name" />
-          <FfField
+          <q-input
+            v-model="sizeForm.name"
+            outlined
+            stack-label
+            label="Nome"
+            :error="!!sizeErrors.name"
+            :error-message="sizeErrors.name ?? undefined"
+            hide-bottom-space
+          />
+          <q-input
             v-model="sizeForm.diameterCm"
+            inputmode="numeric"
+            outlined
+            stack-label
             label="Diâmetro em cm (opcional)"
-            inputmode="numeric"
-            :error="sizeErrors.diameterCm"
+            :error="!!sizeErrors.diameterCm"
+            :error-message="sizeErrors.diameterCm ?? undefined"
+            hide-bottom-space
           />
-          <FfField
+          <q-input
             v-model="sizeForm.slices"
-            label="Fatias (opcional)"
             inputmode="numeric"
-            :error="sizeErrors.slices"
+            outlined
+            stack-label
+            label="Fatias (opcional)"
+            :error="!!sizeErrors.slices"
+            :error-message="sizeErrors.slices ?? undefined"
+            hide-bottom-space
           />
-          <FfField
+          <q-select
+            v-model="sizeForm.maxParts"
+            :options="MAX_PARTS_OPTIONS"
+            outlined
+            stack-label
             :label="`Máximo de ${sizeGrid?.partLabelPlural ?? 'partes'}`"
-            :help="maxPartsHelp(sizeForm.maxParts, sizeGrid?.partLabelPlural ?? 'partes')"
-          >
-            <template #default="{ id }">
-              <q-select
-                v-model="sizeForm.maxParts"
-                :for="id"
-                :options="MAX_PARTS_OPTIONS"
-                outlined
-                hide-bottom-space
-              />
-            </template>
-          </FfField>
+            :hint="maxPartsHelp(sizeForm.maxParts, sizeGrid?.partLabelPlural ?? 'partes')"
+          />
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
@@ -341,19 +350,33 @@ async function submitGrid() {
         <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
         <FfNotice v-if="error" tone="error">{{ error }}</FfNotice>
         <form id="grid-form" class="dialog-card__body" @submit.prevent="submitGrid">
-          <FfField v-model="gridForm.name" label="Nome" :error="gridErrors.name" />
+          <q-input
+            v-model="gridForm.name"
+            outlined
+            stack-label
+            label="Nome"
+            :error="!!gridErrors.name"
+            :error-message="gridErrors.name ?? undefined"
+            hide-bottom-space
+          />
           <div class="dialog-card__pair">
-            <FfField
+            <q-input
               v-model="gridForm.partLabel"
+              outlined
+              stack-label
               label="Nome da parte"
-              help="No singular, como sabor"
-              :error="gridErrors.partLabel"
+              hint="No singular, como sabor"
+              :error="!!gridErrors.partLabel"
+              :error-message="gridErrors.partLabel ?? undefined"
             />
-            <FfField
+            <q-input
               v-model="gridForm.partLabelPlural"
+              outlined
+              stack-label
               label="No plural"
-              help="Como sabores"
-              :error="gridErrors.partLabelPlural"
+              hint="Como sabores"
+              :error="!!gridErrors.partLabelPlural"
+              :error-message="gridErrors.partLabelPlural ?? undefined"
             />
           </div>
           <FfOptionCards
