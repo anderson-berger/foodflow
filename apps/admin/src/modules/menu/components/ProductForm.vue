@@ -19,7 +19,6 @@ import { api } from '../../../boot/api';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
-import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import { photoLock } from '../../../images/photo-lock';
 import { uploadImage } from '../../../images/upload';
 import { useSessionStore } from '../../../stores/session';
@@ -882,12 +881,20 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
             title="Destaque"
             :summary="summaries.featured"
           >
-            <FfSwitchRow
-              v-model="form.featured"
-              title="Destaque"
-              help="Aparece primeiro na categoria."
-              :disable="readonly"
-            />
+            <q-item tag="label" class="q-px-none" :disable="readonly">
+              <q-item-section>
+                <q-item-label class="text-weight-bold">Destaque</q-item-label>
+                <q-item-label caption>Aparece primeiro na categoria.</q-item-label>
+              </q-item-section>
+              <q-item-section side>
+                <q-toggle
+                  v-model="form.featured"
+                  color="primary"
+                  :disable="readonly"
+                  aria-label="Destaque"
+                />
+              </q-item-section>
+            </q-item>
           </ProductSection>
         </FfCard>
 

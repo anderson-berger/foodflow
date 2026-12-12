@@ -6,7 +6,6 @@ import { couponFormError, ruleOf, toCouponForm } from '../coupon-form';
 import { couponPhrase } from '../coupon-text';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfOptionCards from '../../../components/ui/FfOptionCards.vue';
-import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import type { CouponsState } from '../useCoupons';
 
 const $q = useQuasar();
@@ -124,12 +123,27 @@ async function submit() {
               hide-bottom-space
             />
           </div>
-          <FfSwitchRow v-model="form.firstOrderOnly" title="Só no primeiro pedido" />
-          <FfSwitchRow
-            v-model="form.featured"
-            title="Divulgar na loja"
-            help="Só um cupom fica divulgado: este tira o anterior."
-          />
+          <q-item tag="label" class="q-px-none">
+            <q-item-section>
+              <q-item-label class="text-weight-bold">Só no primeiro pedido</q-item-label>
+            </q-item-section>
+            <q-item-section side>
+              <q-toggle
+                v-model="form.firstOrderOnly"
+                color="primary"
+                aria-label="Só no primeiro pedido"
+              />
+            </q-item-section>
+          </q-item>
+          <q-item tag="label" class="q-px-none">
+            <q-item-section>
+              <q-item-label class="text-weight-bold">Divulgar na loja</q-item-label>
+              <q-item-label caption>Só um cupom fica divulgado: este tira o anterior.</q-item-label>
+            </q-item-section>
+            <q-item-section side>
+              <q-toggle v-model="form.featured" color="primary" aria-label="Divulgar na loja" />
+            </q-item-section>
+          </q-item>
 
           <div v-if="phrase" class="coupon-dialog__phrase" data-test="phrase">
             O cliente vai ler: <strong>{{ phrase }}</strong>

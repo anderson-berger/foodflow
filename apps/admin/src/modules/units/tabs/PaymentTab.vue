@@ -5,7 +5,6 @@ import { computed, ref } from 'vue';
 import LeaveDialog from '../../../components/LeaveDialog.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
-import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import { useLeaveGuard } from '../../../composables/useLeaveGuard';
 import { settingsDirty } from '../delivery-form';
 import { PAYMENT_LABELS, PIX_KEY_TYPES, toSettingsForm } from '../settings-form';
@@ -51,14 +50,26 @@ const HELP: Record<(typeof PAYMENT_LABELS)[number]['key'], string> = {
       title="Formas de pagamento"
       description="As formas que o cliente pode escolher ao fechar o pedido."
     >
-      <FfSwitchRow
+      <q-item
+        tag="label"
         v-for="payment in PAYMENT_LABELS"
         :key="payment.key"
-        v-model="form.payments[payment.key]"
-        :title="payment.label"
-        :help="HELP[payment.key]"
+        class="q-px-none"
         :disable="!canManage"
-      />
+      >
+        <q-item-section>
+          <q-item-label class="text-weight-bold">{{ payment.label }}</q-item-label>
+          <q-item-label v-if="HELP[payment.key]" caption>{{ HELP[payment.key] }}</q-item-label>
+        </q-item-section>
+        <q-item-section side>
+          <q-toggle
+            v-model="form.payments[payment.key]"
+            color="primary"
+            :disable="!canManage"
+            :aria-label="payment.label"
+          />
+        </q-item-section>
+      </q-item>
     </FfCard>
 
     <FfCard

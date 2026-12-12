@@ -22,7 +22,7 @@ test('E7: cupom divulgado no admin, aplicado na loja e visto no painel (V15)', a
     await page.getByRole('button', { name: /^(Novo cupom|Criar cupom)$/ }).click();
     await page.getByLabel('Código').fill('E2E10');
     await page.getByLabel('Percentual', { exact: true }).fill('10');
-    await page.getByLabel('Divulgar na loja').click();
+    await page.getByRole('switch', { name: 'Divulgar na loja' }).click();
     await page.getByRole('button', { name: 'Salvar' }).click();
 
     const row = page.getByRole('row').filter({ hasText: 'E2E10' });

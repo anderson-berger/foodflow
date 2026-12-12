@@ -8,7 +8,6 @@ import FfCard from '../../../components/ui/FfCard.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfOptionCards, { type FfOption } from '../../../components/ui/FfOptionCards.vue';
 import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
-import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import FfTag from '../../../components/ui/FfTag.vue';
 import { parseReais } from '../../menu/money';
 import {
@@ -347,12 +346,20 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
       title="Retirada no balcão"
       description="O cliente busca o pedido na loja, sem taxa."
     >
-      <FfSwitchRow
-        v-model="form.pickupEnabled"
-        title="Aceitar retirada"
-        help="Se desligar, o cliente só vê a entrega."
-        :disable="!canManage"
-      />
+      <q-item tag="label" class="q-px-none" :disable="!canManage">
+        <q-item-section>
+          <q-item-label class="text-weight-bold">Aceitar retirada</q-item-label>
+          <q-item-label caption>Se desligar, o cliente só vê a entrega.</q-item-label>
+        </q-item-section>
+        <q-item-section side>
+          <q-toggle
+            v-model="form.pickupEnabled"
+            color="primary"
+            :disable="!canManage"
+            aria-label="Aceitar retirada"
+          />
+        </q-item-section>
+      </q-item>
       <fieldset v-if="form.pickupEnabled" class="delivery__time">
         <legend class="delivery__legend">Tempo até ficar pronto</legend>
         <div class="delivery__row">
@@ -423,7 +430,15 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
             label="Taxa"
             hide-bottom-space
           />
-          <FfSwitchRow v-model="draft.active" title="Atende" help="Desligado, o bairro pausa." />
+          <q-item tag="label" class="q-px-none">
+            <q-item-section>
+              <q-item-label class="text-weight-bold">Atende</q-item-label>
+              <q-item-label caption>Desligado, o bairro pausa.</q-item-label>
+            </q-item-section>
+            <q-item-section side>
+              <q-toggle v-model="draft.active" color="primary" aria-label="Atende" />
+            </q-item-section>
+          </q-item>
           <FfNotice v-if="formError" tone="error">{{ formError }}</FfNotice>
         </q-card-section>
         <q-card-actions align="right" class="dialog-card__actions">

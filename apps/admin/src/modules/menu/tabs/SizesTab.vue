@@ -7,7 +7,6 @@ import EmptyState from '../../../components/EmptyState.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfOptionCards from '../../../components/ui/FfOptionCards.vue';
-import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
 import {
   FRACTION_PRICING,
@@ -391,11 +390,22 @@ async function submitGrid() {
             label="Adicional em parte"
             show-label
           />
-          <FfSwitchRow
-            v-model="gridForm.allowMixedCategories"
-            title="Misturar categorias"
-            help="Permite partes de categorias diferentes na mesma pizza, como salgada e doce"
-          />
+          <q-item tag="label" class="q-px-none">
+            <q-item-section>
+              <q-item-label class="text-weight-bold">Misturar categorias</q-item-label>
+              <q-item-label caption
+                >Permite partes de categorias diferentes na mesma pizza, como salgada e
+                doce</q-item-label
+              >
+            </q-item-section>
+            <q-item-section side>
+              <q-toggle
+                v-model="gridForm.allowMixedCategories"
+                color="primary"
+                aria-label="Misturar categorias"
+              />
+            </q-item-section>
+          </q-item>
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">

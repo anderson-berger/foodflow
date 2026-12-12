@@ -90,7 +90,7 @@ h3 {
   border-radius: 50%;
 }
 
-/* Variantes do q-btn no admin (decisão 193): as cores do antigo FfButton.
+/* Variantes do q-btn no admin (decisão 193): as cores de antes da troca.
    Valem para todo q-btn do admin, sem classe extra. Quem precisa de outra cor usa
    `color`/`text-color` do Quasar (a classe `text-*` sai do `:not([class*='text-'])`). */
 .q-btn--outline {

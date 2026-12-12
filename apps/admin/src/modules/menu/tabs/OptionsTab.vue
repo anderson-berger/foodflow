@@ -8,7 +8,6 @@ import { api } from '../../../boot/api';
 import EmptyState from '../../../components/EmptyState.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
-import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
 import FfTag from '../../../components/ui/FfTag.vue';
 import { optionCanSoldOut, optionFollowsProduct, soldOutLabel, soldOutText } from '../availability';
@@ -448,12 +447,19 @@ async function submitItem() {
                 : 'Com grade, cada opção tem um preço por tamanho. Sem tamanhos, o preço é único.'
             "
           />
-          <FfSwitchRow
-            v-if="groupForm.gridId !== NO_GRID"
-            v-model="groupForm.allowPerPart"
-            title="Escolha por parte"
-            help="O cliente pode pôr a opção só em parte do item"
-          />
+          <q-item v-if="groupForm.gridId !== NO_GRID" tag="label" class="q-px-none">
+            <q-item-section>
+              <q-item-label class="text-weight-bold">Escolha por parte</q-item-label>
+              <q-item-label caption>O cliente pode pôr a opção só em parte do item</q-item-label>
+            </q-item-section>
+            <q-item-section side>
+              <q-toggle
+                v-model="groupForm.allowPerPart"
+                color="primary"
+                aria-label="Escolha por parte"
+              />
+            </q-item-section>
+          </q-item>
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
