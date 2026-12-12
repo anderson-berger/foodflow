@@ -75,6 +75,13 @@ defineEmits<{ save: []; discard: [] }>();
   color: var(--ff-text-secondary);
 }
 
+/* Salvar desabilitado fica cinza: o verde é só da ação habilitada (decisão 189). */
+.ff-savebar :deep(.ff-btn--primary.disabled) {
+  background: var(--ff-neutral-soft);
+  color: var(--ff-text-3);
+  opacity: 1 !important;
+}
+
 .ff-savebar__actions {
   display: flex;
   flex-wrap: wrap;
