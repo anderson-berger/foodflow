@@ -64,6 +64,11 @@ async function applyStarter() {
   }
 }
 
+/** Quem acabou de criar um produto chega com o aviso (spec 015). */
+const created = ref<string | null>(
+  (window.history.state as { notice?: string } | null)?.notice ?? null,
+);
+
 onMounted(load);
 </script>
 
@@ -94,6 +99,7 @@ onMounted(load);
       </template>
     </PageHeader>
 
+    <FfNotice v-if="created" tone="info">{{ created }}</FfNotice>
     <FfNotice v-if="notice" tone="attention">
       {{ notice }}
       <template #action>

@@ -10,13 +10,19 @@ import {
   groupsForProductCategory,
   inheritedGroups,
   isDirty,
+  isSinglePrice,
+  nextProductForm,
+  previewPrice,
   productChanges,
   productFormErrors,
+  sectionSummaries,
+  sectionsWithErrors,
+  tierPriceLine,
   toCreateProduct,
   toProductForm,
   variantPlan,
 } from '../modules/menu/product-form';
-import { id, product, staffMenu, variant } from './menu-fixtures';
+import { grid as gridFixture, id, product, staffMenu, variant } from './menu-fixtures';
 
 const menu = staffMenu();
 const SALGADAS = id(21);
@@ -327,5 +333,81 @@ describe('adicionais', () => {
     expect(names(SALGADAS)).toEqual(['Borda', 'Calda extra']);
     expect(names(BEBIDAS)).toEqual(['Calda extra', 'Escolha a bebida']);
     expect(names(id(25))).toEqual(['Calda extra']);
+  });
+});
+
+describe('tela do cadastro (spec 015)', () => {
+  it('resumo das seções fechadas', () => {
+    const values = filled(SALGADAS, {
+      description: 'Calabresa fatiada, cebola roxa, orégano e azeitonas pretas',
+      ingredientIds: [id(41)],
+      optionGroupIds: [id(51)],
+      featured: true,
+    });
+
+    expect(sectionSummaries(values, menu)).toEqual({
+      details: 'Calabresa fatiada, cebola roxa, orégano… · 1 ingrediente',
+      options: 'Da categoria: Borda · + 1 deste produto',
+      featured: 'Sim',
+    });
+  });
+
+  it('resumo sem nada preenchido', () => {
+    expect(sectionSummaries(filled(BEBIDAS), menu)).toEqual({
+      details: 'Nenhuma',
+      options: 'Nenhum',
+      featured: 'Não',
+    });
+    expect(
+      sectionSummaries(filled(BEBIDAS, { ingredientIds: [id(40), id(41), id(42)] }), menu).details,
+    ).toBe('3 ingredientes');
+  });
+
+  it('a seção com erro abre; erro do essencial não abre nenhuma', () => {
+    expect(sectionsWithErrors({ description: 'x', name: 'y' })).toEqual(['details']);
+    expect(sectionsWithErrors({ name: 'y', tierId: 'z' })).toEqual([]);
+  });
+
+  it('os preços da faixa, só dos tamanhos ativos', () => {
+    expect(tierPriceLine(menu, id(30))).toBe('Média R$ 40,00 · Grande R$ 50,00');
+    expect(tierPriceLine(menu, '')).toBe('');
+  });
+
+  it('preço único só sem grade e com uma variação ativa', () => {
+    const drink = filled(BEBIDAS);
+    expect(isSinglePrice(drink, null)).toBe(true);
+    expect(isSinglePrice(drink, gridFixture())).toBe(false);
+    const two = filled(BEBIDAS, {
+      variants: [...drink.variants, { id: null, name: '2 L', price: '14', active: true }],
+    });
+    expect(isSinglePrice(two, null)).toBe(false);
+    const off = filled(BEBIDAS, { variants: [{ ...drink.variants[0]!, active: false }] });
+    expect(isSinglePrice(off, null)).toBe(false);
+  });
+
+  it('cadastrar outro: limpa e mantém a categoria', () => {
+    const next = nextProductForm(menu, filled(BEBIDAS, { description: 'Gelada' }));
+
+    expect(next.categoryId).toBe(BEBIDAS);
+    expect(next.name).toBe('');
+    expect(next.description).toBe('');
+    expect(next.variants).toEqual([
+      { id: null, name: DEFAULT_VARIANT_NAME, price: '', active: true },
+    ]);
+  });
+
+  it('preço da prévia: faixa, por tamanho e variações', () => {
+    expect(previewPrice(filled(SALGADAS, { tierId: id(30) }), menu)).toEqual({
+      cents: 4000,
+      from: true,
+    });
+    const own = filled(SALGADAS, { priceMode: 'own' });
+    own.cells[id(10)] = '10';
+    own.cells[id(11)] = '39,90';
+    expect(previewPrice(own, menu)).toEqual({ cents: 3990, from: false });
+    const drink = filled(BEBIDAS);
+    drink.variants[0]!.price = '6';
+    expect(previewPrice(drink, menu)).toEqual({ cents: 600, from: false });
+    expect(previewPrice(filled(SALGADAS), menu)).toEqual({ cents: null, from: false });
   });
 });

@@ -8,7 +8,7 @@
 |---|---|
 | **Você (o usuário)** | Decide escopo e rumo, valida o entendimento do módulo, aprova nos portões, faz push, abre o PR e faz o merge |
 | **Sessão condutora (Opus)** | Etapas 1, 2, 3, a revisão da 5, a 6 e a 7. Escreve specs e tarefas |
-| **Sessão executora** (o modelo da tarefa) | Etapas 4 e 5: implementa, verifica e relata. Uma tarefa por sessão, uma branch, um commit ou poucos |
+| **Sessão executora** (o modelo da tarefa) | Etapas 4 e 5: implementa, verifica e relata. Uma tarefa por sessão, na branch da funcionalidade, com quantos commits precisar |
 
 Modelo de cada etapa (decisão 24): o mais econômico que dá conta.
 
@@ -24,9 +24,11 @@ Modelo de cada etapa (decisão 24): o mais econômico que dá conta.
 |---|---|---|---|
 | Marco | O pedido funciona | [`ROADMAP.md`](ROADMAP.md) | Semanas |
 | Spec (funcionalidade) | Catálogo geral (004) | `docs/specs/NNN-nome.md`, com o Opus (Claude Code ou Claude web) | 4 a 8 tarefas |
-| Tarefa | `catalogo/migration-produtos` | `docs/specs/NNN/<modulo>-<nome>.md`, escrita pelo Opus a partir da spec | 1 sessão, 1 PR, revisável em 15 a 30 min |
+| Tarefa | `catalogo/migration-produtos` | `docs/specs/NNN/<modulo>-<nome>.md`, escrita pelo Opus a partir da spec | 1 sessão, revisável em 15 a 30 min, na branch da funcionalidade |
 
-**Planejamento amplo, implementação incremental** (decisão 98). A funcionalidade é estudada e planejada por inteiro na spec. A implementação vem em tarefas, uma por vez, cada uma com merge próprio. O aceite de ponta a ponta da spec só fecha na última.
+**Planejamento amplo, implementação incremental** (decisão 98). A funcionalidade é estudada e planejada por inteiro na spec. A implementação vem em tarefas, uma por vez. O aceite de ponta a ponta da spec só fecha na última.
+
+**Uma branch e um PR por funcionalidade entregue** (decisão 187). A spec, os arquivos das tarefas, os contratos, o código, os testes e os docs vão todos na mesma branch, `feat/NNN-<nome>`. Cada tarefa vira um ou mais commits nela. O push e o PR acontecem uma vez, com a funcionalidade completa. Não há PR só de docs nem PR por tarefa.
 
 ### 2.1 Estudo do módulo, antes da spec
 
@@ -42,7 +44,7 @@ A tarefa é identificada pelo **módulo e pelo que entrega**, não pela posiçã
 |---|---|---|
 | ID | `<modulo>/<nome>` | `carrinho/persistencia-24h` |
 | Arquivo | `docs/specs/NNN/<modulo>-<nome>.md` | `docs/specs/006/pedidos-checkout.md` |
-| Branch | `feat/<modulo>-<nome>` | `feat/carrinho-persistencia-24h` |
+| Branch | A da funcionalidade: `feat/NNN-<nome>` (decisão 187) | `feat/015-cadastro-produto` |
 
 - **Módulo** é a área do produto ou do código: `auth`, `catalogo`, `carrinho`, `loja`, `admin`, `pedidos`, `pagamento`, `db`… Prefira o nome do domínio em [`docs/domains/`](domains/) quando existir.
 - **Nome** é curto, em kebab-case, e diz a entrega: `migration-produtos`, `api-publica`, `pagina-produtos`.
@@ -62,7 +64,7 @@ Trabalho mecânico e repetitivo (mover arquivos, trocar imports) vai numa tarefa
 
 ### 2.4 O arquivo da tarefa
 
-**O plano técnico de uma tarefa é o arquivo dela.** O Opus planeja quando quebra a spec em tarefas, e você aprova esse plano no PR de docs da spec. Por isso, na etapa 3, uma tarefa já escrita só é conferida, não replanejada.
+**O plano técnico de uma tarefa é o arquivo dela.** O Opus planeja quando quebra a spec em tarefas, e você aprova esse plano na conversa, antes da execução. Por isso, na etapa 3, uma tarefa já escrita só é conferida, não replanejada.
 
 Todo arquivo de tarefa tem: objetivo, arquivos com caminho, código ou contrato já escrito quando houver, módulo de referência, critérios de aceite escritos como teste, fora do escopo, dependências e modelo recomendado. Se o executor precisa perguntar ou inventar estrutura, a tarefa estava aberta demais: volta para o Opus.
 
@@ -71,7 +73,7 @@ Todo arquivo de tarefa tem: objetivo, arquivos com caminho, código ou contrato 
 Nada passa deles sem a sua palavra explícita:
 
 1. **Começar uma tarefa** (fim da etapa 2).
-2. **Aprovar o plano** (etapa 3): o PR de docs de uma spec, ou o plano de uma tarefa que não tinha arquivo ou que precisou mudar.
+2. **Aprovar o plano** (etapa 3): a spec com as tarefas, na conversa, ou o plano de uma tarefa que não tinha arquivo ou que precisou mudar.
 3. **Push e PR** (etapa 6).
 4. **Merge**: sempre seu, nunca automático.
 
@@ -105,7 +107,7 @@ E ler o "Onde estamos" do `ROADMAP.md`. Se o repositório e o ROADMAP divergirem
 
 - **Tarefa já escrita:** conferir o arquivo da tarefa contra a `main` atual (caminhos, imports, o que entrou depois). Responder "vale como está" ou listar os ajustes.
 - **Tarefa sem arquivo, ou que precisou mudar:** o Opus escreve o plano com objetivo, estratégia, arquivos, etapas, testes, critérios de aceite, riscos e as decisões de arquitetura que ele respeita.
-- **Spec nova:** o Opus quebra em tarefas com nome (seção 2.2) num PR de docs. A spec traz a seção "Como funciona", que você valida (seção 2.1).
+- **Spec nova:** o Opus quebra em tarefas com nome (seção 2.2), num commit na branch da funcionalidade. A spec traz a seção "Como funciona", que você valida (seção 2.1).
 - Nada de implementação antes da aprovação. **← Portão 2**
 
 ### Etapa 4 — Execução
@@ -113,12 +115,12 @@ E ler o "Onde estamos" do `ROADMAP.md`. Se o repositório e o ROADMAP divergirem
 A condutora recomenda o modelo e entrega o prompt. Você abre a sessão executora:
 
 ```
-Execute a tarefa docs/specs/NNN/<modulo>-<nome>.md. Siga o README de docs/specs/NNN. Um PR só.
+Execute a tarefa docs/specs/NNN/<modulo>-<nome>.md na branch feat/NNN-<nome>. Siga o README de docs/specs/NNN. Sem push.
 ```
 
 A executora:
 
-- cria a branch a partir da `main` atualizada, numa worktree própria quando outra frente estiver aberta;
+- trabalha na branch da funcionalidade, que nasce da `main` atualizada, numa worktree própria quando outra frente estiver aberta;
 - segue a tarefa; **não amplia o escopo nem cria abstração que a tarefa não pede**;
 - **para e relata** se algo invalida o plano, em vez de improvisar;
 - atualiza a documentação que a tarefa manda atualizar.
@@ -156,7 +158,7 @@ Depois de **conferir o merge no remoto**:
 - liberar o que dependia da tarefa e registrar pendências;
 - apresentar a próxima tarefa liberada (volta para a etapa 1).
 
-Atualizar o ROADMAP a cada merge geraria um PR de docs por tarefa. Por isso, a atualização vai **no PR da próxima tarefa** ou no próximo PR de docs, o que vier primeiro. Entre um e outro, a etapa 0 de cada sessão garante que o estado real prevalece.
+O ROADMAP é atualizado na própria branch da funcionalidade, a cada tarefa, e vai no mesmo PR. Entre um e outro, a etapa 0 de cada sessão garante que o estado real prevalece.
 
 ## 5. Como a condutora se comunica
 
@@ -175,11 +177,12 @@ A próxima tarefa nunca aparece como se já estivesse autorizada. Quando houver 
 
 | Item | Padrão |
 |---|---|
-| Branch de tarefa | `feat/<modulo>-<nome>` (ex.: `feat/carrinho-persistencia-24h`). Até a 005: `feat/NNN-tNN-assunto` |
-| Branch de docs | `docs/assunto` |
+| Branch de funcionalidade | `feat/NNN-<nome>` (ex.: `feat/015-cadastro-produto`), com spec, tarefas, código e docs (decisão 187). Antes da 015: uma branch por tarefa |
+| Branch de docs | `docs/assunto`, só para docs sem funcionalidade (processo, decisão avulsa) |
+| Branch de ajuste | `fix/assunto`, para uma correção pequena fora de spec |
 | Commit | `tipo(modulo): descrição (<modulo>/<nome>)`; tipos `feat`, `fix`, `test`, `docs`, `chore`. Até a 005: `tipo(NNN): descrição (Tnn)` |
-| PR | Um por tarefa, contra a `main`, merge commit |
-| Base | Sempre a `main` atualizada; nunca a branch de outra tarefa |
+| PR | Um por funcionalidade, contra a `main`, merge commit |
+| Base | Sempre a `main` atualizada; nunca a branch de outra funcionalidade |
 
 ## 7. Regras fundamentais
 
