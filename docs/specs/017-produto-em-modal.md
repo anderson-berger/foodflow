@@ -1,6 +1,6 @@
 # 017 — Produto novo em modal, com rascunho
 
-Status: concluída em 12/12/2026 (PR #202). Realiza a decisão 192. Branch única: `feat/017-produto-em-modal` (decisão 187). Tarefa em [`017/README.md`](017/README.md).
+Status: concluída em 12/12/2026 (PR #202; ajuste no PR #203). Realiza a decisão 192. Branch única: `feat/017-produto-em-modal` (decisão 187). Tarefa em [`017/README.md`](017/README.md).
 
 ## Por que
 
