@@ -16,6 +16,8 @@ test('C7: "Alho poró" criado no campo fica no produto depois de salvar', async 
   await page.getByRole('button', { name: 'Editar Margherita' }).click();
   await expect(page.getByRole('heading', { name: 'Margherita' })).toBeVisible();
 
+  // Os ingredientes ficam na seção recolhida "Descrição e ingredientes" (spec 015).
+  await page.getByRole('button', { name: /^Descrição e ingredientes/ }).click();
   const ingredients = page.getByLabel('Ingredientes', { exact: true });
   await ingredients.fill('Alho poró');
   await ingredients.press('Enter');
@@ -27,5 +29,7 @@ test('C7: "Alho poró" criado no campo fica no produto depois de salvar', async 
   await expect(page.getByText('Alterações salvas.')).toBeVisible();
 
   await page.reload();
+  // Depois de recarregar, a seção volta fechada; o resumo já conta o ingrediente novo.
+  await page.getByRole('button', { name: /^Descrição e ingredientes/ }).click();
   await expect(page.locator('.q-chip').filter({ hasText: 'Alho poró' })).toBeVisible();
 });

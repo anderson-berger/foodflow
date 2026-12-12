@@ -1,6 +1,6 @@
 # Spec 009d — Moldura do admin: menu lateral e cabeçalho
 
-Status: aprovada em 11/12/2026 (decisão 187). Maquete: <https://claude.ai/artifact/Rcff8mLsy8XbmLRV5zr8vV> (proposta e captura de hoje, em 1440 e 390 px).
+Status: aprovada em 11/12/2026 (decisão 188). Maquete: <https://claude.ai/artifact/Rcff8mLsy8XbmLRV5zr8vV> (proposta e captura de hoje, em 1440 e 390 px).
 
 ## Por quê
 

@@ -1,6 +1,6 @@
 # `admin/menu-e-cabecalho`
 
-Spec: [`009d-admin-moldura.md`](../009d-admin-moldura.md) · decisão 187 · branch `feat/admin-menu-e-cabecalho` · modelo: Sonnet.
+Spec: [`009d-admin-moldura.md`](../009d-admin-moldura.md) · decisão 188 · branch `feat/admin-menu-e-cabecalho` · modelo: Sonnet.
 
 Maquete: <https://claude.ai/artifact/Rcff8mLsy8XbmLRV5zr8vV>. Ela é a referência de medidas, cores e espaçamentos.
 

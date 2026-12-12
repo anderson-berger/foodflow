@@ -353,3 +353,95 @@ export function variantPlan(original: MenuProduct, rows: readonly VariantRow[]):
   const newBeforeOld = firstNew !== -1 && rows.slice(firstNew).some((row) => row.id !== null);
   return { updates, creates, reorder: !sameIds(kept, storedIds) || newBeforeOld };
 }
+
+// Tela (spec 015)
+
+/** O valor do item "+ Nova categoria" no select; nunca é um uuid. */
+export const NEW_CATEGORY = '__new__';
+
+export type ProductSectionId = 'details' | 'options' | 'featured';
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/** O resumo de cada seção fechada (spec 015, "Seções recolhidas"). */
+export function sectionSummaries(
+  values: ProductFormValues,
+  menu: StaffMenu,
+): Record<ProductSectionId, string> {
+  const description = values.description.trim();
+  const short = description.length > 40 ? `${description.slice(0, 40).trimEnd()}…` : description;
+  const count = values.ingredientIds.length;
+  const ingredients = count > 0 ? plural(count, 'ingrediente', 'ingredientes') : '';
+  const inherited = inheritedGroups(menu, values.categoryId).map((group) => group.name);
+  const extras = values.optionGroupIds.length;
+  const options = [
+    ...(inherited.length > 0 ? [`Da categoria: ${inherited.join(', ')}`] : []),
+    ...(extras > 0 ? [`+ ${extras} deste produto`] : []),
+  ];
+  return {
+    details: [short, ingredients].filter((part) => part !== '').join(' · ') || 'Nenhuma',
+    options: options.join(' · ') || 'Nenhum',
+    featured: values.featured ? 'Sim' : 'Não',
+  };
+}
+
+const SECTION_OF_ERROR: Record<string, ProductSectionId> = { description: 'details' };
+
+/** As seções que têm erro: abrem sozinhas ao tentar salvar. */
+export const sectionsWithErrors = (errors: Record<string, string>): ProductSectionId[] => [
+  ...new Set(Object.keys(errors).flatMap((key) => SECTION_OF_ERROR[key] ?? [])),
+];
+
+/** Os preços da faixa em uma linha ("Pequena R$ 34,90 · Média R$ 49,90"), só tamanhos ativos. */
+export function tierPriceLine(menu: StaffMenu, tierId: string): string {
+  const tier = menu.tiers.find((candidate) => candidate.id === tierId);
+  const grid = menu.grids.find((candidate) => candidate.id === tier?.gridId);
+  if (!tier || !grid) return '';
+  return grid.sizes
+    .filter((size) => size.active)
+    .flatMap((size) => {
+      const price = tier.prices.find((entry) => entry.sizeId === size.id);
+      return price ? [`${size.name} R$ ${formatReais(price.priceCents)}`] : [];
+    })
+    .join(' · ');
+}
+
+/** Sem grade e com uma variação só, ativa: a tela mostra só o campo Preço. */
+export const isSinglePrice = (values: ProductFormValues, grid: MenuGrid | null): boolean =>
+  grid === null && values.variants.length === 1 && values.variants[0]!.active;
+
+/** Depois de "Criar e cadastrar outro": vazio, com a mesma categoria. */
+export const nextProductForm = (menu: StaffMenu, previous: ProductFormValues): ProductFormValues =>
+  toProductForm(menu, undefined, previous.categoryId);
+
+/** O preço da prévia da loja: o menor, e se há mais de um ("a partir de"). */
+export function previewPrice(
+  values: ProductFormValues,
+  menu: StaffMenu,
+): { cents: number | null; from: boolean } {
+  const grid = gridOfCategory(menu, values.categoryId);
+  let prices: number[];
+  if (grid && values.priceMode === 'tier') {
+    const tier = menu.tiers.find((candidate) => candidate.id === values.tierId);
+    const active = new Set(grid.sizes.filter((size) => size.active).map((size) => size.id));
+    prices = (tier?.prices ?? [])
+      .filter((price) => active.has(price.sizeId))
+      .map((price) => price.priceCents);
+  } else if (grid) {
+    prices = grid.sizes
+      .filter((size) => size.active)
+      .flatMap((size) => {
+        const cents = parseReais(values.cells[size.id] ?? '');
+        return cents === null ? [] : [cents];
+      });
+  } else {
+    prices = values.variants
+      .filter((row) => row.active)
+      .flatMap((row) => {
+        const cents = parseReais(row.price);
+        return cents === null ? [] : [cents];
+      });
+  }
+  if (prices.length === 0) return { cents: null, from: false };
+  return { cents: Math.min(...prices), from: prices.length > 1 };
+}

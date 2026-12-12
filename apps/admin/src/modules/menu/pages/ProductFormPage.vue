@@ -1,10 +1,18 @@
 <script setup lang="ts">
-// O formulário do produto, numa página só (spec 013, seção 8; decisão 161: coluna estreita).
-// Moldes: modules/pizza-catalog/tabs/FlavorsTab.vue (dados, cor e foto), modules/product-catalog/
-// components/ProductDialog.vue (variações com setas) e modules/menu/tabs/CategoriesTab.vue
-// (adicionais com a C4). Copiados, não importados.
+// O formulário do produto (spec 013, seção 8; spec 015). O essencial primeiro (foto, nome,
+// categoria e preço), o resto em seções recolhidas (decisão 184), a prévia da loja à direita
+// no desktop (decisão 185) e a foto escolhida ao criar (decisão 186).
 import type { MenuProduct } from '@foodflow/contracts';
-import { computed, onMounted, reactive, ref, shallowRef } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  shallowRef,
+  watch,
+} from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api } from '../../../boot/api';
 import LeaveDialog from '../../../components/LeaveDialog.vue';
@@ -14,17 +22,20 @@ import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
-import FfOptionCards from '../../../components/ui/FfOptionCards.vue';
 import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
 import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import { useLeaveGuard } from '../../../composables/useLeaveGuard';
-import ImageSlot from '../../../images/ImageSlot.vue';
 import { photoLock } from '../../../images/photo-lock';
+import { uploadImage } from '../../../images/upload';
 import NewCategoryDialog from '../components/NewCategoryDialog.vue';
+import ProductPhoto from '../components/ProductPhoto.vue';
+import ProductSection from '../components/ProductSection.vue';
+import ProductStorePreview from '../components/ProductStorePreview.vue';
 import { formatReais } from '../money';
 import { moveDown, moveUp } from '../reorder';
 import {
   MAX_VARIANTS,
+  NEW_CATEGORY,
   allowedCategories,
   changeCategory,
   cloneForm,
@@ -35,15 +46,22 @@ import {
   groupsForProductCategory,
   inheritedGroups,
   isDirty,
+  isSinglePrice,
+  nextProductForm,
+  previewPrice,
   productChanges,
   productFormErrors,
   sameIds,
+  sectionSummaries,
+  sectionsWithErrors,
+  tierPriceLine,
   toCreateProduct,
   toProductForm,
   variantPlan,
   DEFAULT_VARIANT_NAME,
   type PriceMode,
   type ProductFormValues,
+  type ProductSectionId,
 } from '../product-form';
 import { normalizeSearch } from '../product-list';
 import { useMenuConfig } from '../useMenuConfig';
@@ -117,6 +135,17 @@ const categoryOptions = computed(() =>
       }))
     : [],
 );
+/** As categorias e, por último, "+ Nova categoria" (decisão 184). */
+const categorySelectOptions = computed(() =>
+  canManage.value
+    ? [...categoryOptions.value, { value: NEW_CATEGORY, label: '+ Nova categoria' }]
+    : categoryOptions.value,
+);
+
+function onCategorySelect(value: string) {
+  if (value === NEW_CATEGORY) newCategoryOpen.value = true;
+  else pickCategory(value);
+}
 
 /** Os grupos que a categoria nova não aceita saem da seleção. */
 function dropGroupsNotAllowed() {
@@ -183,6 +212,19 @@ const lock = computed(() =>
 );
 const currentPhoto = computed(() => (productId ? (find(productId)?.photoUrl ?? null) : null));
 
+/** Produto novo: a foto escolhida, que só sobe depois de criar (decisão 186). */
+const stagedPhoto = shallowRef<Blob | null>(null);
+const stagedUrl = ref<string | null>(null);
+watch(stagedPhoto, (blob) => {
+  if (stagedUrl.value) URL.revokeObjectURL(stagedUrl.value);
+  stagedUrl.value = blob ? URL.createObjectURL(blob) : null;
+});
+onBeforeUnmount(() => {
+  if (stagedUrl.value) URL.revokeObjectURL(stagedUrl.value);
+});
+/** Troca a chave para recriar o campo da foto vazio ("Criar e cadastrar outro"). */
+const photoKey = ref(0);
+
 /** Grava a foto e traz o produto gravado de volta ao formulário (version novo). */
 async function savePhoto(call: () => Promise<unknown>): Promise<boolean> {
   const ok = await save(call);
@@ -209,14 +251,12 @@ const tierOptions = computed(() =>
       };
     }),
 );
-const PRICE_MODES = [
-  {
-    value: 'tier',
-    title: 'Faixa',
-    description: 'Um preço por tamanho, igual ao de outros produtos',
-  },
-  { value: 'own', title: 'Preço próprio', description: 'Você digita o preço de cada tamanho' },
+const PRICE_MODES: { value: PriceMode; label: string }[] = [
+  { value: 'tier', label: 'Faixa' },
+  { value: 'own', label: 'Por tamanho' },
 ];
+const tierLine = computed(() => (menu.value ? tierPriceLine(menu.value, form.tierId) : ''));
+const singlePrice = computed(() => isSinglePrice(form, grid.value));
 
 const addVariant = () => form.variants.push({ id: null, name: '', price: '', active: true });
 const removeVariant = (index: number) => form.variants.splice(index, 1);
@@ -250,8 +290,19 @@ async function reloadAfterFailure() {
   if (fresh) fill(fresh);
 }
 
-async function create() {
+/** Envia a foto escolhida antes de criar e a liga ao produto criado. */
+async function sendStagedPhoto(productId: string): Promise<boolean> {
+  const blob = stagedPhoto.value;
+  if (!blob) return true;
+  return save(async () => {
+    const key = await uploadImage(blob);
+    await api.putMenuProductPhoto(productId, { key });
+  });
+}
+
+async function create(next: 'list' | 'another') {
   const m = menu.value!;
+  const name = form.name.trim();
   const box: { product: MenuProduct | null } = { product: null };
   const ok = await save(async () => {
     box.product = await api.createMenuProduct(toCreateProduct(form, m));
@@ -260,14 +311,37 @@ async function create() {
     }
   });
   if (!box.product) return;
-  // O produto existe: a tela passa a ser a dele, com o aviso ou o erro.
+  const created = box.product;
+  // O produto existe: não há mais o que perder ao sair.
   saved.value = cloneForm(form);
-  await router.replace({
-    path: `/cardapio/produtos/${box.product.id}`,
-    state: ok
-      ? { notice: 'Produto criado. Agora você pode enviar a foto.' }
-      : { error: error.value ?? 'Não foi possível gravar tudo.' },
-  });
+  if (!ok) {
+    await router.replace({
+      path: `/cardapio/produtos/${created.id}`,
+      state: { error: error.value ?? 'Não foi possível gravar tudo.' },
+    });
+    return;
+  }
+  if (!(await sendStagedPhoto(created.id))) {
+    await router.replace({
+      path: `/cardapio/produtos/${created.id}`,
+      state: { error: 'Produto criado, mas a foto não subiu. Tente enviar de novo.' },
+    });
+    return;
+  }
+  if (next === 'list') {
+    await router.replace({ path: '/cardapio/produtos', state: { notice: 'Produto criado.' } });
+    return;
+  }
+  Object.assign(form, nextProductForm(menu.value ?? m, form));
+  saved.value = cloneForm(form);
+  submitted.value = false;
+  stagedPhoto.value = null;
+  photoKey.value += 1;
+  Object.assign(sections, CLOSED);
+  done.value = `${name} criado. Cadastre o próximo.`;
+  window.scrollTo({ top: 0 });
+  await nextTick();
+  nameInput.value?.focus();
 }
 
 async function update(product: MenuProduct) {
@@ -307,18 +381,26 @@ async function update(product: MenuProduct) {
   await reloadAfterFailure();
 }
 
-async function submit() {
+async function submit(next: 'list' | 'another' = 'list') {
   if (!menu.value || saving.value) return;
   submitted.value = true;
   done.value = null;
-  if (Object.keys(productFormErrors(form, menu.value)).length > 0) {
+  const found = productFormErrors(form, menu.value);
+  if (Object.keys(found).length > 0) {
+    for (const id of sectionsWithErrors(found)) sections[id] = true;
     error.value = 'Corrija os campos marcados.';
     return;
   }
   error.value = null;
   notice.value = null;
   if (original.value) await update(original.value);
-  else await create();
+  else await create(next);
+}
+
+/** Enter num campo de uma linha salva; nos selects com busca, Enter é do select. */
+function onFormSubmit() {
+  if (document.activeElement?.closest('.q-select')) return;
+  void submit();
 }
 
 function discard() {
@@ -326,21 +408,28 @@ function discard() {
   error.value = null;
   notice.value = null;
 }
+
+// Seções e prévia
+
+const CLOSED: Record<ProductSectionId, boolean> = {
+  details: false,
+  options: false,
+  featured: false,
+};
+const sections = reactive({ ...CLOSED });
+const summaries = computed(() =>
+  menu.value ? sectionSummaries(form, menu.value) : { details: '', options: '', featured: '' },
+);
+const preview = computed(() =>
+  menu.value ? previewPrice(form, menu.value) : { cents: null, from: false },
+);
+const previewPhoto = computed(() => stagedUrl.value ?? currentPhoto.value);
+const nameInput = ref<{ focus: () => void } | null>(null);
 </script>
 
 <template>
-  <PageShell narrow>
-    <PageHeader :title="productId ? (original?.name ?? 'Produto') : 'Novo produto'">
-      <template #actions>
-        <FfButton
-          variant="secondary"
-          icon="arrow_back"
-          label="Voltar aos produtos"
-          collapse
-          @click="router.push('/cardapio/produtos')"
-        />
-      </template>
-    </PageHeader>
+  <PageShell>
+    <PageHeader :title="productId ? (original?.name ?? 'Produto') : 'Novo produto'" />
 
     <FfNotice v-if="done" tone="info">{{ done }}</FfNotice>
     <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
@@ -353,315 +442,405 @@ function discard() {
     <q-spinner v-if="loading && !menu" size="2em" aria-label="Carregando" />
     <FfNotice v-if="missing" tone="error">Produto não encontrado.</FfNotice>
 
-    <form v-if="menu && !missing" class="pf" novalidate @submit.prevent="submit">
-      <FfCard title="Dados">
-        <div class="pf__fields">
-          <FfField v-model="form.name" label="Nome" :error="errors.name" :disable="readonly" />
-          <FfField label="Categoria" :error="errors.categoryId">
-            <template #default="{ id }">
-              <div class="pf__row">
-                <q-select
-                  :for="id"
-                  class="pf__grow"
-                  :model-value="form.categoryId"
-                  :options="categoryOptions"
-                  emit-value
-                  map-options
-                  outlined
-                  hide-bottom-space
-                  :disable="readonly"
-                  :error="errors.categoryId !== undefined"
-                  @update:model-value="pickCategory"
-                />
-                <FfButton
-                  v-if="canManage"
-                  variant="secondary"
-                  icon="add"
-                  label="Nova categoria"
-                  @click="newCategoryOpen = true"
-                />
+    <div v-if="menu && !missing" class="pf-layout">
+      <form class="pf" novalidate @submit.prevent="onFormSubmit">
+        <FfCard class="pf__essentials">
+          <div class="pf__ident">
+            <ProductPhoto
+              :key="photoKey"
+              class="pf__photo"
+              :url="currentPhoto"
+              :creating="original === null"
+              :can-manage="canManage"
+              :busy="saving"
+              :lock="original ? lock : null"
+              :confirm="(key) => savePhoto(() => api.putMenuProductPhoto(original!.id, { key }))"
+              :remove="() => savePhoto(() => api.deleteMenuProductPhoto(original!.id))"
+              @staged="(blob) => (stagedPhoto = blob)"
+            />
+            <div class="pf__ident-fields">
+              <FfField label="Nome" :error="errors.name">
+                <template #default="{ id }">
+                  <q-input
+                    ref="nameInput"
+                    v-model="form.name"
+                    :for="id"
+                    outlined
+                    hide-bottom-space
+                    maxlength="60"
+                    :autofocus="productId === null && canManage"
+                    :disable="readonly"
+                    :error="errors.name !== undefined"
+                  />
+                </template>
+              </FfField>
+              <FfField label="Categoria" :error="errors.categoryId">
+                <template #default="{ id }">
+                  <q-select
+                    :for="id"
+                    :model-value="form.categoryId"
+                    :options="categorySelectOptions"
+                    emit-value
+                    map-options
+                    outlined
+                    hide-bottom-space
+                    :disable="readonly"
+                    :error="errors.categoryId !== undefined"
+                    @update:model-value="onCategorySelect"
+                  >
+                    <template #option="scope">
+                      <q-item
+                        v-bind="scope.itemProps"
+                        :class="{ 'pf__new-category': scope.opt.value === NEW_CATEGORY }"
+                      >
+                        <q-item-section>{{ scope.opt.label }}</q-item-section>
+                      </q-item>
+                    </template>
+                  </q-select>
+                </template>
+              </FfField>
+            </div>
+          </div>
+
+          <div class="pf__price">
+            <p v-if="form.categoryId === ''" class="pf__muted">
+              Escolha a categoria para definir o preço.
+            </p>
+
+            <template v-else-if="grid">
+              <div class="pf__price-head">
+                <span class="pf__label">Preço</span>
+                <div class="pf__modes" role="radiogroup" aria-label="Como o preço é definido">
+                  <button
+                    v-for="mode in PRICE_MODES"
+                    :key="mode.value"
+                    type="button"
+                    role="radio"
+                    class="pf__mode"
+                    :aria-checked="form.priceMode === mode.value"
+                    :disabled="readonly"
+                    @click="form.priceMode = mode.value"
+                  >
+                    {{ mode.label }}
+                  </button>
+                </div>
               </div>
-            </template>
-          </FfField>
-          <FfField
-            label="Descrição"
-            help="Até 300 letras. Aparece na loja."
-            :error="errors.description"
-          >
-            <template #default="{ id }">
-              <q-input
-                :for="id"
-                v-model="form.description"
-                type="textarea"
-                outlined
-                autogrow
-                maxlength="300"
-                :disable="readonly"
-                :error="errors.description !== undefined"
-                hide-bottom-space
-              />
-            </template>
-          </FfField>
-          <FfSwitchRow
-            v-model="form.featured"
-            title="Destaque"
-            help="Aparece primeiro na categoria."
-            :disable="readonly"
-          />
-        </div>
-      </FfCard>
-
-      <FfCard
-        title="Ingredientes"
-        description="Escolha na lista ou digite um nome novo e aperte Enter para criar."
-      >
-        <FfField label="Ingredientes">
-          <template #default="{ id }">
-            <q-select
-              :for="id"
-              :model-value="form.ingredientIds"
-              :options="ingredientOptions"
-              :option-label="ingredientName"
-              multiple
-              use-chips
-              use-input
-              emit-value
-              outlined
-              hide-bottom-space
-              input-debounce="0"
-              hide-dropdown-icon
-              :disable="readonly"
-              @update:model-value="(ids: string[]) => (form.ingredientIds = ids)"
-              @filter="filterIngredients"
-              @new-value="addIngredient"
-            >
-              <template #no-option>
-                <q-item
-                  ><q-item-section class="text-grey"
-                    >Nenhum ingrediente. Aperte Enter para criar.</q-item-section
-                  ></q-item
-                >
-              </template>
-            </q-select>
-          </template>
-        </FfField>
-      </FfCard>
-
-      <FfCard class="pf__photo">
-        <ImageSlot
-          v-if="original"
-          kind="photo"
-          label="Foto"
-          empty-label="Sem foto"
-          :url="currentPhoto"
-          :can-manage="canManage && lock === null"
-          :busy="saving || lock !== null"
-          :confirm="(key) => savePhoto(() => api.putMenuProductPhoto(original!.id, { key }))"
-          :remove="() => savePhoto(() => api.deleteMenuProductPhoto(original!.id))"
-        />
-        <h2 v-else>Foto</h2>
-        <p v-if="lock" class="pf__muted">{{ lock }}</p>
-      </FfCard>
-
-      <FfCard title="Preço">
-        <p v-if="form.categoryId === ''" class="pf__muted">
-          Escolha a categoria para definir o preço.
-        </p>
-
-        <div v-else-if="grid" class="pf__fields">
-          <FfOptionCards
-            :model-value="form.priceMode"
-            label="Como o preço é definido"
-            :options="PRICE_MODES"
-            :disable="readonly"
-            @update:model-value="(mode: string) => (form.priceMode = mode as PriceMode)"
-          />
-          <FfField v-if="form.priceMode === 'tier'" label="Faixa" :error="errors.tierId">
-            <template #default="{ id }">
-              <q-select
-                v-model="form.tierId"
-                :for="id"
-                :options="tierOptions"
-                emit-value
-                map-options
-                outlined
-                hide-bottom-space
-                :disable="readonly"
-                :error="errors.tierId !== undefined"
-              />
-              <p v-if="tierOptions.length === 0" class="pf__muted">
+              <FfField
+                v-if="form.priceMode === 'tier'"
+                label="Faixa"
+                :help="tierLine"
+                :error="errors.tierId"
+              >
+                <template #default="{ id }">
+                  <q-select
+                    v-model="form.tierId"
+                    :for="id"
+                    :options="tierOptions"
+                    emit-value
+                    map-options
+                    outlined
+                    hide-bottom-space
+                    :display-value="form.tierId ? undefined : 'Escolha a faixa'"
+                    :disable="readonly"
+                    :error="errors.tierId !== undefined"
+                  />
+                </template>
+              </FfField>
+              <p v-if="form.priceMode === 'tier' && tierOptions.length === 0" class="pf__muted">
                 Esta grade ainda não tem faixas. Crie uma em
                 <router-link to="/cardapio/configuracao?aba=faixas"
                   >Configuração › Faixas</router-link
                 >
-                ou escolha "Preço próprio".
+                ou escolha "Por tamanho".
               </p>
+              <div v-if="form.priceMode === 'own'" class="pf__sizes">
+                <FfField
+                  v-for="size in grid.sizes"
+                  :key="size.id"
+                  :model-value="form.cells[size.id] ?? ''"
+                  @update:model-value="(text) => (form.cells[size.id] = String(text ?? ''))"
+                  :label="size.active ? size.name : `${size.name} (inativo)`"
+                  prefix="R$"
+                  inputmode="decimal"
+                  :class="{ 'pf__size--off': !size.active }"
+                  :error="errors[`cell:${size.id}`]"
+                  :disable="readonly"
+                />
+              </div>
             </template>
-          </FfField>
-          <div v-else class="pf__sizes">
-            <FfField
-              v-for="size in grid.sizes"
-              :key="size.id"
-              :model-value="form.cells[size.id] ?? ''"
-              @update:model-value="(text) => (form.cells[size.id] = String(text ?? ''))"
-              :label="size.active ? size.name : `${size.name} (inativo)`"
-              prefix="R$"
-              inputmode="decimal"
-              :class="{ 'pf__size--off': !size.active }"
-              :error="errors[`cell:${size.id}`]"
-              :disable="readonly"
-            />
-          </div>
-        </div>
 
-        <div v-else class="pf__fields">
-          <p v-if="errors.variants" class="pf__error" role="alert">{{ errors.variants }}</p>
-          <ol class="pf__variants" aria-label="Variações">
-            <li
-              v-for="(row, index) in form.variants"
-              :key="row.id ?? `new-${index}`"
-              class="pf__variant"
-            >
+            <div v-else-if="singlePrice" class="pf__single">
               <FfField
-                v-model="row.name"
-                class="pf__variant-name"
-                label="Rótulo"
-                :error="errors[`variant:${index}:name`]"
-                :disable="readonly"
-              />
-              <FfField
-                v-model="row.price"
-                class="pf__variant-price"
+                v-model="form.variants[0]!.price"
+                class="pf__single-price"
                 label="Preço"
                 prefix="R$"
                 inputmode="decimal"
-                :error="errors[`variant:${index}:price`]"
+                :error="errors['variant:0:price']"
                 :disable="readonly"
               />
-              <div v-if="canManage" class="pf__variant-ctl">
-                <q-toggle
-                  v-model="row.active"
-                  color="primary"
-                  label="Ativa"
-                  :aria-label="`${row.name || 'Variação'}: ativa`"
-                />
+              <FfButton
+                v-if="canManage"
+                variant="text"
+                icon="add"
+                label="Outra variação"
+                @click="addVariant"
+              />
+            </div>
+
+            <template v-else>
+              <span class="pf__label">Variações</span>
+              <p v-if="errors.variants" class="pf__error" role="alert">{{ errors.variants }}</p>
+              <ol class="pf__variants" aria-label="Variações">
+                <li
+                  v-for="(row, index) in form.variants"
+                  :key="row.id ?? `new-${index}`"
+                  class="pf__variant"
+                >
+                  <FfField
+                    v-model="row.name"
+                    class="pf__variant-name"
+                    label="Rótulo"
+                    :error="errors[`variant:${index}:name`]"
+                    :disable="readonly"
+                  />
+                  <FfField
+                    v-model="row.price"
+                    class="pf__variant-price"
+                    label="Preço"
+                    prefix="R$"
+                    inputmode="decimal"
+                    :error="errors[`variant:${index}:price`]"
+                    :disable="readonly"
+                  />
+                  <div v-if="canManage" class="pf__variant-ctl">
+                    <q-toggle
+                      v-model="row.active"
+                      color="primary"
+                      label="Ativa"
+                      :aria-label="`${row.name || 'Variação'}: ativa`"
+                    />
+                    <FfButton
+                      variant="text"
+                      icon="arrow_upward"
+                      icon-only
+                      :aria-label="`Subir ${row.name || 'variação'}`"
+                      :disable="index === 0"
+                      @click="moveVariant(index, true)"
+                    />
+                    <FfButton
+                      variant="text"
+                      icon="arrow_downward"
+                      icon-only
+                      :aria-label="`Descer ${row.name || 'variação'}`"
+                      :disable="index === form.variants.length - 1"
+                      @click="moveVariant(index, false)"
+                    />
+                    <FfButton
+                      v-if="row.id === null && form.variants.length > 1"
+                      variant="text"
+                      icon="close"
+                      icon-only
+                      :aria-label="`Remover ${row.name || 'variação'}`"
+                      @click="removeVariant(index)"
+                    />
+                  </div>
+                </li>
+              </ol>
+              <div v-if="canManage">
                 <FfButton
                   variant="text"
-                  icon="arrow_upward"
-                  icon-only
-                  :aria-label="`Subir ${row.name || 'variação'}`"
-                  :disable="index === 0"
-                  @click="moveVariant(index, true)"
-                />
-                <FfButton
-                  variant="text"
-                  icon="arrow_downward"
-                  icon-only
-                  :aria-label="`Descer ${row.name || 'variação'}`"
-                  :disable="index === form.variants.length - 1"
-                  @click="moveVariant(index, false)"
-                />
-                <FfButton
-                  v-if="row.id === null && form.variants.length > 1"
-                  variant="text"
-                  icon="close"
-                  icon-only
-                  :aria-label="`Remover ${row.name || 'variação'}`"
-                  @click="removeVariant(index)"
+                  icon="add"
+                  label="Outra variação"
+                  :disable="form.variants.length >= MAX_VARIANTS"
+                  @click="addVariant"
                 />
               </div>
-            </li>
-          </ol>
-          <div v-if="canManage">
+              <p class="pf__muted">
+                Com uma variação ativa só, a loja não mostra o rótulo ("{{
+                  DEFAULT_VARIANT_NAME
+                }}"). Para tirar uma variação do cardápio, desative-a.
+              </p>
+            </template>
+          </div>
+        </FfCard>
+
+        <FfCard class="pf__more">
+          <ProductSection
+            v-model:open="sections.details"
+            title="Descrição e ingredientes"
+            :summary="summaries.details"
+          >
+            <FfField
+              label="Descrição"
+              help="Até 300 letras. Aparece na loja."
+              :error="errors.description"
+            >
+              <template #default="{ id }">
+                <q-input
+                  :for="id"
+                  v-model="form.description"
+                  type="textarea"
+                  outlined
+                  autogrow
+                  maxlength="300"
+                  :disable="readonly"
+                  :error="errors.description !== undefined"
+                  hide-bottom-space
+                />
+              </template>
+            </FfField>
+            <FfField
+              label="Ingredientes"
+              help="Escolha na lista ou digite um nome novo e aperte Enter para criar."
+            >
+              <template #default="{ id }">
+                <q-select
+                  :for="id"
+                  :model-value="form.ingredientIds"
+                  :options="ingredientOptions"
+                  :option-label="ingredientName"
+                  multiple
+                  use-chips
+                  use-input
+                  emit-value
+                  outlined
+                  hide-bottom-space
+                  input-debounce="0"
+                  hide-dropdown-icon
+                  :disable="readonly"
+                  @update:model-value="(ids: string[]) => (form.ingredientIds = ids)"
+                  @filter="filterIngredients"
+                  @new-value="addIngredient"
+                >
+                  <template #no-option>
+                    <q-item
+                      ><q-item-section class="text-grey"
+                        >Nenhum ingrediente. Aperte Enter para criar.</q-item-section
+                      ></q-item
+                    >
+                  </template>
+                </q-select>
+              </template>
+            </FfField>
+          </ProductSection>
+
+          <ProductSection
+            v-model:open="sections.options"
+            title="Adicionais"
+            :summary="summaries.options"
+          >
+            <div v-if="inherited.length > 0" class="pf__inherited-box">
+              <p class="pf__subtitle">Da categoria</p>
+              <p class="pf__inherited">{{ inherited.map((group) => group.name).join(', ') }}</p>
+              <p class="pf__muted">
+                Valem para todos os produtos da categoria. Mude em
+                <router-link to="/cardapio/configuracao?aba=adicionais"
+                  >Configuração › Adicionais</router-link
+                >.
+              </p>
+            </div>
+            <FfField
+              label="Só deste produto"
+              :help="
+                groupOptions.length === 0
+                  ? 'Nenhum grupo serve para esta categoria. Crie um em Configuração › Adicionais.'
+                  : 'Os grupos aparecem neste produto, nesta ordem'
+              "
+            >
+              <template #default="{ id }">
+                <q-select
+                  v-model="form.optionGroupIds"
+                  :for="id"
+                  :options="groupOptions"
+                  multiple
+                  emit-value
+                  map-options
+                  outlined
+                  hide-bottom-space
+                  :display-value="
+                    form.optionGroupIds.length === 0 ? 'Nenhum grupo extra' : undefined
+                  "
+                  :disable="readonly || groupOptions.length === 0"
+                />
+              </template>
+            </FfField>
+            <ol
+              v-if="form.optionGroupIds.length > 1"
+              class="pf__links"
+              aria-label="Ordem dos adicionais"
+            >
+              <li v-for="(groupId, index) in form.optionGroupIds" :key="groupId" class="pf__link">
+                <span class="pf__link-name">{{ groupLabel(groupId) }}</span>
+                <template v-if="canManage">
+                  <FfButton
+                    variant="text"
+                    icon="arrow_upward"
+                    icon-only
+                    :aria-label="`Subir ${groupLabel(groupId)}`"
+                    :disable="index === 0"
+                    @click="form.optionGroupIds = moveUp(form.optionGroupIds, index)"
+                  />
+                  <FfButton
+                    variant="text"
+                    icon="arrow_downward"
+                    icon-only
+                    :aria-label="`Descer ${groupLabel(groupId)}`"
+                    :disable="index === form.optionGroupIds.length - 1"
+                    @click="form.optionGroupIds = moveDown(form.optionGroupIds, index)"
+                  />
+                </template>
+              </li>
+            </ol>
+          </ProductSection>
+
+          <ProductSection
+            v-model:open="sections.featured"
+            title="Destaque"
+            :summary="summaries.featured"
+          >
+            <FfSwitchRow
+              v-model="form.featured"
+              title="Destaque"
+              help="Aparece primeiro na categoria."
+              :disable="readonly"
+            />
+          </ProductSection>
+        </FfCard>
+
+        <!-- Enter num campo de uma linha envia o formulário. -->
+        <button type="submit" class="pf__hidden-submit" tabindex="-1" aria-hidden="true" />
+
+        <FfSaveBar
+          v-if="canManage"
+          :dirty="original === null || dirty"
+          :saving="saving"
+          :text="original ? 'Alterações não salvas' : ''"
+          :hide-discard="original === null"
+          :save-label="original ? 'Salvar alterações' : 'Criar produto'"
+          @save="submit()"
+          @discard="discard"
+        >
+          <template v-if="original === null" #extra>
             <FfButton
               variant="secondary"
-              icon="add"
-              label="Adicionar variação"
-              :disable="form.variants.length >= MAX_VARIANTS"
-              @click="addVariant"
-            />
-          </div>
-          <p class="pf__muted">
-            Com uma variação ativa só, a loja não mostra o rótulo ("{{ DEFAULT_VARIANT_NAME }}").
-            Para tirar uma variação do cardápio, desative-a.
-          </p>
-        </div>
-      </FfCard>
-
-      <FfCard title="Adicionais">
-        <div v-if="inherited.length > 0" class="pf__fields">
-          <p class="pf__subtitle">Da categoria</p>
-          <ul class="pf__inherited">
-            <li v-for="group in inherited" :key="group.id">{{ group.name }}</li>
-          </ul>
-          <p class="pf__muted">
-            Valem para todos os produtos da categoria. Mude em
-            <router-link to="/cardapio/configuracao?aba=adicionais"
-              >Configuração › Adicionais</router-link
-            >.
-          </p>
-        </div>
-        <FfField
-          label="Só deste produto"
-          :help="
-            groupOptions.length === 0
-              ? 'Nenhum grupo serve para esta categoria. Crie um em Configuração › Adicionais.'
-              : 'Os grupos aparecem neste produto, nesta ordem'
-          "
-        >
-          <template #default="{ id }">
-            <q-select
-              v-model="form.optionGroupIds"
-              :for="id"
-              :options="groupOptions"
-              multiple
-              use-chips
-              emit-value
-              map-options
-              outlined
-              hide-bottom-space
-              :disable="readonly || groupOptions.length === 0"
+              :label="$q.screen.lt.sm ? 'Criar e novo' : 'Criar e cadastrar outro'"
+              :disable="saving"
+              @click="submit('another')"
             />
           </template>
-        </FfField>
-        <ol
-          v-if="form.optionGroupIds.length > 0"
-          class="pf__links"
-          aria-label="Ordem dos adicionais"
-        >
-          <li v-for="(groupId, index) in form.optionGroupIds" :key="groupId" class="pf__link">
-            <span class="pf__link-name">{{ groupLabel(groupId) }}</span>
-            <template v-if="canManage">
-              <FfButton
-                variant="text"
-                icon="arrow_upward"
-                icon-only
-                :aria-label="`Subir ${groupLabel(groupId)}`"
-                :disable="index === 0"
-                @click="form.optionGroupIds = moveUp(form.optionGroupIds, index)"
-              />
-              <FfButton
-                variant="text"
-                icon="arrow_downward"
-                icon-only
-                :aria-label="`Descer ${groupLabel(groupId)}`"
-                :disable="index === form.optionGroupIds.length - 1"
-                @click="form.optionGroupIds = moveDown(form.optionGroupIds, index)"
-              />
-            </template>
-          </li>
-        </ol>
-      </FfCard>
+        </FfSaveBar>
+      </form>
 
-      <FfSaveBar
-        v-if="canManage"
-        :dirty="dirty"
-        :saving="saving"
-        :save-label="original ? 'Salvar alterações' : 'Criar produto'"
-        @save="submit"
-        @discard="discard"
+      <ProductStorePreview
+        class="pf-layout__preview"
+        :name="form.name"
+        :description="form.description"
+        :photo-url="previewPhoto"
+        :price-cents="preview.cents"
+        :from="preview.from"
       />
-    </form>
+    </div>
 
     <NewCategoryDialog v-model="newCategoryOpen" :state="state" @created="onCategoryCreated" />
     <LeaveDialog v-model="leaveOpen" @answer="answer" />
@@ -669,33 +848,146 @@ function discard() {
 </template>
 
 <style scoped>
+.pf-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.pf-layout__preview {
+  display: none;
+}
+
+/* Desktop: o formulário até 760 px e a prévia de 320 px, presa ao rolar (decisão 185). */
+@media (min-width: 1024px) {
+  .pf-layout {
+    grid-template-columns: minmax(0, 760px) 320px;
+  }
+
+  .pf-layout__preview {
+    position: sticky;
+    top: 24px;
+    display: flex;
+  }
+}
+
 .pf a {
   color: var(--ff-primary);
 }
 
-.pf__fields {
+.pf__ident {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.pf__ident-fields {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.pf__row {
+.pf__photo {
+  --pp-size: 160px;
+}
+
+@media (max-width: 599px) {
+  .pf__ident {
+    gap: 14px;
+  }
+
+  .pf__photo {
+    --pp-size: 96px;
+  }
+}
+
+.pf__price {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ff-border);
+}
+
+.pf__price-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-start;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
 }
 
-.pf__grow {
-  flex: 1 1 220px;
-  min-width: 0;
+.pf__label {
+  font-size: 15px;
+  font-weight: 600;
 }
 
-.pf__photo :deep(h2) {
-  margin: 0 0 12px;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.25;
+.pf__modes {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ff-bg);
+}
+
+.pf__mode {
+  min-height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ff-text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pf__mode[aria-checked='true'] {
+  background: var(--ff-surface);
+  color: var(--ff-text);
+  box-shadow: 0 1px 3px rgb(20 20 40 / 12%);
+}
+
+.pf__mode:focus-visible {
+  outline: 2px solid var(--ff-primary);
+  outline-offset: 1px;
+}
+
+.pf__single {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: flex-end;
+}
+
+.pf__single-price {
+  flex: 0 1 220px;
+}
+
+.pf__new-category {
+  border-top: 1px solid var(--ff-border);
+  color: var(--ff-primary);
+  font-weight: 600;
+}
+
+.pf__more :deep(.ff-card__body) {
+  gap: 0;
+}
+
+.pf__more {
+  padding-block: 8px;
+}
+
+.pf__hidden-submit {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+  padding: 0;
 }
 
 .pf__muted {
@@ -710,6 +1002,17 @@ function discard() {
   font-weight: 600;
 }
 
+.pf__inherited-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pf__inherited {
+  margin: 0;
+  font-size: 14px;
+}
+
 .pf__error {
   margin: 0;
   font-size: 13px;
@@ -718,7 +1021,7 @@ function discard() {
 
 .pf__sizes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 16px;
 }
 
@@ -727,19 +1030,13 @@ function discard() {
 }
 
 .pf__variants,
-.pf__links,
-.pf__inherited {
+.pf__links {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 0;
   margin: 0;
   list-style: none;
-}
-
-.pf__inherited {
-  gap: 4px;
-  font-size: 14px;
 }
 
 .pf__variant {
