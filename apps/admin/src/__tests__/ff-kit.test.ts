@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Montagem do kit: FfOptionCards (teclado e ARIA) e FfSaveBar (some sem mudança) (spec 009b).
+// Montagem do kit: FfOptionCards (teclado e ARIA) e FfSaveBar (sempre visível) (spec 009b).
 import { Quasar } from 'quasar';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, nextTick, ref, type App, type Component } from 'vue';
@@ -99,16 +99,41 @@ describe('FfSaveBar', () => {
         }),
     });
 
-  it('some quando não há mudança e não está salvando', async () => {
+  const buttons = (root: HTMLElement) => [...root.querySelectorAll('button')];
+  const text = (root: HTMLElement) => root.querySelector('.ff-savebar__text')?.textContent?.trim();
+
+  it('sem mudança fica visível, com "Tudo salvo" e os botões desabilitados', async () => {
     const root = await mountUi(host({ dirty: false }));
 
-    expect(root.querySelector('.ff-savebar')).toBeNull();
+    expect(root.querySelector('.ff-savebar')).not.toBeNull();
+    expect(text(root)).toBe('Tudo salvo');
+    expect(buttons(root).map((b) => b.disabled)).toEqual([true, true]);
   });
 
-  it('fica enquanto salva, mesmo sem mudança', async () => {
+  it('com mudança habilita os botões e troca o texto', async () => {
+    const root = await mountUi(host({ dirty: true }));
+
+    expect(text(root)).toBe('Alterações não salvas');
+    expect(buttons(root).map((b) => b.disabled)).toEqual([false, false]);
+  });
+
+  it('com text vazio não mostra texto em nenhum estado', async () => {
+    const clean = await mountUi(
+      defineComponent({ render: () => h(FfSaveBar, { dirty: false, text: '' }) }),
+    );
+    expect(text(clean)).toBeUndefined();
+    app?.unmount();
+    const dirty = await mountUi(
+      defineComponent({ render: () => h(FfSaveBar, { dirty: true, text: '' }) }),
+    );
+    expect(text(dirty)).toBeUndefined();
+  });
+
+  it('enquanto salva, Salvar carrega e Descartar fica desabilitado', async () => {
     const root = await mountUi(host({ dirty: false, saving: true }));
 
     expect(root.querySelector('.ff-savebar')).not.toBeNull();
+    expect(buttons(root)[0]!.disabled).toBe(true);
   });
 
   it('com mudança emite save e discard', async () => {

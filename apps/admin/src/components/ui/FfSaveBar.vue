@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Barra presa no rodapé da tela: aparece quando há mudança (ou enquanto salva).
+// Barra presa no rodapé da tela, sempre visível (decisão 194).
 
 withDefaults(
   defineProps<{
@@ -8,21 +8,29 @@ withDefaults(
     saveLabel?: string;
     /** Vazio: a barra mostra só os botões. */
     text?: string;
+    /** Texto sem mudança. Vazio (em `text`) esconde nos dois estados. */
+    cleanText?: string;
     hideDiscard?: boolean;
   }>(),
-  { saveLabel: 'Salvar alterações', text: 'Alterações não salvas' },
+  { saveLabel: 'Salvar alterações', text: 'Alterações não salvas', cleanText: 'Tudo salvo' },
 );
 defineEmits<{ save: []; discard: [] }>();
 </script>
 
 <template>
-  <div v-if="dirty || saving" class="ff-savebar" role="region" aria-label="Salvar alterações">
-    <span v-if="text" class="ff-savebar__text" role="status">{{ text }}</span>
+  <div class="ff-savebar" role="region" aria-label="Salvar alterações">
+    <span
+      v-if="text"
+      class="ff-savebar__text"
+      :class="{ 'ff-savebar__text--clean': !dirty }"
+      role="status"
+      >{{ dirty ? text : cleanText }}</span
+    >
     <div class="ff-savebar__actions">
       <q-btn
         v-if="!hideDiscard"
         label="Descartar"
-        :disable="saving"
+        :disable="saving || !dirty"
         @click="$emit('discard')"
         outline
         no-caps
@@ -32,6 +40,7 @@ defineEmits<{ save: []; discard: [] }>();
       <q-btn
         :label="saveLabel"
         :loading="saving"
+        :disable="!dirty && !saving"
         @click="$emit('save')"
         color="primary"
         unelevated
@@ -62,6 +71,19 @@ defineEmits<{ save: []; discard: [] }>();
 .ff-savebar__text {
   font-size: 15px;
   font-weight: 600;
+}
+
+.ff-savebar__text--clean {
+  font-weight: 400;
+  color: var(--ff-text-secondary);
+}
+
+/* Salvar desabilitado fica cinza: o verde é só da ação habilitada (decisão 189). */
+/* O bg-primary e o text-white do Quasar usam !important. */
+.ff-savebar :deep(.q-btn.bg-primary.disabled) {
+  background: var(--ff-neutral-soft) !important;
+  color: var(--ff-text-3) !important;
+  opacity: 1 !important;
 }
 
 .ff-savebar__actions {

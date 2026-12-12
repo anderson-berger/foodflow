@@ -52,7 +52,7 @@ Em `apps/admin/src/components/ui/`, prefixo `Ff`. Cada um embrulha o Quasar quan
 | `FfField` | Rótulo em cima, ajuda embaixo, erro no lugar da ajuda; envolve `q-input` / `q-select` (`prefix`, `suffix`) |
 | `FfOptionCards` | Escolha única em cartões (`title` e `description` por opção), `role="radiogroup"` |
 | `FfSwitchRow` | Linha com título, ajuda e chave à direita |
-| `FfSaveBar` | Barra presa no rodapé: "Alterações não salvas", Descartar e Salvar; estado salvando; no celular, os dois botões lado a lado |
+| `FfSaveBar` | Barra presa no rodapé, sempre visível desde a 019 (decisão 194): "Tudo salvo" ou "Alterações não salvas", Descartar e Salvar; estado salvando; no celular, os dois botões lado a lado |
 | `FfTag` | Selo com ponto e palavra: `success`, `attention`, `error`, `neutral`, `primary` |
 | `FfNotice` | Aviso da tela: `info`, `attention`, `error`; erro com `role="alert"` |
 

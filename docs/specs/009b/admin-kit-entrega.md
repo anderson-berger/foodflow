@@ -62,7 +62,7 @@ Props e comportamento na seção "Kit de componentes" da spec. Regras:
 - `FfButton` usa `q-btn` por baixo (foco, teclado, `loading`). `variant="danger"` não pede confirmação: quem usa decide.
 - `FfField` repassa `v-model`, `prefix`, `suffix`, `inputmode`, `disable` para o `q-input`; `label` vira o rótulo em cima (não o rótulo flutuante do Quasar); o rótulo fica ligado ao campo para leitor de tela.
 - `FfOptionCards`: `role="radiogroup"`, cada opção `role="radio"` com `aria-checked`, setas do teclado mudam a escolha.
-- `FfSaveBar`: `position: sticky; bottom: 0` dentro do `PageShell`; props `dirty`, `saving`; eventos `save`, `discard`. Some quando `dirty` é falso e não está salvando.
+- `FfSaveBar`: `position: sticky; bottom: 0` dentro do `PageShell`; props `dirty`, `saving`; eventos `save`, `discard`. Some quando `dirty` é falso e não está salvando. (Desde a 019, a barra não some: sem mudança mostra "Tudo salvo" e os botões desabilitados; decisão 194.)
 
 ### 4. Menu lateral
 
@@ -82,7 +82,7 @@ Seção "Entrega (piloto)" da spec. Detalhes:
 - `admin-theme.test.ts`: as nove cores dão um `--ff-primary` igual ao `PRIMARY_COLORS`; os valores do exemplo Vinho; a fonte vira `'Fraunces Variable', 'DM Sans Variable', sans-serif`; id inválido lança.
 - `theme-store.test.ts`: `load` com sucesso aplica o tema da API; com 403 e com erro de rede aplica o `DEFAULT_THEME`; `apply` grava as variáveis no `documentElement`.
 - `delivery-form.test.ts`: nada mudou → não sujo; mudar taxa de um bairro → sujo e só esse id; mudar e voltar ao valor gravado → não sujo; plano do Salvar com configurações e dois bairros na ordem certa; parar no primeiro erro.
-- Componentes do kit: um teste de montagem do `FfOptionCards` (seta muda a escolha, `aria-checked`) e do `FfSaveBar` (some sem mudança, emite `save`).
+- Componentes do kit: um teste de montagem do `FfOptionCards` (seta muda a escolha, `aria-checked`) e do `FfSaveBar` (sem mudança fica desabilitada, emite `save`).
 
 ## Testes que mudam
 
