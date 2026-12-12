@@ -6,6 +6,8 @@ export const menuRoutes: RouteRecordRaw[] = [
     component: () => import('./pages/ConfigPage.vue'),
     meta: { permission: 'catalog.read' },
   },
+  // A tela Disponibilidade hoje saiu (decisão 183, spec 016).
+  { path: 'disponibilidade', redirect: '/cardapio/produtos' },
   {
     path: 'produtos',
     component: () => import('./pages/ProductsPage.vue'),

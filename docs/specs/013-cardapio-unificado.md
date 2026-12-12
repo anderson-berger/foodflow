@@ -192,7 +192,7 @@ Módulo `menu`, com as mesmas permissões de hoje:
 
 ## 8. Admin
 
-**Menu lateral:** Cardápio › **Produtos**, **Disponibilidade hoje** e **Configuração**. Muda a 160: Pizzas sai, e Produtos passa a ser o cardápio inteiro.
+**Menu lateral:** Cardápio › **Produtos** e **Configuração** (a Disponibilidade hoje saiu: decisão 183, spec 016). Muda a 160: Pizzas sai, e Produtos passa a ser o cardápio inteiro.
 
 **Produtos** (`/cardapio/produtos`):
 - Um cartão por categoria, na ordem dela, com a tabela da 158: foto, nome, preço ("R$ 45,00" ou "R$ 39,00 a R$ 59,00"), destaque, ativo e editar.
@@ -208,7 +208,7 @@ Módulo `menu`, com as mesmas permissões de hoje:
 
 **Configuração** (`/cardapio/configuracao`), com as abas Categorias, Tamanhos (as grades), Faixas, Adicionais e Ingredientes, cada uma com contador (158). Tamanhos, faixas e regras da divisão ficam aqui, fora do caminho do dia a dia.
 
-**Disponibilidade hoje:** a mesma tela, lendo o cardápio novo.
+**Disponibilidade hoje:** a mesma tela, lendo o cardápio novo. *Saiu (decisão 183, spec 016): o esgotado passou para Produtos e para a Configuração.*
 
 ## 9. Loja
 

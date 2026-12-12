@@ -1,7 +1,7 @@
 // Estado da Configuração do cardápio (spec 013, seção 8), compartilhado entre as abas.
 // Molde: modules/pizza-catalog/usePizzaCatalog.ts, adaptado ao StaffMenu.
 import { ApiError } from '@foodflow/api-client';
-import type { StaffMenu } from '@foodflow/contracts';
+import type { AvailabilityTarget, StaffMenu } from '@foodflow/contracts';
 import { computed, ref, shallowRef } from 'vue';
 import { api } from '../../boot/api';
 import { errorMessage } from '../../errors';
@@ -68,7 +68,24 @@ export function useMenuConfig() {
     }
   }
 
-  return { menu, loading, saving, error, notice, canManage, load, save };
+  const canToggle = computed(() => session.can('catalog.toggle_availability'));
+
+  /** Esgota ou reativa um produto, variação ou opção, pelo mesmo caminho de gravação. */
+  const toggleSoldOut = (target: AvailabilityTarget, id: string, soldOut: boolean) =>
+    save(() => api.setAvailability({ target, id, soldOut }));
+
+  return {
+    menu,
+    loading,
+    saving,
+    error,
+    notice,
+    canManage,
+    canToggle,
+    load,
+    save,
+    toggleSoldOut,
+  };
 }
 
 export type MenuConfigState = ReturnType<typeof useMenuConfig>;

@@ -22,7 +22,6 @@ describe('menu', () => {
       ],
       [
         ['Produtos', '/cardapio/produtos'],
-        ['Disponibilidade hoje', '/cardapio/disponibilidade'],
         ['Configuração', '/cardapio/configuracao'],
       ],
       [

@@ -112,12 +112,10 @@ Precisa da loja com produtos (o `dev:seed` grava o cardápio completo).
     - Em **Cardápio › Produtos**, toque em **Novo produto**: nome **X-Bacon**, categoria **Lanches** e duas variações (**Simples** R$ 24,00 e **Duplo** R$ 32,00). Em **Adicionais**, ligue o grupo **Extras** em **Só deste produto**. Toque em **Criar produto**. Com mais lanches para cadastrar, **Criar e cadastrar outro** limpa o nome e mantém a categoria.
     - Espere uns 10 segundos e recarregue a loja do Forno Alto: **Lanches** e o **X-Bacon** aparecem, com as duas variações e o adicional.
 18. **Esgotar um sabor** (logado como `atendente@forno-alto.test`):
-    - No admin, abra **Cardápio › Disponibilidade hoje** e busque **calabresa**. Ligue **Esgotado**: a linha mostra **Volta às 05:00**.
+    - No admin, abra **Cardápio › Produtos** e busque **calabresa**. Ligue **Esgotado** na linha do produto: a etiqueta **Esgotado · Volta às 05:00** aparece embaixo do nome. Com mais de uma variação, cada uma tem a linha e a chave dela, logo abaixo.
     - Espere uns 10 segundos e recarregue a loja: a Calabresa tem o selo de esgotado na lista e no montador, e não pode ser escolhida.
-    - Desligue o **Esgotado** e confira que ela volta.
-19. **O modo do esgotado** (logado como `dono@forno-alto.test`): em **Disponibilidade hoje**, o seletor **Esgotado volta** tem **Às 05:00 do dia seguinte** e **Só quando alguém reativar**. Com a segunda opção, o rótulo da linha esgotada passa a ser **Até reativar**. O atendente e a cozinha só leem o modo, sem o seletor.
-
-Esta é a tela de hoje: a decisão 183 a tira do menu depois, e o esgotado passa para a lista de Produtos e para a Configuração. O roteiro muda nessa tarefa.
+    - Desligue o **Esgotado** e confira que ela volta. Para uma opção (adicional), use a coluna **Esgotado** em **Configuração › Adicionais**; a opção de combo diz **Segue o produto**.
+19. **O modo do esgotado** (logado como `dono@forno-alto.test`): em **Cardápio › Configuração**, aba **Esgotado**, **Quando o esgotado volta** tem **Às 05:00 do dia seguinte** e **Só quando alguém reativar**. Com a segunda opção, a etiqueta do item esgotado passa a ser **Até reativar**. O atendente e a cozinha só leem o modo, sem as opções.
 
 **Depois do ensaio:** desligue o esgotado da Calabresa, volte o modo para **Às 05:00 do dia seguinte** e, se quiser repetir o passo 14, desative o X-Bacon.
 

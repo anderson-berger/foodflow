@@ -104,13 +104,14 @@ describe('missingPricesMessage', () => {
 });
 
 describe('tabFrom', () => {
-  it('conhece as cinco abas, na ordem', () => {
+  it('conhece as seis abas, na ordem', () => {
     expect(TABS.map((tab) => tab.name)).toEqual([
       'categorias',
       'tamanhos',
       'faixas',
       'adicionais',
       'ingredientes',
+      'esgotado',
     ]);
     expect(tabFrom('faixas')).toBe('faixas');
   });

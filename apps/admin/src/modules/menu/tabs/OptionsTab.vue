@@ -12,6 +12,8 @@ import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
+import FfTag from '../../../components/ui/FfTag.vue';
+import { optionCanSoldOut, optionFollowsProduct, soldOutLabel, soldOutText } from '../availability';
 import { formatReais } from '../money';
 import {
   comboChoices,
@@ -33,7 +35,7 @@ import { moveDown, moveUp } from '../reorder';
 import type { MenuConfigState } from '../useMenuConfig';
 
 const props = defineProps<{ state: MenuConfigState }>();
-const { menu, saving, error, notice, canManage, save } = props.state;
+const { menu, saving, error, notice, canManage, canToggle, save, toggleSoldOut } = props.state;
 
 const groups = computed(() => menu.value?.optionGroups ?? []);
 const grids = computed(() => menu.value?.grids ?? []);
@@ -48,6 +50,7 @@ function columnsOf(group: MenuOptionGroup): FfTableColumn[] {
     ...(grid
       ? grid.sizes.map((size) => ({ key: size.id, label: size.name, num: true }))
       : [{ key: 'price', label: 'Preço', num: true }]),
+    { key: 'soldout', label: 'Esgotado' },
     { key: 'active', label: 'Ativa' },
     ...(canManage.value ? [{ key: 'actions', label: 'Ações', srOnly: true }] : []),
   ];
@@ -284,7 +287,15 @@ async function submitItem() {
         @click="canManage ? openItem(group, item) : undefined"
       >
         <td data-label="Opção">
-          {{ item.variantId ? comboLabel(item, products) : item.name }}
+          <div class="options__name">
+            {{ item.variantId ? comboLabel(item, products) : item.name }}
+            <FfTag
+              v-if="optionCanSoldOut(item, group) && soldOutText(item.availability)"
+              tone="attention"
+              :label="soldOutText(item.availability)!"
+              class="options__tag"
+            />
+          </div>
         </td>
         <template v-if="gridOf(group)">
           <td
@@ -298,6 +309,27 @@ async function submitItem() {
           </td>
         </template>
         <td v-else data-label="Preço" class="ff-table__num">{{ optionPriceText(item) }}</td>
+        <td
+          data-label="Esgotado"
+          class="ff-table__ctl options__soldout"
+          :class="{
+            'options__soldout--none': !optionFollowsProduct(item) && !optionCanSoldOut(item, group),
+          }"
+          @click.stop
+          @keydown.stop
+        >
+          <span v-if="optionFollowsProduct(item)" class="options__follow">Segue o produto</span>
+          <q-toggle
+            v-else-if="optionCanSoldOut(item, group)"
+            :model-value="item.availability.soldOut"
+            color="primary"
+            :aria-label="soldOutLabel(item.name ?? '')"
+            :disable="saving || !canToggle"
+            @update:model-value="
+              (soldOut: boolean) => toggleSoldOut('menu_option', item.id, soldOut)
+            "
+          />
+        </td>
         <td class="ff-table__ctl" @click.stop @keydown.stop>
           <q-toggle
             :model-value="item.active"
@@ -551,11 +583,47 @@ async function submitItem() {
   padding-left: 28px;
 }
 
+.options__name {
+  min-width: 0;
+}
+
+.options__tag {
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+}
+
+.options__follow {
+  color: var(--ff-text-3);
+  font-size: 13px;
+}
+
 /* No celular, as três ações (editar e as setas) ocupam mais que o lápis do kit:
    o toggle e o nome abrem espaço para elas. */
 @media (max-width: 599px) {
   .cfg-table :deep(td.ff-table__ctl) {
     right: 150px;
+  }
+
+  /* O esgotado é uma linha da ficha, com o rótulo; só a chave de ativa fica no canto. */
+  .cfg-table :deep(td.ff-table__ctl.options__soldout) {
+    position: static;
+    width: auto;
+  }
+
+  .cfg-table :deep(td.ff-table__ctl.options__soldout)::before {
+    content: attr(data-label);
+  }
+
+  /* A etiqueta quebra a linha: nome e etiqueta cabem no espaço que as ações deixam. */
+  .cfg-table :deep(.options__tag) {
+    max-width: 100%;
+    white-space: normal;
+    border-radius: 12px;
+  }
+
+  .cfg-table :deep(td.options__soldout--none) {
+    display: none;
   }
 
   .cfg-table :deep(td:first-child) {
