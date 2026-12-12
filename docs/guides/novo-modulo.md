@@ -502,7 +502,7 @@ export function diningTablesApi(request: Request) {
 
 ## 8. Docs e verificação
 
-No fim da fatia, atualize `docs/domains/platform.md`, se a base mudou, ou o arquivo do domínio na mesma pasta, como `docs/domains/catalogo.md`.
+No fim da fatia, atualize `docs/domains/platform.md`, se a base mudou, ou o arquivo do domínio na mesma pasta, como `docs/domains/cupons.md`.
 
 Antes de cada commit:
 

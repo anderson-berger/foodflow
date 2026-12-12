@@ -8,8 +8,8 @@ Definidas em `apps/loja/src/router/routes.ts`. Cada loja é um subdomínio (`<sl
 
 | Rota | Página | O que mostra |
 |---|---|---|
-| `/` | `apps/loja/src/pages/StorePage.vue` | Topo, abas, destaques, pizzas, produtos e unidades |
-| `/montar` | `apps/loja/src/modules/menu-builder/pages/MenuBuilderPage.vue` | O montador de pizza |
+| `/` | `apps/loja/src/pages/StorePage.vue` | Topo, abas, destaques, categorias do cardápio e unidades |
+| `/montar` | `apps/loja/src/modules/menu-builder/pages/MenuBuilderPage.vue` | O montador de produtos de grade com divisão (`?produto=<id>`) |
 | `/checkout` | `apps/loja/src/modules/checkout/pages/CheckoutPage.vue` | Dados do cliente, entrega, pagamento e envio |
 | `/pedido` | `apps/loja/src/modules/orders/pages/OrderPage.vue` | O acompanhamento do pedido (consulta a cada 15 s) |
 | `/_componentes` | `apps/loja/src/dev/ComponentsPage.vue` | Galeria dos componentes, só em desenvolvimento |
@@ -24,8 +24,8 @@ Em `apps/loja/src/modules/`. Cada um tem `components/` e, quando há tela, `page
 | Módulo | O que tem |
 |---|---|
 | `store` | Cabeçalho, barra de condições, horários, aviso de fechada, abas de categoria, unidades (com uma só, a seção vira "Nossa loja" e o cartão não repete o nome; spec 014) e o esqueleto de carregamento. `apps/loja/src/modules/store/sectionSpy.ts` marca a aba da seção à vista (no fim da página, a última). `apps/loja/src/modules/store/applyTheme.ts` grava as variáveis do tema no `:root` |
-| `products` | Destaques, seção por categoria, cartão e o diálogo do produto. `apps/loja/src/modules/menu/tone.ts` escolhe o tom da foto de reserva pela categoria |
-| `pizza-builder` | O montador: passos, tamanho, sabores e frações, borda e adicionais, resumo com a foto de cada parte, rodapé e a lista de sabores da loja (sem desenho em fatias; decisão 182) |
+| `menu` | Destaques, seção por categoria, cartão e o diálogo do produto (a "página do produto" é esse diálogo). `apps/loja/src/modules/menu/tone.ts` escolhe o tom da foto de reserva pela categoria |
+| `menu-builder` | O montador: passos, tamanho, partes e frações, adicionais, resumo com a foto de cada parte, rodapé e a lista de produtos da grade (sem desenho em fatias; decisão 182) |
 | `cart` | `CartDock` (barra e sheet no celular, coluna no desktop), `CartPanel` e `CartLine` |
 | `checkout` | A página de checkout e o resumo do pedido |
 | `orders` | A página do pedido |
@@ -36,13 +36,13 @@ O comportamento sem visual (decisão 76): nenhum arquivo Vue e nenhum CSS. A loj
 
 | Parte | Caminho | O que faz |
 |---|---|---|
-| Carrinho | `packages/store-core/src/cart/cart.ts` | Pizza e produto no mesmo carrinho. O item guarda a entrada que gerou a cotação |
+| Carrinho | `packages/store-core/src/cart/cart.ts` | Um só tipo de item (`kind: 'item'`), que guarda a entrada que gerou a cotação. Chave `ff.cart.v3` |
 | Persistência | `packages/store-core/src/cart/storage.ts` | Salva o carrinho no `localStorage` por 24 h desde a última mudança. Sem `localStorage`, nada lança |
 | Quantidade | `packages/store-core/src/cart/useCartQuantity.ts` | Mudar a quantidade de um item e o teto `MAX_ITEM_QUANTITY` |
-| Loja e cardápio | `packages/store-core/src/storefront/storefront.ts` | Carrega a loja e os dois catálogos (pizza e produtos); `reloadStore` relê a loja, e a `StorePage` o chama a cada 60 s |
-| Montador | `packages/store-core/src/menu-builder/useSizedBuilder.ts` | O estado do montador e a cotação (`@foodflow/pizza-pricing`) |
+| Loja e cardápio | `packages/store-core/src/storefront/storefront.ts` | Carrega a loja e o cardápio (`getMenu`); `reloadStore` relê a loja, e a `StorePage` o chama a cada 60 s; `reloadMenu` relê o cardápio |
+| Montador | `packages/store-core/src/menu-builder/useSizedBuilder.ts` | O estado do montador de tamanho e a cotação (`quoteItem`, de `@foodflow/menu-pricing`) |
 | Adicionar | `packages/store-core/src/menu-builder/useAddMenuItem.ts` | Pedem a cotação ao servidor e só então põem no carrinho |
-| Produto | `packages/store-core/src/menu-builder/useVariantBuilder.ts` | O estado do diálogo do produto e a cotação (`@foodflow/product-pricing`) |
+| Produto | `packages/store-core/src/menu-builder/useVariantBuilder.ts` | O estado do diálogo do produto (variação ou combo) e a cotação (`quoteItem`) |
 | Checkout | `packages/store-core/src/checkout/useCheckout.ts` | O formulário, o envio e a tentativa de pedido |
 | Pedido | `packages/store-core/src/order/useOrderTracking.ts` | Consulta o pedido a cada 15 s |
 | Tema | `packages/store-core/src/theme/deriveTheme.ts` | Das escolhas do restaurante às variáveis CSS |

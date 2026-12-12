@@ -9,7 +9,7 @@
 | Em que ponto estamos e o que vem depois | [`ROADMAP.md`](ROADMAP.md) |
 | Como trabalhamos com IA | [`DEVELOPMENT_WORKFLOW.md`](DEVELOPMENT_WORKFLOW.md) |
 | Por que cada escolha foi feita | [`decisoes.md`](decisoes.md) |
-| O que o código faz hoje | [`domains/platform.md`](domains/platform.md), [`domains/catalogo.md`](domains/catalogo.md) |
+| O que o código faz hoje | [`domains/platform.md`](domains/platform.md), [`domains/cardapio.md`](domains/cardapio.md) |
 | Como criar um módulo | [`guides/novo-modulo.md`](guides/novo-modulo.md) |
 
 ## 1. O produto
@@ -68,7 +68,7 @@ Versões fixadas: spec 000, "Leia só isto".
 apps/loja  ── packages/store-core ──┐        (regras da loja, sem visual)
 apps/admin ─────────────────────────┼── packages/api-client ── HTTP /api ── apps/api ── packages/db ── PostgreSQL
                                     │
-        packages/pizza-pricing  (preço da pizza: API, loja e admin)
+        packages/menu-pricing   (preço do item do cardápio: API e loja)
         packages/contracts      (Zod, erros, papéis: todos)
 ```
 
@@ -77,7 +77,7 @@ Quem pode importar o quê está em `.dependency-cruiser.cjs`; o detalhe de cada 
 - **Isolamento entre restaurantes em 4 camadas:** contexto de tenant, autorização, repositórios com escopo obrigatório e RLS no Postgres; FKs compostas `(tenant_id, id)` (decisões 6, 11, 12). O CI prova o isolamento a cada PR.
 - **Apps não importam uns dos outros**, só `packages/`; um módulo da API só importa outro pelo `index.ts` dele (decisão 10).
 - **O gabarito é o módulo Unidades** da spec 000: todo módulo novo copia a estrutura dele (decisão 42).
-- **Regras puras em pacotes:** o preço da pizza (`pizza-pricing`, decisão 58) e o comportamento da loja (`store-core`, decisão 76). Um front muda a tela, nunca a regra.
+- **Regras puras em pacotes:** o preço do item do cardápio (`menu-pricing`, decisões 58 e 87) e o comportamento da loja (`store-core`, decisão 76). Um front muda a tela, nunca a regra.
 - **Loja pelo host:** a loja descobre o restaurante pelo endereço (decisão 46); cada loja num subdomínio.
 
 ## 7. Princípios e restrições
