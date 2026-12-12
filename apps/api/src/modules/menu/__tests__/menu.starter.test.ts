@@ -1,7 +1,10 @@
 // Modelo de pizzaria (spec 013, decisão 174, C8 na parte da API).
 import { describe, expect, it, vi } from 'vitest';
 import { errorOf, menuStaffSetup, staffMenuOf } from './fixtures.js';
+import { MenuQuote } from '@foodflow/contracts';
+import { tenantDomainsRepo } from '../../../platform/db/global-repos/tenant-domains.repo.js';
 import { PIZZERIA_STARTER } from '../menu.starter.js';
+import { menuOf, postQuote, productOf, sizedItem } from './fixtures.public.js';
 import { fullMenuOf } from './fixtures.js';
 import type { StaffMenu } from '@foodflow/contracts';
 
@@ -112,6 +115,32 @@ describe('modelo de pizzaria', () => {
 
     expect(product.prices).toHaveLength(3);
     expect(product.ingredientIds).toHaveLength(1);
+  });
+
+  it('C8: depois do preço do dono, a loja já lê o sabor e cota a Média pelo preço digitado', async () => {
+    const s = await menuStaffSetup();
+    const menu = (await (await s.send('POST', URL)).json()) as StaffMenu;
+    const host = `modelo-${s.tenantId}.loja.localhost`;
+    await tenantDomainsRepo.insert({ host, tenantId: s.tenantId, kind: 'platform' });
+    const prices = [3500, 4200, 5100];
+    await s.createProduct({
+      categoryId: menu.categories[0]!.id,
+      name: 'Calabresa',
+      prices: menu.grids[0]!.sizes.map((size, i) => ({ sizeId: size.id, priceCents: prices[i] })),
+    });
+
+    const publicMenu = await menuOf(host);
+
+    const salgadas = publicMenu.categories.find((c) => c.name === 'Pizzas salgadas')!;
+    expect(salgadas.products.map((p) => p.name)).toEqual(['Calabresa']);
+    expect(productOf(publicMenu, 'Calabresa').prices.map((p) => p.priceCents)).toEqual(prices);
+    const res = await postQuote(host, sizedItem(publicMenu, 'Média', ['Calabresa']));
+    expect(res.status).toBe(200);
+    expect(MenuQuote.parse(await res.json())).toMatchObject({
+      baseCents: 4200,
+      unitPriceCents: 4200,
+      totalCents: 4200,
+    });
   });
 
   it('só quem tem catalog.manage: atendente → 403', async () => {

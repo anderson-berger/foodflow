@@ -31,14 +31,16 @@ O modelo de dados **de hoje**, conferido no `packages/db/schema.sql`. Esse arqui
 |---|---|
 | `20261201000001_platform_globals.sql` | `tenants`, `tenant_domains`, `accounts`, `sessions`, `auth_throttle`, `outbox_events` e as funções `app_current_tenant()` e `app_current_account()` |
 | `20261201000002_tenant_tables.sql` | `tenant_memberships`, `units`, `membership_units` |
-| `20261210000001_pizza_catalog.sql` | O catálogo de pizza |
-| `20261220000001_product_catalog.sql` | O catálogo geral |
+| `20261210000001_pizza_catalog.sql` | O catálogo de pizza (saiu na `20270105000001`) |
+| `20261220000001_product_catalog.sql` | O catálogo geral (saiu na `20270105000001`; ficou o `catalog_settings`) |
 | `20261230000001_unit_operation.sql` | Funcionamento da unidade: configurações, turnos e bairros |
 | `20261231000001_orders.sql` | Pedidos |
 | `20270101000001_appearance.sql` | Aparência da loja |
 | `20270102000001_coupons.sql` | Cupons e as colunas do cupom no pedido |
 | `20270104000001_menu.sql` | O cardápio unificado (spec 013): 14 tabelas `menu_*` e o `kind = 'item'` no `order_items` |
+| `20270105000001_drop_old_catalog.sql` | Apaga as 14 tabelas do catálogo de pizza e do catálogo geral. O `catalog_settings` e o `order_items` ficam |
 | `20270105000002_first_unit.sql` | Só dados: uma unidade, com o nome do tenant, para cada tenant que não tinha nenhuma (spec 014) |
+| `20270106000001_drop_product_color.sql` | Tira a coluna `color` de `menu_products` (decisão 182) |
 
 As datas no nome só ordenam as migrations; não são datas reais.
 
@@ -73,34 +75,9 @@ As datas no nome só ordenam as migrations; não são datas reais.
 | `unit_neighborhoods` | Bairros com taxa | N por unidade |
 | `unit_order_counters` | O último número de pedido da unidade | 1 por unidade |
 
-### Catálogo de pizza ([catálogo](domains/catalogo.md))
+### Cardápio ([cardápio](domains/cardapio.md))
 
-| Tabela | O que guarda | Relações |
-|---|---|---|
-| `pizza_settings` | Regra de preço das frações e das opções | 1 por empresa |
-| `pizza_sizes` | Tamanhos: diâmetro, fatias, máximo de sabores | — |
-| `price_tiers` | Faixas de preço dos sabores | — |
-| `price_tier_prices` | Preço de cada faixa em cada tamanho | → `price_tiers`, → `pizza_sizes` (cascade) |
-| `pizza_flavors` | Sabores: faixa, categoria, destaque, foto e esgotado | → `price_tiers` |
-| `option_groups` | Grupos de opções da pizza (borda, adicionais) | — |
-| `option_items` | Itens de cada grupo, com esgotado | → `option_groups` |
-| `option_item_prices` | Preço do item em cada tamanho | → `option_items`, → `pizza_sizes` (cascade) |
-
-### Catálogo geral ([produtos](domains/produtos.md))
-
-| Tabela | O que guarda | Relações |
-|---|---|---|
-| `product_categories` | Categorias | — |
-| `products` | Produtos: descrição, destaque, foto e esgotado | → `product_categories` |
-| `product_variants` | Variações com preço (ex.: 350 ml, 2 L) | → `products` |
-| `product_option_groups` | Grupos de opções | — |
-| `product_option_items` | Itens com preço | → `product_option_groups` |
-| `product_option_group_links` | Quais grupos cada produto usa, em que ordem | → `products`, → `product_option_groups` |
-| `catalog_settings` | Como o esgotado volta (`sold_out_mode`: `next_day` ou `manual`) | 1 por empresa |
-
-### Cardápio (013)
-
-Convive com o catálogo de pizza e o geral até a tarefa `cardapio/remover-antigos`. Ainda sem rota nem código.
+O catálogo de pizza e o geral saíram na `20270105000001`. Ficou o `catalog_settings`, do esgotado.
 
 | Tabela | O que guarda | Relações |
 |---|---|---|
@@ -109,7 +86,7 @@ Convive com o catálogo de pizza e o geral até a tarefa `cardapio/remover-antig
 | `menu_tiers` | Faixas de preço da grade | → `menu_size_grids` |
 | `menu_tier_prices` | Preço da faixa em cada tamanho | → `menu_tiers` e → `menu_sizes`, as duas pela mesma grade (cascade) |
 | `menu_categories` | Categorias, com a grade opcional | → `menu_size_grids` |
-| `menu_products` | Produtos: descrição, cor, foto, faixa, destaque e esgotado | → `menu_categories`, → `menu_tiers` |
+| `menu_products` | Produtos: descrição, foto, faixa, destaque e esgotado | → `menu_categories`, → `menu_tiers` |
 | `menu_product_prices` | Preço próprio do produto por tamanho | → `menu_products`, → `menu_sizes` (cascade) |
 | `menu_variants` | Variações com preço, em produto sem grade | → `menu_products` |
 | `menu_ingredients` | Ingredientes do tenant | — |
@@ -118,6 +95,7 @@ Convive com o catálogo de pizza e o geral até a tarefa `cardapio/remover-antig
 | `menu_option_items` | Opções: nome ou variação (combo), com esgotado | → `menu_option_groups`, → `menu_variants` |
 | `menu_option_item_prices` | Preço da opção por tamanho | → `menu_option_items`, → `menu_sizes` (cascade) |
 | `menu_option_group_links` | Grupo ligado a uma categoria ou a um produto | → `menu_option_groups`, → `menu_categories`, → `menu_products` |
+| `catalog_settings` | Como o esgotado volta (`sold_out_mode`: `next_day` ou `manual`) | 1 por empresa |
 
 O banco segura: faixa e tamanho de um preço na mesma grade (FK composta), opção com nome ou variação, combo com acréscimo, ligação com um só alvo, mínimo ≤ máximo e esgotado com prazo só se `sold_out`. O resto é regra do serviço: preços completos, faixa e preço próprio, grupo de grade ligado só à mesma grade, combo só em produto sem grade e nome de ingrediente único.
 
@@ -162,17 +140,18 @@ erDiagram
   units ||--o{ unit_shifts : ""
   units ||--o{ unit_neighborhoods : ""
   units ||--|| unit_order_counters : ""
-  price_tiers ||--o{ pizza_flavors : ""
-  price_tiers ||--o{ price_tier_prices : ""
-  pizza_sizes ||--o{ price_tier_prices : ""
-  option_groups ||--o{ option_items : ""
-  option_items ||--o{ option_item_prices : ""
-  pizza_sizes ||--o{ option_item_prices : ""
-  product_categories ||--o{ products : ""
-  products ||--o{ product_variants : ""
-  products ||--o{ product_option_group_links : ""
-  product_option_groups ||--o{ product_option_group_links : ""
-  product_option_groups ||--o{ product_option_items : ""
+  menu_size_grids ||--o{ menu_sizes : ""
+  menu_size_grids ||--o{ menu_tiers : ""
+  menu_size_grids |o--o{ menu_categories : ""
+  menu_categories ||--o{ menu_products : ""
+  menu_tiers |o--o{ menu_products : ""
+  menu_products ||--o{ menu_product_prices : ""
+  menu_products ||--o{ menu_variants : ""
+  menu_products ||--o{ menu_product_ingredients : ""
+  menu_ingredients ||--o{ menu_product_ingredients : ""
+  menu_option_groups ||--o{ menu_option_items : ""
+  menu_option_items ||--o{ menu_option_item_prices : ""
+  menu_option_groups ||--o{ menu_option_group_links : ""
   units ||--o{ orders : ""
   unit_neighborhoods |o--o{ orders : ""
   coupons |o--o{ orders : ""

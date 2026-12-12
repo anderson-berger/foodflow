@@ -250,7 +250,7 @@ Tudo vira produto (decisão 162). Até as tarefas 11a e 11b, o cardápio antigo 
 | 10 | [`cardapio/disponibilidade`](specs/013/cardapio-disponibilidade.md) | cardápio, admin | 5, 9b | Sonnet | | Concluída (PR #182) |
 | 11a | [`cardapio/remover-antigos-telas`](specs/013/cardapio-remover-antigos-telas.md) | admin, loja | 8, 9b, 10 | Sonnet | ✔ | Concluída (PR #183) |
 | 11b | [`cardapio/remover-antigos-api`](specs/013/cardapio-remover-antigos-api.md) | todos | 11a | Sonnet | ✔ | Concluída (PR #185) |
-| 12 | [`cardapio/aceite`](specs/013/cardapio-aceite.md) | — | todas | Sonnet | ✔ | Liberada |
+| 12 | [`cardapio/aceite`](specs/013/cardapio-aceite.md) | — | todas | Sonnet | ✔ | Em revisão |
 
 **A 013 termina quando:** os critérios da seção 11 da spec passam.
 
