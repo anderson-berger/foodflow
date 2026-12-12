@@ -1,6 +1,6 @@
 # 018 — Controles do Quasar direto no admin
 
-Status: **escrita, a aprovar** (12/12/2026). Decisão 193. Branch única: `feat/018-controles-quasar` (decisão 187). Tarefas em [`018/README.md`](018/README.md).
+Status: **aprovada** (12/12/2026). Decisão 193. Branch única: `feat/018-controles-quasar` (decisão 187). Tarefas em [`018/README.md`](018/README.md).
 
 ## Por que
 
@@ -19,7 +19,7 @@ No admin, o select é o `q-select` direto, mas o campo de texto, o botão e a ch
   | `tonal` (1 uso, `OrderDetailDialog.vue`) | `outline`, como o `secondary` |
   | `compact` | `dense` |
   | `icon-only` | `round` com `aria-label` |
-  | `collapse` (6 usos) | `round` e sem `label` abaixo de 600 px (`$q.screen.lt.sm`), com o rótulo no `aria-label` |
+  | `collapse` (9 usos) | `round` e sem `label` abaixo de 600 px (`$q.screen.lt.sm`), com o rótulo no `aria-label` |
 
   As cores do `outline`, do `flat` e do `negative` vêm do `app.css`, pelas classes do Quasar (`.q-btn--outline`, `.q-btn--flat`, `.text-negative`), com os tokens `--ff-*` de hoje. O hover passa a ser o do Quasar (a camada clara por cima), no lugar dos tons `--ff-primary-hover` e `--ff-primary-pressed`.
 
@@ -45,7 +45,7 @@ Hoje: 127 usos do `FfButton` em 26 arquivos, 68 do `FfField` em 16 arquivos e 8 
 
 1. Nenhum `FfButton`, `FfField` ou `FfSwitchRow` em `apps/admin/src`. Os três arquivos saem de `components/ui/`.
 2. `npm run typecheck`, `npm run lint`, `npm test` e `npm run e2e` passam. Os testes que achavam o campo pelo rótulo (`getByLabelText`) continuam achando, agora pelo rótulo do Quasar.
-3. Os testes do `FfButton` no `ff-kit.test.ts` saem. O caso do `collapse` vira um teste da tela que usa o "+" do celular: abaixo de 600 px, o botão não tem texto e tem o `aria-label`.
+3. Os testes do `FfButton` no `ff-kit.test.ts` saem. O caso do `collapse` vira um teste do `CategoriesTab`: abaixo de 600 px, o "Nova categoria" não tem texto e tem o `aria-label`.
 4. O erro do campo aparece no lugar da ajuda, como hoje, e é lido pelo leitor de tela (o `error-message` do Quasar tem `role="alert"`; se não tiver, a tarefa diz o que faz no lugar).
 5. A chave liga e desliga clicando no título, e o `q-toggle` tem o nome acessível do título.
 6. O botão principal continua na cor do tema da loja. Trocar a cor em Aparência troca a cor do botão sem recarregar.
