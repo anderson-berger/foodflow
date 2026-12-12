@@ -56,7 +56,7 @@ describe('menu', () => {
   });
 
   it('o "onde estou" acha o item pelo prefixo do caminho', () => {
-    expect(breadcrumb('/cardapio/produtos/novo')).toEqual({
+    expect(breadcrumb('/cardapio/produtos/00000000-0000-4000-8000-000000000001')).toEqual({
       section: 'Cardápio',
       label: 'Produtos',
     });

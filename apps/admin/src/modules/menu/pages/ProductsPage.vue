@@ -5,8 +5,8 @@
 import { ApiError } from '@foodflow/api-client';
 import type { MenuProduct } from '@foodflow/contracts';
 import { useQuasar } from 'quasar';
-import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
 import { api } from '../../../boot/api';
 import EmptyState from '../../../components/EmptyState.vue';
 import PageHeader from '../../../components/PageHeader.vue';
@@ -16,7 +16,10 @@ import FfCard from '../../../components/ui/FfCard.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
 import FfTag from '../../../components/ui/FfTag.vue';
+import { useSessionStore } from '../../../stores/session';
 import { productCanSoldOut, soldOutLabel, soldOutText, soldOutVariants } from '../availability';
+import NewProductDialog from '../components/NewProductDialog.vue';
+import { continueLabel, draftKey, readDraft, type ProductDraft } from '../product-draft';
 import { isMenuEmpty, productPriceText, productSections, rangeText } from '../product-list';
 import { useMenuConfig } from '../useMenuConfig';
 
@@ -24,6 +27,8 @@ const state = useMenuConfig();
 const { menu, loading, saving, error, notice, canManage, canToggle, load, save, toggleSoldOut } =
   state;
 const router = useRouter();
+const route = useRoute();
+const session = useSessionStore();
 const $q = useQuasar();
 const mobile = computed(() => $q.screen.lt.sm);
 
@@ -43,8 +48,38 @@ const columns = computed<FfTableColumn[]>(() => [
 
 const editPath = (product: MenuProduct) => `/cardapio/produtos/${product.id}`;
 const openProduct = (product: MenuProduct) => void router.push(editPath(product));
-const newPath = (categoryId?: string) =>
-  categoryId ? `/cardapio/produtos/novo?categoria=${categoryId}` : '/cardapio/produtos/novo';
+
+// Criar produto é um modal sobre a lista, guardado na URL (spec 017, decisão 192).
+const newTo = (categoryId?: string) => ({
+  query: { novo: '1', ...(categoryId ? { categoria: categoryId } : {}) } as LocationQueryRaw,
+});
+const newOpen = computed(() => route.query.novo === '1' && canManage.value && menu.value !== null);
+const newCategory = computed(() =>
+  typeof route.query.categoria === 'string' ? route.query.categoria : undefined,
+);
+
+/** Fecha o modal: se a entrada anterior é a lista, o "voltar" dela; senão tira a query. */
+function closeNew() {
+  const back = (window.history.state as { back?: string | null } | null)?.back;
+  if (back === '/cardapio/produtos') void router.back();
+  else void router.replace({ query: {} });
+}
+
+// Sem catalog.manage não há o que criar: o ?novo=1 sai da URL.
+watch(
+  () => [route.query.novo, canManage.value] as const,
+  ([novo, manage]) => {
+    if (novo === '1' && !manage) void router.replace({ query: {} });
+  },
+  { immediate: true },
+);
+
+/** O rascunho guardado: muda o botão do cabeçalho para "Continuar: …". */
+const draft = ref<ProductDraft | null>(null);
+const refreshDraft = () => {
+  draft.value = readDraft(draftKey(session.me?.activeTenant?.id, session.me?.account.id));
+};
+const newLabel = computed(() => (draft.value ? continueLabel(draft.value) : 'Novo produto'));
 
 const setActive = (product: MenuProduct, active: boolean) =>
   save(() => api.updateMenuProduct(product.id, { version: product.version, active }));
@@ -70,12 +105,18 @@ async function applyStarter() {
   }
 }
 
-/** Quem acabou de criar um produto chega com o aviso (spec 015). */
-const created = ref<string | null>(
-  (window.history.state as { notice?: string } | null)?.notice ?? null,
-);
+/** Quem acabou de criar um produto vê o aviso (spec 015, 017). */
+const created = ref<string | null>(null);
+function onCreated() {
+  created.value = 'Produto criado.';
+  refreshDraft();
+  closeNew();
+}
 
-onMounted(load);
+onMounted(() => {
+  refreshDraft();
+  void load();
+});
 </script>
 
 <template>
@@ -98,9 +139,9 @@ onMounted(load);
         <FfButton
           v-if="canManage && menu && !empty"
           icon="add"
-          label="Novo produto"
+          :label="newLabel"
           collapse
-          @click="router.push(newPath())"
+          @click="router.push(newTo())"
         />
       </template>
     </PageHeader>
@@ -140,7 +181,7 @@ onMounted(load);
             variant="secondary"
             icon="add"
             label="Novo produto"
-            @click="router.push(newPath())"
+            @click="router.push(newTo())"
           />
         </div>
       </EmptyState>
@@ -164,7 +205,7 @@ onMounted(load);
         </template>
         <div v-if="products.length === 0" class="products-card__empty">
           <span>Nenhum produto</span>
-          <router-link v-if="canManage" :to="newPath(category.id)">Novo produto</router-link>
+          <router-link v-if="canManage" :to="newTo(category.id)">Novo produto</router-link>
         </div>
         <ul v-else-if="mobile" class="prow-list" :aria-label="`Produtos de ${category.name}`">
           <template v-for="product in products" :key="product.id">
@@ -389,6 +430,16 @@ onMounted(load);
         </FfTable>
       </FfCard>
     </template>
+
+    <NewProductDialog
+      v-if="menu && canManage"
+      :model-value="newOpen"
+      :state="state"
+      :category-id="newCategory"
+      @update:model-value="(open) => !open && closeNew()"
+      @created="onCreated"
+      @closed="refreshDraft"
+    />
   </PageShell>
 </template>
 

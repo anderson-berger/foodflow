@@ -101,6 +101,7 @@ Cada seção é uma linha clicável com o título, o resumo à direita e a seta.
 ### Salvar (decisão 184)
 
 - **Produto novo:** a barra de salvar fica sempre visível, com "Criar produto" e, à esquerda, "Criar e cadastrar outro". Os erros só aparecem depois da primeira tentativa, como hoje.
+- **Desde a 017, criar é um modal sobre Produtos (decisão 192):** "Criar produto" fecha o modal em vez de navegar, e "Criar e cadastrar outro" deixa o modal aberto. O resto desta seção vale.
 - **"Criar produto":** depois do sucesso, volta para `/cardapio/produtos` com o aviso "Produto criado.". Se a foto falhar, ver "Foto ao criar".
 - **"Criar e cadastrar outro":** depois do sucesso, fica em `/cardapio/produtos/novo`. O formulário é limpo, a categoria é mantida, o foco volta ao Nome e aparece o aviso "Calabresa criado. Cadastre o próximo.".
 - **Produto que já existe:** a barra continua como hoje, aparecendo só com alteração, com "Salvar alterações".
