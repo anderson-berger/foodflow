@@ -1,6 +1,6 @@
 # 016 — Esgotado na lista
 
-Status: **aprovada** (12/12/2026). Realiza a decisão 183. Branch única: `feat/016-esgotado-na-lista` (decisão 187). Tarefa em [`016/README.md`](016/README.md).
+Status: concluída em 12/12/2026 (PR #200). Realiza a decisão 183 e a 191. Branch única: `feat/016-esgotado-na-lista` (decisão 187). Tarefa em [`016/README.md`](016/README.md).
 
 ## Por que
 
