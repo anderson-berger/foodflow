@@ -116,6 +116,10 @@ describe('abrir o modal (spec 017)', () => {
     expect(router.currentRoute.value.query).toEqual({ novo: '1' });
     expect(router.currentRoute.value.path).toBe('/cardapio/produtos');
     expect(modal()).not.toBeNull();
+    // O elemento com role="dialog" tem o nome "Novo produto".
+    const dialog = document.querySelector('[role="dialog"]')!;
+    const title = document.getElementById(dialog.getAttribute('aria-labelledby')!);
+    expect(title?.textContent).toBe('Novo produto');
   });
 
   it('o link do fim da categoria leva a categoria e ela já vem escolhida', async () => {

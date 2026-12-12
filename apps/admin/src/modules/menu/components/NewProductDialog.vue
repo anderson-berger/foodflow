@@ -31,11 +31,12 @@ function discard() {
 <template>
   <q-dialog
     v-model="open"
+    aria-labelledby="npd-title"
     :maximized="$q.screen.lt.md"
     transition-show="fade"
     transition-hide="fade"
   >
-    <q-card class="npd" aria-labelledby="npd-title">
+    <q-card class="npd">
       <header class="npd__head">
         <h2 id="npd-title" class="npd__title">Novo produto</h2>
         <FfButton
