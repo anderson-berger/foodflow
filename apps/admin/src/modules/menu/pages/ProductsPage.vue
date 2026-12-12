@@ -260,6 +260,10 @@ onMounted(load);
   color: var(--ff-text-3);
 }
 
+.products-card__empty a {
+  color: var(--ff-primary);
+}
+
 .products-name {
   display: flex;
   gap: 12px;

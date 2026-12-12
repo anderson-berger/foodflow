@@ -1057,6 +1057,7 @@ const nameInput = ref<{ focus: () => void } | null>(null);
 .pf__variant-ctl {
   display: flex;
   align-items: center;
+  margin-left: auto;
 }
 
 .pf__link {
