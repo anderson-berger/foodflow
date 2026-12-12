@@ -200,3 +200,22 @@ describe('cadastro de produto (spec 015, 017)', () => {
     expect(router.currentRoute.value.path).toBe(`/cardapio/produtos/${id(9)}`);
   });
 });
+
+describe('edição de produto (spec 017: continua página)', () => {
+  it('mudar o nome e sair pergunta "Sair sem salvar?"; responder sai', async () => {
+    api.getStaffMenu.mockResolvedValue(
+      staffMenu({ products: [product(1, { categoryId: BEBIDAS, name: 'Coca' })] }),
+    );
+    const root = await open(`/cardapio/produtos/${id(1)}`);
+    await type(root, 'Nome', 'Coca Zero');
+
+    // A navegação fica pendente até a resposta do diálogo.
+    void router.push('/cardapio/produtos');
+    await settle();
+    expect(document.body.textContent).toContain('Sair sem salvar?');
+    expect(router.currentRoute.value.path).toBe(`/cardapio/produtos/${id(1)}`);
+
+    await click('Sair sem salvar');
+    expect(router.currentRoute.value.path).toBe('/cardapio/produtos');
+  });
+});

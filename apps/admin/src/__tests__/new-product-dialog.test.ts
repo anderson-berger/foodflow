@@ -5,8 +5,9 @@ import { QLayout, QPageContainer, Quasar } from 'quasar';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, type App } from 'vue';
 import { RouterView, createMemoryHistory, createRouter, type Router } from 'vue-router';
+import { toProductForm } from '../modules/menu/product-form';
 import { menuRoutes } from '../modules/menu/routes';
-import { draftKey, readDraft } from '../modules/menu/product-draft';
+import { draftKey, readDraft, writeDraft } from '../modules/menu/product-draft';
 import { useSessionStore } from '../stores/session';
 import { api } from './api-mock';
 import { meAs } from './fixtures';
@@ -202,6 +203,24 @@ describe('rascunho', () => {
     await open('/cardapio/produtos?novo=1');
 
     expect(modal()!.textContent).toContain('Escolha a foto de novo');
+  });
+
+  it('categoria que não está mais ativa: volta a padrão e avisa', async () => {
+    await open('/cardapio/produtos');
+    // Doces (22) está inativa no menu do teste.
+    const values = { ...toProductForm(staffMenu(), undefined, id(22)), name: 'Doce antigo' };
+    writeDraft(key(), values, false);
+    app!.unmount();
+    document.body.innerHTML = '';
+
+    await open('/cardapio/produtos?novo=1');
+
+    expect(modal()!.textContent).toContain(
+      'Parte do rascunho mudou no cardápio. Confira os campos.',
+    );
+    expect(field('Nome').value).toBe('Doce antigo');
+    expect(field('Categoria').closest('.q-field')?.textContent).toContain('Salgadas');
+    expect(modal()!.textContent).not.toContain('Doces');
   });
 
   it('criar apaga o rascunho e o botão volta a "Novo produto"', async () => {
