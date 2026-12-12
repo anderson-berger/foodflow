@@ -68,15 +68,18 @@ O cardápio é do tenant, não da unidade. As tabelas têm RLS e vêm da migrati
 
 ### Admin
 
-- **Menu lateral** ([`layouts/menu.ts`](../../apps/admin/src/layouts/menu.ts), spec 009d, decisão 188): seções planas. **Cardápio** tem Produtos, Disponibilidade hoje e Configuração. O cabeçalho mostra "Cardápio / Produtos" e a pílula do estado da loja; as seções Operação (Início, Pedidos, Promoções) e Loja ficam fora deste domínio.
-- **Produtos** (`/cardapio/produtos`): um cartão por categoria, na ordem dela, com foto, nome, preço ("R$ 34,90 a R$ 79,90"), destaque e ativo. Com o cardápio vazio, oferece "Novo produto" e "Começar com o modelo de pizzaria".
+- **Menu lateral** ([`layouts/menu.ts`](../../apps/admin/src/layouts/menu.ts), spec 009d, decisão 188): seções planas. **Cardápio** tem Produtos e Configuração. O cabeçalho mostra "Cardápio / Produtos" e a pílula do estado da loja; as seções Operação (Início, Pedidos, Promoções) e Loja ficam fora deste domínio.
+- **Produtos** (`/cardapio/produtos`): um cartão por categoria, na ordem dela, com foto, nome, preço ("R$ 34,90 a R$ 79,90"), destaque, **esgotado** e ativo. Com o cardápio vazio, oferece "Novo produto" e "Começar com o modelo de pizzaria".
 - **Formulário do produto** (`/cardapio/produtos/novo` e `/cardapio/produtos/:id`, [`ProductFormPage.vue`](../../apps/admin/src/modules/menu/pages/ProductFormPage.vue), spec 015): o essencial primeiro, num cartão (decisão 184): **foto** ([`ProductPhoto.vue`](../../apps/admin/src/modules/menu/components/ProductPhoto.vue)), **Nome**, **Categoria** (com "+ Nova categoria") e **Preço**. Com grade, o preço é **Faixa** ou **Por tamanho** (uma linha por tamanho); sem grade, é a lista de variações. Abaixo, três seções recolhidas com um resumo ([`ProductSection.vue`](../../apps/admin/src/modules/menu/components/ProductSection.vue)): **Descrição e ingredientes** (digitar um nome novo e dar Enter cria o ingrediente), **Adicionais** ("Da categoria", só leitura, e "Só deste produto") e **Destaque**. Erro de campo numa seção fechada a abre ao salvar.
   - **Prévia da loja** ([`ProductStorePreview.vue`](../../apps/admin/src/modules/menu/components/ProductStorePreview.vue)): coluna à direita no desktop, presa ao rolar (decisão 185); some no celular.
   - **Foto ao criar** (decisão 186): a foto escolhida fica na tela e sobe depois que o produto é criado. Se a foto falhar, o produto fica criado e a tela abre a edição.
   - **Botões:** produto novo tem "Criar produto" e "Criar e cadastrar outro" ("Criar e novo" no celular), que limpa o nome e mantém a categoria; produto existente tem "Salvar alterações". Não há "Voltar aos produtos".
-- **Configuração** (`/cardapio/configuracao`, aba em `?aba=`): Categorias, Tamanhos (as grades, com o botão Regras), Faixas, Adicionais e Ingredientes, cada uma com contador.
-- **Disponibilidade hoje** (`/cardapio/disponibilidade`): uma seção por categoria ativa, com produtos e variações, e a seção "Adicionais". Tem o seletor do modo do esgotado.
-- Sem `catalog.manage`, as telas ficam só de leitura.
+  - **Esgotado em Produtos** (spec 016, decisão 183): a coluna Esgotado tem um interruptor por produto. Com mais de uma variação ativa, cada variação ganha uma linha logo abaixo, com o próprio interruptor. O item esgotado mostra a etiqueta "Esgotado · Volta às 05:00" ou "Esgotado · Até reativar". Produto inativo, ou de categoria inativa, não tem interruptor. No celular, o produto se esgota pelo "⋯" ("Marcar esgotado") e cada variação tem uma chave "Esgotado".
+- **Configuração** (`/cardapio/configuracao`, aba em `?aba=`): Categorias, Tamanhos (as grades, com o botão Regras), Faixas, Adicionais e Ingredientes, cada uma com contador, e **Esgotado**, a última, sem contador.
+  - **Adicionais:** a tabela de cada grupo tem a coluna Esgotado para as opções. A opção de combo não tem interruptor: mostra "Segue o produto" (decisão 173). Opção inativa, ou de grupo inativo, fica sem interruptor.
+  - **Esgotado** ([`SoldOutTab.vue`](../../apps/admin/src/modules/menu/tabs/SoldOutTab.vue), decisão 191): o modo "Quando o esgotado volta". O dono troca; os outros papéis leem.
+- **Disponibilidade hoje** saiu (decisão 183). `/cardapio/disponibilidade` redireciona para Produtos.
+- Sem `catalog.manage`, as telas ficam só de leitura. Atendente e cozinha (`catalog.toggle_availability`) mudam só o esgotado, em Produtos e em Adicionais.
 
 ## O preço
 
@@ -99,7 +102,7 @@ O cardápio é do tenant, não da unidade. As tabelas têm RLS e vêm da migrati
 - **Rota:** `PUT /staff/catalog/availability` com `{ target, id, soldOut }`. Os alvos são `menu_product`, `menu_variant` e `menu_option`. Id que não existe no tenant dá `422` (`product_not_found`, `variant_not_found` ou `option_not_found`). O `version` não muda (decisão 89).
 - **Modos** (`GET` e `PUT /staff/catalog/settings`): `next_day` vale até as próximas 05:00 no fuso do restaurante (`tenants.time_zone`); `manual` não tem prazo e vale até alguém reativar. Trocar o modo não mexe em quem já está esgotado.
 - **Permissões:** esgotar pede `catalog.toggle_availability` (owner, manager, attendant e kitchen); ler pede `catalog.read`; mudar o modo pede `catalog.manage` (owner e manager). Entregador não tem nenhuma.
-- **Mudança prevista:** a tela Disponibilidade hoje sai numa tarefa depois desta (decisão 183). Este documento não descreve a tela que vem no lugar.
+- **Fuso da etiqueta:** a hora de "Volta às" usa o fuso fixo `America/Sao_Paulo` ([`availability.ts`](../../apps/admin/src/modules/menu/availability.ts)); o servidor usa o fuso do restaurante. Fica para depois.
 
 ## Pedidos antigos
 

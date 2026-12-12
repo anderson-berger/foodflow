@@ -1,4 +1,4 @@
-// Spec 013 (C5 e C11): esgotar no admin, na Disponibilidade hoje, aparece na loja; reativar devolve.
+// Spec 013 (C5 e C11): esgotar no admin, na lista de Produtos, aparece na loja; reativar devolve.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 const PASSWORD = 'foodflow-dev-123';
@@ -51,8 +51,8 @@ test('C5 e C11: esgotar a Coca-Cola 2 L no admin esgota a variação e a opção
   await page.getByLabel('Senha').fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
-  await page.goto('/cardapio/disponibilidade');
-  await expect(page.getByRole('heading', { name: 'Disponibilidade hoje' })).toBeVisible();
+  await page.goto('/cardapio/produtos');
+  await expect(page.getByRole('heading', { name: 'Produtos' })).toBeVisible();
 
   try {
     await toggle(page).click();

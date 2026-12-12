@@ -37,12 +37,6 @@ export const MENU: MenuSection[] = [
         permission: 'catalog.read',
       },
       {
-        label: 'Disponibilidade hoje',
-        icon: 'sym_r_event_available',
-        to: '/cardapio/disponibilidade',
-        permission: 'catalog.read',
-      },
-      {
         label: 'Configuração',
         icon: 'sym_r_tune',
         to: '/cardapio/configuracao',

@@ -16,11 +16,13 @@ import FfCard from '../../../components/ui/FfCard.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
 import FfTag from '../../../components/ui/FfTag.vue';
-import { isMenuEmpty, productPriceText, productSections } from '../product-list';
+import { productCanSoldOut, soldOutLabel, soldOutText, soldOutVariants } from '../availability';
+import { isMenuEmpty, productPriceText, productSections, rangeText } from '../product-list';
 import { useMenuConfig } from '../useMenuConfig';
 
 const state = useMenuConfig();
-const { menu, loading, saving, error, notice, canManage, load, save } = state;
+const { menu, loading, saving, error, notice, canManage, canToggle, load, save, toggleSoldOut } =
+  state;
 const router = useRouter();
 const $q = useQuasar();
 const mobile = computed(() => $q.screen.lt.sm);
@@ -34,6 +36,7 @@ const columns = computed<FfTableColumn[]>(() => [
   { key: 'name', label: 'Produto' },
   { key: 'price', label: 'Preço' },
   { key: 'featured', label: 'Destaque' },
+  { key: 'soldout', label: 'Esgotado' },
   { key: 'active', label: 'Ativo' },
   { key: 'actions', label: 'Ações', srOnly: true },
 ]);
@@ -164,64 +167,117 @@ onMounted(load);
           <router-link v-if="canManage" :to="newPath(category.id)">Novo produto</router-link>
         </div>
         <ul v-else-if="mobile" class="prow-list" :aria-label="`Produtos de ${category.name}`">
-          <li
-            v-for="product in products"
-            :key="product.id"
-            class="prow"
-            @click="openProduct(product)"
-          >
-            <img v-if="product.photoUrl" :src="product.photoUrl" alt="" class="prow__photo" />
-            <span v-else class="prow__photo prow__photo--empty" aria-hidden="true">
-              {{ product.name.charAt(0).toUpperCase() }}
-            </span>
-            <div class="prow__text">
-              <div class="prow__name" :class="{ 'prow__name--off': !product.active }">
-                {{ product.name }}
-              </div>
-              <div class="prow__detail">
-                <span class="prow__price">{{ productPriceText(product, category, menu) }}</span>
-                <q-icon
-                  v-if="product.featured"
-                  name="star"
-                  size="14px"
-                  class="prow__star"
-                  role="img"
-                  aria-label="Em destaque"
+          <template v-for="product in products" :key="product.id">
+            <li class="prow" @click="openProduct(product)">
+              <img v-if="product.photoUrl" :src="product.photoUrl" alt="" class="prow__photo" />
+              <span v-else class="prow__photo prow__photo--empty" aria-hidden="true">
+                {{ product.name.charAt(0).toUpperCase() }}
+              </span>
+              <div class="prow__text">
+                <div class="prow__name" :class="{ 'prow__name--off': !product.active }">
+                  {{ product.name }}
+                </div>
+                <div class="prow__detail">
+                  <span class="prow__price">{{ productPriceText(product, category, menu) }}</span>
+                  <q-icon
+                    v-if="product.featured"
+                    name="star"
+                    size="14px"
+                    class="prow__star"
+                    role="img"
+                    aria-label="Em destaque"
+                  />
+                </div>
+                <FfTag
+                  v-if="soldOutText(product.availability)"
+                  tone="attention"
+                  :label="soldOutText(product.availability)!"
+                  class="prow__tag"
                 />
               </div>
-            </div>
-            <span class="prow__ctl" @click.stop @keydown.stop>
-              <q-toggle
-                :model-value="product.active"
-                color="primary"
-                :aria-label="`${product.name}: ativo`"
-                :disable="saving || !canManage"
-                @update:model-value="(active: boolean) => setActive(product, active)"
-              />
-            </span>
-            <span class="prow__ctl" @click.stop @keydown.stop>
-              <FfButton
-                variant="text"
-                icon="more_horiz"
-                icon-only
-                class="prow__more"
-                :aria-label="`Mais ações de ${product.name}`"
+              <span class="prow__ctl" @click.stop @keydown.stop>
+                <q-toggle
+                  :model-value="product.active"
+                  color="primary"
+                  :aria-label="`${product.name}: ativo`"
+                  :disable="saving || !canManage"
+                  @update:model-value="(active: boolean) => setActive(product, active)"
+                />
+              </span>
+              <span class="prow__ctl" @click.stop @keydown.stop>
+                <FfButton
+                  variant="text"
+                  icon="more_horiz"
+                  icon-only
+                  class="prow__more"
+                  :aria-label="`Mais ações de ${product.name}`"
+                >
+                  <q-menu auto-close>
+                    <q-list class="prow__menu">
+                      <q-item clickable :to="editPath(product)">
+                        <q-item-section>Editar</q-item-section>
+                      </q-item>
+                      <q-item
+                        clickable
+                        :disable="saving || !canManage"
+                        @click="setFeatured(product)"
+                      >
+                        <q-item-section>
+                          {{ product.featured ? 'Tirar o destaque' : 'Destacar' }}
+                        </q-item-section>
+                      </q-item>
+                      <q-item
+                        v-if="productCanSoldOut(product, category)"
+                        clickable
+                        :disable="saving || !canToggle"
+                        @click="
+                          toggleSoldOut('menu_product', product.id, !product.availability.soldOut)
+                        "
+                      >
+                        <q-item-section>
+                          {{
+                            product.availability.soldOut ? 'Desfazer esgotado' : 'Marcar esgotado'
+                          }}
+                        </q-item-section>
+                      </q-item>
+                    </q-list>
+                  </q-menu>
+                </FfButton>
+              </span>
+            </li>
+            <template v-if="productCanSoldOut(product, category)">
+              <li
+                v-for="variation in soldOutVariants(product)"
+                :key="variation.id"
+                class="prow prow--variant"
               >
-                <q-menu auto-close>
-                  <q-list class="prow__menu">
-                    <q-item clickable :to="editPath(product)">
-                      <q-item-section>Editar</q-item-section>
-                    </q-item>
-                    <q-item clickable :disable="saving || !canManage" @click="setFeatured(product)">
-                      <q-item-section>
-                        {{ product.featured ? 'Tirar o destaque' : 'Destacar' }}
-                      </q-item-section>
-                    </q-item>
-                  </q-list>
-                </q-menu>
-              </FfButton>
-            </span>
-          </li>
+                <div class="prow__text">
+                  <div class="prow__name">{{ variation.name }}</div>
+                  <div class="prow__detail">
+                    <span class="prow__price">{{ rangeText([variation.priceCents]) }}</span>
+                  </div>
+                  <FfTag
+                    v-if="soldOutText(variation.availability)"
+                    tone="attention"
+                    :label="soldOutText(variation.availability)!"
+                    class="prow__tag"
+                  />
+                </div>
+                <span class="prow__ctl prow__ctl--sold">
+                  <q-toggle
+                    :model-value="variation.availability.soldOut"
+                    color="primary"
+                    label="Esgotado"
+                    :aria-label="soldOutLabel(variation.name, product.name)"
+                    :disable="saving || !canToggle"
+                    @update:model-value="
+                      (soldOut: boolean) => toggleSoldOut('menu_variant', variation.id, soldOut)
+                    "
+                  />
+                </span>
+              </li>
+            </template>
+          </template>
         </ul>
         <FfTable
           v-else
@@ -229,62 +285,107 @@ onMounted(load);
           :columns="columns"
           :label="`Produtos de ${category.name}`"
         >
-          <tr
-            v-for="product in products"
-            :key="product.id"
-            class="ff-table__click"
-            @click="openProduct(product)"
-          >
-            <td data-label="Produto">
-              <div class="products-name">
-                <img
-                  v-if="product.photoUrl"
-                  :src="product.photoUrl"
-                  alt=""
-                  class="products-thumb"
+          <template v-for="product in products" :key="product.id">
+            <tr class="ff-table__click" @click="openProduct(product)">
+              <td data-label="Produto">
+                <div class="products-name">
+                  <img
+                    v-if="product.photoUrl"
+                    :src="product.photoUrl"
+                    alt=""
+                    class="products-thumb"
+                  />
+                  <span v-else class="products-thumb products-thumb--empty">
+                    <q-icon name="restaurant_menu" size="20px" aria-hidden="true" />
+                    <span class="products-sr">Sem foto</span>
+                  </span>
+                  <span class="products-title">{{ product.name }}</span>
+                </div>
+                <FfTag
+                  v-if="soldOutText(product.availability)"
+                  tone="attention"
+                  :label="soldOutText(product.availability)!"
+                  class="products-tag"
                 />
-                <span v-else class="products-thumb products-thumb--empty">
-                  <q-icon name="restaurant_menu" size="20px" aria-hidden="true" />
-                  <span class="products-sr">Sem foto</span>
-                </span>
-                <span class="products-title">{{ product.name }}</span>
-              </div>
-            </td>
-            <td data-label="Preço">{{ productPriceText(product, category, menu) }}</td>
-            <td class="ff-table__ctl products-star" @click.stop @keydown.stop>
-              <FfButton
-                variant="text"
-                icon-only
-                :class="{ 'products-star--on': product.featured }"
-                :icon="product.featured ? 'star' : 'star_border'"
-                :aria-label="
-                  product.featured
-                    ? `Tirar o destaque de ${product.name}`
-                    : `Destacar ${product.name}`
-                "
-                :disable="saving || !canManage"
-                @click="setFeatured(product)"
-              />
-            </td>
-            <td class="ff-table__ctl" @click.stop @keydown.stop>
-              <q-toggle
-                :model-value="product.active"
-                color="primary"
-                :aria-label="`${product.name}: ativo`"
-                :disable="saving || !canManage"
-                @update:model-value="(active: boolean) => setActive(product, active)"
-              />
-            </td>
-            <td class="ff-table__actions" @click.stop @keydown.stop>
-              <FfButton
-                variant="text"
-                icon="edit"
-                icon-only
-                :aria-label="`Editar ${product.name}`"
-                @click="openProduct(product)"
-              />
-            </td>
-          </tr>
+              </td>
+              <td data-label="Preço">{{ productPriceText(product, category, menu) }}</td>
+              <td class="ff-table__ctl products-star" @click.stop @keydown.stop>
+                <FfButton
+                  variant="text"
+                  icon-only
+                  :class="{ 'products-star--on': product.featured }"
+                  :icon="product.featured ? 'star' : 'star_border'"
+                  :aria-label="
+                    product.featured
+                      ? `Tirar o destaque de ${product.name}`
+                      : `Destacar ${product.name}`
+                  "
+                  :disable="saving || !canManage"
+                  @click="setFeatured(product)"
+                />
+              </td>
+              <td class="ff-table__ctl" @click.stop @keydown.stop>
+                <q-toggle
+                  v-if="productCanSoldOut(product, category)"
+                  :model-value="product.availability.soldOut"
+                  color="primary"
+                  :aria-label="soldOutLabel(product.name)"
+                  :disable="saving || !canToggle"
+                  @update:model-value="
+                    (soldOut: boolean) => toggleSoldOut('menu_product', product.id, soldOut)
+                  "
+                />
+              </td>
+              <td class="ff-table__ctl" @click.stop @keydown.stop>
+                <q-toggle
+                  :model-value="product.active"
+                  color="primary"
+                  :aria-label="`${product.name}: ativo`"
+                  :disable="saving || !canManage"
+                  @update:model-value="(active: boolean) => setActive(product, active)"
+                />
+              </td>
+              <td class="ff-table__actions" @click.stop @keydown.stop>
+                <FfButton
+                  variant="text"
+                  icon="edit"
+                  icon-only
+                  :aria-label="`Editar ${product.name}`"
+                  @click="openProduct(product)"
+                />
+              </td>
+            </tr>
+            <template v-if="productCanSoldOut(product, category)">
+              <tr v-for="variation in soldOutVariants(product)" :key="variation.id">
+                <td data-label="Produto">
+                  <div class="products-variant">
+                    <span class="products-title products-title--variant">{{ variation.name }}</span>
+                    <FfTag
+                      v-if="soldOutText(variation.availability)"
+                      tone="attention"
+                      :label="soldOutText(variation.availability)!"
+                      class="products-tag"
+                    />
+                  </div>
+                </td>
+                <td data-label="Preço">{{ rangeText([variation.priceCents]) }}</td>
+                <td class="ff-table__ctl" />
+                <td class="ff-table__ctl">
+                  <q-toggle
+                    :model-value="variation.availability.soldOut"
+                    color="primary"
+                    :aria-label="soldOutLabel(variation.name, product.name)"
+                    :disable="saving || !canToggle"
+                    @update:model-value="
+                      (soldOut: boolean) => toggleSoldOut('menu_variant', variation.id, soldOut)
+                    "
+                  />
+                </td>
+                <td class="ff-table__ctl" />
+                <td class="ff-table__actions" />
+              </tr>
+            </template>
+          </template>
         </FfTable>
       </FfCard>
     </template>
@@ -355,6 +456,7 @@ onMounted(load);
 
 .prow__detail {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
   color: var(--ff-text-3);
@@ -370,6 +472,21 @@ onMounted(load);
 .prow__star {
   flex: none;
   color: var(--ff-star);
+}
+
+.prow--variant {
+  min-height: 52px;
+  padding-left: 68px;
+  cursor: default;
+  background: var(--ff-bg);
+}
+
+.prow__tag {
+  margin-top: 4px;
+}
+
+.prow__ctl--sold {
+  padding-right: 8px;
 }
 
 .prow__ctl {
@@ -412,6 +529,26 @@ onMounted(load);
   display: flex;
   gap: 12px;
   align-items: center;
+}
+
+.products-tag {
+  margin-top: 4px;
+  margin-left: 52px;
+}
+
+/* A variação fica recuada sob o produto, na altura do nome (40 px de foto + 12 de espaço). */
+.products-variant {
+  padding-left: 52px;
+}
+
+.products-variant .products-tag {
+  display: block;
+  width: fit-content;
+  margin-left: 0;
+}
+
+.products-title--variant {
+  font-weight: 600;
 }
 
 .products-thumb {
