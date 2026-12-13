@@ -7,8 +7,7 @@
   },
   "workspaces": [
     "apps/*",
-    "packages/*",
-    "e2e"
+    "packages/*"
   ],
   "scripts": {
     "dev": "node tools/dev.ts",
@@ -21,8 +20,6 @@
     "test": "vitest run",
     "build": "npm run build -w @foodflow/admin -w @foodflow/loja -w @foodflow/platform",
     "perf:size": "node tools/perf/size.ts apps/loja/dist/spa",
-    "perf:lighthouse": "node tools/perf/lighthouse.ts",
-    "e2e": "npm run build && npm run e2e -w @foodflow/e2e",
     "tenant:create": "npm run tenant:create -w @foodflow/api --",
     "platform:operator-add": "npm run platform:operator-add -w @foodflow/api --",
     "platform:operator-revoke": "npm run platform:operator-revoke -w @foodflow/api --",
@@ -36,7 +33,6 @@
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-vue": "^10.12.1",
     "globals": "^17.14.0",
-    "lighthouse": "^13.7.0",
     "prettier": "^3.10.1",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",

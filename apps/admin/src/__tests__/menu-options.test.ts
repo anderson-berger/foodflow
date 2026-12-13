@@ -30,7 +30,7 @@ const item = (n: number, extra: Partial<MenuOptionItem> = {}): MenuOptionItem =>
   variantId: null,
   sort: n,
   active: true,
-  availability: { soldOut: false } as MenuOptionItem['availability'],
+  availability: { soldOut: false },
   version: 3,
   ...stamps,
   ...extra,

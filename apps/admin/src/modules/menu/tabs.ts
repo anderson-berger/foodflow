@@ -5,7 +5,6 @@ export const TABS = [
   { name: 'faixas', label: 'Faixas' },
   { name: 'adicionais', label: 'Adicionais' },
   { name: 'ingredientes', label: 'Ingredientes' },
-  { name: 'esgotado', label: 'Esgotado' },
 ] as const;
 
 export type TabName = (typeof TABS)[number]['name'];

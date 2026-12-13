@@ -97,7 +97,7 @@ Siga a ordem. Os valores abaixo são os do seed.
     - Toque em **Adicionar** de novo: agora entra no carrinho.
 13. **O admin não deixa a loja quebrada:** em **Configuração › Tamanhos**, ligue o **Ativo** da **Família**. O admin recusa e lista o que falta: o preço da Família em cada faixa, em cada produto de preço próprio e em cada opção de borda e adicional. Sem isso, a loja ofereceria um tamanho sem preço.
 14. **Produto sem grade, com variação:** na aba do Forno Alto, em **Refrigerantes**, toque em **Coca-Cola** e escolha **2 L**. A barra da camada passa de **Adicionar · 1  R$ 6,00** para **R$ 14,00**. Toque em **Adicionar**: a camada fecha e a sacola mostra **Coca-Cola · 2 L**.
-15. **O combo:** em **Combos**, toque em **Combo Calabresa** (R$ 59,90). Em **Escolha a bebida**, **Coca-Cola Lata 350 ml** é inclusa, e **Coca-Cola 2 L** custa **+ R$ 8,00**. Escolha a de 2 L: o botão mostra **R$ 67,90**. Adicione: a sacola mostra **Combo Calabresa · Coca-Cola 2 L**. Um produto que o admin marcar como esgotado aparece com o selo **Esgotado hoje** e não abre.
+15. **O combo:** em **Combos**, toque em **Combo Calabresa** (R$ 59,90). Em **Escolha a bebida**, **Coca-Cola Lata 350 ml** é inclusa, e **Coca-Cola 2 L** custa **+ R$ 8,00**. Escolha a de 2 L: o botão mostra **R$ 67,90**. Adicione: a sacola mostra **Combo Calabresa · Coca-Cola 2 L**. Um produto que o admin marcar como esgotado aparece com o selo **Esgotado** e não abre.
 16. **O modelo de pizzaria:** precisa de um cardápio **vazio**. O Forno Alto e a Nonna Verde já têm cardápio e recebem `409 menu_not_empty`. Para mostrar, crie um restaurante novo no admin da plataforma (a 010) e entre com o dono dele: em **Cardápio › Produtos** aparecem **Novo produto** e **Começar com o modelo de pizzaria**. O modelo cria a grade Pizza (Broto, Média e Grande), as categorias **Pizzas salgadas** e **Pizzas doces**, a borda e 34 ingredientes. O dono só precisa cadastrar os sabores com preço.
 
 **Depois de cada ensaio e da demonstração:** esvazie a sacola e volte a Especial na Média para **57,90**. Os valores deste roteiro dependem dela. Se criou o **Alho poró**, ele pode ficar: o roteiro não depende dele.
@@ -112,18 +112,17 @@ Precisa da loja com produtos (o `dev:seed` grava o cardápio completo).
     - Em **Cardápio › Produtos**, toque em **Novo produto**: nome **X-Bacon**, categoria **Lanches** e duas variações (**Simples** R$ 24,00 e **Duplo** R$ 32,00). Em **Adicionais**, ligue o grupo **Extras** em **Só deste produto**. Toque em **Criar produto**. Com mais lanches para cadastrar, **Criar e cadastrar outro** limpa o nome e mantém a categoria.
     - Espere uns 10 segundos e recarregue a loja do Forno Alto: **Lanches** e o **X-Bacon** aparecem, com as duas variações e o adicional.
 18. **Esgotar um sabor** (logado como `atendente@forno-alto.test`):
-    - No admin, abra **Cardápio › Produtos** e busque **calabresa**. Ligue **Esgotado** na linha do produto: a etiqueta **Esgotado · Volta às 05:00** aparece embaixo do nome. Com mais de uma variação, cada uma tem a linha e a chave dela, logo abaixo.
+    - No admin, abra **Cardápio › Produtos** e busque **calabresa**. Ligue **Esgotado** na linha do produto: a etiqueta **Esgotado**, sem hora, aparece embaixo do nome. O item fica assim até alguém desligar a chave. Com mais de uma variação, cada uma tem a linha e a chave dela, logo abaixo.
     - Espere uns 10 segundos e recarregue a loja: a Calabresa tem o selo de esgotado na lista e no montador, e não pode ser escolhida.
     - Desligue o **Esgotado** e confira que ela volta. Para uma opção (adicional), use a coluna **Esgotado** em **Configuração › Adicionais**; a opção de combo diz **Segue o produto**.
-19. **O modo do esgotado** (logado como `dono@forno-alto.test`): em **Cardápio › Configuração**, aba **Esgotado**, **Quando o esgotado volta** tem **Às 05:00 do dia seguinte** e **Só quando alguém reativar**. Com a segunda opção, a etiqueta do item esgotado passa a ser **Até reativar**. O atendente e a cozinha só leem o modo, sem as opções.
 
-**Depois do ensaio:** desligue o esgotado da Calabresa, volte o modo para **Às 05:00 do dia seguinte** e, se quiser repetir o passo 14, desative o X-Bacon.
+**Depois do ensaio:** desligue o esgotado da Calabresa e, se quiser repetir o passo 14, desative o X-Bacon.
 
 ### Funcionamento da loja
 
-20. **Um bairro no Nonna Verde** (logado como `dono@nonna-verde.test`): no admin, abra **Loja › Entrega**. Cadastre primeiro um bairro com taxa (a linha de criar da tabela de bairros), depois mude o modo para **Por bairro** e toque em **Salvar**. A ordem importa: sem bairro ativo, a API recusa o modo por bairro. Na loja do Nonna Verde, a barra de condições passa a mostrar **Entrega a partir de** essa taxa.
-21. **Pausar e retomar** (logado como `dono@forno-alto.test`): no cabeçalho do admin, toque na pílula do estado da loja e em **Pausar**. Espere até 1 minuto (a loja recarrega sozinha) e confira o cabeçalho **Pausada · volta às …** e o aviso de loja fechada. **Retome** pela mesma pílula (**Retomar**) e confira que volta a **Aberta**.
-22. **Prévia do Pix:** em **Loja › Pagamento**, ligue o Pix com a **chave real** do restaurante (a do seed é de teste e não recebe pagamento), salve, toque em **Gerar prévia de R$ 1,00**, copie o "copia e cola" e pague no app do banco. Confira que o valor e o nome do recebedor estão certos.
+19. **Um bairro no Nonna Verde** (logado como `dono@nonna-verde.test`): no admin, abra **Loja › Entrega**. Cadastre primeiro um bairro com taxa (a linha de criar da tabela de bairros), depois mude o modo para **Por bairro** e toque em **Salvar**. A ordem importa: sem bairro ativo, a API recusa o modo por bairro. Na loja do Nonna Verde, a barra de condições passa a mostrar **Entrega a partir de** essa taxa.
+20. **Pausar e retomar** (logado como `dono@forno-alto.test`): no cabeçalho do admin, toque na pílula do estado da loja e em **Pausar**. Espere até 1 minuto (a loja recarrega sozinha) e confira o cabeçalho **Pausada · volta às …** e o aviso de loja fechada. **Retome** pela mesma pílula (**Retomar**) e confira que volta a **Aberta**.
+21. **Prévia do Pix:** em **Loja › Pagamento**, ligue o Pix com a **chave real** do restaurante (a do seed é de teste e não recebe pagamento), salve, toque em **Gerar prévia de R$ 1,00**, copie o "copia e cola" e pague no app do banco. Confira que o valor e o nome do recebedor estão certos.
 
 **Depois do ensaio:** retome a loja pausada e, se não quiser o bairro, desative-o.
 
@@ -131,9 +130,9 @@ Precisa da loja com produtos (o `dev:seed` grava o cardápio completo).
 
 Spec 007. Logado como `dono@forno-alto.test`.
 
-23. **Logo e capa:** no admin, abra **Loja › Aparência**. Em **Logo**, toque em **Enviar** e escolha o logo; a prévia sai do centro da imagem. Toque em **Salvar**. Em **Capa**, faça o mesmo com a foto larga. Espere uns 10 segundos, recarregue a loja do Forno Alto: o logo e a capa aparecem no topo. Em **Remover**, a sigla volta no lugar do logo.
-24. **Foto de um sabor e de um produto:** em **Cardápio › Produtos**, abra a **Calabresa** e, na foto do topo do formulário, escolha a foto da pizza. Abra a **Coca-Cola** e envie uma foto. Num produto novo, a foto escolhida sobe depois que o produto é criado. Se mudar o nome e não salvar, a foto trava com o aviso para salvar antes. Na loja, o cartão, o diálogo e a lista do montador mostram a foto; o que não tem foto mostra a inicial no fundo de reserva.
-25. **Cor, fundo, fonte e raio:** em **Loja › Aparência**, escolha a cor, o fundo, a fonte e o raio. A prévia muda na hora. Toque em **Salvar tema**, espere uns 10 segundos e recarregue a loja: a cor, o fundo, a fonte e o raio já valem na loja inteira (botões, abas e a barra de ação).
+22. **Logo e capa:** no admin, abra **Loja › Aparência**. Em **Logo**, toque em **Enviar** e escolha o logo; a prévia sai do centro da imagem. Toque em **Salvar**. Em **Capa**, faça o mesmo com a foto larga. Espere uns 10 segundos, recarregue a loja do Forno Alto: o logo e a capa aparecem no topo. Em **Remover**, a sigla volta no lugar do logo.
+23. **Foto de um sabor e de um produto:** em **Cardápio › Produtos**, abra a **Calabresa** e, na foto do topo do formulário, escolha a foto da pizza. Abra a **Coca-Cola** e envie uma foto. Num produto novo, a foto escolhida sobe depois que o produto é criado. Se mudar o nome e não salvar, a foto trava com o aviso para salvar antes. Na loja, o cartão, o diálogo e a lista do montador mostram a foto; o que não tem foto mostra a inicial no fundo de reserva.
+24. **Cor, fundo, fonte e raio:** em **Loja › Aparência**, escolha a cor, o fundo, a fonte e o raio. A prévia muda na hora. Toque em **Salvar tema**, espere uns 10 segundos e recarregue a loja: a cor, o fundo, a fonte e o raio já valem na loja inteira (botões, abas e a barra de ação).
 
 **Depois do ensaio:** remova o logo, a capa e as fotos, se quiser a loja como o seed a deixa.
 
@@ -141,24 +140,12 @@ Spec 007. Logado como `dono@forno-alto.test`.
 
 Spec 008. Logado como `dono@forno-alto.test`. Use a Matriz, que o seed deixa aberta 24 h.
 
-26. **Criar e divulgar:** no admin, abra **Promoções** (seção **Operação**) e toque em **Novo cupom**. Digite um código (por exemplo **BEMVINDO10**), deixe **Percentual** com **10** e ligue **Divulgar na loja**. A frase "O cliente vai ler" mostra a oferta. Toque em **Salvar**: a linha ganha o selo **Divulgado**.
-27. **A faixa na loja:** espere uns 10 segundos e recarregue a loja do Forno Alto. A faixa mostra o código e "10% em qualquer pedido". Toque nela: o texto vira **Guardado para o checkout**.
-28. **O desconto no checkout e no pedido:** monte uma pizza, toque em **Finalizar pedido** e preencha os dados. O cupom já entra sozinho: o resumo mostra **Desconto (BEMVINDO10)** e o botão traz o total com o desconto. Toque em **Fazer pedido**: a página do pedido repete a linha do desconto e o total.
-29. **No painel:** no admin, abra **Pedidos** e o pedido novo. O detalhe mostra **Cupom BEMVINDO10** e o valor do desconto.
+25. **Criar e divulgar:** no admin, abra **Promoções** (seção **Operação**) e toque em **Novo cupom**. Digite um código (por exemplo **BEMVINDO10**), deixe **Percentual** com **10** e ligue **Divulgar na loja**. A frase "O cliente vai ler" mostra a oferta. Toque em **Salvar**: a linha ganha o selo **Divulgado**.
+26. **A faixa na loja:** espere uns 10 segundos e recarregue a loja do Forno Alto. A faixa mostra o código e "10% em qualquer pedido". Toque nela: o texto vira **Guardado para o checkout**.
+27. **O desconto no checkout e no pedido:** monte uma pizza, toque em **Finalizar pedido** e preencha os dados. O cupom já entra sozinho: o resumo mostra **Desconto (BEMVINDO10)** e o botão traz o total com o desconto. Toque em **Fazer pedido**: a página do pedido repete a linha do desconto e o total.
+28. **No painel:** no admin, abra **Pedidos** e o pedido novo. O detalhe mostra **Cupom BEMVINDO10** e o valor do desconto.
 
 **Depois do ensaio:** em **Promoções**, toque em **Arquivar** no cupom. A faixa some da loja, o código fica livre e o pedido de teste mantém o desconto.
-
-### Medir o Lighthouse
-
-Decisão 126: o Lighthouse é um script local, fora do CI. Ele mede o **build** servido como em produção, e não o `npm run dev`. Nota mínima 85, LCP até 2,5 s e CLS até 0,1; o script sai com código 1 se passar de um limite.
-
-1. Com o banco migrado e o seed gravado (`npm run dev` já faz isso; ou `npm run db:up -w @foodflow/db` e `npm run dev:seed`), gere os builds: `npm run build`.
-2. Suba a API, num terminal: `node --import tsx apps/api/src/local.ts`.
-3. Suba o servidor dos builds, em outro: `node e2e/serve.ts`. Ele serve a loja na porta 9002 e o admin na 9000, e encaminha `/api` e `/img` para a API. As portas 3000, 9000 e 9002 precisam estar livres: feche o `npm run dev`.
-4. Meça, num terceiro: `npm run perf:lighthouse`. O endereço padrão é <http://forno-alto.loja.localhost:9002/>; para outra loja, passe-o como argumento (`node tools/perf/lighthouse.ts <url>`).
-5. Encerre os dois servidores com Ctrl+C.
-
-O script usa o Chromium do Playwright, no perfil padrão do Lighthouse (celular, CPU 4 vezes mais lenta, rede lenta simulada). A nota varia alguns pontos entre execuções: rode três vezes.
 
 **Estado conhecido (07/12/2026):** com a capa cadastrada no Forno Alto, o LCP é a imagem da capa, pré-carregada por um script inline do `index.html`. Em cinco execuções: LCP de 2,1 s (era 3,8 s) e nota de 87 a 98. Sem a capa, a nota fica em 94 a 96 e o LCP em 1,8 s. O script sai com código 0.
 

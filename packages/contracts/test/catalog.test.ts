@@ -1,11 +1,6 @@
-// Contratos do esgotado e das configurações do catálogo (spec 004, 9.3; tarefa 004/T06b).
+// Contratos do esgotado (spec 004, 9.3; tarefa 004/T06b).
 import { describe, expect, it } from 'vitest';
-import {
-  AvailabilityResult,
-  PutCatalogSettingsInput,
-  ROLE_PERMISSIONS,
-  SetAvailabilityInput,
-} from '../src/index.js';
+import { AvailabilityResult, ROLE_PERMISSIONS, SetAvailabilityInput } from '../src/index.js';
 
 const ID = '01a227dd-5ac1-7f50-8e7d-ff8cacfb1150';
 
@@ -23,25 +18,10 @@ describe('SetAvailabilityInput', () => {
   });
 });
 
-describe('PutCatalogSettingsInput', () => {
-  it('aceita os dois modos', () => {
-    expect(PutCatalogSettingsInput.safeParse({ version: 0, soldOutMode: 'manual' }).success).toBe(
-      true,
-    );
-  });
-
-  it('recusa soldOutMode forever', () => {
-    expect(PutCatalogSettingsInput.safeParse({ version: 0, soldOutMode: 'forever' }).success).toBe(
-      false,
-    );
-  });
-});
-
 describe('AvailabilityResult', () => {
-  it('until pode ser nulo', () => {
+  it('não leva hora de volta', () => {
     expect(
-      AvailabilityResult.safeParse({ target: 'menu_product', id: ID, soldOut: true, until: null })
-        .success,
+      AvailabilityResult.safeParse({ target: 'menu_product', id: ID, soldOut: true }).success,
     ).toBe(true);
   });
 });

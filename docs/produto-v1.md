@@ -56,7 +56,7 @@ Coluna "Hoje": o que já está na `main` em 02/12/2026.
 | Item | O que a v1 tem | Hoje |
 |---|---|---|
 | Identidade do restaurante | Logo, capa, cores, fonte e fotos dos produtos | Só o nome |
-| Cardápio | Categorias com navegação fixa no topo, produtos com foto, destaques, "esgotado hoje" | Só pizzas |
+| Cardápio | Categorias com navegação fixa no topo, produtos com foto, destaques, "esgotado" (fica até alguém desmarcar) | Só pizzas |
 | Montador de pizza | Tamanhos, sabores, meio a meio com a foto de cada sabor, bordas, adicionais, regra de preço | **Pronto** (spec 001) |
 | Produtos simples | Bebidas, sobremesas etc., com variações (lata, 2 L) e adicionais | Não existe |
 | Carrinho | Persistente no aparelho; editar, remover, desfazer | Só em memória |

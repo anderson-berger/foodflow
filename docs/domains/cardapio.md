@@ -21,7 +21,6 @@ Substitui o `catalogo.md` (pizza) e o `produtos.md` (produtos), que saíram na 0
 | Ligação | `menu_option_group_links` | Liga um grupo a uma categoria (vale para todos os produtos dela) ou a um produto, com a ordem |
 | Combo | opção com `variant_id` | A opção aponta para a variação de um produto sem grade, com um acréscimo (0 = incluso) |
 | Parte | Só no pedido | Cada produto escolhido numa grade, na posição 0 a k−1 |
-| Configuração do esgotado | `catalog_settings` | Modo do esgotado. Sem linha, vale `next_day` |
 
 O cardápio é do tenant, não da unidade. As tabelas têm RLS e vêm da migration [`20270104000001_menu.sql`](../../packages/db/migrations/20270104000001_menu.sql). O mapa delas está em [`database.md`](../database.md).
 
@@ -76,10 +75,9 @@ O cardápio é do tenant, não da unidade. As tabelas têm RLS e vêm da migrati
   - **Prévia da loja** ([`ProductStorePreview.vue`](../../apps/admin/src/modules/menu/components/ProductStorePreview.vue)): coluna à direita no desktop, presa ao rolar (decisão 185); some no celular.
   - **Foto ao criar** (decisão 186): a foto escolhida fica na tela e sobe depois que o produto é criado. Se a foto falhar, o produto fica criado e a tela abre a edição.
   - **Botões:** produto novo tem "Criar produto" e "Criar e cadastrar outro" ("Criar e novo" no celular), que limpa o nome e mantém a categoria; produto existente tem "Salvar alterações". Não há "Voltar aos produtos".
-  - **Esgotado em Produtos** (spec 016, decisão 183): a coluna Esgotado tem um interruptor por produto. Com mais de uma variação ativa, cada variação ganha uma linha logo abaixo, com o próprio interruptor. O item esgotado mostra a etiqueta "Esgotado · Volta às 05:00" ou "Esgotado · Até reativar". Produto inativo, ou de categoria inativa, não tem interruptor. No celular, o produto se esgota pelo "⋯" ("Marcar esgotado") e cada variação tem uma chave "Esgotado".
-- **Configuração** (`/cardapio/configuracao`, aba em `?aba=`): Categorias, Tamanhos (as grades, com o botão Regras), Faixas, Adicionais e Ingredientes, cada uma com contador, e **Esgotado**, a última, sem contador.
+  - **Esgotado em Produtos** (spec 016, decisão 183): a coluna Esgotado tem um interruptor por produto. Com mais de uma variação ativa, cada variação ganha uma linha logo abaixo, com o próprio interruptor. O item esgotado mostra a etiqueta "Esgotado", sem hora (decisão 196). Produto inativo, ou de categoria inativa, não tem interruptor. No celular, o produto se esgota pelo "⋯" ("Marcar esgotado") e cada variação tem uma chave "Esgotado".
+- **Configuração** (`/cardapio/configuracao`, aba em `?aba=`): Categorias, Tamanhos (as grades, com o botão Regras), Faixas, Adicionais e Ingredientes, cada uma com contador. `?aba=esgotado` cai na primeira aba.
   - **Adicionais:** a tabela de cada grupo tem a coluna Esgotado para as opções. A opção de combo não tem interruptor: mostra "Segue o produto" (decisão 173). Opção inativa, ou de grupo inativo, fica sem interruptor.
-  - **Esgotado** ([`SoldOutTab.vue`](../../apps/admin/src/modules/menu/tabs/SoldOutTab.vue), decisão 191): o modo "Quando o esgotado volta". O dono troca; os outros papéis leem.
 - **Disponibilidade hoje** saiu (decisão 183). `/cardapio/disponibilidade` redireciona para Produtos.
 - Sem `catalog.manage`, as telas ficam só de leitura. Atendente e cozinha (`catalog.toggle_availability`) mudam só o esgotado, em Produtos e em Adicionais.
 
@@ -99,12 +97,10 @@ O cardápio é do tenant, não da unidade. As tabelas têm RLS e vêm da migrati
 ## Esgotado e ativo
 
 - **Ativo:** o inativo some da loja e só volta pela mão do dono.
-- **Esgotado:** produto, variação e opção têm `sold_out` e `sold_out_until`. Está esgotado quem tem `sold_out` e prazo nulo ou no futuro, pelo relógio do banco (`now()`). Na loja, o item aparece bloqueado ("Esgotado hoje"). A cotação recusa o produto, a variação e a opção esgotados.
+- **Esgotado:** produto, variação e opção têm `sold_out`. O item fica esgotado até alguém desmarcar: nada volta sozinho (decisão 196). Na loja, ele aparece bloqueado ("Esgotado"). A cotação recusa o produto, a variação e a opção esgotados.
 - **Combo:** a opção de combo fica esgotada se a opção, a variação dela ou o produto estiverem esgotados. O esgotado da opção de combo não se grava pela opção: esgota-se a variação.
 - **Rota:** `PUT /staff/catalog/availability` com `{ target, id, soldOut }`. Os alvos são `menu_product`, `menu_variant` e `menu_option`. Id que não existe no tenant dá `422` (`product_not_found`, `variant_not_found` ou `option_not_found`). O `version` não muda (decisão 89).
-- **Modos** (`GET` e `PUT /staff/catalog/settings`): `next_day` vale até as próximas 05:00 no fuso do restaurante (`tenants.time_zone`); `manual` não tem prazo e vale até alguém reativar. Trocar o modo não mexe em quem já está esgotado.
-- **Permissões:** esgotar pede `catalog.toggle_availability` (owner, manager, attendant e kitchen); ler pede `catalog.read`; mudar o modo pede `catalog.manage` (owner e manager). Entregador não tem nenhuma.
-- **Fuso da etiqueta:** a hora de "Volta às" usa o fuso fixo `America/Sao_Paulo` ([`availability.ts`](../../apps/admin/src/modules/menu/availability.ts)); o servidor usa o fuso do restaurante. Fica para depois.
+- **Permissões:** esgotar pede `catalog.toggle_availability` (owner, manager, attendant e kitchen); ler o cardápio pede `catalog.read`. Entregador não tem nenhuma.
 
 ## Pedidos antigos
 
@@ -124,7 +120,6 @@ Os itens `pizza` e `product` gravados antes da 013 continuam abrindo no painel p
 | Admin: lista, formulário, Configuração, adicionais | [`menu-product-list`](../../apps/admin/src/__tests__/menu-product-list.test.ts), [`menu-product-form`](../../apps/admin/src/__tests__/menu-product-form.test.ts), [`product-form-page`](../../apps/admin/src/__tests__/product-form-page.test.ts) (cadastro da 015: criar sem abrir seção, criar e cadastrar outro, seção aberta por erro, foto ao criar), [`menu`](../../apps/admin/src/__tests__/menu.test.ts) (menu e cabeçalho da 009d), [`menu-config`](../../apps/admin/src/__tests__/menu-config.test.ts) e [`menu-options`](../../apps/admin/src/__tests__/menu-options.test.ts) |
 | Loja: regras, carrinho e Adicionar | [`packages/store-core/test`](../../packages/store-core/test/menu-builder.test.ts) |
 | Loja: telas | [`apps/loja/src/__tests__`](../../apps/loja/src/__tests__/StorePage.products.test.ts) |
-| Ponta a ponta | [`roteiro.spec.ts`](../../e2e/tests/roteiro.spec.ts), [`cardapio-produtos.spec.ts`](../../e2e/tests/cardapio-produtos.spec.ts) e [`disponibilidade.spec.ts`](../../e2e/tests/disponibilidade.spec.ts) |
 
 ## Fora
 

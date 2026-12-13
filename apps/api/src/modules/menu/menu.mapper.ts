@@ -107,10 +107,8 @@ export const toMenuIngredient = (row: IngredientRow): MenuIngredient => ({
 export const sortIngredients = (rows: IngredientRow[]): IngredientRow[] =>
   [...rows].sort((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id));
 
-/** `until` só vale enquanto o esgotado é efetivo. */
-const toAvailability = (row: { soldOutNow: boolean; soldOutUntil: Date | null }): Availability => ({
+const toAvailability = (row: { soldOutNow: boolean }): Availability => ({
   soldOut: row.soldOutNow,
-  until: row.soldOutNow && row.soldOutUntil ? row.soldOutUntil.toISOString() : null,
 });
 
 export const toMenuVariant = (row: VariantRow): MenuVariant => ({

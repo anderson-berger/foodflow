@@ -34,8 +34,6 @@ const names = [
   'createMenuIngredient',
   'createMenuCategory',
   'setAvailability',
-  'getCatalogSettings',
-  'putCatalogSettings',
   'getAppearance',
   'putAppearanceTheme',
   'putAppearanceImage',

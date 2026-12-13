@@ -1,4 +1,4 @@
-// Os bancos descartáveis dos testes e do E2E. Cada um é recriado do zero: o de
+// O banco descartável dos testes. Ele é recriado do zero: o de
 // desenvolvimento não é tocado, e uma API local ligada nele não interfere em nada.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
 /** Só estes nomes podem ser apagados. */
-export type DisposableDatabase = 'foodflow_test' | 'foodflow_e2e';
+export type DisposableDatabase = 'foodflow_test';
 
 const LOCAL_DB_HOSTS = ['localhost', '127.0.0.1', 'postgres'];
 const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));

@@ -50,14 +50,14 @@ O ponto forte do concorrente é a amplitude (fiscal, impressoras, caixa, estoque
 | Camada | Escolha | Decisão |
 |---|---|---|
 | Linguagem | TypeScript strict em tudo; Node.js 24 | 9, 28 |
-| Monorepo | npm workspaces: `apps/*`, `packages/*`, `e2e` | 10, 21 |
+| Monorepo | npm workspaces: `apps/*`, `packages/*` | 10, 21 |
 | API | Hono, modular monolith, REST sob `/api` | 9, 43 |
 | Banco | PostgreSQL 18; Kysely + kysely-codegen; migrations em SQL puro (dbmate) com lint (squawk) | 8, 44 |
 | Contratos | Zod 4 em `packages/contracts`, compartilhado entre API e fronts | 47 |
 | Fronts | Quasar 2 + Vue 3 (`<script setup>`) + Pinia: `apps/admin` e `apps/loja` | 47 |
-| Testes | Vitest contra Postgres real; Playwright no e2e | 50 |
+| Testes | Vitest contra Postgres real; teste manual das telas pelo usuário (decisão 195) | 50 |
 | Fronteiras | dependency-cruiser no CI (`.dependency-cruiser.cjs`) | 28 |
-| CI | GitHub Actions: typecheck, lint, format, depcruise, lint:sql, testes, build, e2e | 49 |
+| CI | GitHub Actions: typecheck, lint, format, depcruise, lint:sql, testes, build | 49 |
 | Infra (planejada, sem deploy ainda) | AWS Lambda + Neon, Serverless Framework 4, stage e prod com o mesmo artefato | 19, 23, 48, 52 |
 
 Versões fixadas: spec 000, "Leia só isto".

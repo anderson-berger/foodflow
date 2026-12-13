@@ -48,7 +48,7 @@ const tone = computed(() => (grid.value ? 'pizza' : toneOfCategory(props.categor
     :from="from"
     :photo-url="product.photoUrl ?? undefined"
     :photo-tone="tone"
-    :unavailable="orderable ? undefined : 'Esgotado hoje'"
+    :unavailable="orderable ? undefined : 'Esgotado'"
     :to="to"
     :layout="layout"
     @select="$emit('open', product.id)"

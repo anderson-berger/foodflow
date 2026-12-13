@@ -1,14 +1,12 @@
 // @vitest-environment happy-dom
-// O esgotado na lista (spec 016): regras puras, Produtos, Adicionais e a aba Esgotado.
-import { ApiError } from '@foodflow/api-client';
-import { ERRORS, type CatalogSettings, type StaffMenu } from '@foodflow/contracts';
+// O esgotado na lista (spec 016): regras puras, Produtos e Adicionais (decisão 196: sem hora de volta).
+import type { StaffMenu } from '@foodflow/contracts';
 import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { QLayout, QPageContainer, Quasar } from 'quasar';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, type App } from 'vue';
 import { RouterView, createMemoryHistory, createRouter, type Router } from 'vue-router';
 import {
-  availabilityLabel,
   optionCanSoldOut,
   productCanSoldOut,
   soldOutLabel,
@@ -16,7 +14,6 @@ import {
   soldOutVariants,
 } from '../modules/menu/availability';
 import { menuRoutes } from '../modules/menu/routes';
-import { CONFLICT_MESSAGE } from '../modules/menu/useMenuConfig';
 import { useSessionStore } from '../stores/session';
 import { api } from './api-mock';
 import { meAs } from './fixtures';
@@ -26,13 +23,7 @@ vi.mock('../boot/api', () => import('./api-mock'));
 
 const BEBIDAS = id(23);
 const stamps = { createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' };
-const off = { soldOut: false, until: null };
-const settings: CatalogSettings = {
-  soldOutMode: 'next_day',
-  version: 3,
-  createdAt: null,
-  updatedAt: null,
-};
+const off = { soldOut: false };
 
 const coke = (extra = {}) =>
   product(100, {
@@ -90,16 +81,8 @@ function menu(): StaffMenu {
 }
 
 describe('regras do esgotado', () => {
-  it('M4: com until, a hora de São Paulo', () => {
-    expect(availabilityLabel({ soldOut: true, until: '2026-12-04T08:00:00.000Z' })).toBe(
-      'Volta às 05:00',
-    );
-  });
-
-  it('M5: esgotado sem until → "Até reativar"; não esgotado → null', () => {
-    expect(availabilityLabel({ soldOut: true, until: null })).toBe('Até reativar');
-    expect(availabilityLabel({ soldOut: false, until: null })).toBeNull();
-    expect(soldOutText({ soldOut: true, until: null })).toBe('Esgotado · Até reativar');
+  it('M4: esgotado → "Esgotado", sem hora; não esgotado → null', () => {
+    expect(soldOutText({ soldOut: true })).toBe('Esgotado');
     expect(soldOutText(off)).toBeNull();
   });
 
@@ -169,7 +152,6 @@ async function open(url: string, role: Parameters<typeof meAs>[0], staff = menu(
   api.me.mockResolvedValue(meAs(role));
   await useSessionStore().load();
   api.getStaffMenu.mockResolvedValue(staff);
-  api.getCatalogSettings.mockResolvedValue(settings);
   api.setAvailability.mockResolvedValue({});
   router = createRouter({
     history: createMemoryHistory(),
@@ -227,22 +209,23 @@ describe('Produtos', () => {
     expect(sw('Fora: ativo')).not.toBeNull();
   });
 
-  it('o item esgotado mostra a etiqueta com a volta', async () => {
+  it('o item esgotado mostra a etiqueta sem hora', async () => {
     const soldOut = menu();
     const [first] = soldOut.products[0]!.variants.slice(1);
     soldOut.products[0]!.variants[1] = {
       ...first!,
-      availability: { soldOut: true, until: '2026-12-13T08:00:00.000Z' },
+      availability: { soldOut: true },
     };
     const root = await open('/cardapio/produtos', 'owner', soldOut);
 
-    expect(root.textContent).toContain('Esgotado · Volta às 05:00');
+    expect(root.querySelector('.prow__tag, .products-tag')?.textContent?.trim()).toBe('Esgotado');
+    expect(root.textContent).not.toMatch(/\d\d:\d\d/);
   });
 
   it('sem esgotado, não há etiqueta', async () => {
     const root = await open('/cardapio/produtos', 'owner');
 
-    expect(root.textContent).not.toContain('Esgotado · ');
+    expect(root.querySelector('.prow__tag, .products-tag')).toBeNull();
   });
 
   it('atendente: o esgotado liga, ativo e destaque ficam desabilitados', async () => {
@@ -267,6 +250,7 @@ describe('Produtos', () => {
     expect(sw('Coca-Cola: esgotado')).toBeNull();
     expect(disabled('Coca-Cola 2 L: esgotado')).toBe(false);
     expect(root.textContent).toContain('Esgotado');
+    expect(root.textContent).not.toMatch(/\d\d:\d\d/);
     await flip('Coca-Cola 2 L: esgotado');
     expect(api.setAvailability).toHaveBeenLastCalledWith({
       target: 'menu_variant',
@@ -299,41 +283,13 @@ describe('Configuração › Adicionais', () => {
   });
 });
 
-describe('Configuração › Esgotado', () => {
-  const radios = () => [...document.querySelectorAll<HTMLElement>('[role="radio"]')];
-
-  it('o dono troca o modo e o put manda o version lido', async () => {
-    api.putCatalogSettings.mockResolvedValue({});
+describe('Configuração › abas', () => {
+  it('não há aba "Esgotado" e ?aba=esgotado cai na primeira aba', async () => {
     await open('/cardapio/configuracao?aba=esgotado', 'owner');
-    expect(radios()).toHaveLength(2);
 
-    radios()[1]!.click();
-    await settle();
-
-    expect(api.putCatalogSettings).toHaveBeenCalledWith({ version: 3, soldOutMode: 'manual' });
-  });
-
-  it('409: recarrega e avisa', async () => {
-    await open('/cardapio/configuracao?aba=esgotado', 'owner');
-    api.putCatalogSettings.mockRejectedValue(
-      new ApiError({
-        status: 409,
-        code: 'version_conflict',
-        message: ERRORS.version_conflict.message,
-      }),
-    );
-
-    radios()[1]!.click();
-    await settle();
-
-    expect(document.body.textContent).toContain(CONFLICT_MESSAGE);
-  });
-
-  it('o atendente lê o modo e não vê as opções', async () => {
-    await open('/cardapio/configuracao?aba=esgotado', 'attendant');
-
-    expect(radios()).toHaveLength(0);
-    expect(document.body.textContent).toContain('Esgotado volta: Às 05:00 do dia seguinte');
+    const tabs = [...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent);
+    expect(tabs.some((text) => text?.includes('Esgotado'))).toBe(false);
+    expect(document.body.textContent).toContain('Categorias');
   });
 });
 
