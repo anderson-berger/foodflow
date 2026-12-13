@@ -99,6 +99,16 @@ O número do PR entra no ROADMAP no commit da próxima tarefa.
 
 ## 5. Verificação
 
+Vai pelo risco do commit (decisão 206):
+
+| Caso | Basta |
+|---|---|
+| Só docs (spec, ROADMAP, decisões, conflito de texto) | `npm run format:check` |
+| Merge da `main` que traz código nos arquivos da tarefa | `npm run typecheck` e os testes dos pacotes afetados (`npx vitest run <caminhos>`) |
+| Commit da tarefa (código novo ou alterado) | a verificação completa, abaixo |
+
+Verificação completa:
+
 ```
 npm run format:check && npm run lint && npm run typecheck && npm run depcruise && npm test
 ```
