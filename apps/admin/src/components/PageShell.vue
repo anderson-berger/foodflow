@@ -1,5 +1,9 @@
 <script setup lang="ts">
 // A coluna de toda tela do admin: a largura toda que sobra do menu (decisões 161 e 189).
+// Também dá ao cabeçalho o alvo do "Salvar" de cima (decisão 208).
+import { provideSaveTarget } from './save-target';
+
+provideSaveTarget();
 </script>
 
 <template>

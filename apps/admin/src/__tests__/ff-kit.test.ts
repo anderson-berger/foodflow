@@ -1,8 +1,18 @@
 // @vitest-environment happy-dom
-// Montagem do kit: FfOptionCards (teclado e ARIA) e FfSaveBar (sempre visível) (spec 009b).
+// Montagem do kit: FfOptionCards (teclado e ARIA) e FfSaveBar (cabeçalho e fim) (spec 009b).
 import { Quasar } from 'quasar';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createApp, defineComponent, h, nextTick, ref, type App, type Component } from 'vue';
+import {
+  createApp,
+  defineComponent,
+  h,
+  nextTick,
+  provide,
+  ref,
+  type App,
+  type Component,
+} from 'vue';
+import { saveTargetKey } from '../components/save-target';
 import FfCard from '../components/ui/FfCard.vue';
 import ImageSlot from '../images/ImageSlot.vue';
 import FfOptionCards from '../components/ui/FfOptionCards.vue';
@@ -146,6 +156,53 @@ describe('FfSaveBar', () => {
     button('Descartar').click();
 
     expect(calls).toEqual(['save', 'discard']);
+  });
+
+  describe('com alvo no cabeçalho', () => {
+    const withTarget = (props: { dirty: boolean; saving?: boolean }, calls: string[] = []) =>
+      defineComponent({
+        setup() {
+          provide(saveTargetKey, 'ff-save-test');
+          return () => [
+            h('div', { id: 'ff-save-test' }),
+            h(FfSaveBar, { ...props, onSave: () => calls.push('save') }),
+          ];
+        },
+      });
+    const top = (root: HTMLElement) => [
+      ...root.querySelectorAll<HTMLButtonElement>('#ff-save-test button'),
+    ];
+
+    it('mostra o botão de cima com o mesmo estado da barra', async () => {
+      const clean = await mountUi(withTarget({ dirty: false }));
+      await nextTick();
+      expect(top(clean)).toHaveLength(1);
+      expect(top(clean)[0]!.disabled).toBe(true);
+      expect(clean.querySelectorAll('.ff-savebar').length).toBe(1);
+      app?.unmount();
+
+      const dirty = await mountUi(withTarget({ dirty: true }));
+      await nextTick();
+      expect(top(dirty)[0]!.disabled).toBe(false);
+      expect(top(dirty)[0]!.textContent?.trim()).toBe('Salvar alterações');
+    });
+
+    it('o clique no botão de cima emite save uma vez', async () => {
+      const calls: string[] = [];
+      const root = await mountUi(withTarget({ dirty: true }, calls));
+      await nextTick();
+
+      top(root)[0]!.click();
+
+      expect(calls).toEqual(['save']);
+    });
+  });
+
+  it('sem alvo desenha só a barra de baixo', async () => {
+    const root = await mountUi(host({ dirty: true }));
+
+    expect(root.querySelectorAll('button')).toHaveLength(2);
+    expect(root.querySelector('.ff-savebar')).not.toBeNull();
   });
 });
 

@@ -3,6 +3,7 @@
 // com o rascunho guardado no navegador: fechar não pergunta nada. Abaixo de 1024 px ocupa a tela.
 import { useQuasar } from 'quasar';
 import { ref, watch } from 'vue';
+import { provideSaveTarget } from '../../../components/save-target';
 import type { MenuConfigState } from '../useMenuConfig';
 import ProductForm from './ProductForm.vue';
 
@@ -10,6 +11,8 @@ defineProps<{ state: MenuConfigState; categoryId?: string | undefined }>();
 const emit = defineEmits<{ created: []; closed: [] }>();
 const open = defineModel<boolean>({ required: true });
 const $q = useQuasar();
+// Alvo do "Criar produto" de cima, no cabeçalho do modal (decisão 208).
+const saveTarget = provideSaveTarget();
 
 const form = ref<{ hasDraft: boolean; discardDraft: () => void; flush: () => void } | null>(null);
 const confirmOpen = ref(false);
@@ -45,6 +48,7 @@ function discard() {
           flat
           no-caps
         />
+        <div :id="saveTarget" class="npd__save" />
         <q-btn icon="close" aria-label="Fechar" @click="open = false" flat no-caps round />
       </header>
       <div class="npd__body" data-scroll-top>
@@ -108,6 +112,10 @@ function discard() {
   font-size: 20px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.npd__save:empty {
+  display: none;
 }
 
 .npd__head :deep(.q-btn__content) {
