@@ -48,14 +48,6 @@ export interface AuthThrottle {
   windowStart: Timestamp;
 }
 
-export interface CatalogSettings {
-  createdAt: Generated<Timestamp>;
-  soldOutMode: Generated<string>;
-  tenantId: string;
-  updatedAt: Generated<Timestamp>;
-  version: Generated<number>;
-}
-
 export interface Coupons {
   active: Generated<boolean>;
   amountCents: number | null;
@@ -147,7 +139,6 @@ export interface MenuOptionItems {
   name: string | null;
   priceCents: number | null;
   soldOut: Generated<boolean>;
-  soldOutUntil: Timestamp | null;
   sort: Generated<number>;
   tenantId: string;
   updatedAt: Generated<Timestamp>;
@@ -182,7 +173,6 @@ export interface MenuProducts {
   name: string;
   photoKey: string | null;
   soldOut: Generated<boolean>;
-  soldOutUntil: Timestamp | null;
   tenantId: string;
   tierId: string | null;
   updatedAt: Generated<Timestamp>;
@@ -248,7 +238,6 @@ export interface MenuVariants {
   priceCents: number;
   productId: string;
   soldOut: Generated<boolean>;
-  soldOutUntil: Timestamp | null;
   sort: Generated<number>;
   tenantId: string;
   updatedAt: Generated<Timestamp>;
@@ -475,7 +464,6 @@ export interface DB {
   accountInvites: AccountInvites;
   accounts: Accounts;
   authThrottle: AuthThrottle;
-  catalogSettings: CatalogSettings;
   coupons: Coupons;
   membershipUnits: MembershipUnits;
   menuCategories: MenuCategories;

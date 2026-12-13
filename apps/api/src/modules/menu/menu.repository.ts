@@ -40,11 +40,8 @@ export interface StaffMenuRows {
 }
 
 const touch = { updatedAt: sql<Date>`now()` };
-/** Esgotado efetivo: até reativar (sem prazo) ou até o prazo passar. Relógio do banco. */
-const soldOutNow = (alias: string) =>
-  sql<boolean>`${sql.ref(`${alias}.soldOut`)} and (${sql.ref(`${alias}.soldOutUntil`)} is null or ${sql.ref(`${alias}.soldOutUntil`)} > now())`.as(
-    'soldOutNow',
-  );
+/** O esgotado: só a coluna, até alguém desmarcar (decisão 196). */
+const soldOutNow = (alias: string) => sql<boolean>`${sql.ref(`${alias}.soldOut`)}`.as('soldOutNow');
 const nextOf = (max: number | string | bigint | null): number =>
   max === null ? 0 : Number(max) + 1;
 
@@ -1091,11 +1088,10 @@ async function writeSoldOut(
   table: MenuSoldOutTable,
   id: string,
   soldOut: boolean,
-  until: Date | null,
 ): Promise<boolean> {
   const updated = await tx
     .updateTable(table)
-    .set({ soldOut, soldOutUntil: soldOut ? until : null, updatedAt: sql<Date>`now()` })
+    .set({ soldOut, updatedAt: sql<Date>`now()` })
     .where('tenantId', '=', tx.tenantId)
     .where('id', '=', id)
     .returning('id')
@@ -1103,30 +1099,21 @@ async function writeSoldOut(
   return updated !== undefined;
 }
 
-export const setMenuProductSoldOut = (
-  tx: TenantTx,
-  id: string,
-  soldOut: boolean,
-  until: Date | null,
-) => writeSoldOut(tx, 'menuProducts', id, soldOut, until);
+export const setMenuProductSoldOut = (tx: TenantTx, id: string, soldOut: boolean) =>
+  writeSoldOut(tx, 'menuProducts', id, soldOut);
 
-export const setMenuVariantSoldOut = (
-  tx: TenantTx,
-  id: string,
-  soldOut: boolean,
-  until: Date | null,
-) => writeSoldOut(tx, 'menuVariants', id, soldOut, until);
+export const setMenuVariantSoldOut = (tx: TenantTx, id: string, soldOut: boolean) =>
+  writeSoldOut(tx, 'menuVariants', id, soldOut);
 
 /** A opção de combo (variant_id preenchido) segue a variação e o produto (4.5): para este alvo ela "não existe". */
 export async function setMenuOptionItemSoldOut(
   tx: TenantTx,
   id: string,
   soldOut: boolean,
-  until: Date | null,
 ): Promise<boolean> {
   const updated = await tx
     .updateTable('menuOptionItems')
-    .set({ soldOut, soldOutUntil: soldOut ? until : null, updatedAt: sql<Date>`now()` })
+    .set({ soldOut, updatedAt: sql<Date>`now()` })
     .where('tenantId', '=', tx.tenantId)
     .where('id', '=', id)
     .where('variantId', 'is', null)

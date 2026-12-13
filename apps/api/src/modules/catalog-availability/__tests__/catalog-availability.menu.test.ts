@@ -8,7 +8,6 @@ import { availabilitySetup, menuIds, type AvailabilitySetup } from './fixtures.j
 vi.setConfig({ testTimeout: 30_000 });
 
 const A = '/staff/catalog/availability';
-const HOUR = 3_600_000;
 
 type MenuTarget = 'menu_product' | 'menu_variant' | 'menu_option';
 
@@ -40,7 +39,7 @@ const comboItemsOf = (menu: PublicMenu) =>
   menu.optionGroups.flatMap((g) => g.items).filter((i) => i.variantId !== null);
 
 describe('alvos do cardápio novo', () => {
-  it.each(TARGETS)('$target esgota com o until do modo e reativa', async ({ target }) => {
+  it.each(TARGETS)('$target esgota sem hora e reativa', async ({ target }) => {
     const base = await availabilitySetup();
     const id = (await menuIds(base.tenantId))[target];
 
@@ -49,32 +48,14 @@ describe('alvos do cardápio novo', () => {
     expect(res.status).toBe(200);
     const result = AvailabilityResult.parse(await res.json());
     expect(result).toMatchObject({ target, id, soldOut: true });
-    const until = new Date(result.until!).getTime();
-    expect(until).toBeGreaterThan(Date.now());
-    expect(until).toBeLessThanOrEqual(Date.now() + 24 * HOUR);
+    expect(result).not.toHaveProperty('until');
 
     const back = await put(base, target, id, false);
     expect(AvailabilityResult.parse(await back.json())).toEqual({
       target,
       id,
       soldOut: false,
-      until: null,
     });
-  });
-
-  it('no modo manual o until fica nulo', async () => {
-    const base = await availabilitySetup();
-    expect(
-      (await base.send('PUT', '/staff/catalog/settings', { version: 0, soldOutMode: 'manual' }))
-        .status,
-    ).toBe(200);
-    const id = (await menuIds(base.tenantId)).menu_product;
-
-    const result = AvailabilityResult.parse(
-      await (await put(base, 'menu_product', id, true)).json(),
-    );
-
-    expect(result.until).toBeNull();
   });
 
   it('não mexe no version', async () => {

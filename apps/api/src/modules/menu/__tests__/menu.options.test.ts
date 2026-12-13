@@ -198,7 +198,7 @@ describe('opções', () => {
       variantId: null,
       sort: 0,
       active: true,
-      availability: { soldOut: false, until: null },
+      availability: { soldOut: false },
     });
     expect(grade.prices).toEqual(s.prices(800));
     expect(plain).toMatchObject({ name: 'Bacon', priceCents: 500, prices: [], sort: 0 });

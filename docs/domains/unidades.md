@@ -65,10 +65,6 @@ Toda gravação de turno, configuração ou bairro toma, no começo, um advisory
 
 **A chave Pix nunca sai:** nem o tipo, nem o nome do recebedor, nem a cidade. A loja só sabe **quais** formas de pagamento estão ligadas. Unidade sem `unit_settings` sai com entrega `off`, retirada desligada, mínimo 0 e nenhum pagamento.
 
-## Esgotado no fuso do restaurante
-
-O `soldOutUntil(now, mode, timeZone)` do `next_day` volta às 05:00 **do fuso do restaurante** (em Manaus, 09:00Z). O `setAvailability` lê o `tenants.time_zone` da mesma forma que o estado.
-
 ## Telas do admin
 
 Em `apps/admin/src/modules/units/`. As regras ficam em `.ts` testável; as telas só ligam os campos.

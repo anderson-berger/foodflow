@@ -312,31 +312,6 @@ describe('checks', () => {
         ),
       ).rejects.toThrow(/check/);
     }));
-
-  it('sold_out_until sem sold_out é recusado, no produto, na variação e na opção', () =>
-    inRolledBackTransaction(async () => {
-      const { tenantId, ids } = await seedTenant();
-      const until = '2030-01-01T00:00:00Z';
-      const cases: [string, unknown[]][] = [
-        [
-          `insert into menu_products (id, tenant_id, category_id, name, sold_out_until) values ($1, $2, $3, 'X', $4)`,
-          [randomUUID(), tenantId, ids.category, until],
-        ],
-        [
-          `insert into menu_variants (id, tenant_id, product_id, name, price_cents, sold_out_until) values ($1, $2, $3, 'X', 1, $4)`,
-          [randomUUID(), tenantId, ids.product, until],
-        ],
-        [
-          `insert into menu_option_items (id, tenant_id, group_id, name, sold_out_until) values ($1, $2, $3, 'X', $4)`,
-          [randomUUID(), tenantId, ids.group, until],
-        ],
-      ];
-      for (const [sql, params] of cases) {
-        await app.query('savepoint s');
-        await expect(app.query(sql, params)).rejects.toThrow(/check/);
-        await app.query('rollback to savepoint s');
-      }
-    }));
 });
 
 describe('cascade', () => {

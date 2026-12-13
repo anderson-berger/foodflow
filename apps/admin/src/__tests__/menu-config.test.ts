@@ -104,16 +104,16 @@ describe('missingPricesMessage', () => {
 });
 
 describe('tabFrom', () => {
-  it('conhece as seis abas, na ordem', () => {
+  it('conhece as cinco abas, na ordem', () => {
     expect(TABS.map((tab) => tab.name)).toEqual([
       'categorias',
       'tamanhos',
       'faixas',
       'adicionais',
       'ingredientes',
-      'esgotado',
     ]);
     expect(tabFrom('faixas')).toBe('faixas');
+    expect(tabFrom('esgotado')).toBe('categorias');
   });
 
   it('valor ausente ou desconhecido cai em categorias', () => {
