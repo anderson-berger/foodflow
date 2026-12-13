@@ -15,7 +15,6 @@ import { useCoupons } from '../useCoupons';
 import PageHeader from '../../../components/PageHeader.vue';
 import PageShell from '../../../components/PageShell.vue';
 import EmptyState from '../../../components/EmptyState.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfListRow from '../../../components/ui/FfListRow.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
@@ -57,14 +56,21 @@ onMounted(load);
       description="Descontos que o cliente aplica no checkout com um código."
     >
       <template v-if="coupons.length > 0" #actions>
-        <FfButton icon="add" label="Novo cupom" @click="openDialog(null)" />
+        <q-btn
+          icon="add"
+          label="Novo cupom"
+          @click="openDialog(null)"
+          color="primary"
+          unelevated
+          no-caps
+        />
       </template>
     </PageHeader>
 
     <FfNotice v-if="error && !dialogOpen" tone="error">
       {{ error }}
       <template #action>
-        <FfButton variant="text" compact label="Recarregar" @click="load" />
+        <q-btn label="Recarregar" @click="load" flat no-caps dense />
       </template>
     </FfNotice>
 
@@ -75,7 +81,7 @@ onMounted(load);
       title="Crie o seu primeiro cupom"
       text="Um cupom dá um desconto em porcentagem ou em reais, com validade e limite de uso. Você pode divulgar um cupom numa faixa no topo da loja."
     >
-      <FfButton label="Criar cupom" @click="openDialog(null)" />
+      <q-btn label="Criar cupom" @click="openDialog(null)" color="primary" unelevated no-caps />
     </EmptyState>
 
     <FfCard v-if="coupons.length > 0 && wide" flush>
@@ -110,29 +116,32 @@ onMounted(load);
               />
             </td>
             <td class="text-right coupons__actions">
-              <FfButton
-                variant="text"
-                compact
+              <q-btn
                 label="Editar"
                 :aria-label="`Editar ${coupon.code}`"
                 @click="openDialog(coupon)"
+                flat
+                no-caps
+                dense
               />
-              <FfButton
-                variant="text"
-                compact
+              <q-btn
                 :label="coupon.active ? 'Pausar' : 'Retomar'"
                 :aria-label="`${coupon.active ? 'Pausar' : 'Retomar'} ${coupon.code}`"
                 :disable="saving"
                 @click="setActive(coupon, !coupon.active)"
+                flat
+                no-caps
+                dense
               />
-              <FfButton
-                variant="text"
-                compact
+              <q-btn
                 class="coupons__archive"
                 label="Arquivar"
                 :aria-label="`Arquivar ${coupon.code}`"
                 :disable="saving"
                 @click="askArchive(coupon)"
+                flat
+                no-caps
+                dense
               />
             </td>
           </tr>
@@ -154,12 +163,7 @@ onMounted(load);
             :tone="coupon.situation === 'active' ? 'success' : 'neutral'"
             :label="SITUATION_LABEL[coupon.situation]"
           />
-          <FfButton
-            variant="text"
-            icon="more_vert"
-            icon-only
-            :aria-label="`Ações do cupom ${coupon.code}`"
-          >
+          <q-btn icon="more_vert" :aria-label="`Ações do cupom ${coupon.code}`" flat no-caps round>
             <q-menu auto-close anchor="bottom right" self="top right">
               <q-list style="min-width: 160px">
                 <q-item clickable @click="openDialog(coupon)">
@@ -178,7 +182,7 @@ onMounted(load);
                 </q-item>
               </q-list>
             </q-menu>
-          </FfButton>
+          </q-btn>
         </template>
       </FfListRow>
     </FfCard>
@@ -195,8 +199,15 @@ onMounted(load);
           cupom novo. Pedidos antigos não mudam.
         </q-card-section>
         <q-card-actions align="right" class="confirm-card__actions">
-          <FfButton variant="secondary" label="Voltar" @click="confirmOpen = false" />
-          <FfButton variant="danger" label="Arquivar" :disable="saving" @click="confirmArchive" />
+          <q-btn label="Voltar" @click="confirmOpen = false" outline no-caps />
+          <q-btn
+            label="Arquivar"
+            :disable="saving"
+            @click="confirmArchive"
+            flat
+            no-caps
+            color="negative"
+          />
         </q-card-actions>
       </q-card>
     </q-dialog>

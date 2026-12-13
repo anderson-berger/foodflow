@@ -91,10 +91,12 @@ async function click(element: HTMLElement | undefined | null) {
 }
 
 function field(label: string): HTMLInputElement {
-  const element = [...document.querySelectorAll<HTMLLabelElement>('label.ff-field__label')].find(
+  const element = [...document.querySelectorAll<HTMLElement>('.q-field__label')].find(
     (candidate) => candidate.textContent?.trim() === label,
   )!;
-  return document.getElementById(element.htmlFor) as HTMLInputElement;
+  return document.getElementById(
+    element.closest<HTMLLabelElement>('label.q-field')!.htmlFor,
+  ) as HTMLInputElement;
 }
 
 async function type(label: string, value: string) {
@@ -156,6 +158,17 @@ describe('abrir o modal (spec 017)', () => {
 
     expect(router.currentRoute.value.query.novo).toBeUndefined();
     expect(modal()).toBeNull();
+  });
+});
+
+describe('erro do campo (spec 018)', () => {
+  it('nome vazio: o erro aparece no campo, com role="alert"', async () => {
+    await open('/cardapio/produtos?novo=1');
+    await click(buttons('Criar produto')[0]);
+
+    const alert = field('Nome').closest('label.q-field')!.querySelector('[role="alert"]');
+    expect(alert?.textContent).toBeTruthy();
+    expect(modal()!.querySelector('.q-field--error')).not.toBeNull();
   });
 });
 

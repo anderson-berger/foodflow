@@ -6,9 +6,7 @@ import { useThemeStore } from '../../../stores/theme';
 import { useAppearance } from '../useAppearance';
 import PageHeader from '../../../components/PageHeader.vue';
 import PageShell from '../../../components/PageShell.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 
 const {
@@ -66,7 +64,7 @@ onMounted(load);
     <FfNotice v-if="error" tone="error">
       {{ error }}
       <template #action>
-        <FfButton variant="text" compact label="Recarregar" @click="load" />
+        <q-btn label="Recarregar" @click="load" flat no-caps dense />
       </template>
     </FfNotice>
     <q-spinner v-if="loading" size="2em" aria-label="Carregando" />
@@ -102,92 +100,84 @@ onMounted(load);
       <FfCard title="Tema" description="A cor, o fundo e a fonte da sua loja online." aside>
         <div class="appearance__theme">
           <div class="appearance__fields">
-            <FfField label="Cor">
-              <template #default="{ id }">
-                <q-select
-                  v-model="draft.primaryColor"
-                  :for="id"
-                  emit-value
-                  map-options
-                  outlined
-                  option-value="id"
-                  option-label="label"
-                  :options="[...PRIMARY_COLORS]"
-                  :disable="!canManage || saving"
-                >
-                  <template #option="{ opt, itemProps }">
-                    <q-item v-bind="itemProps">
-                      <q-item-section avatar>
-                        <span class="swatch" :style="{ background: opt.hex }" />
-                      </q-item-section>
-                      <q-item-section>{{ opt.label }}</q-item-section>
-                    </q-item>
-                  </template>
-                  <template #prepend>
-                    <span class="swatch" :style="{ background: primaryHex }" />
-                  </template>
-                </q-select>
+            <q-select
+              v-model="draft.primaryColor"
+              emit-value
+              map-options
+              option-value="id"
+              option-label="label"
+              :options="[...PRIMARY_COLORS]"
+              :disable="!canManage || saving"
+              outlined
+              stack-label
+              label="Cor"
+              hide-bottom-space
+            >
+              <template #option="{ opt, itemProps }">
+                <q-item v-bind="itemProps">
+                  <q-item-section avatar>
+                    <span class="swatch" :style="{ background: opt.hex }" />
+                  </q-item-section>
+                  <q-item-section>{{ opt.label }}</q-item-section>
+                </q-item>
               </template>
-            </FfField>
-            <FfField label="Fundo">
-              <template #default="{ id }">
-                <q-select
-                  v-model="draft.background"
-                  :for="id"
-                  emit-value
-                  map-options
-                  outlined
-                  option-value="id"
-                  option-label="label"
-                  :options="[...BACKGROUNDS]"
-                  :disable="!canManage || saving"
-                >
-                  <template #option="{ opt, itemProps }">
-                    <q-item v-bind="itemProps">
-                      <q-item-section avatar>
-                        <span class="swatch" :style="{ background: opt.hex }" />
-                      </q-item-section>
-                      <q-item-section>{{ opt.label }}</q-item-section>
-                    </q-item>
-                  </template>
-                  <template #prepend>
-                    <span class="swatch" :style="{ background: backgroundHex }" />
-                  </template>
-                </q-select>
+              <template #prepend>
+                <span class="swatch" :style="{ background: primaryHex }" />
               </template>
-            </FfField>
-            <FfField label="Fonte">
-              <template #default="{ id }">
-                <q-select
-                  v-model="draft.font"
-                  :for="id"
-                  emit-value
-                  map-options
-                  outlined
-                  option-value="id"
-                  option-label="label"
-                  :options="[...FONTS]"
-                  :disable="!canManage || saving"
-                >
-                </q-select>
+            </q-select>
+            <q-select
+              v-model="draft.background"
+              emit-value
+              map-options
+              option-value="id"
+              option-label="label"
+              :options="[...BACKGROUNDS]"
+              :disable="!canManage || saving"
+              outlined
+              stack-label
+              label="Fundo"
+              hide-bottom-space
+            >
+              <template #option="{ opt, itemProps }">
+                <q-item v-bind="itemProps">
+                  <q-item-section avatar>
+                    <span class="swatch" :style="{ background: opt.hex }" />
+                  </q-item-section>
+                  <q-item-section>{{ opt.label }}</q-item-section>
+                </q-item>
               </template>
-            </FfField>
-            <FfField label="Raio">
-              <template #default="{ id }">
-                <q-select
-                  v-model="draft.radius"
-                  :for="id"
-                  emit-value
-                  map-options
-                  outlined
-                  option-value="id"
-                  option-label="label"
-                  :options="[...RADII]"
-                  :disable="!canManage || saving"
-                >
-                </q-select>
+              <template #prepend>
+                <span class="swatch" :style="{ background: backgroundHex }" />
               </template>
-            </FfField>
+            </q-select>
+            <q-select
+              v-model="draft.font"
+              emit-value
+              map-options
+              option-value="id"
+              option-label="label"
+              :options="[...FONTS]"
+              :disable="!canManage || saving"
+              outlined
+              stack-label
+              label="Fonte"
+              hide-bottom-space
+            >
+            </q-select>
+            <q-select
+              v-model="draft.radius"
+              emit-value
+              map-options
+              option-value="id"
+              option-label="label"
+              :options="[...RADII]"
+              :disable="!canManage || saving"
+              outlined
+              stack-label
+              label="Raio"
+              hide-bottom-space
+            >
+            </q-select>
           </div>
 
           <div
@@ -210,7 +200,14 @@ onMounted(load);
         </div>
 
         <div v-if="canManage">
-          <FfButton label="Salvar tema" :loading="saving" @click="onSaveTheme" />
+          <q-btn
+            label="Salvar tema"
+            :loading="saving"
+            @click="onSaveTheme"
+            color="primary"
+            unelevated
+            no-caps
+          />
         </div>
       </FfCard>
     </template>

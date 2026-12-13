@@ -3,9 +3,7 @@
 // Criar termina com o botão Salvar; editar usa a barra presa no rodapé.
 import { onMounted } from 'vue';
 import LeaveDialog from '../../../components/LeaveDialog.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
 import { useLeaveGuard } from '../../../composables/useLeaveGuard';
@@ -53,31 +51,33 @@ async function submit() {
         title="Identificação"
         description="O nome da loja que aparece no checkout e nos pedidos."
       >
-        <FfField
+        <q-input
           v-model="form.name"
-          label="Nome"
           :disable="loading || readonly"
-          :error="fieldErrors.name"
+          outlined
+          stack-label
+          label="Nome"
+          :error="!!fieldErrors.name"
+          :error-message="fieldErrors.name ?? undefined"
+          hide-bottom-space
         />
       </FfCard>
 
       <FfCard aside title="Contato" description="O telefone da unidade.">
-        <FfField label="Telefone" help="DDD + número" :error="fieldErrors.phone">
-          <template #default="{ id }">
-            <q-input
-              v-model="form.phone"
-              :for="id"
-              type="tel"
-              inputmode="numeric"
-              mask="###########"
-              unmasked-value
-              outlined
-              :disable="loading || readonly"
-              :error="fieldErrors.phone !== undefined"
-              hide-bottom-space
-            />
-          </template>
-        </FfField>
+        <q-input
+          v-model="form.phone"
+          type="tel"
+          inputmode="numeric"
+          mask="###########"
+          unmasked-value
+          :disable="loading || readonly"
+          outlined
+          stack-label
+          label="Telefone"
+          hint="DDD + número"
+          :error="!!fieldErrors.phone"
+          :error-message="fieldErrors.phone ?? undefined"
+        />
       </FfCard>
 
       <FfCard
@@ -92,8 +92,16 @@ async function submit() {
           :legacy-line="legacyLine"
         />
         <div v-if="id === undefined && !readonly" class="unit-form__actions">
-          <FfButton type="submit" label="Salvar" :loading="saving" :disable="loading || !ready()" />
-          <FfButton v-if="cancelTo" variant="secondary" label="Cancelar" :to="cancelTo" />
+          <q-btn
+            type="submit"
+            label="Salvar"
+            :loading="saving"
+            :disable="loading || !ready()"
+            color="primary"
+            unelevated
+            no-caps
+          />
+          <q-btn v-if="cancelTo" label="Cancelar" :to="cancelTo" outline no-caps />
         </div>
       </FfCard>
     </form>

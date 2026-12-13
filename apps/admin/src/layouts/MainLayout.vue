@@ -66,6 +66,7 @@ function viewKey(): string {
         <q-btn
           class="lt-md"
           flat
+          text-color="dark"
           round
           icon="sym_r_menu"
           aria-label="Abrir o menu"
@@ -81,7 +82,7 @@ function viewKey(): string {
         </nav>
         <q-space />
         <StoreStatusPill />
-        <q-btn flat no-caps class="main-profile" aria-label="Abrir o perfil">
+        <q-btn flat no-caps text-color="dark" class="main-profile" aria-label="Abrir o perfil">
           <span class="main-profile__avatar" aria-hidden="true">{{ profileInitial }}</span>
           <span class="main-profile__text gt-sm">
             <span class="main-profile__name">{{ profileName }}</span>

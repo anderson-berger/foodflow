@@ -80,7 +80,7 @@ onBeforeUnmount(clearPreview);
       />
       <div class="q-mt-sm q-gutter-sm">
         <q-btn color="primary" label="Salvar" :loading="working" :disable="busy" @click="save" />
-        <q-btn flat label="Cancelar" :disable="working" @click="clearPreview" />
+        <q-btn flat text-color="dark" label="Cancelar" :disable="working" @click="clearPreview" />
       </div>
     </div>
     <div v-else>

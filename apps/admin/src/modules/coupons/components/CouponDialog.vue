@@ -4,11 +4,8 @@ import { useQuasar } from 'quasar';
 import { computed, reactive, ref, watch } from 'vue';
 import { couponFormError, ruleOf, toCouponForm } from '../coupon-form';
 import { couponPhrase } from '../coupon-text';
-import FfButton from '../../../components/ui/FfButton.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfOptionCards from '../../../components/ui/FfOptionCards.vue';
-import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import type { CouponsState } from '../useCoupons';
 
 const $q = useQuasar();
@@ -67,45 +64,86 @@ async function submit() {
       <q-card-section class="coupon-dialog__body">
         <FfNotice v-if="formError || error" tone="error">{{ formError ?? error }}</FfNotice>
         <form id="coupon-form" class="coupon-dialog__body" @submit.prevent="submit">
-          <FfField v-model="form.code" label="Código" />
+          <q-input v-model="form.code" outlined stack-label label="Código" hide-bottom-space />
           <FfOptionCards
             v-model="form.kind"
             label="Tipo de desconto"
             show-label
             :options="kindOptions"
           />
-          <FfField
+          <q-input
             v-model="form.value"
-            :label="form.kind === 'percent' ? 'Percentual' : 'Valor do desconto (R$)'"
             inputmode="decimal"
+            outlined
+            stack-label
+            :label="form.kind === 'percent' ? 'Percentual' : 'Valor do desconto (R$)'"
+            hide-bottom-space
           />
-          <FfField v-model="form.minOrder" label="Pedido mínimo (R$)" inputmode="decimal" />
+          <q-input
+            v-model="form.minOrder"
+            inputmode="decimal"
+            outlined
+            stack-label
+            label="Pedido mínimo (R$)"
+            hide-bottom-space
+          />
           <div class="coupon-dialog__pair">
-            <FfField label="Início">
-              <template #default="{ id }">
-                <q-input :for="id" v-model="form.startsOn" outlined type="date" hide-bottom-space />
-              </template>
-            </FfField>
-            <FfField label="Fim">
-              <template #default="{ id }">
-                <q-input :for="id" v-model="form.endsOn" outlined type="date" hide-bottom-space />
-              </template>
-            </FfField>
-          </div>
-          <div class="coupon-dialog__pair">
-            <FfField v-model="form.maxUses" label="Limite total de usos" inputmode="numeric" />
-            <FfField
-              v-model="form.maxUsesPerPhone"
-              label="Limite por telefone"
-              inputmode="numeric"
+            <q-input
+              v-model="form.startsOn"
+              type="date"
+              outlined
+              stack-label
+              label="Início"
+              hide-bottom-space
+            />
+            <q-input
+              v-model="form.endsOn"
+              type="date"
+              outlined
+              stack-label
+              label="Fim"
+              hide-bottom-space
             />
           </div>
-          <FfSwitchRow v-model="form.firstOrderOnly" title="Só no primeiro pedido" />
-          <FfSwitchRow
-            v-model="form.featured"
-            title="Divulgar na loja"
-            help="Só um cupom fica divulgado: este tira o anterior."
-          />
+          <div class="coupon-dialog__pair">
+            <q-input
+              v-model="form.maxUses"
+              inputmode="numeric"
+              outlined
+              stack-label
+              label="Limite total de usos"
+              hide-bottom-space
+            />
+            <q-input
+              v-model="form.maxUsesPerPhone"
+              inputmode="numeric"
+              outlined
+              stack-label
+              label="Limite por telefone"
+              hide-bottom-space
+            />
+          </div>
+          <q-item tag="label" class="q-px-none">
+            <q-item-section>
+              <q-item-label class="text-weight-bold">Só no primeiro pedido</q-item-label>
+            </q-item-section>
+            <q-item-section side>
+              <q-toggle
+                v-model="form.firstOrderOnly"
+                color="primary"
+                aria-label="Só no primeiro pedido"
+              />
+            </q-item-section>
+          </q-item>
+          <q-item tag="label" class="q-px-none">
+            <q-item-section>
+              <q-item-label class="text-weight-bold">Divulgar na loja</q-item-label>
+              <q-item-label caption>Só um cupom fica divulgado: este tira o anterior.</q-item-label>
+            </q-item-section>
+            <q-item-section side>
+              <q-toggle v-model="form.featured" color="primary" aria-label="Divulgar na loja" />
+            </q-item-section>
+          </q-item>
 
           <div v-if="phrase" class="coupon-dialog__phrase" data-test="phrase">
             O cliente vai ler: <strong>{{ phrase }}</strong>
@@ -114,8 +152,16 @@ async function submit() {
       </q-card-section>
 
       <q-card-actions align="right" class="coupon-dialog__actions">
-        <FfButton v-close-popup variant="secondary" label="Fechar" />
-        <FfButton type="submit" form="coupon-form" label="Salvar" :loading="saving" />
+        <q-btn v-close-popup label="Fechar" outline no-caps />
+        <q-btn
+          type="submit"
+          form="coupon-form"
+          label="Salvar"
+          :loading="saving"
+          color="primary"
+          unelevated
+          no-caps
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>

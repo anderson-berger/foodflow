@@ -3,7 +3,6 @@
 // com o rascunho guardado no navegador: fechar não pergunta nada. Abaixo de 1024 px ocupa a tela.
 import { useQuasar } from 'quasar';
 import { ref, watch } from 'vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import type { MenuConfigState } from '../useMenuConfig';
 import ProductForm from './ProductForm.vue';
 
@@ -39,13 +38,14 @@ function discard() {
     <q-card class="npd">
       <header class="npd__head">
         <h2 id="npd-title" class="npd__title">Novo produto</h2>
-        <FfButton
+        <q-btn
           v-if="form?.hasDraft"
-          variant="text"
           label="Descartar rascunho"
           @click="confirmOpen = true"
+          flat
+          no-caps
         />
-        <FfButton variant="text" icon="close" icon-only aria-label="Fechar" @click="open = false" />
+        <q-btn icon="close" aria-label="Fechar" @click="open = false" flat no-caps round />
       </header>
       <div class="npd__body" data-scroll-top>
         <ProductForm
@@ -65,8 +65,8 @@ function discard() {
           <p class="npd-confirm__text">Os campos preenchidos serão apagados.</p>
         </q-card-section>
         <q-card-actions align="right" class="npd-confirm__actions">
-          <FfButton variant="secondary" label="Continuar editando" @click="confirmOpen = false" />
-          <FfButton variant="danger" label="Descartar" @click="discard" />
+          <q-btn label="Continuar editando" @click="confirmOpen = false" outline no-caps />
+          <q-btn label="Descartar" @click="discard" flat no-caps color="negative" />
         </q-card-actions>
       </q-card>
     </q-dialog>

@@ -4,9 +4,7 @@ import type { MenuCategory } from '@foodflow/contracts';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { api } from '../../../boot/api';
 import EmptyState from '../../../components/EmptyState.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
 import { productsInCategory } from '../counts';
@@ -137,7 +135,15 @@ async function submit() {
     title="Nenhuma categoria cadastrada"
     text="Crie a primeira categoria, como Pizzas ou Bebidas."
   >
-    <FfButton v-if="canManage" icon="add" label="Nova categoria" @click="openDialog()" />
+    <q-btn
+      v-if="canManage"
+      icon="add"
+      label="Nova categoria"
+      @click="openDialog()"
+      color="primary"
+      unelevated
+      no-caps
+    />
   </EmptyState>
   <FfCard
     v-else
@@ -146,7 +152,17 @@ async function submit() {
     description="A ordem aqui é a ordem da loja. A grade define os tamanhos dos produtos da categoria."
   >
     <template v-if="canManage" #actions>
-      <FfButton icon="add" collapse label="Nova categoria" @click="openDialog()" />
+      <q-btn
+        class="ff-tap"
+        icon="add"
+        @click="openDialog()"
+        color="primary"
+        unelevated
+        no-caps
+        :label="$q.screen.lt.sm ? undefined : 'Nova categoria'"
+        :round="$q.screen.lt.sm"
+        aria-label="Nova categoria"
+      />
     </template>
     <FfTable class="cfg-table" :columns="columns" label="Categorias">
       <tr
@@ -168,28 +184,31 @@ async function submit() {
           />
         </td>
         <td v-if="canManage" class="ff-table__actions" @click.stop @keydown.stop>
-          <FfButton
-            variant="text"
+          <q-btn
             icon="edit"
-            icon-only
             :aria-label="`Editar ${category.name}`"
             @click="openDialog(category)"
+            flat
+            no-caps
+            round
           />
-          <FfButton
-            variant="text"
+          <q-btn
             icon="arrow_upward"
-            icon-only
             :aria-label="`Subir ${category.name}`"
             :disable="saving || index === 0"
             @click="move(moveUp(ids(), index))"
+            flat
+            no-caps
+            round
           />
-          <FfButton
-            variant="text"
+          <q-btn
             icon="arrow_downward"
-            icon-only
             :aria-label="`Descer ${category.name}`"
             :disable="saving || index === categories.length - 1"
             @click="move(moveDown(ids(), index))"
+            flat
+            no-caps
+            round
           />
         </td>
       </tr>
@@ -206,77 +225,83 @@ async function submit() {
         <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
         <FfNotice v-if="error" tone="error">{{ error }}</FfNotice>
         <form id="category-form" class="dialog-card__body" @submit.prevent="submit">
-          <FfField v-model="name" label="Nome" :error="nameError" />
-          <FfField
+          <q-input
+            v-model="name"
+            outlined
+            stack-label
+            label="Nome"
+            :error="!!nameError"
+            :error-message="nameError ?? undefined"
+            hide-bottom-space
+          />
+          <q-select
+            v-model="gridId"
+            :options="gridOptions"
+            emit-value
+            map-options
+            :disable="gridLocked"
+            outlined
+            stack-label
             label="Grade de tamanhos"
-            :help="
+            :hint="
               gridLocked
                 ? 'A grade só muda enquanto a categoria não tem produtos'
                 : 'Sem tamanhos: os produtos têm preço único ou variações'
             "
-          >
-            <template #default="{ id }">
-              <q-select
-                v-model="gridId"
-                :for="id"
-                :options="gridOptions"
-                emit-value
-                map-options
-                outlined
-                hide-bottom-space
-                :disable="gridLocked"
-              />
-            </template>
-          </FfField>
-          <FfField
+          />
+          <q-select
+            v-model="linkedIds"
+            :options="groupOptions"
+            multiple
+            use-chips
+            emit-value
+            map-options
+            :disable="groupOptions.length === 0"
+            outlined
+            stack-label
             label="Adicionais"
-            :help="
+            :hint="
               groupOptions.length === 0
                 ? 'Nenhum grupo serve para esta categoria. Crie um na aba Adicionais.'
                 : 'Os grupos aparecem em todos os produtos da categoria, nesta ordem'
             "
-          >
-            <template #default="{ id }">
-              <q-select
-                v-model="linkedIds"
-                :for="id"
-                :options="groupOptions"
-                multiple
-                use-chips
-                emit-value
-                map-options
-                outlined
-                hide-bottom-space
-                :disable="groupOptions.length === 0"
-              />
-            </template>
-          </FfField>
+          />
           <ol v-if="linkedIds.length > 0" class="cat-links" aria-label="Ordem dos adicionais">
             <li v-for="(groupId, index) in linkedIds" :key="groupId" class="cat-links__row">
               <span class="cat-links__name">{{ groupLabel(groupId) }}</span>
-              <FfButton
-                variant="text"
+              <q-btn
                 icon="arrow_upward"
-                icon-only
                 :aria-label="`Subir ${groupLabel(groupId)}`"
                 :disable="index === 0"
                 @click="linkedIds = moveUp(linkedIds, index)"
+                flat
+                no-caps
+                round
               />
-              <FfButton
-                variant="text"
+              <q-btn
                 icon="arrow_downward"
-                icon-only
                 :aria-label="`Descer ${groupLabel(groupId)}`"
                 :disable="index === linkedIds.length - 1"
                 @click="linkedIds = moveDown(linkedIds, index)"
+                flat
+                no-caps
+                round
               />
             </li>
           </ol>
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <FfButton v-close-popup variant="secondary" label="Cancelar" />
-        <FfButton type="submit" form="category-form" label="Salvar" :loading="saving" />
+        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn
+          type="submit"
+          form="category-form"
+          label="Salvar"
+          :loading="saving"
+          color="primary"
+          unelevated
+          no-caps
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>

@@ -4,8 +4,6 @@
 // cair, o dono digita tudo à mão. O mapa só carrega quando a tela é aberta.
 import { ApiError } from '@foodflow/api-client';
 import { computed, defineAsyncComponent, ref } from 'vue';
-import FfButton from '../../../components/ui/FfButton.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import { api } from '../../../boot/api';
 import { applyCepResult, canGeocode, type AddressForm } from '../address-form';
 
@@ -92,30 +90,29 @@ async function geocode() {
     </p>
 
     <div class="address__cep">
-      <FfField label="CEP" :error="fieldError('postalCode')" help="Só os 8 números.">
-        <template #default="{ id }">
-          <q-input
-            :model-value="form.postalCode"
-            :for="id"
-            inputmode="numeric"
-            mask="#####-###"
-            unmasked-value
-            outlined
-            :disable="disable"
-            :error="fieldError('postalCode') !== undefined"
-            hide-bottom-space
-            @update:model-value="form = { ...form, postalCode: String($event ?? '') }"
-            @keyup.enter.prevent="search"
-          />
-        </template>
-      </FfField>
-      <FfButton
-        variant="secondary"
+      <q-input
+        :model-value="form.postalCode"
+        inputmode="numeric"
+        mask="#####-###"
+        unmasked-value
+        outlined
+        stack-label
+        label="CEP"
+        hint="Só os 8 números."
+        :disable="disable"
+        :error="fieldError('postalCode') !== undefined"
+        :error-message="fieldError('postalCode')"
+        @update:model-value="form = { ...form, postalCode: String($event ?? '') }"
+        @keyup.enter.prevent="search"
+      />
+      <q-btn
         label="Buscar endereço"
         icon="search"
         :loading="status === 'searching'"
         :disable="disable || !cepReady"
         @click="search"
+        outline
+        no-caps
       />
     </div>
     <p v-if="status === 'not_found'" class="address__status" role="status">
@@ -127,69 +124,76 @@ async function geocode() {
 
     <div class="address__grid">
       <div class="address__wide">
-        <FfField
+        <q-input
           v-model="form.street"
+          outlined
+          stack-label
           label="Rua"
+          :hint="help('street')"
           :disable="disable"
-          :error="fieldError('street')"
-          :help="help('street')"
+          :error="fieldError('street') !== undefined"
+          :error-message="fieldError('street')"
           @update:model-value="edited('street')"
         />
       </div>
-      <FfField label="Número" :error="fieldError('number')">
-        <template #default="{ id }">
-          <q-input
-            ref="numberInput"
-            v-model="form.number"
-            :for="id"
-            inputmode="numeric"
-            outlined
-            :disable="disable"
-            :error="fieldError('number') !== undefined"
-            hide-bottom-space
-            @blur="geocode"
-          />
-        </template>
-      </FfField>
-      <FfField
+      <q-input
+        ref="numberInput"
+        v-model="form.number"
+        inputmode="numeric"
+        outlined
+        stack-label
+        label="Número"
+        :disable="disable"
+        :error="fieldError('number') !== undefined"
+        :error-message="fieldError('number')"
+        @blur="geocode"
+      />
+      <q-input
         v-model="form.complement"
+        outlined
+        stack-label
         label="Complemento"
         :disable="disable"
-        :error="fieldError('complement')"
+        :error="fieldError('complement') !== undefined"
+        :error-message="fieldError('complement')"
       />
-      <FfField
+      <q-input
         v-model="form.district"
+        outlined
+        stack-label
         label="Bairro"
+        :hint="help('district')"
         :disable="disable"
-        :error="fieldError('district')"
-        :help="help('district')"
+        :error="fieldError('district') !== undefined"
+        :error-message="fieldError('district')"
         @update:model-value="edited('district')"
       />
-      <FfField
+      <q-input
         v-model="form.city"
+        outlined
+        stack-label
         label="Cidade"
+        :hint="help('city')"
         :disable="disable"
-        :error="fieldError('city')"
-        :help="help('city')"
+        :error="fieldError('city') !== undefined"
+        :error-message="fieldError('city')"
         @update:model-value="edited('city')"
       />
-      <FfField label="UF" :error="fieldError('state')" :help="help('state')">
-        <template #default="{ id }">
-          <q-input
-            :model-value="form.state"
-            :for="id"
-            maxlength="2"
-            outlined
-            :disable="disable"
-            :error="fieldError('state') !== undefined"
-            hide-bottom-space
-            @update:model-value="
-              form = { ...form, state: String($event ?? '').toUpperCase() };
-              edited('state');
-            "
-          />
-        </template>
-      </FfField>
+      <q-input
+        :model-value="form.state"
+        maxlength="2"
+        outlined
+        stack-label
+        label="UF"
+        :hint="help('state')"
+        :disable="disable"
+        :error="fieldError('state') !== undefined"
+        :error-message="fieldError('state')"
+        @update:model-value="
+          form = { ...form, state: String($event ?? '').toUpperCase() };
+          edited('state');
+        "
+      />
     </div>
 
     <FfMapPin v-model="form.location" :center="mapCenter" :disable="disable" />
@@ -215,12 +219,17 @@ async function geocode() {
 .address__cep {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 12px;
 }
 
-.address__cep :deep(.ff-field) {
+.address__cep .q-field {
   flex: 0 1 200px;
+}
+
+.address__cep .q-btn {
+  margin-top: 4px;
+  min-height: 40px;
 }
 
 .address__status {

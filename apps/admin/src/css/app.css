@@ -90,9 +90,73 @@ h3 {
   border-radius: 50%;
 }
 
-/* Campos outlined com raio de 14 px. */
+/* Variantes do q-btn no admin (decisão 193): as cores de antes da troca.
+   Valem para todo q-btn do admin, sem classe extra. Quem precisa de outra cor usa
+   `color`/`text-color` do Quasar (a classe `text-*` sai do `:not([class*='text-'])`). */
+.q-btn--outline {
+  color: var(--ff-text);
+  background: var(--ff-surface);
+}
+
+.q-btn--outline::before {
+  border: 1.5px solid var(--ff-border);
+}
+
+.q-btn--flat:not([class*='text-']) {
+  color: var(--ff-text-secondary);
+}
+
+.q-btn--flat.q-btn--round:not([class*='text-']) {
+  color: var(--ff-text-3);
+}
+
+.q-btn--flat.text-negative {
+  color: var(--ff-error) !important;
+  background: var(--ff-error-bg);
+}
+
+/* Botão que vira só o ícone no celular (collapse): 44 px de alvo de toque. */
+.q-btn.ff-tap.q-btn--round {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Campos outlined com raio de 14 px, 48 px de altura e fundo branco. O denso (busca) fica como o Quasar o faz. */
 .q-field--outlined .q-field__control {
+  background: var(--ff-surface);
   border-radius: var(--ff-radius-field);
+}
+
+.q-field--outlined:not(.q-field--dense) .q-field__control {
+  min-height: 48px;
+}
+
+.q-field--outlined:not(.q-field--dense):not(.q-field--auto-height) .q-field__control {
+  height: 48px;
+}
+
+.q-field--outlined.q-field--auto-height:not(.q-field--dense) .q-field__control {
+  min-height: 48px;
+}
+
+.q-field--outlined:not(.q-field--dense) .q-field__marginal {
+  height: 48px;
+}
+
+.q-field--outlined.q-field--auto-height.q-field--labeled:not(.q-field--dense)
+  .q-field__control-container {
+  padding-top: 17px;
+}
+
+.q-field--outlined.q-field--auto-height:not(.q-field--dense) .q-field__native {
+  min-height: 24px;
+  padding-bottom: 0;
+}
+
+.q-field__native,
+.q-field__prefix,
+.q-field__suffix {
+  font-size: 15px;
 }
 
 .q-field--outlined .q-field__control::before {

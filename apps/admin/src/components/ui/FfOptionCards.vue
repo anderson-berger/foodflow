@@ -12,7 +12,7 @@ const props = defineProps<{
   options: FfOption[];
   label: string;
   disable?: boolean;
-  /** Mostra o `label` em cima, no estilo do rótulo do FfField. */
+  /** Mostra o `label` em cima, no estilo do rótulo do campo. */
   showLabel?: boolean;
 }>();
 const model = defineModel<string>({ required: true });

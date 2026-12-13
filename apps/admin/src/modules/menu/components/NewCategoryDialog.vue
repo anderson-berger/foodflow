@@ -3,8 +3,6 @@
 // CategoriesTab.vue, só com nome e grade: os adicionais da categoria ficam em Configuração.
 import { computed, ref, watch } from 'vue';
 import { api } from '../../../boot/api';
-import FfButton from '../../../components/ui/FfButton.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import type { MenuConfigState } from '../useMenuConfig';
 
@@ -59,32 +57,37 @@ async function submit() {
       <q-card-section class="dialog-card__body">
         <FfNotice v-if="error" tone="error">{{ error }}</FfNotice>
         <form id="new-category-form" class="dialog-card__body" @submit.prevent="submit">
-          <FfField v-model="name" label="Nome" :error="nameError" />
-          <FfField
+          <q-input
+            v-model="name"
+            outlined
+            stack-label
+            label="Nome"
+            :error="!!nameError"
+            :error-message="nameError ?? undefined"
+            hide-bottom-space
+          />
+          <q-select
+            v-model="gridId"
+            :options="gridOptions"
+            emit-value
+            map-options
+            outlined
+            stack-label
             label="Grade de tamanhos"
-            help="Sem tamanhos: os produtos têm preço único ou variações"
-          >
-            <template #default="{ id }">
-              <q-select
-                v-model="gridId"
-                :for="id"
-                :options="gridOptions"
-                emit-value
-                map-options
-                outlined
-                hide-bottom-space
-              />
-            </template>
-          </FfField>
+            hint="Sem tamanhos: os produtos têm preço único ou variações"
+          />
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <FfButton v-close-popup variant="secondary" label="Cancelar" />
-        <FfButton
+        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn
           type="submit"
           form="new-category-form"
           label="Criar categoria"
           :loading="saving"
+          color="primary"
+          unelevated
+          no-caps
         />
       </q-card-actions>
     </q-card>

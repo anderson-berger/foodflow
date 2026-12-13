@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // O diálogo "Sair sem salvar?" do useLeaveGuard.
-import FfButton from './ui/FfButton.vue';
 
 defineEmits<{ answer: [leave: boolean] }>();
 const open = defineModel<boolean>({ required: true });
@@ -14,8 +13,14 @@ const open = defineModel<boolean>({ required: true });
         <p class="leave-card__text">As alterações desta tela serão perdidas.</p>
       </q-card-section>
       <q-card-actions align="right" class="leave-card__actions">
-        <FfButton variant="secondary" label="Continuar editando" @click="$emit('answer', false)" />
-        <FfButton variant="danger" label="Sair sem salvar" @click="$emit('answer', true)" />
+        <q-btn label="Continuar editando" @click="$emit('answer', false)" outline no-caps />
+        <q-btn
+          label="Sair sem salvar"
+          @click="$emit('answer', true)"
+          flat
+          no-caps
+          color="negative"
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>
