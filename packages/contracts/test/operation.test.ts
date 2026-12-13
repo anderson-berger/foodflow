@@ -114,11 +114,22 @@ describe('bairro oficial do IBGE (spec 031)', () => {
   });
 
   it('Create aceita o código opcional, com 10 dígitos', () => {
-    const base = { name: 'Centro', feeCents: 500 };
+    const base = { name: 'Centro', feeCents: 500, cityIbgeCode: '4106902' };
     expect(CreateNeighborhoodInput.safeParse(base).success).toBe(true);
     expect(CreateNeighborhoodInput.safeParse({ ...base, ibgeCode: '4106902001' }).success).toBe(
       true,
     );
     expect(CreateNeighborhoodInput.safeParse({ ...base, ibgeCode: 'abc' }).success).toBe(false);
+  });
+
+  it('Create exige a cidade (7 dígitos) e o tipo vale neighborhood por padrão (spec 032)', () => {
+    const base = { name: 'Centro', feeCents: 500 };
+    expect(CreateNeighborhoodInput.safeParse(base).success).toBe(false);
+    expect(CreateNeighborhoodInput.safeParse({ ...base, cityIbgeCode: '123' }).success).toBe(false);
+    const ok = CreateNeighborhoodInput.parse({ ...base, cityIbgeCode: '4106902' });
+    expect(ok.kind).toBe('neighborhood');
+    const city = CreateNeighborhoodInput.safeParse({ ...ok, kind: 'city' });
+    expect(city.success).toBe(true);
+    expect(CreateNeighborhoodInput.safeParse({ ...ok, kind: 'x' }).success).toBe(false);
   });
 });

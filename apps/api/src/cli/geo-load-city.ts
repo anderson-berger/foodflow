@@ -5,48 +5,21 @@
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
-import { convertIbgeNeighborhoods } from '../modules/geo/index.js';
-import { geoNeighborhoodsRepo } from '../platform/db/global-repos/geo-neighborhoods.repo.js';
+import { loadCityNeighborhoods, type LoadedCity } from '../modules/geo/index.js';
 import { runIfMain } from './run.js';
-
-const WFS_URL = 'https://geoservicos.ibge.gov.br/geoserver/ows';
-const LAYER = 'CGMAT:qg_2022_650_bairro_agreg';
 
 const argsSchema = z.object({
   ibge: z.string().regex(/^\d{7}$/, 'o código IBGE da cidade tem 7 dígitos'),
   file: z.string().min(1).optional(),
 });
 
-export interface LoadedCity {
-  loaded: number;
-  skipped: number;
-}
-
-/** WFS 1.0.0: devolve [lng, lat] (a 2.0.0 inverte os eixos). */
-async function fetchCity(ibge: string): Promise<unknown> {
-  const url = new URL(WFS_URL);
-  url.search = new URLSearchParams({
-    service: 'WFS',
-    version: '1.0.0',
-    request: 'GetFeature',
-    typeName: LAYER,
-    outputFormat: 'application/json',
-    CQL_FILTER: `cd_mun='${ibge}'`,
-  }).toString();
-  const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
-  if (!response.ok) throw new Error(`O WFS do IBGE respondeu ${response.status}.`);
-  return response.json();
-}
+export type { LoadedCity };
 
 /** `source` troca a rede por um GeoJSON já lido (os testes e o --file). */
 export async function loadCity(input: { ibge: string; source?: unknown }): Promise<LoadedCity> {
   const parsed = argsSchema.safeParse({ ibge: input.ibge });
   if (!parsed.success) throw new Error(`Dados inválidos: ${parsed.error.issues[0]?.message}`);
-  const geojson = input.source ?? (await fetchCity(parsed.data.ibge));
-  const { rows, skipped } = convertIbgeNeighborhoods(geojson);
-  const own = rows.filter((row) => row.cityIbgeCode === parsed.data.ibge);
-  await geoNeighborhoodsRepo.replaceCity(parsed.data.ibge, own);
-  return { loaded: own.length, skipped: skipped + (rows.length - own.length) };
+  return loadCityNeighborhoods(parsed.data.ibge, { source: input.source });
 }
 
 await runIfMain(import.meta.url, async () => {

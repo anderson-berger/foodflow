@@ -25,6 +25,10 @@ export const toNeighborhood = (row: NeighborhoodRow): Neighborhood => ({
   feeCents: row.feeCents,
   sort: row.sort,
   active: row.active,
+  kind: row.kind as Neighborhood['kind'],
+  cityIbgeCode: row.cityIbgeCode,
+  cityName: row.cityName,
+  state: row.state,
   // O banco garante o formato (CHECK); a escrita passa pelo contrato.
   area: row.area as GeoPolygon | null,
   areaSource: row.areaSource as Neighborhood['areaSource'],

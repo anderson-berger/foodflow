@@ -59,7 +59,11 @@ A loja usa o mesmo Nominatim, só pelo servidor, em `GET /public/stores/by-host/
 
 ### Bairros do IBGE (WFS)
 
-O comando `npm run geo:load-city` (spec 031, decisão 210) busca os bairros de uma cidade no WFS do IBGE: `https://geoservicos.ibge.gov.br/geoserver/ows`, camada `CGMAT:qg_2022_650_bairro_agreg` (Censo 2022), filtrada por `cd_mun`. Use a versão **1.0.0** do WFS: ela devolve `[lng, lat]`; a 2.0.0 inverte os eixos. O sistema de coordenadas é o SIRGAS 2000, usado sem conversão (difere do WGS84 em menos de 1 m). Sem chave nem cadastro. Só o comando usa a rede, uma vez por cidade; o admin e a loja leem a tabela `geo_neighborhoods`. Fora do ar: o comando falha com mensagem e nada muda no banco; use `--file` com um GeoJSON salvo.
+O comando `npm run geo:load-city` (spec 031, decisão 210) busca os bairros de uma cidade no WFS do IBGE: `https://geoservicos.ibge.gov.br/geoserver/ows`, camada `CGMAT:qg_2022_650_bairro_agreg` (Censo 2022), filtrada por `cd_mun`. Use a versão **1.0.0** do WFS: ela devolve `[lng, lat]`; a 2.0.0 inverte os eixos. O sistema de coordenadas é o SIRGAS 2000, usado sem conversão (difere do WGS84 em menos de 1 m). Sem chave nem cadastro. Desde a 032 (decisão 211), o admin também carrega a cidade na hora em que o dono a abre na Entrega (`ibge-load.ts`, o mesmo código do comando), uma vez por cidade: a marca fica em `geo_lookups` (`kind = 'neighborhoods'`), inclusive para cidade sem bairros. A loja só lê a tabela `geo_neighborhoods`. Fora do ar: o comando falha com mensagem, a rota do admin responde `503 geocode_unavailable`, e nada muda no banco; no comando, use `--file` com um GeoJSON salvo.
+
+### Municípios do IBGE (localidades)
+
+A lista de municípios de uma UF, para o diálogo "Adicionar cidade" (spec 032), vem de `https://servicodados.ibge.gov.br/api/v1/localidades/estados/{UF}/municipios`. Sem chave nem cadastro. A rota `GET /staff/geo/cities?state=` guarda a lista por 30 dias em `geo_lookups` (`kind = 'cities'`).
 
 ### Tiles do OpenStreetMap
 

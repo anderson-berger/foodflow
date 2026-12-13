@@ -2,6 +2,7 @@
 import {
   CreateNeighborhoodInput,
   NeighborhoodIdParams,
+  OfficialNeighborhoodsQuery,
   PixPreviewInput,
   PutUnitSettingsInput,
   PutUnitShiftsInput,
@@ -28,6 +29,8 @@ const serviceContext = (c: Context<AppEnv>): ServiceContext => ({
   ...c.get('auth'),
   clock: c.get('clock'),
 });
+
+const geoDeps = (c: Context<AppEnv>) => ({ fetch: c.get('fetch'), clock: c.get('clock') });
 
 const BASE = '/staff/units/:unitId';
 
@@ -60,15 +63,17 @@ export function registerUnitOperationRoutes(app: Hono<AppEnv>): void {
     { method: 'post', path: `${BASE}/neighborhoods`, permission: 'units.update' },
     { params: UnitIdParams, body: CreateNeighborhoodInput },
     async (c, { params, body }) =>
-      c.json(await createNeighborhood(serviceContext(c), params.unitId, body), 201),
+      c.json(await createNeighborhood(serviceContext(c), params.unitId, body, geoDeps(c)), 201),
   );
 
   route(
     app,
     { method: 'get', path: `${BASE}/neighborhoods/official`, permission: 'units.read' },
-    { params: UnitIdParams },
-    async (c, { params }) =>
-      c.json(await listOfficialNeighborhoods(serviceContext(c), params.unitId)),
+    { params: UnitIdParams, query: OfficialNeighborhoodsQuery },
+    async (c, { params, query }) =>
+      c.json(
+        await listOfficialNeighborhoods(serviceContext(c), params.unitId, query.city, geoDeps(c)),
+      ),
   );
 
   // Antes do PATCH com :neighborhoodId, por clareza: "order" não é um id.

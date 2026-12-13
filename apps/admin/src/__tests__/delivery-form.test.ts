@@ -1,15 +1,15 @@
 // Salvar da Entrega: o que mudou, o plano e o Descartar (spec 009b).
-import type { GeoPolygon, Neighborhood } from '@foodflow/contracts';
+import type { Neighborhood } from '@foodflow/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   dirtyNeighborhoods,
   discardedForms,
   failureText,
   isDirty,
-  outlineChange,
   planSave,
   runSteps,
   type NeighborhoodRows,
+  type NewRow,
 } from '../modules/units/delivery-form';
 import {
   NO_SETTINGS,
@@ -23,6 +23,10 @@ const hood = (id: string, name: string, feeCents: number, active = true): Neighb
   name,
   feeCents,
   active,
+  kind: 'neighborhood',
+  cityIbgeCode: null,
+  cityName: null,
+  state: null,
   area: null,
   areaSource: null,
   ibgeCode: null,
@@ -81,58 +85,6 @@ describe('dirtyNeighborhoods e isDirty', () => {
   });
 });
 
-const triangle: GeoPolygon = {
-  type: 'Polygon',
-  coordinates: [
-    [
-      [-46.1, -23.1],
-      [-46.2, -23.1],
-      [-46.2, -23.2],
-      [-46.1, -23.1],
-    ],
-  ],
-};
-
-describe('área do bairro', () => {
-  it('desenhar um contorno suja só esse bairro e entra no plano', () => {
-    const { form, rows } = untouched();
-    rows.b!.area = triangle;
-
-    expect(dirtyNeighborhoods(saved.neighborhoods, rows)).toEqual(['b']);
-    expect(planSave(saved, form, rows)).toEqual({
-      error: null,
-      steps: [{ kind: 'neighborhood', id: 'b', name: 'Vila Nova' }],
-    });
-  });
-
-  it('apagar o contorno gravado suja; voltar ao gravado limpa', () => {
-    const withArea = { ...saved, neighborhoods: [{ ...hood('a', 'Centro', 300), area: triangle }] };
-    const rows = { a: toNeighborhoodForm(withArea.neighborhoods[0]!) };
-    rows.a.area = null;
-    expect(dirtyNeighborhoods(withArea.neighborhoods, rows)).toEqual(['a']);
-    rows.a.area = structuredClone(triangle);
-    expect(dirtyNeighborhoods(withArea.neighborhoods, rows)).toEqual([]);
-  });
-
-  it('contorno com menos de 3 cantos não passa', () => {
-    const { form, rows } = untouched();
-    rows.b!.area = {
-      type: 'Polygon',
-      coordinates: [
-        [
-          [0, 0],
-          [1, 1],
-          [0, 0],
-        ],
-      ],
-    };
-
-    expect(planSave(saved, form, rows)).toEqual({
-      error: 'O contorno precisa de pelo menos 3 cantos.',
-    });
-  });
-});
-
 describe('planSave', () => {
   it('configurações primeiro, depois os bairros na ordem da lista', () => {
     const { form, rows } = untouched();
@@ -188,7 +140,7 @@ describe('runSteps', () => {
     const ran: string[] = [];
 
     const result = await runSteps(steps, (step) => {
-      ran.push(step.kind === 'settings' ? 'settings' : step.id);
+      ran.push(step.kind === 'neighborhood' ? step.id : step.kind);
       return Promise.resolve(true);
     });
 
@@ -200,7 +152,7 @@ describe('runSteps', () => {
     const ran: string[] = [];
 
     const result = await runSteps(steps, (step) => {
-      ran.push(step.kind === 'settings' ? 'settings' : step.id);
+      ran.push(step.kind === 'neighborhood' ? step.id : step.kind);
       return Promise.resolve(step.kind === 'settings');
     });
 
@@ -219,47 +171,173 @@ describe('discardedForms', () => {
       name: 'Vila Nova',
       fee: '8,00',
       active: true,
-      area: null,
-      ibgeCode: null,
     });
   });
 });
 
-describe('bairro oficial do IBGE (spec 031)', () => {
-  const official = {
-    type: 'Polygon',
-    coordinates: [
-      [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-        [0, 0],
-      ],
-    ],
-  } satisfies GeoPolygon;
+const CITY = '4106902';
+const newHood = (key: string, name: string, fee = '5,00'): NewRow => ({
+  key,
+  kind: 'neighborhood',
+  cityIbgeCode: CITY,
+  name,
+  fee,
+  active: true,
+  ibgeCode: null,
+});
+const newCity = (key: string): NewRow => ({
+  key,
+  kind: 'city',
+  cityIbgeCode: CITY,
+  name: 'Curitiba',
+  fee: '8,00',
+  active: true,
+  ibgeCode: null,
+});
+const inCity = (
+  row: Neighborhood,
+  kind: 'city' | 'neighborhood' = 'neighborhood',
+): Neighborhood => ({
+  ...row,
+  kind,
+  cityIbgeCode: CITY,
+  cityName: 'Curitiba',
+  state: 'PR',
+});
 
-  it('"Usar em": põe o código e a área, suja o bairro e manda só o código', () => {
-    const { rows } = untouched();
-    rows.b!.area = official;
-    rows.b!.ibgeCode = '4106902001';
+describe('linha nova por cidade (spec 032)', () => {
+  it('linha nova suja a tela e entra no plano como create', () => {
+    const { form, rows } = untouched();
+    const created = [newHood('new-1', ' Batel ')];
 
-    expect(dirtyNeighborhoods(saved.neighborhoods, rows)).toEqual(['b']);
-    expect(outlineChange(saved.neighborhoods[1]!, rows.b!)).toEqual({ ibgeCode: '4106902001' });
+    expect(isDirty(saved, form, rows, created)).toBe(true);
+    expect(planSave(saved, form, rows, created)).toEqual({
+      error: null,
+      steps: [{ kind: 'create', key: 'new-1', name: 'Batel' }],
+    });
   });
 
-  it('Descartar volta ao contorno e ao código gravados', () => {
-    const { rows } = untouched();
-    rows.b!.area = official;
-    rows.b!.ibgeCode = '4106902001';
+  it('linha nova com taxa inválida não passa', () => {
+    const { form, rows } = untouched();
 
-    expect(discardedForms(saved).rows.b).toMatchObject({ area: null, ibgeCode: null });
+    expect(planSave(saved, form, rows, [newHood('new-1', 'Batel', 'abc')])).toEqual({
+      error: 'Taxa do bairro inválida.',
+    });
   });
 
-  it('editar os cantos de um bairro IBGE limpa o código e manda o desenho', () => {
-    const fromIbge = { ...hood('a', 'Centro', 300), area: official, ibgeCode: '4106902001' };
-    const edited = { ...toNeighborhoodForm(fromIbge), ibgeCode: null, area: triangle };
+  it('criar e ligar vêm antes das configurações; o resto, depois', () => {
+    const { form, rows } = untouched();
+    form.minOrder = '25,00';
+    rows.a!.fee = '4,00';
 
-    expect(outlineChange(fromIbge, edited)).toEqual({ area: triangle });
-    expect(outlineChange(fromIbge, toNeighborhoodForm(fromIbge))).toEqual({});
+    expect(planSave(saved, form, rows, [newHood('new-1', 'Batel')]).error).toBeNull();
+    expect(
+      (planSave(saved, form, rows, [newHood('new-1', 'Batel')]) as { steps: SaveStepLike[] }).steps,
+    ).toEqual([
+      { kind: 'create', key: 'new-1', name: 'Batel' },
+      { kind: 'settings' },
+      { kind: 'neighborhood', id: 'a', name: 'Centro' },
+    ]);
+  });
+
+  it('reativar uma linha inativa é um PATCH, não uma linha nova', () => {
+    const inactive = {
+      ...saved,
+      neighborhoods: [hood('a', 'Centro', 300, false), hood('b', 'Vila', 800)],
+    };
+    const rows = Object.fromEntries(
+      inactive.neighborhoods.map((row) => [row.id, toNeighborhoodForm(row)]),
+    );
+    rows.a!.active = true;
+
+    expect(planSave(inactive, toSettingsForm(inactive.settings), rows)).toEqual({
+      error: null,
+      steps: [{ kind: 'neighborhood', id: 'a', name: 'Centro' }],
+    });
+  });
+
+  it('modo por bairro conta a linha nova como ativa', () => {
+    const none = { ...saved, neighborhoods: [hood('a', 'Centro', 300, false)] };
+    const rows = { a: toNeighborhoodForm(none.neighborhoods[0]!) };
+    const form = toSettingsForm(none.settings);
+    form.minOrder = '25,00';
+
+    expect(planSave(none, form, rows).error).toBe('Cadastre um bairro antes.');
+    expect(planSave(none, form, rows, [newHood('new-1', 'Batel')]).error).toBeNull();
   });
 });
+
+describe('troca de modo e remover cidade', () => {
+  const bairros = {
+    ...saved,
+    neighborhoods: [inCity(hood('a', 'Centro', 300)), inCity(hood('b', 'Batel', 500))],
+  };
+  const rowsOf = (list: Neighborhood[]): NeighborhoodRows =>
+    Object.fromEntries(list.map((row) => [row.id, toNeighborhoodForm(row)]));
+
+  it('bairros para cidade inteira: só a linha nova; o servidor desliga os bairros', () => {
+    const rows = rowsOf(bairros.neighborhoods);
+    rows.a!.active = false;
+    rows.b!.active = false;
+
+    expect(planSave(bairros, toSettingsForm(bairros.settings), rows, [newCity('new-1')])).toEqual({
+      error: null,
+      steps: [{ kind: 'create', key: 'new-1', name: 'Curitiba' }],
+    });
+  });
+
+  it('cidade inteira para bairros: reativar o bairro dispensa desligar a cidade', () => {
+    const city = {
+      ...saved,
+      neighborhoods: [
+        inCity(hood('c', 'Curitiba', 800), 'city'),
+        inCity(hood('a', 'Centro', 300, false)),
+      ],
+    };
+    const rows = rowsOf(city.neighborhoods);
+    rows.c!.active = false;
+    rows.a!.active = true;
+
+    expect(planSave(city, toSettingsForm(city.settings), rows)).toEqual({
+      error: null,
+      steps: [{ kind: 'neighborhood', id: 'a', name: 'Centro' }],
+    });
+  });
+
+  it('a linha antiga, sem cidade, vale na cidade da loja', () => {
+    const old = { ...saved, neighborhoods: [hood('a', 'Centro', 300)] };
+    const rows = rowsOf(old.neighborhoods);
+    rows.a!.active = false;
+
+    expect(planSave(old, toSettingsForm(old.settings), rows, [newCity('new-1')], CITY)).toEqual({
+      error: null,
+      steps: [{ kind: 'create', key: 'new-1', name: 'Curitiba' }],
+    });
+  });
+
+  it('remover a cidade desliga todas as linhas dela (passos de desligar)', () => {
+    const rows = rowsOf(bairros.neighborhoods);
+    rows.a!.active = false;
+    rows.b!.active = false;
+    const form = toSettingsForm(bairros.settings);
+    form.deliveryMode = 'fixed';
+    form.deliveryFee = '5,00';
+
+    expect(planSave(bairros, form, rows)).toEqual({
+      error: null,
+      steps: [
+        { kind: 'settings' },
+        { kind: 'neighborhood', id: 'a', name: 'Centro' },
+        { kind: 'neighborhood', id: 'b', name: 'Batel' },
+      ],
+    });
+  });
+
+  it('Descartar não guarda linha nova: o formulário volta ao gravado', () => {
+    expect(
+      isDirty(bairros, toSettingsForm(bairros.settings), rowsOf(bairros.neighborhoods), []),
+    ).toBe(false);
+  });
+});
+
+type SaveStepLike = { kind: string };

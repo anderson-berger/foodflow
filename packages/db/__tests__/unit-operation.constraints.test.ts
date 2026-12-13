@@ -232,6 +232,12 @@ describe('funcionamento da loja: constraints', () => {
       ],
     });
 
+    async function tenantAndUnit(): Promise<[string, string]> {
+      const tenantId = await createTenant();
+      await setTenant(tenantId);
+      return [tenantId, await insertUnit(tenantId)];
+    }
+
     async function insertWithArea(area: string | null, source: string | null): Promise<void> {
       const tenantId = await createTenant();
       await setTenant(tenantId);
@@ -242,6 +248,42 @@ describe('funcionamento da loja: constraints', () => {
         [randomUUID(), tenantId, unitId, area, source, source === 'ibge' ? '4106902001' : null],
       );
     }
+
+    it('cidade inteira (kind = city): exige o código IBGE e não tem contorno (spec 032)', async () => {
+      const insertCity = async (
+        code: string | null,
+        area: string | null,
+        source: string | null,
+      ) => {
+        const tenantId = await createTenant();
+        await setTenant(tenantId);
+        const unitId = await insertUnit(tenantId);
+        await app.query(
+          `insert into unit_neighborhoods (id, tenant_id, unit_id, name, fee_cents, kind, city_ibge_code, city_name, state, area, area_source)
+           values ($1, $2, $3, 'Curitiba', 500, 'city', $4, 'Curitiba', 'PR', $5::jsonb, $6)`,
+          [randomUUID(), tenantId, unitId, code, area, source],
+        );
+      };
+      await inRolledBackTransaction(async () => {
+        await insertCity('4106902', null, null);
+      });
+      const shape = { code: CHECK_VIOLATION, constraint: 'unit_neighborhoods_city_shape_check' };
+      await inRolledBackTransaction(async () => {
+        await expect(insertCity(null, null, null)).rejects.toMatchObject(shape);
+      });
+      await inRolledBackTransaction(async () => {
+        await expect(insertCity('4106902', polygon, 'drawn')).rejects.toMatchObject(shape);
+      });
+      await inRolledBackTransaction(async () => {
+        await expect(
+          app.query(
+            `insert into unit_neighborhoods (id, tenant_id, unit_id, name, fee_cents, kind)
+             values ($1, $2, $3, 'X', 1, 'region')`,
+            [randomUUID(), ...(await tenantAndUnit())],
+          ),
+        ).rejects.toMatchObject({ code: CHECK_VIOLATION });
+      });
+    });
 
     it('aceita sem contorno e com Polygon e origem', async () => {
       await inRolledBackTransaction(async () => {

@@ -34,7 +34,7 @@ const BY_ID = [
   {
     method: 'POST',
     path: '/staff/units/:unitId/neighborhoods',
-    body: { name: 'Centro', feeCents: 300 },
+    body: { name: 'Centro', feeCents: 300, cityIbgeCode: '4106902' },
   },
   {
     method: 'PATCH',

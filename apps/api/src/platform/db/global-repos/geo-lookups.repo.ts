@@ -2,7 +2,7 @@
 import { sql } from 'kysely';
 import { getDb } from '../kysely.js';
 
-export type LookupKind = 'cep' | 'geocode';
+export type LookupKind = 'cep' | 'geocode' | 'cities' | 'neighborhoods';
 
 /** Quanto tempo uma resposta guardada vale. */
 export const CACHE_TTL_DAYS = 30;

@@ -422,12 +422,16 @@ export interface UnitNeighborhoods {
   active: Generated<boolean>;
   area: Json | null;
   areaSource: string | null;
+  cityIbgeCode: string | null;
+  cityName: string | null;
   createdAt: Generated<Timestamp>;
   feeCents: number;
   ibgeCode: string | null;
   id: string;
+  kind: Generated<string>;
   name: string;
   sort: Generated<number>;
+  state: string | null;
   tenantId: string;
   unitId: string;
   updatedAt: Generated<Timestamp>;

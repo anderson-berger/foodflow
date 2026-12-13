@@ -34,8 +34,30 @@ const PIX: NonNullable<PutUnitSettingsInput['pix']> = {
   merchantCity: 'Sao Paulo',
 };
 
-async function setup() {
-  const app = authApp();
+/** Curitiba e uma cidade qualquer de SC, na lista de municípios do IBGE. */
+const CITY = '4106902';
+
+/** O IBGE de mentira: municípios por UF e o WFS de bairros. Guarda as URLs chamadas. */
+function ibgeFetch(wfs: unknown = { features: [] }) {
+  const calls: string[] = [];
+  const fake = (input: string | URL) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.includes('/estados/PR/municipios')) {
+      return Promise.resolve(Response.json([{ id: 4106902, nome: 'Curitiba' }]));
+    }
+    if (url.includes('/estados/SC/municipios')) {
+      return Promise.resolve(Response.json([{ id: 4205407, nome: 'Florianópolis' }]));
+    }
+    if (url.includes('geoservicos.ibge.gov.br')) return Promise.resolve(Response.json(wfs));
+    return Promise.reject(new Error('url inesperada'));
+  };
+  return { fake: fake as unknown as typeof fetch, calls };
+}
+
+async function setup(wfs?: unknown) {
+  const ibge = ibgeFetch(wfs);
+  const app = authApp({ fetch: ibge.fake });
   const { tenantId, unitId } = await tenantWithUnit();
   const cookie = await signInMember(app, tenantId, 'owner');
   const base = `/staff/units/${unitId}`;
@@ -43,12 +65,12 @@ async function setup() {
     app.request(`${base}${path}`, { method, cookie, ...(body === undefined ? {} : { body }) });
   const operation = async () => UnitOperation.parse(await (await send('GET', '/operation')).json());
   const addNeighborhood = async (name: string, active = true) => {
-    const res = await send('POST', '/neighborhoods', { name, feeCents: 300 });
+    const res = await send('POST', '/neighborhoods', { name, feeCents: 300, cityIbgeCode: CITY });
     const created = (await res.json()) as { id: string; version: number };
     if (!active) await send('PATCH', `/neighborhoods/${created.id}`, { version: 1, active: false });
     return created;
   };
-  return { tenantId, unitId, send, operation, addNeighborhood };
+  return { tenantId, unitId, send, operation, addNeighborhood, ibge };
 }
 
 describe('O14. unidade nova', () => {
@@ -221,10 +243,15 @@ describe('O4. pagamento', () => {
 describe('O5. nome de bairro', () => {
   it('"Jardim" e depois "jardím" → 422 neighborhood_duplicated', async () => {
     const { send } = await setup();
-    expect((await send('POST', '/neighborhoods', { name: 'Jardim', feeCents: 300 })).status).toBe(
-      201,
-    );
-    const res = await send('POST', '/neighborhoods', { name: 'jardím', feeCents: 300 });
+    expect(
+      (await send('POST', '/neighborhoods', { name: 'Jardim', feeCents: 300, cityIbgeCode: CITY }))
+        .status,
+    ).toBe(201);
+    const res = await send('POST', '/neighborhoods', {
+      name: 'jardím',
+      feeCents: 300,
+      cityIbgeCode: CITY,
+    });
     expect(res.status).toBe(422);
     expect(await errorCode(res)).toBe('neighborhood_duplicated');
   });
@@ -232,7 +259,11 @@ describe('O5. nome de bairro', () => {
   it('um "Centro" inativo e depois "centro" → 422, e o PATCH de nome repetido também', async () => {
     const { send, addNeighborhood } = await setup();
     await addNeighborhood('Centro', false);
-    const res = await send('POST', '/neighborhoods', { name: 'centro', feeCents: 300 });
+    const res = await send('POST', '/neighborhoods', {
+      name: 'centro',
+      feeCents: 300,
+      cityIbgeCode: CITY,
+    });
     expect(res.status).toBe(422);
     expect(await errorCode(res)).toBe('neighborhood_duplicated');
 
@@ -244,8 +275,12 @@ describe('O5. nome de bairro', () => {
 
   it('o bairro nasce ativo, no fim da lista', async () => {
     const { send, operation } = await setup();
-    await send('POST', '/neighborhoods', { name: 'B', feeCents: 100 });
-    const res = await send('POST', '/neighborhoods', { name: 'A', feeCents: 200 });
+    await send('POST', '/neighborhoods', { name: 'B', feeCents: 100, cityIbgeCode: CITY });
+    const res = await send('POST', '/neighborhoods', {
+      name: 'A',
+      feeCents: 200,
+      cityIbgeCode: CITY,
+    });
     expect(res.status).toBe(201);
     const names = (await operation()).neighborhoods.map((n) => [n.name, n.sort, n.active]);
     expect(names).toEqual([
@@ -406,7 +441,7 @@ describe('O13. bairro oficial do IBGE (spec 031)', () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { items: { code: string; name: string }[] };
     expect(body.items.map((i) => i.name)).toEqual(['Centro', 'Velho']);
-    expect(body.items[0]).toMatchObject({ code: own.code, area: own.area });
+    expect(body.items[0]).toEqual({ code: own.code, name: 'Centro' });
   });
 
   it('sem código IBGE, acha a cidade pelo nome e UF, sem acento e sem caixa', async () => {
@@ -421,10 +456,11 @@ describe('O13. bairro oficial do IBGE (spec 031)', () => {
   });
 
   it('criar com ibgeCode copia o contorno e grava a origem ibge', async () => {
-    const { send, own, operation } = await cityCase({ byCode: true });
+    const { send, own, operation, cityCode } = await cityCase({ byCode: true });
     const res = await send('POST', '/neighborhoods', {
       name: 'Centro',
       feeCents: 400,
+      cityIbgeCode: cityCode,
       ibgeCode: own.code,
     });
     expect(res.status).toBe(201);
@@ -437,8 +473,14 @@ describe('O13. bairro oficial do IBGE (spec 031)', () => {
   });
 
   it('trocar o contorno por ibgeCode e depois desenhar apaga o código', async () => {
-    const { send, addNeighborhood, own } = await cityCase({ byCode: true });
-    const created = await addNeighborhood('Centro');
+    const { send, own, cityCode } = await cityCase({ byCode: true });
+    const created = (await (
+      await send('POST', '/neighborhoods', {
+        name: 'Centro',
+        feeCents: 300,
+        cityIbgeCode: cityCode,
+      })
+    ).json()) as { id: string };
     const res = await send('PATCH', `/neighborhoods/${created.id}`, {
       version: 1,
       ibgeCode: own.code,
@@ -453,8 +495,14 @@ describe('O13. bairro oficial do IBGE (spec 031)', () => {
   });
 
   it('código de outra cidade ou inexistente → 400; área com ibgeCode → 400', async () => {
-    const { send, addNeighborhood, other, own } = await cityCase({ byCode: true });
-    const created = await addNeighborhood('Centro');
+    const { send, other, own, cityCode } = await cityCase({ byCode: true });
+    const created = (await (
+      await send('POST', '/neighborhoods', {
+        name: 'Centro',
+        feeCents: 300,
+        cityIbgeCode: cityCode,
+      })
+    ).json()) as { id: string };
     const patch = (body: object) => send('PATCH', `/neighborhoods/${created.id}`, body);
 
     expect((await patch({ version: 1, ibgeCode: other.code })).status).toBe(400);
@@ -463,6 +511,7 @@ describe('O13. bairro oficial do IBGE (spec 031)', () => {
     const post = await send('POST', '/neighborhoods', {
       name: 'Alheio',
       feeCents: 100,
+      cityIbgeCode: cityCode,
       ibgeCode: other.code,
     });
     expect(post.status).toBe(400);
@@ -592,8 +641,148 @@ describe('P1 a P3', () => {
         )
         .execute(),
     );
-    const res = await send('POST', '/neighborhoods', { name: 'Um a mais', feeCents: 100 });
+    const res = await send('POST', '/neighborhoods', {
+      name: 'Um a mais',
+      feeCents: 100,
+      cityIbgeCode: CITY,
+    });
     expect(res.status).toBe(422);
     expect(await errorCode(res)).toBe('catalog_limit_reached');
+  });
+});
+
+describe('O16. cidades e seleção (spec 032)', () => {
+  const wfs = (code: string, names: string[]) => ({
+    type: 'FeatureCollection',
+    features: names.map((name, i) => ({
+      type: 'Feature',
+      properties: {
+        cd_bairro: `${code}${String(i + 1).padStart(3, '0')}`,
+        nm_bairro: name,
+        cd_mun: code,
+        nm_mun: 'Curitiba',
+        sigla_uf: 'PR',
+      },
+      geometry: {
+        type: 'MultiPolygon',
+        coordinates: [
+          [
+            [
+              [-49.3, -25.4],
+              [-49.29, -25.4],
+              [-49.29, -25.39],
+              [-49.3, -25.4],
+            ],
+          ],
+        ],
+      },
+    })),
+  });
+
+  const post = (send: Awaited<ReturnType<typeof setup>>['send'], body: object) =>
+    send('POST', '/neighborhoods', { feeCents: 300, cityIbgeCode: CITY, ...body });
+
+  it('cidade inteira: grava nome, UF e cidade vindos do IBGE, sem contorno', async () => {
+    const { send, operation } = await setup();
+    const res = await post(send, { kind: 'city', name: 'qualquer', feeCents: 800 });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({
+      kind: 'city',
+      name: 'Curitiba',
+      cityIbgeCode: CITY,
+      cityName: 'Curitiba',
+      state: 'PR',
+      area: null,
+      feeCents: 800,
+    });
+    expect((await operation()).neighborhoods).toHaveLength(1);
+  });
+
+  it('código de cidade inexistente ou de UF desconhecida → 400', async () => {
+    const { send } = await setup();
+    expect((await post(send, { name: 'X', cityIbgeCode: '4199999' })).status).toBe(400);
+    expect((await post(send, { name: 'X', cityIbgeCode: '9999999' })).status).toBe(400);
+  });
+
+  it('a lista de municípios vem do cache na segunda criação', async () => {
+    const { send, ibge } = await setup();
+    await post(send, { name: 'A' });
+    await post(send, { name: 'B' });
+    expect(
+      ibge.calls.filter((u) => u.includes('/estados/PR/municipios')).length,
+    ).toBeLessThanOrEqual(1);
+  });
+
+  it('"um ou outro": ativar um modo desativa o outro na mesma cidade', async () => {
+    const { send, operation } = await setup();
+    const hood = (await (await post(send, { name: 'Centro' })).json()) as { id: string };
+    const city = await post(send, { kind: 'city', name: 'x' });
+    expect(city.status).toBe(201);
+    let rows = (await operation()).neighborhoods;
+    expect(rows.find((r) => r.id === hood.id)?.active).toBe(false);
+    expect(rows.find((r) => r.kind === 'city')?.active).toBe(true);
+
+    // Reativar o bairro desativa a cidade inteira.
+    const back = await send('PATCH', `/neighborhoods/${hood.id}`, { version: 2, active: true });
+    expect(back.status).toBe(200);
+    rows = (await operation()).neighborhoods;
+    expect(rows.find((r) => r.id === hood.id)?.active).toBe(true);
+    expect(rows.find((r) => r.kind === 'city')?.active).toBe(false);
+  });
+
+  it('loja de uma cidade só troca bairros, cidade inteira, bairros sem no_fulfillment_mode', async () => {
+    const { send, operation } = await setup();
+    const hood = (await (await post(send, { name: 'Centro' })).json()) as { id: string };
+    const put = await send(
+      'PUT',
+      '/settings',
+      settings({ deliveryMode: 'neighborhoods', deliveryFeeCents: null }),
+    );
+    expect(put.status).toBe(200);
+    expect((await post(send, { kind: 'city', name: 'x' })).status).toBe(201);
+    const back = await send('PATCH', `/neighborhoods/${hood.id}`, { version: 2, active: true });
+    expect(back.status).toBe(200);
+    const rows = (await operation()).neighborhoods;
+    expect(rows.filter((r) => r.active)).toHaveLength(1);
+  });
+
+  it('o mesmo nome em duas cidades é aceito; na mesma cidade, 422', async () => {
+    const { send } = await setup();
+    expect((await post(send, { name: 'Centro' })).status).toBe(201);
+    expect((await post(send, { name: 'Centro', cityIbgeCode: '4205407' })).status).toBe(201);
+    const again = await post(send, { name: 'centro' });
+    expect(again.status).toBe(422);
+    expect(await errorCode(again)).toBe('neighborhood_duplicated');
+  });
+
+  it('carga na hora: a primeira consulta vai ao WFS, a segunda não; cidade vazia também é marcada', async () => {
+    const code = `8${String(Math.floor(Math.random() * 900_000) + 100_000)}`;
+    const { send, ibge } = await setup(wfs(code, ['Centro', 'Batel']));
+    const first = await send('GET', `/neighborhoods/official?city=${code}`);
+    expect((await first.json()) as { items: unknown[] }).toMatchObject({
+      items: [{ name: 'Batel' }, { name: 'Centro' }],
+    });
+    const wfsCalls = () => ibge.calls.filter((u) => u.includes('geoservicos')).length;
+    expect(wfsCalls()).toBe(1);
+    await send('GET', `/neighborhoods/official?city=${code}`);
+    expect(wfsCalls()).toBe(1);
+
+    const empty = `7${String(Math.floor(Math.random() * 900_000) + 100_000)}`;
+    const none = await send('GET', `/neighborhoods/official?city=${empty}`);
+    expect(await none.json()).toEqual({ items: [] });
+    await send('GET', `/neighborhoods/official?city=${empty}`);
+    expect(wfsCalls()).toBe(2);
+  });
+
+  it('IBGE fora do ar na carga → 503 geocode_unavailable', async () => {
+    const app = authApp({ fetch: () => Promise.reject(new Error('fora')) });
+    const { tenantId, unitId } = await tenantWithUnit();
+    const cookie = await signInMember(app, tenantId, 'owner');
+    const code = `6${String(Math.floor(Math.random() * 900_000) + 100_000)}`;
+    const res = await app.request(`/staff/units/${unitId}/neighborhoods/official?city=${code}`, {
+      cookie,
+    });
+    expect(res.status).toBe(503);
+    expect(await errorCode(res)).toBe('geocode_unavailable');
   });
 });

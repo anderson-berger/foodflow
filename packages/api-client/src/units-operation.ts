@@ -1,5 +1,6 @@
 // /api/staff/units/:unitId: funcionamento da unidade (spec 005, seção 9.1).
 import {
+  IbgeCityList,
   Neighborhood,
   OfficialNeighborhoodList,
   PixPreviewResult,
@@ -28,8 +29,16 @@ export function unitsOperationApi(request: Request) {
     putUnitSettings: (unitId: string, input: PutUnitSettingsInput) =>
       request(`${base(unitId)}/settings`, UnitSettings, { method: 'PUT', body: input }),
 
-    listOfficialNeighborhoods: (unitId: string) =>
-      request(`${base(unitId)}/neighborhoods/official`, OfficialNeighborhoodList),
+    /** `city` é o código IBGE; sem ele, vale a cidade da loja. */
+    listOfficialNeighborhoods: (unitId: string, city?: string) =>
+      request(
+        `${base(unitId)}/neighborhoods/official${city ? `?${new URLSearchParams({ city })}` : ''}`,
+        OfficialNeighborhoodList,
+      ),
+
+    /** Municípios de uma UF (IBGE), para o diálogo "Adicionar cidade". */
+    cities: (state: string) =>
+      request(`/staff/geo/cities?${new URLSearchParams({ state })}`, IbgeCityList),
 
     createNeighborhood: (unitId: string, input: CreateNeighborhoodInput) =>
       request(`${base(unitId)}/neighborhoods`, Neighborhood, { method: 'POST', body: input }),

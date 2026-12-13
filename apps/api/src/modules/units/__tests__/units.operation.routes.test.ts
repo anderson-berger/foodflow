@@ -7,6 +7,10 @@ import { registeredRoutes } from '../../../platform/http/route.js';
 import { newId } from '../../../platform/ids.js';
 import { OPERATION_SUFFIXES, signInMember, tenantWithUnit } from './fixtures.js';
 
+/** O IBGE de mentira: a lista de municípios do PR, para a cidade de um bairro novo. */
+const cityFetch = (() =>
+  Promise.resolve(Response.json([{ id: 4106902, nome: 'Curitiba' }]))) as unknown as typeof fetch;
+
 // Cada login roda o scrypt de verdade, que é lento de propósito.
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -70,7 +74,7 @@ const ENDPOINTS: Endpoint[] = [
     path: `${BASE}/neighborhoods`,
     permission: 'units.update',
     success: 201,
-    body: { name: 'Vila', feeCents: 300 },
+    body: { name: 'Vila', feeCents: 300, cityIbgeCode: '4106902' },
   },
   {
     method: 'POST',
@@ -100,14 +104,14 @@ async function neighborhoodOf(app: App, ownerCookie: string, unitId: string): Pr
   const res = await app.request(`/staff/units/${unitId}/neighborhoods`, {
     method: 'POST',
     cookie: ownerCookie,
-    body: { name: 'Centro', feeCents: 300 },
+    body: { name: 'Centro', feeCents: 300, cityIbgeCode: '4106902' },
   });
   return ((await res.json()) as { id: string }).id;
 }
 
 describe('O15. matriz papel × rota do funcionamento', () => {
   it('a matriz cobre todas as rotas de /staff/units que não são as de Unidades', () => {
-    authApp();
+    authApp({ fetch: cityFetch });
     const registered = registeredRoutes
       .filter((r) => r.path.startsWith('/staff/units'))
       .filter((r) => OPERATION_SUFFIXES.some((suffix) => r.path.endsWith(suffix)))
@@ -116,7 +120,7 @@ describe('O15. matriz papel × rota do funcionamento', () => {
   });
 
   it.each(ROLES)('%s', async (role) => {
-    const app = authApp();
+    const app = authApp({ fetch: cityFetch });
     const { tenantId, unitId } = await tenantWithUnit();
     const owner = await signInMember(app, tenantId, 'owner');
     const neighborhoodId = await neighborhoodOf(app, owner, unitId);
@@ -140,7 +144,7 @@ describe('O15. matriz papel × rota do funcionamento', () => {
 
 describe('O9a. atendente fora do escopo', () => {
   it('GET /operation de uma unidade que não é a dele → 404', async () => {
-    const app = authApp();
+    const app = authApp({ fetch: cityFetch });
     const { tenantId, unitId } = await tenantWithUnit('U1');
     const other = await createUnitRaw(tenantId, 'U2');
     const cookie = await signInMember(app, tenantId, 'attendant', [unitId]);
@@ -155,7 +159,7 @@ describe('O9a. atendente fora do escopo', () => {
 
 describe('I1. isolamento', () => {
   it('unidade de outro tenant, em cada rota → 404', async () => {
-    const app = authApp();
+    const app = authApp({ fetch: cityFetch });
     const a = await tenantWithUnit();
     const b = await tenantWithUnit();
     const ownerA = await signInMember(app, a.tenantId, 'owner');
@@ -173,7 +177,7 @@ describe('I1. isolamento', () => {
   });
 
   it('bairro de outra unidade na URL → 404, e o bairro não muda', async () => {
-    const app = authApp();
+    const app = authApp({ fetch: cityFetch });
     const { tenantId, unitId } = await tenantWithUnit('U1');
     const other = await createUnitRaw(tenantId, 'U2');
     const owner = await signInMember(app, tenantId, 'owner');
@@ -202,7 +206,7 @@ describe('I1. isolamento', () => {
 
 describe('R1. sem cookie', () => {
   it('cada rota → 401', async () => {
-    const app = authApp();
+    const app = authApp({ fetch: cityFetch });
     const { unitId } = await tenantWithUnit();
     for (const { method, path, body } of ENDPOINTS) {
       const res = await app.request(url(path, unitId, newId()), {

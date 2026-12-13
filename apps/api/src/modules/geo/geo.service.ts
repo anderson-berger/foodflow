@@ -2,6 +2,8 @@
 import {
   CepLookupResult,
   GeoPoint,
+  IbgeCityList,
+  type IbgeCity,
   type GeocodeInput,
   type GeocodeResult,
 } from '@foodflow/contracts';
@@ -9,7 +11,7 @@ import { throttle } from '../../platform/auth/throttle.js';
 import type { Clock } from '../../platform/clock.js';
 import { AppError } from '../../platform/http/errors.js';
 import { geoRepo } from '../../platform/db/global-repos/geo-lookups.repo.js';
-import { brasilApiCep, nominatimLocate, viaCep, type Fetch } from './geo.providers.js';
+import { brasilApiCep, ibgeCities, nominatimLocate, viaCep, type Fetch } from './geo.providers.js';
 
 /** As janelas são de até 1 h, a maior de LIMITS: o cleanupExpired não muda. */
 export const GEO_LIMITS = {
@@ -69,4 +71,58 @@ export async function locateAddress(deps: Deps, query: GeocodeInput): Promise<Ge
   if (result.status === 'not_found') return { location: null };
   await geoRepo.save('geocode', key, result.value, now);
   return { location: result.value };
+}
+
+/** Os dois primeiros dígitos do código do município são o código IBGE da UF. */
+const STATE_BY_IBGE_PREFIX: Record<string, string> = {
+  '11': 'RO',
+  '12': 'AC',
+  '13': 'AM',
+  '14': 'RR',
+  '15': 'PA',
+  '16': 'AP',
+  '17': 'TO',
+  '21': 'MA',
+  '22': 'PI',
+  '23': 'CE',
+  '24': 'RN',
+  '25': 'PB',
+  '26': 'PE',
+  '27': 'AL',
+  '28': 'SE',
+  '29': 'BA',
+  '31': 'MG',
+  '32': 'ES',
+  '33': 'RJ',
+  '35': 'SP',
+  '41': 'PR',
+  '42': 'SC',
+  '43': 'RS',
+  '50': 'MS',
+  '51': 'MT',
+  '52': 'GO',
+  '53': 'DF',
+};
+
+/** Municípios da UF, do cache (30 dias) ou do IBGE. Rota de staff (spec 032). */
+export async function listCities(deps: Deps, state: string): Promise<IbgeCityList> {
+  const now = deps.clock.now();
+  const cached = IbgeCityList.safeParse(await geoRepo.find('cities', state, now));
+  if (cached.success) return cached.data;
+
+  const result = await ibgeCities(deps.fetch, state);
+  if (result.status === 'failed') throw new AppError('geocode_unavailable');
+  const list = { items: result.status === 'found' ? result.value : [] };
+  if (result.status === 'found') await geoRepo.save('cities', state, list, now);
+  return list;
+}
+
+/** O município pelo código de 7 dígitos, na lista da UF dele; 400 se o código não existe. */
+export async function findCity(deps: Deps, code: string): Promise<IbgeCity> {
+  const state = STATE_BY_IBGE_PREFIX[code.slice(0, 2)];
+  const city = state
+    ? (await listCities(deps, state)).items.find((c) => c.code === code)
+    : undefined;
+  if (!city) throw new AppError('validation_failed', [{ path: 'cityIbgeCode', issue: 'unknown' }]);
+  return city;
 }

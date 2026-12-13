@@ -42,6 +42,7 @@ O modelo de dados **de hoje**, conferido no `packages/db/schema.sql`. Esse arqui
 | `20270105000002_first_unit.sql` | Só dados: uma unidade, com o nome do tenant, para cada tenant que não tinha nenhuma (spec 014) |
 | `20270106000001_drop_product_color.sql` | Tira a coluna `color` de `menu_products` (decisão 182) |
 | `20270107000001_sold_out_manual.sql` | O esgotado não volta sozinho (decisão 196): libera os vencidos, tira `sold_out_until` e apaga o `catalog_settings` |
+| `20270112000001_delivery_cities.sql` | Cidade em `unit_neighborhoods`: `kind` (`neighborhood` ou `city`), `city_ibge_code`, `city_name` e `state`; cidade inteira sem contorno; linhas antigas recebem a cidade da unidade (o `FORCE RLS` sai só durante o backfill, na mesma transação). `geo_lookups.kind` aceita `cities` e `neighborhoods` (spec 032, decisão 211) |
 | `20270111000001_geo_neighborhoods.sql` | A tabela global `geo_neighborhoods` (malha de bairros do IBGE por cidade) e `unit_neighborhoods.ibge_code`, preenchido se e só se `area_source = 'ibge'` (spec 031, decisão 210) |
 | `20270110000001_neighborhood_area.sql` | Contorno do bairro em `unit_neighborhoods`: `area` (GeoJSON `Polygon`, `jsonb`, até 40000 bytes) e `area_source` (`drawn` ou `ibge`), as duas nulas ou as duas preenchidas (spec 028, decisão 207) |
 | `20270109000001_order_address.sql` | Endereço do pedido em campos em `orders` (CEP opcional, rua, número, bairro, cidade, UF e IBGE), com CHECK de completude e a retirada sem endereço (spec 025, decisão 198) |
@@ -60,8 +61,8 @@ As datas no nome só ordenam as migrations; não são datas reais.
 | `accounts` | A conta: e-mail (único), nome e hash da senha | — |
 | `sessions` | Sessão da equipe: hash do token, app (`admin`, `kds`), empresa ativa, validade | `account_id` → `accounts` (cascade); `active_tenant_id` → `tenants` |
 | `auth_throttle` | Limite de tentativas por chave e janela (login, pedido, prévia de cupom, CEP por IP e consulta ao Nominatim) | — |
-| `geo_lookups` | Cache de 30 dias da consulta de CEP e da localização de endereço: `kind` (`cep` ou `geocode`), `key`, `payload` (jsonb). Chave primária `(kind, key)`; só a API lê e grava | — |
-| `geo_neighborhoods` | Bairros oficiais do IBGE (Censo 2022) por cidade: `code` (10 dígitos, chave primária), `city_ibge_code`, `city_name`, `state`, `name` e `area` (`Polygon`, até 500 pontos). Carregada por `npm run geo:load-city`; só a API lê e grava | — |
+| `geo_lookups` | Cache de 30 dias da consulta de CEP, da localização de endereço, da lista de municípios por UF e da marca "cidade já buscada no IBGE": `kind` (`cep`, `geocode`, `cities` ou `neighborhoods`), `key`, `payload` (jsonb). Chave primária `(kind, key)`; só a API lê e grava | — |
+| `geo_neighborhoods` | Bairros oficiais do IBGE (Censo 2022) por cidade: `code` (10 dígitos, chave primária), `city_ibge_code`, `city_name`, `state`, `name` e `area` (`Polygon`, até 500 pontos). Carregada por `npm run geo:load-city` ou na hora, quando o dono abre a cidade na Entrega; só a API lê e grava | — |
 | `outbox_events` | Eventos de domínio: tipo, payload, status (`pending`, `processed`, `dead`), tentativas e próxima tentativa | `tenant_id` → `tenants` |
 | `schema_migrations` | Controle do dbmate | — |
 
