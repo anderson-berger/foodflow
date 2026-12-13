@@ -8,7 +8,6 @@ import type {
   StaffCouponList,
   AvailabilityResult,
   ImageUploadTicket,
-  CatalogSettings,
   LoginResult,
   MeResult,
   Neighborhood,
@@ -222,13 +221,6 @@ const availabilityResult: AvailabilityResult = {
   target: 'menu_product',
   id: ID,
   soldOut: true,
-  until: '2026-12-04T08:00:00.000Z',
-};
-const catalogSettings: CatalogSettings = {
-  soldOutMode: 'next_day',
-  version: 1,
-  createdAt: '2026-01-01T12:00:00.000Z',
-  updatedAt: '2026-01-01T12:00:00.000Z',
 };
 
 const menuSize: MenuSize = {
@@ -279,7 +271,7 @@ const menuVariant: MenuVariant = {
   priceCents: 1200,
   sort: 0,
   active: true,
-  availability: { soldOut: false, until: null },
+  availability: { soldOut: false },
   ...stamps,
 };
 const menuProduct: MenuProduct = {
@@ -289,7 +281,7 @@ const menuProduct: MenuProduct = {
   description: '',
   featured: false,
   active: true,
-  availability: { soldOut: false, until: null },
+  availability: { soldOut: false },
   photoUrl: null,
   tierId: ID,
   prices: [],
@@ -307,7 +299,7 @@ const menuOptionItem: MenuOptionItem = {
   variantId: null,
   sort: 0,
   active: true,
-  availability: { soldOut: false, until: null },
+  availability: { soldOut: false },
   ...stamps,
 };
 const menuOptionGroup: MenuOptionGroup = {
@@ -1055,25 +1047,6 @@ const ENDPOINTS: Endpoint[] = [
     response: () => json(availabilityResult),
     result: availabilityResult,
     error: [403, 'forbidden'],
-  },
-  {
-    name: 'getCatalogSettings',
-    call: (api) => api.getCatalogSettings(),
-    method: 'GET',
-    url: '/api/staff/catalog/settings',
-    response: () => json(catalogSettings),
-    result: catalogSettings,
-    error: [403, 'forbidden'],
-  },
-  {
-    name: 'putCatalogSettings',
-    call: (api) => api.putCatalogSettings({ version: 1, soldOutMode: 'manual' }),
-    method: 'PUT',
-    url: '/api/staff/catalog/settings',
-    sent: { version: 1, soldOutMode: 'manual' },
-    response: () => json(catalogSettings),
-    result: catalogSettings,
-    error: [409, 'version_conflict'],
   },
   {
     name: 'getAppearance',

@@ -51,7 +51,7 @@ describe('esgotado no montador', () => {
 
     const button = get('[aria-label="Adicionar Margherita"]');
     expect(isDisabled(button)).toBe(true);
-    expect(text(button.closest('li')!)).toContain('Esgotado hoje');
+    expect(text(button.closest('li')!)).toContain('Esgotado');
     expect(isDisabled(get('[aria-label="Adicionar Portuguesa"]'))).toBe(false);
 
     button.click();

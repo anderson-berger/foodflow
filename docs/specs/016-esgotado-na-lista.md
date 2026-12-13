@@ -1,5 +1,7 @@
 # 016 — Esgotado na lista
 
+> **Desde a spec 020 (decisão 196):** o esgotado não volta sozinho. Saíram o modo (`catalog_settings`), a hora de volta (`sold_out_until`) e o "hoje" dos textos. O que esta spec diz sobre isso é histórico.
+
 Status: concluída em 12/12/2026 (PR #200). Realiza a decisão 183 e a 191. Branch única: `feat/016-esgotado-na-lista` (decisão 187). Tarefa em [`016/README.md`](016/README.md).
 
 ## Por que

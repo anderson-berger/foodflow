@@ -109,7 +109,7 @@ describe('produto esgotado', () => {
     await openStore(menu);
 
     const [card] = cardIn('Bebidas');
-    expect(text(card)).toContain('Esgotado hoje');
+    expect(text(card)).toContain('Esgotado');
     expect(card!.getAttribute('aria-disabled') === 'true').toBe(true);
 
     card!.click();
@@ -138,7 +138,7 @@ describe('produto esgotado', () => {
     // Um na categoria e um nos destaques.
     expect(blocks).toHaveLength(2);
     blocks.forEach((block) => {
-      expect(text(block)).toContain('Esgotado hoje');
+      expect(text(block)).toContain('Esgotado');
       expect(block.tagName).not.toBe('A');
     });
   });

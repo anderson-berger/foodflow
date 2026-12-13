@@ -6,7 +6,6 @@ import CategoriesTab from '../tabs/CategoriesTab.vue';
 import OptionsTab from '../tabs/OptionsTab.vue';
 import IngredientsTab from '../tabs/IngredientsTab.vue';
 import SizesTab from '../tabs/SizesTab.vue';
-import SoldOutTab from '../tabs/SoldOutTab.vue';
 import TiersTab from '../tabs/TiersTab.vue';
 import { TABS, tabFrom, type TabName } from '../tabs';
 import { useMenuConfig } from '../useMenuConfig';
@@ -33,7 +32,6 @@ const tabs = computed<FfTab[]>(() => {
     faixas: menu.value?.tiers.length,
     adicionais: menu.value?.optionGroups.length,
     ingredientes: menu.value?.ingredients.length,
-    esgotado: undefined,
   };
   return TABS.map((entry) => ({
     value: entry.name,
@@ -49,7 +47,7 @@ onMounted(load);
   <PageShell>
     <PageHeader
       title="Configuração"
-      description="Categorias, tamanhos, faixas de preço, adicionais, ingredientes e quando o esgotado volta. Mudanças aparecem na loja na hora."
+      description="Categorias, tamanhos, faixas de preço, adicionais, ingredientes. Mudanças aparecem na loja na hora."
     />
     <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
     <FfNotice v-if="error" tone="error">
@@ -74,7 +72,6 @@ onMounted(load);
         <q-tab-panel name="faixas"><TiersTab :state="state" /></q-tab-panel>
         <q-tab-panel name="adicionais"><OptionsTab :state="state" /></q-tab-panel>
         <q-tab-panel name="ingredientes"><IngredientsTab :state="state" /></q-tab-panel>
-        <q-tab-panel name="esgotado"><SoldOutTab :state="state" /></q-tab-panel>
       </q-tab-panels>
     </template>
   </PageShell>

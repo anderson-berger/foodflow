@@ -22,11 +22,8 @@ export interface MenuRows {
   links: Found<'menuOptionGroupLinks'>[];
 }
 
-/** O esgotado efetivo, com o relógio do banco. */
-const soldOutNow = (alias: string) =>
-  sql<boolean>`${sql.ref(`${alias}.soldOut`)} and (${sql.ref(`${alias}.soldOutUntil`)} is null or ${sql.ref(`${alias}.soldOutUntil`)} > now())`.as(
-    'soldOutNow',
-  );
+/** O esgotado: só a coluna, até alguém desmarcar (decisão 196). */
+const soldOutNow = (alias: string) => sql<boolean>`${sql.ref(`${alias}.soldOut`)}`.as('soldOutNow');
 
 /**
  * Uma consulta por tabela, em sequência. As listas saem por (sort, name); as ligações e os

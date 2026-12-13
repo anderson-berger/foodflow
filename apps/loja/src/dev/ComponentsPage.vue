@@ -289,7 +289,7 @@ const MODES = [
           <div class="item"><UiBadge kind="discount">-15%</UiBadge></div>
           <div class="item"><UiBadge kind="veg">Vegetariana</UiBadge></div>
           <div class="item"><UiBadge kind="new">Novo</UiBadge></div>
-          <div class="item"><UiBadge kind="soldout">Esgotado hoje</UiBadge></div>
+          <div class="item"><UiBadge kind="soldout">Esgotado</UiBadge></div>
         </div>
 
         <h3 class="block">Status</h3>
@@ -340,7 +340,7 @@ const MODES = [
               description="Presunto, ovo, cebola e azeitona."
               :price-cents="4190"
               :photo-url="PHOTO"
-              unavailable="Esgotado hoje"
+              unavailable="Esgotado"
             /><small>Linha · indisponível</small>
           </div>
           <div class="item"><UiProductCardSkeleton /><small>Linha · skeleton</small></div>
@@ -366,7 +366,7 @@ const MODES = [
                 layout="column"
                 name="Calzone"
                 :price-cents="3200"
-                unavailable="Esgotado hoje"
+                unavailable="Esgotado"
               /><small>Coluna · indisponível</small>
             </div>
             <div class="item">

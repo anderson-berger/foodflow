@@ -116,7 +116,7 @@ const rows = computed(() => {
         <div class="part__text">
           <div class="part__heading">
             <h3 class="part__name">{{ row.name }}</h3>
-            <UiBadge v-if="row.soldOut" kind="soldout">Esgotado hoje</UiBadge>
+            <UiBadge v-if="row.soldOut" kind="soldout">Esgotado</UiBadge>
           </div>
           <p v-if="row.description" class="part__description">{{ row.description }}</p>
           <UiPrice v-if="row.priceCents !== null" :cents="row.priceCents" />
