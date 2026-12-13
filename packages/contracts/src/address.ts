@@ -121,6 +121,24 @@ export type GeocodeInput = z.infer<typeof GeocodeInput>;
 export const GeocodeResult = z.object({ location: GeoPoint.nullable() });
 export type GeocodeResult = z.infer<typeof GeocodeResult>;
 
+/** O endereço do cliente no checkout, para achar o bairro pelo ponto (spec 030). */
+export const DeliveryAreaQuery = z.object({
+  unitId: z.string().uuid(),
+  street: text(120),
+  number: text(20),
+  city: text(80),
+  state: stateCode,
+});
+export type DeliveryAreaQuery = z.infer<typeof DeliveryAreaQuery>;
+
+/** Só o id do bairro, "fora" ou "desconhecido": nunca o ponto nem o contorno (decisão 209). */
+export const DeliveryAreaResult = z.union([
+  z.object({ match: z.string().uuid() }),
+  z.object({ outside: z.literal(true) }),
+  z.object({ unknown: z.literal(true) }),
+]);
+export type DeliveryAreaResult = z.infer<typeof DeliveryAreaResult>;
+
 /** "00000-000" a partir de 8 dígitos; outro texto volta como veio. */
 export function formatPostalCode(value: string): string {
   return /^\d{8}$/.test(value) ? `${value.slice(0, 5)}-${value.slice(5)}` : value;

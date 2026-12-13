@@ -4,6 +4,8 @@ import {
   AddressInput,
   CreateUnitInput,
   DeliveryAddressInput,
+  DeliveryAreaQuery,
+  DeliveryAreaResult,
   ERRORS,
   GeoPolygon,
   GeocodeInput,
@@ -195,5 +197,33 @@ describe('GeoPolygon', () => {
 
   it('recusa outro tipo de geometria', () => {
     expect(GeoPolygon.safeParse({ type: 'Point', coordinates: [ring[0]] }).success).toBe(false);
+  });
+});
+
+describe('DeliveryAreaQuery e DeliveryAreaResult (spec 030)', () => {
+  const unitId = '00000000-0000-7000-8000-000000000001';
+
+  it('a consulta pede unidade, rua, número, cidade e UF', () => {
+    const ok = DeliveryAreaQuery.parse({
+      unitId,
+      street: 'Rua A',
+      number: '5',
+      city: 'Campinas',
+      state: 'sp',
+    });
+    expect(ok.state).toBe('SP');
+    expect(DeliveryAreaQuery.safeParse({ unitId, street: 'Rua A' }).success).toBe(false);
+    expect(
+      DeliveryAreaQuery.safeParse({ unitId: 'x', street: 'a', number: '1', city: 'c', state: 'SP' })
+        .success,
+    ).toBe(false);
+  });
+
+  it('o resultado tem só três formas', () => {
+    expect(DeliveryAreaResult.safeParse({ match: unitId }).success).toBe(true);
+    expect(DeliveryAreaResult.safeParse({ outside: true }).success).toBe(true);
+    expect(DeliveryAreaResult.safeParse({ unknown: true }).success).toBe(true);
+    expect(DeliveryAreaResult.safeParse({ outside: false }).success).toBe(false);
+    expect(DeliveryAreaResult.safeParse({ match: 'x' }).success).toBe(false);
   });
 });

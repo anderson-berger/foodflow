@@ -705,6 +705,22 @@ const ENDPOINTS: Endpoint[] = [
     error: [422, 'store_closed'],
   },
   {
+    name: 'deliveryArea',
+    call: (api) =>
+      api.deliveryArea('forno-alto.loja.localhost', {
+        unitId: '00000000-0000-7000-8000-000000000001',
+        street: 'Rua A',
+        number: '5',
+        city: 'Campinas',
+        state: 'SP',
+      }),
+    method: 'GET',
+    url: '/api/public/stores/by-host/forno-alto.loja.localhost/delivery-area?unitId=00000000-0000-7000-8000-000000000001&street=Rua+A&number=5&city=Campinas&state=SP',
+    response: () => json({ outside: true }),
+    result: { outside: true },
+    error: [429, 'too_many_attempts'],
+  },
+  {
     name: 'checkCoupon',
     call: (api) => api.checkCoupon('forno-alto.loja.localhost', checkCouponInput),
     method: 'POST',

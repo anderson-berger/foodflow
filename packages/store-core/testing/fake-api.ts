@@ -16,7 +16,9 @@ export function fakeApi(fakeRoutes: FakeRoutes) {
   const unknown: string[] = [];
   // O init entra no tipo para o teste poder conferir o método e o corpo das chamadas.
   const fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>((url) => {
-    const match = Object.entries(fakeRoutes).find(([end]) => url.endsWith(end));
+    // A query não entra na comparação.
+    const path = url.split('?')[0]!;
+    const match = Object.entries(fakeRoutes).find(([end]) => path.endsWith(end));
     if (match) return Promise.resolve(match[1]());
     // O storefront sempre busca o cardápio: os testes que não o conhecem valem com um vazio.
     if (url.endsWith('/menu')) {

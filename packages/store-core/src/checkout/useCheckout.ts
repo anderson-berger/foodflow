@@ -14,9 +14,11 @@ import { formatCents } from '../format.js';
 import { primaryUnit } from '../operation/status-text.js';
 import { useStorefrontStore } from '../storefront/storefront.js';
 import {
+  applyAreaResult,
   applyCep,
   storeCityState,
   suggestNeighborhood,
+  type AreaStatus,
   type NeighborhoodSuggestion,
 } from './address-lookup.js';
 import { useAttemptStore } from './attempt.js';
@@ -104,6 +106,11 @@ export function useCheckout() {
   const cepManual = shallowRef(saved?.address != null && saved.address.postalCode === '');
   const cepStatus = shallowRef<'idle' | 'searching' | 'not_found' | 'unavailable'>('idle');
   const suggestion = shallowRef<NeighborhoodSuggestion | null>(null);
+  // A área achada pelo ponto do endereço (spec 030) e a que o sistema marcou sozinho.
+  const areaStatus = shallowRef<AreaStatus>('idle');
+  const autoId = shallowRef<string | null>(null);
+  let locatedKey = '';
+  let locateSeq = 0;
   let searchSeq = 0;
   const hasSavedCustomer = shallowRef(saved !== null);
 
@@ -276,21 +283,32 @@ export function useCheckout() {
     cepStatus.value = 'idle';
     suggestion.value = null;
     searchSeq++;
+    areaStatus.value = 'idle';
+    autoId.value = null;
+    locatedKey = '';
+    locateSeq++;
     const home = unit.value ? storeCityState(unit.value) : null;
     if (home) Object.assign(form, home);
   }
 
   /** A área sugerida pelo CEP, e o aviso que a tela mostra: marcada ("suggested") ou sem par ("unmatched"). */
-  const areaHint = computed<{ kind: 'suggested' } | { kind: 'unmatched'; district: string } | null>(
-    () => {
-      const current = suggestion.value;
-      if (!current) return null;
-      if ('id' in current) return form.neighborhoodId === current.id ? { kind: 'suggested' } : null;
-      return form.neighborhoodId === null
-        ? { kind: 'unmatched', district: current.unmatched }
-        : null;
-    },
-  );
+  const areaHint = computed<
+    | { kind: 'by_address' }
+    | { kind: 'outside' }
+    | { kind: 'suggested' }
+    | { kind: 'unmatched'; district: string }
+    | null
+  >(() => {
+    // O ponto do endereço vale mais que o nome do bairro do CEP.
+    if (areaStatus.value === 'outside') return { kind: 'outside' };
+    if (areaStatus.value === 'by_address' && form.neighborhoodId === autoId.value) {
+      return { kind: 'by_address' };
+    }
+    const current = suggestion.value;
+    if (!current) return null;
+    if ('id' in current) return form.neighborhoodId === current.id ? { kind: 'suggested' } : null;
+    return form.neighborhoodId === null ? { kind: 'unmatched', district: current.unmatched } : null;
+  });
 
   /** Compara o bairro do CEP com a lista da loja; não troca a área que o cliente já escolheu. */
   function suggestArea(district: string | null) {
@@ -299,7 +317,50 @@ export function useCheckout() {
     if (!current || current.delivery.mode !== 'neighborhoods' || form.neighborhoodId) return;
     const found = suggestNeighborhood(district, current.delivery.neighborhoods);
     suggestion.value = found;
-    if (found && 'id' in found) form.neighborhoodId = found.id;
+    if (found && 'id' in found) {
+      form.neighborhoodId = found.id;
+      autoId.value = found.id;
+    }
+  }
+
+  /**
+   * Pergunta ao servidor em que bairro cai o endereço. Só na entrega por bairro, com rua, número,
+   * cidade e UF, e uma vez por endereço. Qualquer falha vale como "desconhecido": o checkout segue.
+   */
+  async function locateArea(): Promise<void> {
+    const current = unit.value;
+    if (!current || form.fulfillment !== 'delivery' || current.delivery.mode !== 'neighborhoods') {
+      return;
+    }
+    const parts = [form.street, form.number, form.city, form.state].map((v) => v.trim());
+    if (parts.some((v) => v === '') || parts[3]!.length !== 2) return;
+    const key = [current.id, ...parts].join('|').toLowerCase();
+    if (key === locatedKey) return;
+    locatedKey = key;
+    const mine = ++locateSeq;
+    try {
+      const result = await api.deliveryArea(host(), {
+        unitId: current.id,
+        street: parts[0]!,
+        number: parts[1]!,
+        city: parts[2]!,
+        state: parts[3]!,
+      });
+      if (mine !== locateSeq) return;
+      const next = applyAreaResult(
+        {
+          neighborhoodId: form.neighborhoodId,
+          autoId: autoId.value,
+          knownIds: current.delivery.neighborhoods.map((n) => n.id),
+        },
+        result,
+      );
+      form.neighborhoodId = next.neighborhoodId;
+      autoId.value = next.autoId;
+      areaStatus.value = next.status;
+    } catch {
+      if (mine === locateSeq) areaStatus.value = 'idle';
+    }
   }
 
   /**
@@ -477,6 +538,7 @@ export function useCheckout() {
     cepManual: readonly(cepManual),
     cepStatus: readonly(cepStatus),
     areaHint,
+    locateArea,
     setPostalCode,
     setCepManual,
     disabledReason,
