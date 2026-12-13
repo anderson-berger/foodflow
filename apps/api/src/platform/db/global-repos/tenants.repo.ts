@@ -27,6 +27,20 @@ function withHost(db: Kysely<DB>) {
     .select('tenantDomains.host');
 }
 
+// O unaccent não está instalado (migration da unit_operation): a busca tira o acento assim.
+const ACCENTED = 'áàâãäéèêëíìîïóòôõöúùûüçñ';
+const PLAIN = 'aaaaaeeeeiiiiooooouuuucn';
+
+/** Do lado do JS, a mesma regra do `translate` de `page`: sem acento e em minúsculas. */
+export function searchKey(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+
 export const tenantsRepo = {
   insert(
     tenant: Pick<
@@ -46,12 +60,36 @@ export const tenantsRepo = {
     return getDb().selectFrom('tenants').selectAll().where('slug', '=', slug).executeTakeFirst();
   },
 
-  /** Do mais novo para o mais antigo. */
-  list(db: Kysely<DB> = getDb()): Promise<TenantWithHost[]> {
-    return withHost(db)
-      .orderBy('tenants.createdAt', 'desc')
-      .orderBy('tenants.id', 'desc')
-      .execute();
+  /**
+   * Uma página, do mais novo para o mais antigo, e o total da busca.
+   * `term` já vem sem acento e em minúsculas (`searchKey`): casa com o nome ou o slug.
+   */
+  async page(
+    opts: { term?: string | undefined; limit: number; offset: number },
+    db: Kysely<DB> = getDb(),
+  ): Promise<{ rows: TenantWithHost[]; total: number }> {
+    const pattern = opts.term ? `%${escapeLike(opts.term)}%` : null;
+    const base = withHost(db).$if(pattern !== null, (qb) =>
+      qb.where((eb) =>
+        eb.or([
+          eb(sql<string>`translate(lower(tenants.name), ${ACCENTED}, ${PLAIN})`, 'like', pattern),
+          eb('tenants.slug', 'like', pattern),
+        ]),
+      ),
+    );
+    const [rows, count] = await Promise.all([
+      base
+        .orderBy('tenants.createdAt', 'desc')
+        .orderBy('tenants.id', 'desc')
+        .limit(opts.limit)
+        .offset(opts.offset)
+        .execute(),
+      base
+        .clearSelect()
+        .select((eb) => eb.fn.countAll<string>().as('total'))
+        .executeTakeFirstOrThrow(),
+    ]);
+    return { rows, total: Number(count.total) };
   },
 
   findWithHost(id: string, db: Kysely<DB> = getDb()): Promise<TenantWithHost | undefined> {

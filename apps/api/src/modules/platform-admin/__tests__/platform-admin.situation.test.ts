@@ -102,7 +102,13 @@ async function event(
 }
 
 async function situationOf(tenantId: string) {
-  const row = (await listTenants('test', clock)).find((t) => t.id === tenantId);
+  const { slug } = await getDb()
+    .selectFrom('tenants')
+    .select('slug')
+    .where('id', '=', tenantId)
+    .executeTakeFirstOrThrow();
+  const page = await listTenants({ page: 1, pageSize: 20, q: slug }, 'test', clock);
+  const row = page.items.find((t) => t.id === tenantId);
   expect(row).toBeDefined();
   return row!.situation;
 }

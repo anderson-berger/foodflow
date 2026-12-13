@@ -34,7 +34,8 @@ watch(
 
 onMounted(async () => {
   try {
-    domain.value = storeDomain(await api.listTenants());
+    // Um restaurante basta para saber o domínio da loja.
+    domain.value = storeDomain((await api.listTenants({ pageSize: 1 })).items);
   } catch {
     // Fica o domínio padrão; a lista mostra o erro de verdade.
   }

@@ -11,11 +11,12 @@ import {
   unacceptedText,
 } from '../tenants/situation-text';
 
-defineProps<{ tenants: PlatformTenant[] }>();
+// A página vem pronta do servidor (decisão 204): a tabela não ordena nem pagina.
+defineProps<{ tenants: PlatformTenant[]; loading?: boolean }>();
 
 // Coluna nova (ex.: situação) entra aqui: a tabela e os cartões do celular a leem desta lista.
 const columns = [
-  { name: 'name', label: 'Nome', field: 'name', align: 'left' as const, sortable: true },
+  { name: 'name', label: 'Nome', field: 'name', align: 'left' as const },
   { name: 'slug', label: 'Endereço', field: 'slug', align: 'left' as const },
   { name: 'status', label: 'Status', field: 'status', align: 'left' as const },
   {
@@ -75,6 +76,7 @@ const detailCols = (cols: CardColumn[]) =>
     :columns="columns"
     row-key="id"
     :grid="$q.screen.lt.md"
+    :loading="loading"
     hide-pagination
     :pagination="{ rowsPerPage: 0 }"
     no-data-label="Nenhum restaurante encontrado."

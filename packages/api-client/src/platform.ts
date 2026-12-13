@@ -5,6 +5,7 @@ import {
   InviteLink,
   PlatformTenant,
   PlatformTenantDetail,
+  PlatformTenantPage,
   SupportState,
   type CreateTenantInput,
   type UpdateTenantInput,
@@ -13,13 +14,19 @@ import { z } from 'zod';
 import type { Request } from './http.js';
 
 const PlatformMe = z.object({ account: Account });
-const TenantList = z.array(PlatformTenant);
 
 export function platformApi(request: Request) {
   return {
     platformMe: () => request('/platform/me', PlatformMe),
 
-    listTenants: () => request('/platform/tenants', TenantList),
+    listTenants: (query: { page?: number; pageSize?: number; q?: string } = {}) => {
+      const params = new URLSearchParams();
+      if (query.page !== undefined) params.set('page', String(query.page));
+      if (query.pageSize !== undefined) params.set('pageSize', String(query.pageSize));
+      if (query.q) params.set('q', query.q);
+      const search = params.toString();
+      return request(`/platform/tenants${search ? `?${search}` : ''}`, PlatformTenantPage);
+    },
 
     createTenant: (input: CreateTenantInput) =>
       request('/platform/tenants', CreateTenantResult, { method: 'POST', body: input }),

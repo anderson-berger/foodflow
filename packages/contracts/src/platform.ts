@@ -77,6 +77,23 @@ export const PlatformTenant = z.object({
 });
 export type PlatformTenant = z.infer<typeof PlatformTenant>;
 
+/** Página da lista (decisão 204): a busca e a paginação são do servidor. */
+export const PLATFORM_TENANT_PAGE_SIZE = 20;
+export const PlatformTenantListQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(PLATFORM_TENANT_PAGE_SIZE),
+  q: z.string().trim().max(80).optional(),
+});
+export type PlatformTenantListQuery = z.infer<typeof PlatformTenantListQuery>;
+
+export const PlatformTenantPage = z.object({
+  items: z.array(PlatformTenant),
+  total: z.number().int(),
+  page: z.number().int(),
+  pageSize: z.number().int(),
+});
+export type PlatformTenantPage = z.infer<typeof PlatformTenantPage>;
+
 export const PlatformAuditEntry = z.object({
   id: z.uuid(),
   action: z.string(),

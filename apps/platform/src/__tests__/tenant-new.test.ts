@@ -13,7 +13,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   writeText.mockResolvedValue(undefined);
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-  api.listTenants.mockResolvedValue([tenant()]);
+  api.listTenants.mockResolvedValue({ items: [tenant()], total: 1, page: 1, pageSize: 1 });
 });
 afterEach(unmount);
 
