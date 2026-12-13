@@ -49,6 +49,7 @@ const ENDPOINTS: Endpoint[] = [
     success: 200,
     body: SETTINGS,
   },
+  { method: 'GET', path: `${BASE}/neighborhoods/official`, permission: 'units.read', success: 200 },
   {
     method: 'PATCH',
     path: `${BASE}/neighborhoods/:neighborhoodId`,

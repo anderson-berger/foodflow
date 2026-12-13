@@ -85,12 +85,21 @@ export const Neighborhood = z.object({
   active: z.boolean(),
   area: GeoPolygon.nullable(),
   areaSource: z.enum(['drawn', 'ibge']).nullable(),
+  ibgeCode: z.string().nullable(),
   version: z.number().int().positive(),
   ...timestamps,
 });
 export type Neighborhood = z.infer<typeof Neighborhood>;
 
-export const CreateNeighborhoodInput = z.object({ name: text(60), feeCents: cents(100_000) });
+/** Código do bairro na malha do IBGE (10 dígitos). */
+const officialCode = z.string().regex(/^\d{10}$/, 'Código de bairro com 10 dígitos');
+
+export const CreateNeighborhoodInput = z.object({
+  name: text(60),
+  feeCents: cents(100_000),
+  // O servidor copia o contorno do bairro oficial e grava a origem 'ibge'.
+  ibgeCode: officialCode.optional(),
+});
 export type CreateNeighborhoodInput = z.infer<typeof CreateNeighborhoodInput>;
 
 export const UpdateNeighborhoodInput = z
@@ -101,9 +110,26 @@ export const UpdateNeighborhoodInput = z
     active: z.boolean().optional(),
     // A origem é do servidor: 'drawn' com contorno, nula sem ele.
     area: GeoPolygon.nullable().optional(),
+    // Troca o contorno pelo do bairro oficial; não vale junto com `area`.
+    ibgeCode: officialCode.optional(),
   })
-  .refine(hasChanges, NOTHING_TO_CHANGE);
+  .refine(hasChanges, NOTHING_TO_CHANGE)
+  .refine((n) => n.area === undefined || n.ibgeCode === undefined, {
+    message: 'Envie o contorno ou o código do bairro oficial, não os dois',
+    path: ['ibgeCode'],
+  });
 export type UpdateNeighborhoodInput = z.infer<typeof UpdateNeighborhoodInput>;
+
+/** Bairro da malha do IBGE, para o dono escolher no mapa (spec 031). */
+export const OfficialNeighborhood = z.object({
+  code: z.string(),
+  name: z.string(),
+  area: GeoPolygon,
+});
+export type OfficialNeighborhood = z.infer<typeof OfficialNeighborhood>;
+
+export const OfficialNeighborhoodList = z.object({ items: z.array(OfficialNeighborhood) });
+export type OfficialNeighborhoodList = z.infer<typeof OfficialNeighborhoodList>;
 
 /** O estado calculado (spec 005, D3 e D5), com o relógio do banco e o fuso do restaurante. */
 export const OpeningStatus = z.object({

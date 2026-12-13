@@ -102,5 +102,6 @@ export const OPERATION_SUFFIXES = [
   '/neighborhoods',
   '/neighborhoods/:neighborhoodId',
   '/neighborhoods/order',
+  '/neighborhoods/official',
   '/pix-preview',
 ];

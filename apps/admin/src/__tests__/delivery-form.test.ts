@@ -6,6 +6,7 @@ import {
   discardedForms,
   failureText,
   isDirty,
+  outlineChange,
   planSave,
   runSteps,
   type NeighborhoodRows,
@@ -24,6 +25,7 @@ const hood = (id: string, name: string, feeCents: number, active = true): Neighb
   active,
   area: null,
   areaSource: null,
+  ibgeCode: null,
   sort: 0,
   version: 1,
   createdAt: '2026-01-01T00:00:00.000Z',
@@ -213,6 +215,51 @@ describe('discardedForms', () => {
     const back = discardedForms(saved);
 
     expect(back.form).toEqual(toSettingsForm(saved.settings));
-    expect(back.rows.b).toEqual({ name: 'Vila Nova', fee: '8,00', active: true, area: null });
+    expect(back.rows.b).toEqual({
+      name: 'Vila Nova',
+      fee: '8,00',
+      active: true,
+      area: null,
+      ibgeCode: null,
+    });
+  });
+});
+
+describe('bairro oficial do IBGE (spec 031)', () => {
+  const official = {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 0],
+      ],
+    ],
+  } satisfies GeoPolygon;
+
+  it('"Usar em": põe o código e a área, suja o bairro e manda só o código', () => {
+    const { rows } = untouched();
+    rows.b!.area = official;
+    rows.b!.ibgeCode = '4106902001';
+
+    expect(dirtyNeighborhoods(saved.neighborhoods, rows)).toEqual(['b']);
+    expect(outlineChange(saved.neighborhoods[1]!, rows.b!)).toEqual({ ibgeCode: '4106902001' });
+  });
+
+  it('Descartar volta ao contorno e ao código gravados', () => {
+    const { rows } = untouched();
+    rows.b!.area = official;
+    rows.b!.ibgeCode = '4106902001';
+
+    expect(discardedForms(saved).rows.b).toMatchObject({ area: null, ibgeCode: null });
+  });
+
+  it('editar os cantos de um bairro IBGE limpa o código e manda o desenho', () => {
+    const fromIbge = { ...hood('a', 'Centro', 300), area: official, ibgeCode: '4106902001' };
+    const edited = { ...toNeighborhoodForm(fromIbge), ibgeCode: null, area: triangle };
+
+    expect(outlineChange(fromIbge, edited)).toEqual({ area: triangle });
+    expect(outlineChange(fromIbge, toNeighborhoodForm(fromIbge))).toEqual({});
   });
 });

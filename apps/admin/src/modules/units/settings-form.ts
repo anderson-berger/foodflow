@@ -157,6 +157,8 @@ export interface NeighborhoodForm {
   active: boolean;
   /** O contorno no mapa (spec 028); null: o bairro só vale pela lista. */
   area: GeoPolygon | null;
+  /** O bairro oficial do IBGE que deu o contorno (spec 031); null: desenhado ou sem contorno. */
+  ibgeCode: string | null;
 }
 
 export const toNeighborhoodForm = (row: Neighborhood): NeighborhoodForm => ({
@@ -164,6 +166,7 @@ export const toNeighborhoodForm = (row: Neighborhood): NeighborhoodForm => ({
   fee: formatReais(row.feeCents),
   active: row.active,
   area: row.area,
+  ibgeCode: row.ibgeCode,
 });
 
 /** Nome e taxa para a API, ou a mensagem de erro. */

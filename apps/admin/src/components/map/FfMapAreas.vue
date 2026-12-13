@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Mapa das áreas de entrega (spec 028; decisão 197): contorno de cada bairro, pino da loja e,
 // só no modo desenhar ou editar, o Geoman. Quem grava é a tela; aqui só sai `change`.
-import type { GeoPoint, GeoPolygon } from '@foodflow/contracts';
+import type { GeoPoint, GeoPolygon, OfficialNeighborhood } from '@foodflow/contracts';
 import '@geoman-io/leaflet-geoman-free';
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
 import L from 'leaflet';
@@ -24,11 +24,15 @@ const props = withDefaults(
     /** Onde o mapa abre sem pino da loja. */
     center?: GeoPoint | null;
     storePoint?: GeoPoint | null;
+    officialAreas?: readonly OfficialNeighborhood[];
+    /** O bairro oficial escolhido, destacado. */
+    pickedCode?: string | null;
   }>(),
-  { center: null, storePoint: null },
+  { center: null, storePoint: null, officialAreas: () => [], pickedCode: null },
 );
 const emit = defineEmits<{
   select: [id: string];
+  pickOfficial: [code: string];
   change: [id: string, area: GeoPolygon | null];
 }>();
 
@@ -64,6 +68,23 @@ function paint() {
   editLayer?.pm.disable();
   editLayer = null;
   layer.clearLayers();
+  // Os oficiais entram primeiro: ficam atrás. Durante o desenho ou a edição não recebem clique.
+  const pickable = props.editing === null;
+  for (const official of props.officialAreas) {
+    const picked = official.code === props.pickedCode;
+    const shape = L.polygon(ringCorners(official.area), {
+      color: '#2f5f9e',
+      weight: picked ? 3 : 1.5,
+      dashArray: '6 6',
+      fillColor: '#2f5f9e',
+      fillOpacity: picked ? 0.3 : 0.06,
+      interactive: pickable,
+    }).addTo(layer);
+    if (pickable) {
+      shape.bindTooltip(official.name, { sticky: true });
+      shape.on('click', () => emit('pickOfficial', official.code));
+    }
+  }
   for (const row of props.areas) {
     if (!row.area) continue;
     const selected = row.id === props.selectedId;
@@ -106,7 +127,11 @@ function setStore() {
   }
 }
 
-watch(() => [props.areas, props.selectedId, props.editing], paint, { deep: true });
+watch(
+  () => [props.areas, props.selectedId, props.editing, props.officialAreas, props.pickedCode],
+  paint,
+  { deep: true },
+);
 watch(
   () => props.storePoint,
   () => {

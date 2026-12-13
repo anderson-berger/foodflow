@@ -1,6 +1,7 @@
 // /api/staff/units/:unitId: funcionamento da unidade (spec 005, seção 9.1).
 import {
   Neighborhood,
+  OfficialNeighborhoodList,
   PixPreviewResult,
   UnitOperation,
   UnitSettings,
@@ -26,6 +27,9 @@ export function unitsOperationApi(request: Request) {
 
     putUnitSettings: (unitId: string, input: PutUnitSettingsInput) =>
       request(`${base(unitId)}/settings`, UnitSettings, { method: 'PUT', body: input }),
+
+    listOfficialNeighborhoods: (unitId: string) =>
+      request(`${base(unitId)}/neighborhoods/official`, OfficialNeighborhoodList),
 
     createNeighborhood: (unitId: string, input: CreateNeighborhoodInput) =>
       request(`${base(unitId)}/neighborhoods`, Neighborhood, { method: 'POST', body: input }),

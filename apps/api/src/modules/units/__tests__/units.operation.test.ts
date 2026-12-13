@@ -1,8 +1,9 @@
 // Funcionamento da unidade pela API (spec 005, 13.3; tarefa 005/T04: O1 a O6, O12, O14, P1 a P3).
-import { UnitOperation, type PutUnitSettingsInput } from '@foodflow/contracts';
+import { UnitOperation, type GeoPolygon, type PutUnitSettingsInput } from '@foodflow/contracts';
 import { crc16, pixPayload } from '@foodflow/pix';
 import { describe, expect, it, vi } from 'vitest';
 import { authApp, errorCode } from '../../../platform/auth/__tests__/helpers.js';
+import { geoNeighborhoodsRepo } from '../../../platform/db/global-repos/geo-neighborhoods.repo.js';
 import { withTenant } from '../../../platform/db/with-tenant.js';
 import { newId } from '../../../platform/ids.js';
 import { signInMember, tenantWithUnit } from './fixtures.js';
@@ -335,6 +336,136 @@ describe('O11. contorno do bairro (spec 028)', () => {
       areaSource: 'ibge',
     });
     expect(await res.json()).toMatchObject({ areaSource: 'drawn' });
+  });
+});
+
+describe('O13. bairro oficial do IBGE (spec 031)', () => {
+  const polygon = (x: number): GeoPolygon => ({
+    type: 'Polygon',
+    coordinates: [
+      [
+        [x, -25],
+        [x + 0.01, -25],
+        [x + 0.01, -24.99],
+        [x, -25],
+      ],
+    ],
+  });
+
+  const ADDRESS = {
+    postalCode: '88010000',
+    street: 'Rua Teste',
+    streetNumber: '1',
+    district: 'Centro',
+    city: 'Cidade',
+    state: 'SC',
+  };
+
+  /** Uma cidade fictícia com 2 bairros, e outra com 1; a unidade fica na primeira. */
+  async function cityCase(unitCity: { byCode: boolean }) {
+    const ctx = await setup();
+    const suffix = String(Math.floor(Math.random() * 900_000) + 100_000);
+    const cityCode = `8${suffix}`;
+    const otherCode = `7${suffix}`;
+    const cityName = `Cidade ${suffix} Única`;
+    const row = (city: string, n: number, name: string, nameOfCity: string) => ({
+      code: `${city}${String(n).padStart(3, '0')}`,
+      cityIbgeCode: city,
+      cityName: nameOfCity,
+      state: 'SC',
+      name,
+      area: polygon(-49 + n * 0.1),
+    });
+    await geoNeighborhoodsRepo.replaceCity(cityCode, [
+      row(cityCode, 1, 'Centro', cityName),
+      row(cityCode, 2, 'Velho', cityName),
+    ]);
+    await geoNeighborhoodsRepo.replaceCity(otherCode, [row(otherCode, 1, 'Alheio', 'Outra')]);
+    await withTenant({ tenantId: ctx.tenantId, accountId: null }, (tx) =>
+      tx
+        .updateTable('units')
+        .set(
+          unitCity.byCode
+            ? { ...ADDRESS, cityIbgeCode: cityCode }
+            : { ...ADDRESS, city: cityName.toUpperCase().replace('Ú', 'U') },
+        )
+        .where('id', '=', ctx.unitId)
+        .execute(),
+    );
+    return {
+      ...ctx,
+      cityCode,
+      own: row(cityCode, 1, 'Centro', cityName),
+      other: row(otherCode, 1, 'Alheio', 'Outra'),
+    };
+  }
+
+  it('a rota lista os bairros da cidade pelo código IBGE da unidade', async () => {
+    const { send, own } = await cityCase({ byCode: true });
+    const res = await send('GET', '/neighborhoods/official');
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { items: { code: string; name: string }[] };
+    expect(body.items.map((i) => i.name)).toEqual(['Centro', 'Velho']);
+    expect(body.items[0]).toMatchObject({ code: own.code, area: own.area });
+  });
+
+  it('sem código IBGE, acha a cidade pelo nome e UF, sem acento e sem caixa', async () => {
+    const { send } = await cityCase({ byCode: false });
+    const res = await send('GET', '/neighborhoods/official');
+    expect(((await res.json()) as { items: unknown[] }).items).toHaveLength(2);
+  });
+
+  it('unidade sem cidade ou cidade sem malha: lista vazia', async () => {
+    const { send } = await setup();
+    expect(await (await send('GET', '/neighborhoods/official')).json()).toEqual({ items: [] });
+  });
+
+  it('criar com ibgeCode copia o contorno e grava a origem ibge', async () => {
+    const { send, own, operation } = await cityCase({ byCode: true });
+    const res = await send('POST', '/neighborhoods', {
+      name: 'Centro',
+      feeCents: 400,
+      ibgeCode: own.code,
+    });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({
+      area: own.area,
+      areaSource: 'ibge',
+      ibgeCode: own.code,
+    });
+    expect((await operation()).neighborhoods[0]).toMatchObject({ ibgeCode: own.code });
+  });
+
+  it('trocar o contorno por ibgeCode e depois desenhar apaga o código', async () => {
+    const { send, addNeighborhood, own } = await cityCase({ byCode: true });
+    const created = await addNeighborhood('Centro');
+    const res = await send('PATCH', `/neighborhoods/${created.id}`, {
+      version: 1,
+      ibgeCode: own.code,
+    });
+    expect(await res.json()).toMatchObject({ areaSource: 'ibge', ibgeCode: own.code, version: 2 });
+
+    const drawn = await send('PATCH', `/neighborhoods/${created.id}`, {
+      version: 2,
+      area: polygon(-40),
+    });
+    expect(await drawn.json()).toMatchObject({ areaSource: 'drawn', ibgeCode: null });
+  });
+
+  it('código de outra cidade ou inexistente → 400; área com ibgeCode → 400', async () => {
+    const { send, addNeighborhood, other, own } = await cityCase({ byCode: true });
+    const created = await addNeighborhood('Centro');
+    const patch = (body: object) => send('PATCH', `/neighborhoods/${created.id}`, body);
+
+    expect((await patch({ version: 1, ibgeCode: other.code })).status).toBe(400);
+    expect((await patch({ version: 1, ibgeCode: '0000000000' })).status).toBe(400);
+    expect((await patch({ version: 1, ibgeCode: own.code, area: polygon(-40) })).status).toBe(400);
+    const post = await send('POST', '/neighborhoods', {
+      name: 'Alheio',
+      feeCents: 100,
+      ibgeCode: other.code,
+    });
+    expect(post.status).toBe(400);
   });
 });
 

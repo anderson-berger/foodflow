@@ -2,7 +2,7 @@
 // Entrega (spec 009b): cinco cartões e um Salvar só, na barra presa no rodapé.
 import { useQuasar } from 'quasar';
 import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue';
-import type { GeoPolygon } from '@foodflow/contracts';
+import type { GeoPolygon, OfficialNeighborhood } from '@foodflow/contracts';
 import { api } from '../../../boot/api';
 import { useActiveUnitStore } from '../../../stores/active-unit';
 import { useLeaveGuard } from '../../../composables/useLeaveGuard';
@@ -13,11 +13,11 @@ import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
 import FfTag from '../../../components/ui/FfTag.vue';
 import type { MapArea } from '../../../components/map/FfMapAreas.vue';
 import { parseReais } from '../../menu/money';
-import { sameArea } from '../area-form';
 import {
   discardedForms,
   failureText,
   isDirty,
+  outlineChange,
   planSave,
   runSteps,
   type NeighborhoodRows,
@@ -101,7 +101,7 @@ async function runStep(step: SaveStep): Promise<boolean> {
         name: edited.name.trim(),
         feeCents: parseReais(edited.fee) ?? 0,
         active: edited.active,
-        ...(sameArea(edited.area, saved.area) ? {} : { area: edited.area }),
+        ...outlineChange(saved, edited),
       }),
     'Configurações salvas.',
   );
@@ -179,6 +179,8 @@ function changeArea(id: string, area: GeoPolygon | null) {
   const row = rows[id];
   if (!row) return;
   row.area = area;
+  // Mexer no contorno o torna desenhado: o código do IBGE não vale mais.
+  row.ibgeCode = null;
   // Desenho terminado sai do modo; na edição, cada canto arrastado chega aqui e o modo continua.
   if (areaMode.value === 'draw' || area === null) areaMode.value = null;
 }
@@ -191,9 +193,69 @@ function clearArea() {
   if (selectedId.value) changeArea(selectedId.value, null);
 }
 
+// ── Bairros oficiais do IBGE (spec 031) ──
+// Falha ao carregar não quebra a tela: só some a camada tracejada.
+const officialList = ref<OfficialNeighborhood[]>([]);
+watch(
+  () => props.unitId,
+  async (unitId) => {
+    try {
+      officialList.value = (await api.listOfficialNeighborhoods(unitId)).items;
+    } catch {
+      officialList.value = [];
+    }
+  },
+  { immediate: true },
+);
+
+/** Os que ainda não são de nenhum bairro da lista. */
+const officialFree = computed(() => {
+  const used = new Set(Object.values(rows).map((row) => row.ibgeCode));
+  return officialList.value.filter((item) => !used.has(item.code));
+});
+const pickedCode = ref<string | null>(null);
+const picked = computed(() => officialFree.value.find((item) => item.code === pickedCode.value));
+const pickedFee = ref('');
+
+function pickOfficial(code: string) {
+  pickedCode.value = code;
+  pickedFee.value = '';
+}
+
+async function addOfficial() {
+  const item = picked.value;
+  if (!item) return;
+  const input = { name: item.name.slice(0, 60), fee: pickedFee.value };
+  if (!valid(input)) return;
+  const done = await save(() =>
+    api.createNeighborhood(props.unitId, {
+      name: input.name,
+      feeCents: parseReais(input.fee) ?? 0,
+      ibgeCode: item.code,
+    }),
+  );
+  if (done) pickedCode.value = null;
+}
+
+function useOfficial() {
+  const item = picked.value;
+  const row = selectedId.value ? rows[selectedId.value] : undefined;
+  if (!item || !row) return;
+  row.area = item.area;
+  row.ibgeCode = item.code;
+  areaMode.value = null;
+  pickedCode.value = null;
+}
+
 // ── Celular: o bairro abre num diálogo; ele só muda o formulário em memória ──
 const editingId = ref<string | null>(null);
-const draft = reactive<NeighborhoodForm>({ name: '', fee: '', active: true, area: null });
+const draft = reactive<NeighborhoodForm>({
+  name: '',
+  fee: '',
+  active: true,
+  area: null,
+  ibgeCode: null,
+});
 const dialogOpen = computed({
   get: () => editingId.value !== null,
   set: (open) => {
@@ -283,21 +345,33 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
       :description="`${counts}. Bairro nunca se apaga: desligue o “Atende”.`"
     >
       <p v-if="operation?.neighborhoods.length === 0" class="delivery__empty">
-        Nenhum bairro cadastrado.
+        Nenhum bairro cadastrado.<template v-if="officialFree.length > 0">
+          Toque num bairro tracejado no mapa para adicioná-lo.</template
+        >
       </p>
 
-      <div v-if="(operation?.neighborhoods.length ?? 0) > 0" class="areas">
+      <div
+        v-if="(operation?.neighborhoods.length ?? 0) > 0 || officialFree.length > 0"
+        class="areas"
+      >
         <FfMapAreas
           :areas="mapAreas"
           :selected-id="selectedId"
           :editing="canManage ? areaMode : null"
           :store-point="storePoint"
+          :official-areas="officialFree"
+          :picked-code="pickedCode"
           @select="selectRow"
+          @pick-official="pickOfficial"
           @change="changeArea"
         />
         <div class="areas__bar">
           <p class="areas__hint">
-            <template v-if="!selectedRow">Toque num bairro para desenhar a área dele.</template>
+            <template v-if="!selectedRow">
+              Toque num bairro para desenhar a área dele<template v-if="officialFree.length > 0">
+                ou num bairro tracejado, do IBGE, para adicioná-lo</template
+              >.
+            </template>
             <template v-else-if="areaMode === 'draw'">
               Clique os cantos de {{ selectedRow.name }} no mapa e feche no primeiro canto.
             </template>
@@ -336,6 +410,40 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
         </div>
       </div>
 
+      <div v-if="canManage && picked" class="areas__official">
+        <p class="areas__hint">
+          Bairro oficial do IBGE: <strong>{{ picked.name }}</strong>
+        </p>
+        <q-input
+          v-model="pickedFee"
+          prefix="R$"
+          inputmode="decimal"
+          outlined
+          stack-label
+          label="Taxa"
+          hide-bottom-space
+        />
+        <div class="areas__buttons">
+          <q-btn
+            label="Adicionar bairro"
+            icon="add"
+            :disable="saving"
+            @click="addOfficial"
+            outline
+            no-caps
+          />
+          <q-btn
+            v-if="selectedRow"
+            :label="`Usar em ${selectedRow.name}`"
+            icon="swap_horiz"
+            @click="useOfficial"
+            outline
+            no-caps
+          />
+          <q-btn label="Fechar" flat no-caps @click="pickedCode = null" />
+        </div>
+      </div>
+
       <ul v-if="mobile && (operation?.neighborhoods.length ?? 0) > 0" class="touch-list">
         <li v-for="row in operation?.neighborhoods" :key="row.id">
           <button
@@ -348,7 +456,8 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
             <span class="touch-list__name">{{ rows[row.id]!.name }}</span>
             <span class="touch-list__fee">
               {{ feeLabel(rows[row.id]!.fee)
-              }}<template v-if="!rows[row.id]!.area"> · sem área</template>
+              }}<template v-if="!rows[row.id]!.area"> · sem área</template
+              ><template v-else-if="rows[row.id]!.ibgeCode"> · IBGE</template>
             </span>
             <FfTag
               :tone="rows[row.id]!.active ? 'success' : 'neutral'"
@@ -392,6 +501,12 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
               :disable="!canManage"
             />
             <FfTag v-if="!rows[row.id]!.area" tone="neutral" label="sem área" class="hoods__tag" />
+            <FfTag
+              v-else-if="rows[row.id]!.ibgeCode"
+              tone="neutral"
+              label="IBGE"
+              class="hoods__tag"
+            />
             <div v-if="canManage" class="hoods__moves">
               <q-btn
                 icon="arrow_upward"
@@ -642,6 +757,12 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
   margin: 0;
   font-size: 13px;
   color: var(--ff-text-3);
+}
+
+.areas__official {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .areas__buttons {

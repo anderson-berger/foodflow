@@ -237,9 +237,9 @@ describe('funcionamento da loja: constraints', () => {
       await setTenant(tenantId);
       const unitId = await insertUnit(tenantId);
       await app.query(
-        `insert into unit_neighborhoods (id, tenant_id, unit_id, name, fee_cents, area, area_source)
-         values ($1, $2, $3, 'Centro', 500, $4::jsonb, $5)`,
-        [randomUUID(), tenantId, unitId, area, source],
+        `insert into unit_neighborhoods (id, tenant_id, unit_id, name, fee_cents, area, area_source, ibge_code)
+         values ($1, $2, $3, 'Centro', 500, $4::jsonb, $5, $6)`,
+        [randomUUID(), tenantId, unitId, area, source, source === 'ibge' ? '4106902001' : null],
       );
     }
 
@@ -271,6 +271,53 @@ describe('funcionamento da loja: constraints', () => {
     ])('recusa %s', async (_label, area, source, constraint) => {
       await inRolledBackTransaction(async () => {
         await expect(insertWithArea(area, source)).rejects.toMatchObject({
+          code: CHECK_VIOLATION,
+          constraint,
+        });
+      });
+    });
+  });
+
+  describe('T10c: código do bairro do IBGE (spec 031)', () => {
+    const polygon = JSON.stringify({
+      type: 'Polygon',
+      coordinates: [
+        [
+          [-46.6, -23.5],
+          [-46.5, -23.5],
+          [-46.5, -23.4],
+          [-46.6, -23.5],
+        ],
+      ],
+    });
+
+    async function insertWithCode(source: string | null, code: string | null): Promise<void> {
+      const tenantId = await createTenant();
+      await setTenant(tenantId);
+      const unitId = await insertUnit(tenantId);
+      await app.query(
+        `insert into unit_neighborhoods (id, tenant_id, unit_id, name, fee_cents, area, area_source, ibge_code)
+         values ($1, $2, $3, 'Centro', 500, $4::jsonb, $5, $6)`,
+        [randomUUID(), tenantId, unitId, source === null ? null : polygon, source, code],
+      );
+    }
+
+    it('aceita ibge com código e drawn ou sem contorno sem código', async () => {
+      await inRolledBackTransaction(async () => {
+        await insertWithCode('ibge', '4106902001');
+        await insertWithCode('drawn', null);
+        await insertWithCode(null, null);
+      });
+    });
+
+    it.each([
+      ['código com origem drawn', 'drawn', '4106902001', 'unit_neighborhoods_ibge_source_check'],
+      ['código sem contorno', null, '4106902001', 'unit_neighborhoods_ibge_source_check'],
+      ['origem ibge sem código', 'ibge', null, 'unit_neighborhoods_ibge_source_check'],
+      ['código fora do formato', 'ibge', '123', 'unit_neighborhoods_ibge_code_check'],
+    ])('recusa %s', async (_label, source, code, constraint) => {
+      await inRolledBackTransaction(async () => {
+        await expect(insertWithCode(source, code)).rejects.toMatchObject({
           code: CHECK_VIOLATION,
           constraint,
         });

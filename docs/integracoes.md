@@ -57,6 +57,10 @@ A loja usa o mesmo Nominatim, só pelo servidor, em `GET /public/stores/by-host/
 - Cache de 30 dias em `geo_lookups`, por endereço em minúsculas. Só resultado achado é guardado.
 - **Caiu:** `503 geocode_unavailable`; o dono põe o pino à mão.
 
+### Bairros do IBGE (WFS)
+
+O comando `npm run geo:load-city` (spec 031, decisão 210) busca os bairros de uma cidade no WFS do IBGE: `https://geoservicos.ibge.gov.br/geoserver/ows`, camada `CGMAT:qg_2022_650_bairro_agreg` (Censo 2022), filtrada por `cd_mun`. Use a versão **1.0.0** do WFS: ela devolve `[lng, lat]`; a 2.0.0 inverte os eixos. O sistema de coordenadas é o SIRGAS 2000, usado sem conversão (difere do WGS84 em menos de 1 m). Sem chave nem cadastro. Só o comando usa a rede, uma vez por cidade; o admin e a loja leem a tabela `geo_neighborhoods`. Fora do ar: o comando falha com mensagem e nada muda no banco; use `--file` com um GeoJSON salvo.
+
 ### Tiles do OpenStreetMap
 
 O mapa do admin (Leaflet) pede os tiles direto do navegador. O endereço (`MAP_TILE_URL`) e a atribuição (`MAP_ATTRIBUTION`) são variáveis do build do admin; o padrão é `https://tile.openstreetmap.org/{z}/{x}/{y}.png` e "© OpenStreetMap", que aparece no canto do mapa. O servidor público do OSM não é para tráfego pesado: se o uso crescer, troque a variável por um provedor de tiles contratado (decisão 197). Se o servidor de tiles cair, o mapa fica cinza, mas o pino e o formulário continuam funcionando. Só o admin usa mapa; a loja não.

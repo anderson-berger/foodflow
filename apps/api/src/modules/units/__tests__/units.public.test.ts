@@ -143,7 +143,8 @@ describe('U6. loja pelo host', () => {
           name: 'Centro',
           feeCents: 500,
           area: JSON.stringify({ type: 'Polygon', coordinates: [ring] }) as never,
-          areaSource: 'drawn',
+          areaSource: 'ibge',
+          ibgeCode: '4106902001',
         })
         .execute();
     });
@@ -156,6 +157,7 @@ describe('U6. loja pelo host', () => {
     ]);
     expect(text).not.toContain('area');
     expect(text).not.toContain('Polygon');
+    expect(text).not.toContain('4106902001');
   });
 
   it('a unidade com endereço expõe cidade e UF, para o checkout (spec 025)', async () => {

@@ -16,6 +16,7 @@ import type { ServiceContext } from '../../platform/http/service-context.js';
 import {
   createNeighborhood,
   getUnitOperation,
+  listOfficialNeighborhoods,
   pixPreview,
   putUnitSettings,
   putUnitShifts,
@@ -60,6 +61,14 @@ export function registerUnitOperationRoutes(app: Hono<AppEnv>): void {
     { params: UnitIdParams, body: CreateNeighborhoodInput },
     async (c, { params, body }) =>
       c.json(await createNeighborhood(serviceContext(c), params.unitId, body), 201),
+  );
+
+  route(
+    app,
+    { method: 'get', path: `${BASE}/neighborhoods/official`, permission: 'units.read' },
+    { params: UnitIdParams },
+    async (c, { params }) =>
+      c.json(await listOfficialNeighborhoods(serviceContext(c), params.unitId)),
   );
 
   // Antes do PATCH com :neighborhoodId, por clareza: "order" não é um id.

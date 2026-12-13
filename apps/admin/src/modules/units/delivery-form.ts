@@ -1,6 +1,6 @@
 // Salvar da tela Entrega (spec 009b): o que mudou, o plano de gravação e o Descartar.
 // Regra pura, sem Vue: a tela só liga campos e botões.
-import type { Neighborhood, UnitSettings } from '@foodflow/contracts';
+import type { GeoPolygon, Neighborhood, UnitSettings } from '@foodflow/contracts';
 import { areaError, sameArea } from './area-form';
 import {
   neighborhoodError,
@@ -14,7 +14,11 @@ import {
 export type NeighborhoodRows = Record<string, NeighborhoodForm>;
 
 const sameNeighborhood = (a: NeighborhoodForm, b: NeighborhoodForm) =>
-  a.name === b.name && a.fee === b.fee && a.active === b.active && sameArea(a.area, b.area);
+  a.name === b.name &&
+  a.fee === b.fee &&
+  a.active === b.active &&
+  a.ibgeCode === b.ibgeCode &&
+  sameArea(a.area, b.area);
 
 /** Os ids dos bairros cujo formulário difere do gravado, na ordem da lista gravada. */
 export function dirtyNeighborhoods(saved: readonly Neighborhood[], edited: NeighborhoodRows) {
@@ -24,6 +28,20 @@ export function dirtyNeighborhoods(saved: readonly Neighborhood[], edited: Neigh
       return form !== undefined && !sameNeighborhood(form, toNeighborhoodForm(row));
     })
     .map((row) => row.id);
+}
+
+/**
+ * O que mandar do contorno: nada se não mudou; o código do bairro oficial se ele mudou
+ * (o servidor copia o contorno); senão o contorno desenhado.
+ */
+export function outlineChange(
+  saved: Pick<Neighborhood, 'area' | 'ibgeCode'>,
+  edited: Pick<NeighborhoodForm, 'area' | 'ibgeCode'>,
+): { ibgeCode: string } | { area: GeoPolygon | null } | Record<string, never> {
+  if (edited.ibgeCode !== null && edited.ibgeCode !== saved.ibgeCode) {
+    return { ibgeCode: edited.ibgeCode };
+  }
+  return sameArea(edited.area, saved.area) ? {} : { area: edited.area };
 }
 
 /** O formulário de configurações difere do gravado? */
