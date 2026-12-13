@@ -6,12 +6,13 @@ import { toShift, toUnitSettings } from './units.operation.mapper.js';
 import type { NeighborhoodRow, SettingsRow, ShiftRow } from './units.operation.repository.js';
 import type { UnitRow } from './units.repository.js';
 
-export function toOpeningStatus(state: OpeningState): OpeningStatus {
+export function toOpeningStatus(state: OpeningState, timeZone: string): OpeningStatus {
   return {
     open: state.open,
     paused: state.paused,
     closesAt: state.closesAt?.toISOString() ?? null,
     opensAt: state.opensAt?.toISOString() ?? null,
+    timeZone,
   };
 }
 

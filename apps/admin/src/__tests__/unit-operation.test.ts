@@ -3,7 +3,7 @@ import type { OpeningStatus, UnitOperation } from '@foodflow/contracts';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  copyToAllDays,
+  copyDays,
   crossesMidnight,
   isAllDay,
   toShifts,
@@ -37,7 +37,7 @@ describe('shifts-form', () => {
     const week = emptyWeek();
     week[0] = [row('11:00', '14:00'), row('18:00', '23:00')];
 
-    const copied = copyToAllDays(week, 0);
+    const copied = copyDays(week, 0, [0, 1, 2, 3, 4, 5, 6]);
 
     expect(copied).toHaveLength(7);
     for (const day of copied) expect(day).toEqual(week[0]);
@@ -199,16 +199,33 @@ describe('settings-form', () => {
 });
 
 describe('unitStatusText', () => {
-  // Datas no relógio local, como o navegador as lê (o teste vale em qualquer fuso).
+  // Relógio de parede de São Paulo (UTC-3), em qualquer fuso da máquina.
   const at = (day: number, hour: number, minute = 0) =>
-    new Date(2026, 11, day, hour, minute).toISOString();
-  const now = new Date(2026, 11, 3, 15, 0); // quinta
+    new Date(Date.UTC(2026, 11, day, hour + 3, minute)).toISOString();
+  const now = new Date(Date.UTC(2026, 11, 3, 18, 0)); // quinta, 15:00
   const status = (overrides: Partial<OpeningStatus>): OpeningStatus => ({
     open: false,
     paused: false,
     closesAt: null,
     opensAt: null,
+    timeZone: 'America/Sao_Paulo',
     ...overrides,
+  });
+
+  it('usa o fuso da loja, e não o do navegador (Manaus, relógio em UTC)', () => {
+    // 03:30 UTC é 23:30 de quinta em Manaus (UTC-4) e 00:30 de sexta em São Paulo.
+    const manausNow = new Date('2026-12-04T03:30:00Z');
+    const manaus = status({ opensAt: '2026-12-04T22:30:00Z', timeZone: 'America/Manaus' });
+    expect(unitStatusText(manaus, manausNow)).toBe('Fechada · abre amanhã às 18:30');
+    expect(unitStatusText({ ...manaus, timeZone: 'America/Sao_Paulo' }, manausNow)).toBe(
+      'Fechada · abre hoje às 19:30',
+    );
+    expect(
+      unitStatusText(
+        status({ open: true, closesAt: '2026-12-04T03:30:00Z', timeZone: 'America/Manaus' }),
+        manausNow,
+      ),
+    ).toBe('Aberta até 23:30');
   });
 
   it('M6: os seis textos', () => {
@@ -233,7 +250,13 @@ describe('unitStatusText', () => {
 
 describe('useUnitOperation', () => {
   const operation = (version = 1): UnitOperation => ({
-    status: { open: false, paused: false, closesAt: null, opensAt: null },
+    status: {
+      open: false,
+      paused: false,
+      closesAt: null,
+      opensAt: null,
+      timeZone: 'America/Sao_Paulo',
+    },
     shifts: [],
     settings: { ...NO_SETTINGS, deliveryMode: 'off', pickupEnabled: true, version },
     neighborhoods: [],
@@ -308,14 +331,27 @@ describe('useUnitOperation', () => {
 });
 
 describe('Pausar e Retomar na lista', () => {
-  const now = new Date(2026, 11, 3, 15, 0);
-  const iso = (hour: number, minute: number) => new Date(2026, 11, 3, hour, minute).toISOString();
+  const now = new Date(Date.UTC(2026, 11, 3, 18, 0)); // 15:00 em São Paulo
+  const iso = (hour: number, minute: number) =>
+    new Date(Date.UTC(2026, 11, 3, hour + 3, minute)).toISOString();
   const open = unit({
     isOpen: true,
-    status: { open: true, paused: false, closesAt: iso(23, 30), opensAt: null },
+    status: {
+      open: true,
+      paused: false,
+      closesAt: iso(23, 30),
+      opensAt: null,
+      timeZone: 'America/Sao_Paulo',
+    },
   });
   const paused = unit({
-    status: { open: false, paused: true, closesAt: null, opensAt: iso(21, 10) },
+    status: {
+      open: false,
+      paused: true,
+      closesAt: null,
+      opensAt: iso(21, 10),
+      timeZone: 'America/Sao_Paulo',
+    },
   });
 
   it('M8: o texto e o botão trocam pelo que a API devolveu', async () => {
@@ -356,6 +392,7 @@ describe('unitStatusShort', () => {
     paused: false,
     closesAt: null,
     opensAt: null,
+    timeZone: 'America/Sao_Paulo',
     ...overrides,
   });
 

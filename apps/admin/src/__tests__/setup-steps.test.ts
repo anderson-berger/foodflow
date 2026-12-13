@@ -32,7 +32,13 @@ const SETTINGS: UnitSettings = {
 
 const operation = (over: Partial<UnitOperation> = {}, settings: Partial<UnitSettings> = {}) =>
   ({
-    status: { open: false, paused: false, closesAt: null, opensAt: null },
+    status: {
+      open: false,
+      paused: false,
+      closesAt: null,
+      opensAt: null,
+      timeZone: 'America/Sao_Paulo',
+    },
     shifts: [],
     settings: { ...SETTINGS, ...settings },
     neighborhoods: [],

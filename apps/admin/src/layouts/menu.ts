@@ -6,6 +6,8 @@ export interface MenuItem {
   icon: string;
   to: string;
   permission?: Permission;
+  /** Ponto laranja de atenção; quando acende, quem decide é o layout. */
+  attention?: 'no-shifts';
 }
 
 export interface MenuSection {
@@ -54,6 +56,7 @@ export const MENU: MenuSection[] = [
         icon: 'sym_r_schedule',
         to: '/loja/horarios',
         permission: 'units.update',
+        attention: 'no-shifts',
       },
       {
         label: 'Entrega',
