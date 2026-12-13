@@ -33,12 +33,6 @@ const {
 } = useOrderBoard();
 
 const alarm = useOrderAlarm({ orders, offline, loaded });
-// O diálogo só abre uma vez por visita; "Continuar sem som" o fecha sem iniciar o turno.
-const askShift = ref(true);
-async function beginShift() {
-  await alarm.startShift();
-  askShift.value = false;
-}
 
 const OPEN_COLUMNS: BoardColumn[] = ['new', 'in_progress', 'ready'];
 const ALL_COLUMNS: BoardColumn[] = [...OPEN_COLUMNS, 'closed'];
@@ -59,7 +53,6 @@ const tabItems = computed(() =>
     count: columns.value[column].length,
   })),
 );
-const unitName = computed(() => units.value.find((u) => u.id === unitId.value)?.name ?? '');
 // Guarda o id, não o pedido: a consulta periódica atualiza o que está aberto.
 const openId = ref<string | null>(null);
 const openOrder = computed(() => orders.value.find((o) => o.id === openId.value) ?? null);
@@ -79,6 +72,9 @@ onUnmounted(() => {
   <PageShell>
     <PageHeader title="Pedidos" description="O painel do balcão: aceite, prepare e entregue.">
       <template #actions>
+        <span v-if="alarm.shiftStarted.value" class="shift-on" role="status">
+          <span class="shift-on__dot" aria-hidden="true"></span>Turno iniciado · som ligado
+        </span>
         <div class="board__tools">
           <AutoCancelDialog v-if="unitId" :key="unitId" :unit-id="unitId" />
           <FfField v-if="units.length > 1" label="Unidade" class="board__unit">
@@ -94,17 +90,28 @@ onUnmounted(() => {
               />
             </template>
           </FfField>
-          <span v-else>{{ unitName }}</span>
         </div>
       </template>
     </PageHeader>
 
-    <FfNotice v-if="!alarm.shiftStarted.value && !askShift" tone="attention">
-      Sem som: os pedidos novos não vão tocar.
-      <template #action>
-        <FfButton variant="secondary" compact label="Iniciar turno" @click="beginShift" />
-      </template>
-    </FfNotice>
+    <section v-if="!alarm.shiftStarted.value" class="shift" aria-labelledby="shift-title">
+      <span class="shift__icon" aria-hidden="true">
+        <q-icon name="notifications_off" size="22px" />
+      </span>
+      <div class="shift__text">
+        <h2 id="shift-title" class="shift__title">O som está desligado</h2>
+        <p class="shift__description">
+          Inicie o turno para o alarme tocar a cada pedido novo e a tela ficar acesa.
+        </p>
+      </div>
+      <FfButton
+        label="Iniciar turno"
+        icon="notifications_active"
+        data-testid="start-shift"
+        class="shift__action"
+        @click="alarm.startShift"
+      />
+    </section>
     <FfNotice v-if="alarm.shiftStarted.value && !alarm.notificationsAllowed.value" tone="attention">
       As notificações estão bloqueadas neste navegador.
     </FfNotice>
@@ -131,18 +138,20 @@ onUnmounted(() => {
             <p v-if="columns[column].length === 0" class="board__empty">Nenhum pedido.</p>
           </section>
         </div>
-        <q-expansion-item
-          class="q-mt-md"
-          :label="`${COLUMN_TITLES.closed} (${columns.closed.length})`"
-        >
-          <OrderCard
-            v-for="item in views('closed')"
-            :key="item.id"
-            :view="item.view"
-            @open="openId = item.id"
-          />
-          <p v-if="columns.closed.length === 0" class="board__empty">Nenhum pedido.</p>
-        </q-expansion-item>
+        <div class="board__closed">
+          <q-expansion-item
+            header-class="board__closed-label"
+            :label="`${COLUMN_TITLES.closed} (${columns.closed.length})`"
+          >
+            <OrderCard
+              v-for="item in views('closed')"
+              :key="item.id"
+              :view="item.view"
+              @open="openId = item.id"
+            />
+            <p v-if="columns.closed.length === 0" class="board__empty">Nenhum pedido.</p>
+          </q-expansion-item>
+        </div>
       </div>
 
       <div v-else>
@@ -170,18 +179,6 @@ onUnmounted(() => {
       title="Nenhuma unidade disponível"
       text="Esta loja ainda não tem unidade. Fale com o suporte."
     />
-    <q-dialog :model-value="askShift && !alarm.shiftStarted.value" persistent maximized>
-      <q-card class="flex flex-center column q-pa-lg text-center">
-        <FfButton label="Iniciar turno" data-testid="start-shift" @click="beginShift" />
-        <p class="q-mt-md">Libera o som do alarme e mantém a tela acesa.</p>
-        <FfButton
-          variant="text"
-          label="Continuar sem som"
-          class="q-mt-sm"
-          @click="askShift = false"
-        />
-      </q-card>
-    </q-dialog>
     <OrderDetailDialog :order="openOrder" :upsert="upsert" @close="openId = null" />
   </PageShell>
 </template>
@@ -208,7 +205,84 @@ onUnmounted(() => {
 .board__column {
   padding: 20px;
   background: var(--ff-surface);
+  border: 1px solid var(--ff-border);
   border-radius: var(--ff-radius-card);
+}
+
+.board__closed {
+  margin-top: 20px;
+  overflow: hidden;
+  background: var(--ff-surface);
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius-card);
+}
+
+.board__closed :deep(.board__closed-label) {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.shift {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  background: var(--ff-surface);
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius-card);
+}
+
+.shift__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ff-warning);
+  background: var(--ff-warning-bg);
+  border-radius: 12px;
+}
+
+.shift__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.shift__title {
+  margin: 0;
+  font-family: var(--ff-font-display);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.shift__description {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ff-text-3);
+}
+
+.shift-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ff-success);
+  background: var(--ff-success-bg);
+  border-radius: 999px;
+}
+
+.shift-on__dot {
+  width: 8px;
+  height: 8px;
+  background: var(--ff-success-dot);
+  border-radius: 50%;
 }
 
 .board__title {
@@ -228,6 +302,16 @@ onUnmounted(() => {
 }
 
 @media (max-width: 599px) {
+  .shift {
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .shift__action {
+    width: 100%;
+  }
+
   .board__tools {
     flex-wrap: wrap;
     width: 100%;
