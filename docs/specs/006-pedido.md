@@ -249,7 +249,7 @@ Toda ação sobe o `version` e o `updated_at`. Pedido de outra unidade fora do e
 - **Cartão:** número grande, minutos desde o pedido, primeiro nome, bairro ou "Retirada", total, forma de pagamento, selo "Pix pendente" e, com prazo, "cancela em N min".
 - **Detalhe:** tudo do `StaffOrder`, com os itens por extenso (frações e adicionais), observações, os botões de `nextStatuses` que a permissão deixa, "Marcar como pago" e "Imprimir".
 - **Recusar e cancelar:** diálogo com motivos prontos ("Fora da área", "Item em falta", "Loja fechando", "Cliente desistiu") e texto livre.
-- **"Iniciar turno":** botão em tela cheia ao abrir o painel. Ele libera o áudio, pede a permissão de notificação e liga o bloqueio de tela (Wake Lock). Sem esse clique, o painel funciona sem som e mostra o aviso.
+- **"Iniciar turno":** botão em tela cheia ao abrir o painel. Ele libera o áudio, pede a permissão de notificação e liga o bloqueio de tela (Wake Lock). Sem esse clique, o painel funciona sem som e mostra o aviso. A partir da decisão 190, é um cartão no topo da tela de Pedidos, e não tela cheia.
 - **Alarme:** toca em loop enquanto houver pedido `pending`. A notificação do navegador sai a cada pedido novo, com o número.
 - **Falhas:** três consultas seguidas sem resposta mostram "Sem conexão" em vermelho e tocam um som diferente. `401` para o alarme e mostra "Sessão expirada. Entre de novo."
 - As regras ficam em `.ts` testável (`order-board.ts`: juntar pelo cursor, agrupar por coluna, deve tocar).
