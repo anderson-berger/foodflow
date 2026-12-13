@@ -14,6 +14,8 @@ export const FORNO_ALTO_STORE: PublicStore = {
       name: 'Matriz',
       phone: null,
       addressLine: null,
+      city: null,
+      state: null,
       isOpen: true,
       status: { open: true, paused: false, closesAt: null, opensAt: null },
       week: [],

@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
   AddressInput,
   CreateUnitInput,
+  DeliveryAddressInput,
   ERRORS,
   GeocodeInput,
   PostalCode,
   UpdateUnitInput,
   formatAddressLine,
   formatPostalCode,
+  normalizePlaceName,
 } from '../src/index.js';
 
 const base = {
@@ -138,5 +140,27 @@ describe('formatPostalCode e erros', () => {
     expect(ERRORS.cep_not_found.status).toBe(404);
     expect(ERRORS.cep_unavailable.status).toBe(503);
     expect(ERRORS.geocode_unavailable.status).toBe(503);
+  });
+});
+
+describe('normalizePlaceName', () => {
+  it('tira acento, maiúscula e espaço sobrando', () => {
+    expect(normalizePlaceName('  Água  Verde ')).toBe('agua verde');
+    expect(normalizePlaceName('SÃO JOÃO')).toBe(normalizePlaceName('Sao Joao'));
+    expect(normalizePlaceName('')).toBe('');
+  });
+});
+
+describe('DeliveryAddressInput', () => {
+  it('aceita sem CEP e sem complemento', () => {
+    const parsed = DeliveryAddressInput.parse({
+      street: 'Rua A',
+      number: '1',
+      district: 'Centro',
+      city: 'Cidade',
+      state: 'sp',
+    });
+    expect(parsed).toMatchObject({ state: 'SP' });
+    expect(parsed.postalCode).toBeUndefined();
   });
 });

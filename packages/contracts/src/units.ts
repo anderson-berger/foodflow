@@ -56,9 +56,13 @@ export const PublicStore = z.object({
   storeName: z.string(),
   appearance: PublicAppearance,
   units: z.array(
-    Unit.pick({ id: true, name: true, phone: true, addressLine: true, isOpen: true }).extend(
-      PublicUnitOperation.shape,
-    ),
+    Unit.pick({ id: true, name: true, phone: true, addressLine: true, isOpen: true })
+      .extend({
+        // Pré-preenchem cidade e UF no checkout (spec 025); nulos na loja sem endereço.
+        city: z.string().nullable(),
+        state: z.string().nullable(),
+      })
+      .extend(PublicUnitOperation.shape),
   ),
   featuredCoupon: PublicCoupon.nullable(),
 });

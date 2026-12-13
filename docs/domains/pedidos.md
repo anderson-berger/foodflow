@@ -51,6 +51,8 @@ Pedido de outro tenant ou de unidade fora do escopo do membro responde `404`.
 6. Grava o pedido e os itens, gera o Pix (com `txid` `PED<número>`) e põe os eventos no outbox.
 7. **Recusa na corrida.** Se a transação falha, a chave é relida antes de responder: o primeiro envio pode ter gravado enquanto este corria.
 
+**Endereço de entrega (spec 025).** A entrega leva `address` (`DeliveryAddressInput`): CEP opcional, rua, número, complemento opcional, bairro, cidade e UF. O servidor grava os campos em `orders` (`postal_code`, `street`, `street_number`, `district`, `city`, `state`, `city_ibge_code`), monta o `address_line` sem o complemento (`formatAddressLine`) e grava o complemento em `address_details`. A taxa continua decidida pelo `neighborhoodId`, nunca pelo texto do bairro (decisões 14 e 200). Na retirada o `address` é recusado, e o CHECK `orders_pickup_check` mantém todas as colunas nulas. Pedido anterior à 025 tem só o `address_line`. O painel mostra o endereço e o CEP (`StaffOrder.postalCode`); o `PublicOrder` não traz endereço (decisão 107).
+
 O pedido guarda um **retrato** de tudo: nome e tamanho do item, preços, bairro, taxa, prazo e cupom. Mudar o cardápio ou a unidade depois não muda o pedido. Cada item guarda o que o cliente escolheu (`input`) e a cotação do servidor (`quote`). Os itens `pizza` e `product` gravados antes da 013 continuam abrindo no painel pelo retrato ([`cardapio.md`](cardapio.md#pedidos-antigos)).
 
 ## O acompanhamento

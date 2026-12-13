@@ -80,6 +80,7 @@ export function staffOrder(overrides: Partial<StaffOrder> = {}): StaffOrder {
     customer: { name: 'Maria Souza', phone: '11987654321' },
     addressLine: null,
     addressDetails: null,
+    postalCode: null,
     notes: null,
     items: [],
     subtotalCents: 4990,

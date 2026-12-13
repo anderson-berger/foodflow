@@ -39,7 +39,7 @@ export { useVariantBuilder, type VariantBuilder } from './menu-builder/useVarian
 export { deliverySummary, paymentNames, weekRows, type WeekRow } from './operation/conditions.js';
 export { primaryUnit, statusText } from './operation/status-text.js';
 export { useStorefrontStore, type StorefrontStatus } from './storefront/storefront.js';
-export { maskPhone } from './checkout/form.js';
+export { maskPhone, maskPostalCode } from './checkout/form.js';
 export { findOrder as findPlacedOrder } from './checkout/orders-storage.js';
 export { useCheckout, type Checkout } from './checkout/useCheckout.js';
 export {

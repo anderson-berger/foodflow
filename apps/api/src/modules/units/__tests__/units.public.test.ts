@@ -63,12 +63,22 @@ describe('U6. loja pelo host', () => {
       appearance: { theme: DEFAULT_THEME, logoUrl: null, coverUrl: null },
       featuredCoupon: null,
       units: [
-        { id: unitIds[1], name: 'Aeroporto', phone: null, addressLine: null, ...CLOSED },
+        {
+          id: unitIds[1],
+          name: 'Aeroporto',
+          phone: null,
+          addressLine: null,
+          city: null,
+          state: null,
+          ...CLOSED,
+        },
         {
           id: unitIds[0],
           name: 'Centro',
           phone: '11987654321',
           addressLine: 'Rua A, 1',
+          city: null,
+          state: null,
           ...OPEN,
         },
       ],
@@ -83,6 +93,7 @@ describe('U6. loja pelo host', () => {
     expect(Object.keys(raw).sort()).toEqual(['appearance', 'featuredCoupon', 'storeName', 'units']);
     expect(Object.keys(raw.units[0]!).sort()).toEqual([
       'addressLine',
+      'city',
       'delivery',
       'id',
       'isOpen',
@@ -91,9 +102,32 @@ describe('U6. loja pelo host', () => {
       'payments',
       'phone',
       'pickup',
+      'state',
       'status',
       'week',
     ]);
+  });
+
+  it('a unidade com endereço expõe cidade e UF, para o checkout (spec 025)', async () => {
+    const { tenant, host, unitIds } = await store('Centro');
+    await withTenant({ tenantId: tenant.id, accountId: null }, (tx) =>
+      tx
+        .updateTable('units')
+        .set({
+          postalCode: '01310100',
+          street: 'Avenida Paulista',
+          streetNumber: '1000',
+          district: 'Bela Vista',
+          city: 'São Paulo',
+          state: 'SP',
+        })
+        .where('id', '=', unitIds[0]!)
+        .execute(),
+    );
+
+    const raw = (await (await getStore(host)).json()) as { units: object[] };
+
+    expect(raw.units[0]).toMatchObject({ city: 'São Paulo', state: 'SP' });
   });
 
   it('loja sem unidades → lista vazia', async () => {

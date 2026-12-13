@@ -11,6 +11,8 @@ const unit: PublicStore['units'][number] = {
   name: 'Aeroporto',
   phone: '11987654321',
   addressLine: 'Rua A, 1',
+  city: null,
+  state: null,
   isOpen: true,
   status: { open: true, paused: false, closesAt: '2026-12-03T23:30:00.000Z', opensAt: null },
   week: [],

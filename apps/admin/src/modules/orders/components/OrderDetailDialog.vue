@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { StaffOrder } from '@foodflow/contracts';
+import { formatPostalCode, type StaffOrder } from '@foodflow/contracts';
 import { useQuasar } from 'quasar';
 import { computed, ref } from 'vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
@@ -78,6 +78,7 @@ function close() {
           <div v-else>
             {{ [order.neighborhoodName, order.addressLine].filter(Boolean).join(' · ') }}
             <span v-if="order.addressDetails"> · {{ order.addressDetails }}</span>
+            <div v-if="order.postalCode">CEP {{ formatPostalCode(order.postalCode) }}</div>
           </div>
         </section>
 
