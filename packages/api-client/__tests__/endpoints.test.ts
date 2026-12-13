@@ -65,6 +65,7 @@ const neighborhood: Neighborhood = {
   active: true,
   area: null,
   areaSource: null,
+  ibgeCode: null,
   version: 1,
   createdAt: '2026-01-01T12:00:00.000Z',
   updatedAt: '2026-01-01T12:00:00.000Z',
@@ -625,6 +626,15 @@ const ENDPOINTS: Endpoint[] = [
     response: () => json(operation.settings),
     result: operation.settings,
     error: [409, 'version_conflict'],
+  },
+  {
+    name: 'listOfficialNeighborhoods',
+    call: (api) => api.listOfficialNeighborhoods(ID),
+    method: 'GET',
+    url: `/api/staff/units/${ID}/neighborhoods/official`,
+    response: () => json({ items: [] }),
+    result: { items: [] },
+    error: [404, 'not_found'],
   },
   {
     name: 'createNeighborhood',

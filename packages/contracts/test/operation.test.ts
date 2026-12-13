@@ -1,6 +1,7 @@
 // Contratos do funcionamento da unidade (spec 005, seção 8; tarefa 005/T04).
 import { describe, expect, it } from 'vitest';
 import {
+  CreateNeighborhoodInput,
   ERRORS,
   PutUnitShiftsInput,
   PutUnitSettingsInput,
@@ -89,5 +90,35 @@ describe('UpdateNeighborhoodInput: area', () => {
     expect(
       UpdateNeighborhoodInput.safeParse({ version, area: { ...area, type: 'Point' } }).success,
     ).toBe(false);
+  });
+});
+
+describe('bairro oficial do IBGE (spec 031)', () => {
+  const area = {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [-46.6, -23.5],
+        [-46.5, -23.5],
+        [-46.5, -23.4],
+        [-46.6, -23.5],
+      ],
+    ],
+  };
+
+  it('Update aceita só o código; com área e código juntos, recusa', () => {
+    const ibgeCode = '4106902001';
+    expect(UpdateNeighborhoodInput.safeParse({ version: 1, ibgeCode }).success).toBe(true);
+    expect(UpdateNeighborhoodInput.safeParse({ version: 1, ibgeCode, area }).success).toBe(false);
+    expect(UpdateNeighborhoodInput.safeParse({ version: 1, ibgeCode: '123' }).success).toBe(false);
+  });
+
+  it('Create aceita o código opcional, com 10 dígitos', () => {
+    const base = { name: 'Centro', feeCents: 500 };
+    expect(CreateNeighborhoodInput.safeParse(base).success).toBe(true);
+    expect(CreateNeighborhoodInput.safeParse({ ...base, ibgeCode: '4106902001' }).success).toBe(
+      true,
+    );
+    expect(CreateNeighborhoodInput.safeParse({ ...base, ibgeCode: 'abc' }).success).toBe(false);
   });
 });

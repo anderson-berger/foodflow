@@ -9,6 +9,7 @@ Logs, saúde, falhas, backups e monitoramento, **como estão hoje**. O sistema a
 | `npm run dev` | Roda as migrations e o `dev:seed`, e sobe a API (3000), a loja (9002) e o admin (9000) no mesmo terminal. Se um cair, os outros também caem |
 | `npm run dev:seed` | Cria o `forno-alto` e o `nonna-verde`, se ainda não existem, e apaga as imagens temporárias não confirmadas |
 | `npm run tenant:create` | Cria uma empresa, o endereço da loja e o dono |
+| `npm run geo:load-city -- --ibge <código>` | Carrega os bairros oficiais do IBGE de uma cidade (7 dígitos; Curitiba é 4106902) na tabela `geo_neighborhoods`. Rodar de novo troca a carga anterior da cidade. `--file <geojson>` carrega de um arquivo, sem rede. Imprime "N bairros gravados, M pulados"; cidade sem bairros grava 0 sem erro |
 | `npm run db:up -w @foodflow/db` | Aplica as migrations e regenera o `schema.sql` |
 
 Na API local, a varredura do outbox roda a cada 30 s, no mesmo processo.

@@ -41,6 +41,7 @@ const BY_ID = [
     path: '/staff/units/:unitId/neighborhoods/:neighborhoodId',
     body: { version: 1, name: 'Invadido' },
   },
+  { method: 'GET', path: '/staff/units/:unitId/neighborhoods/official' },
   { method: 'PUT', path: '/staff/units/:unitId/neighborhoods/order', body: { ids: [newId()] } },
   { method: 'POST', path: '/staff/units/:unitId/pix-preview', body: { amountCents: 100 } },
   { method: 'GET', path: '/staff/units/:unitId/orders' },

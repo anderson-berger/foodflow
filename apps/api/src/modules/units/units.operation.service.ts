@@ -3,6 +3,7 @@
 import type {
   CreateNeighborhoodInput,
   Neighborhood,
+  OfficialNeighborhoodList,
   PixPreviewResult,
   PutUnitSettingsInput,
   PutUnitShiftsInput,
@@ -14,6 +15,10 @@ import type {
 import { openingState, shiftsError } from '@foodflow/opening-hours';
 import { normalizePixKey, pixPayload } from '@foodflow/pix';
 import { inUnitScope } from '../../platform/authz/unit-scope.js';
+import {
+  geoNeighborhoodsRepo,
+  type GeoNeighborhood,
+} from '../../platform/db/global-repos/geo-neighborhoods.repo.js';
 import { tenantTimeZone } from '../../platform/db/global-repos/tenant-time-zone.js';
 import { withTenant, type TenantTx } from '../../platform/db/with-tenant.js';
 import { AppError } from '../../platform/http/errors.js';
@@ -149,12 +154,55 @@ export function putUnitSettings(
 
 // ── Bairros ────────────────────────────────────────────────────────
 
-export function createNeighborhood(
+/** Onde fica a unidade. Lido numa transação própria: a malha global usa outra conexão do pool. */
+async function unitCity(ctx: ServiceContext, unitId: string) {
+  return withTenant(ctx, async (tx) => {
+    await assertUnit(ctx, tx, unitId);
+    const unit = await unitsRepo.findById(tx, unitId);
+    return {
+      code: unit?.cityIbgeCode ?? null,
+      name: unit?.city ?? null,
+      state: unit?.state ?? null,
+    };
+  });
+}
+
+/** Os bairros oficiais da cidade da unidade: pelo código IBGE e, sem ele, pelo nome e UF. */
+async function officialOfUnit(ctx: ServiceContext, unitId: string): Promise<GeoNeighborhood[]> {
+  const city = await unitCity(ctx, unitId);
+  if (city.code) return geoNeighborhoodsRepo.listByCityCode(city.code);
+  if (city.name && city.state) return geoNeighborhoodsRepo.listByCityName(city.state, city.name);
+  return [];
+}
+
+/** O bairro oficial tem que existir e ser da cidade da unidade (400 se não). */
+async function officialFor(
+  ctx: ServiceContext,
+  unitId: string,
+  code: string,
+): Promise<GeoNeighborhood> {
+  const found = (await officialOfUnit(ctx, unitId)).find((row) => row.code === code);
+  if (!found) throw new AppError('validation_failed', [{ path: 'ibgeCode', issue: 'unknown' }]);
+  return found;
+}
+
+export async function listOfficialNeighborhoods(
+  ctx: ServiceContext,
+  unitId: string,
+): Promise<OfficialNeighborhoodList> {
+  if (!inUnitScope(ctx, unitId)) throw new AppError('not_found');
+  const rows = await officialOfUnit(ctx, unitId);
+  return { items: rows.map(({ code, name, area }) => ({ code, name, area })) };
+}
+
+export async function createNeighborhood(
   ctx: ServiceContext,
   unitId: string,
   input: CreateNeighborhoodInput,
 ): Promise<Neighborhood> {
-  if (!inUnitScope(ctx, unitId)) return Promise.reject(new AppError('not_found'));
+  if (!inUnitScope(ctx, unitId)) throw new AppError('not_found');
+  const { ibgeCode, ...own } = input;
+  const official = ibgeCode === undefined ? undefined : await officialFor(ctx, unitId, ibgeCode);
   return withTenant(ctx, async (tx) => {
     await lockUnitOperation(tx, unitId);
     await assertUnit(ctx, tx, unitId);
@@ -162,19 +210,26 @@ export function createNeighborhood(
     assertNameFree(rows, input.name);
     if (rows.length >= NEIGHBORHOOD_LIMIT) throw new AppError('catalog_limit_reached');
     const sort = rows.reduce((max, row) => Math.max(max, row.sort), -1) + 1;
+    const outline = official && {
+      area: official.area,
+      areaSource: 'ibge' as const,
+      ibgeCode: official.code,
+    };
     return toNeighborhood(
-      await repo.insertNeighborhood(tx, { id: newId(), unitId, sort, ...input }),
+      await repo.insertNeighborhood(tx, { id: newId(), unitId, sort, ...own, ...outline }),
     );
   });
 }
 
-export function updateNeighborhood(
+export async function updateNeighborhood(
   ctx: ServiceContext,
   unitId: string,
   neighborhoodId: string,
   { version, ...changes }: UpdateNeighborhoodInput,
 ): Promise<Neighborhood> {
-  if (!inUnitScope(ctx, unitId)) return Promise.reject(new AppError('not_found'));
+  if (!inUnitScope(ctx, unitId)) throw new AppError('not_found');
+  const { area, ibgeCode, ...rest } = changes;
+  const official = ibgeCode === undefined ? undefined : await officialFor(ctx, unitId, ibgeCode);
   return withTenant(ctx, async (tx) => {
     await lockUnitOperation(tx, unitId);
     await assertUnit(ctx, tx, unitId);
@@ -192,9 +247,13 @@ export function updateNeighborhood(
       }
     }
 
-    const { area, ...rest } = changes;
-    const areaChanges =
-      area === undefined ? {} : { area, areaSource: area === null ? null : ('drawn' as const) };
+    // O contorno do desenho apaga o código; o do IBGE vem do servidor, nunca do cliente.
+    let areaChanges: repo.NeighborhoodChanges = {};
+    if (official) {
+      areaChanges = { area: official.area, areaSource: 'ibge', ibgeCode: official.code };
+    } else if (area !== undefined) {
+      areaChanges = { area, areaSource: area === null ? null : 'drawn', ibgeCode: null };
+    }
     const updated = await repo.updateNeighborhood(tx, unitId, neighborhoodId, version, {
       ...rest,
       ...areaChanges,

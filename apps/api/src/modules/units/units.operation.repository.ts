@@ -147,11 +147,24 @@ export function findNeighborhood(
 
 export function insertNeighborhood(
   tx: TenantTx,
-  row: { id: string; unitId: string; name: string; feeCents: number; sort: number },
+  row: {
+    id: string;
+    unitId: string;
+    name: string;
+    feeCents: number;
+    sort: number;
+    area?: GeoPolygon | undefined;
+    areaSource?: 'ibge' | undefined;
+    ibgeCode?: string | undefined;
+  },
 ): Promise<NeighborhoodRow> {
   return tx
     .insertInto('unitNeighborhoods')
-    .values({ ...row, tenantId: tx.tenantId })
+    .values({
+      ...row,
+      area: row.area === undefined ? undefined : JSON.stringify(row.area),
+      tenantId: tx.tenantId,
+    })
     .returningAll()
     .executeTakeFirstOrThrow();
 }
@@ -162,6 +175,7 @@ export interface NeighborhoodChanges {
   active?: boolean | undefined;
   area?: GeoPolygon | null | undefined;
   areaSource?: 'drawn' | 'ibge' | null | undefined;
+  ibgeCode?: string | null | undefined;
 }
 
 /** Devolve undefined se nenhuma linha tinha esse id e essa versão. */

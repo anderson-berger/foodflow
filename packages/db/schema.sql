@@ -136,6 +136,27 @@ CREATE TABLE public.geo_lookups (
 
 
 --
+-- Name: geo_neighborhoods; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.geo_neighborhoods (
+    code text NOT NULL,
+    city_ibge_code text NOT NULL,
+    city_name text NOT NULL,
+    state text NOT NULL,
+    name text NOT NULL,
+    area jsonb NOT NULL,
+    loaded_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT geo_neighborhoods_area_shape_check CHECK (((jsonb_typeof(area) = 'object'::text) AND ((area ->> 'type'::text) = 'Polygon'::text) AND (octet_length((area)::text) <= 40000))),
+    CONSTRAINT geo_neighborhoods_city_ibge_code_check CHECK ((city_ibge_code ~ '^\d{7}$'::text)),
+    CONSTRAINT geo_neighborhoods_city_name_check CHECK (((length(city_name) >= 1) AND (length(city_name) <= 120))),
+    CONSTRAINT geo_neighborhoods_code_check CHECK ((code ~ '^\d{10}$'::text)),
+    CONSTRAINT geo_neighborhoods_name_check CHECK (((length(name) >= 1) AND (length(name) <= 120))),
+    CONSTRAINT geo_neighborhoods_state_check CHECK ((state ~ '^[A-Z]{2}$'::text))
+);
+
+
+--
 -- Name: membership_units; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -755,10 +776,13 @@ CREATE TABLE public.unit_neighborhoods (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     area jsonb,
     area_source text,
+    ibge_code text,
     CONSTRAINT unit_neighborhoods_area_pair_check CHECK (((area IS NULL) = (area_source IS NULL))),
     CONSTRAINT unit_neighborhoods_area_shape_check CHECK (((jsonb_typeof(area) = 'object'::text) AND ((area ->> 'type'::text) = 'Polygon'::text) AND (octet_length((area)::text) <= 40000))),
     CONSTRAINT unit_neighborhoods_area_source_check CHECK ((area_source = ANY (ARRAY['drawn'::text, 'ibge'::text]))),
     CONSTRAINT unit_neighborhoods_fee_cents_check CHECK (((fee_cents >= 0) AND (fee_cents <= 100000))),
+    CONSTRAINT unit_neighborhoods_ibge_code_check CHECK ((ibge_code ~ '^\d{10}$'::text)),
+    CONSTRAINT unit_neighborhoods_ibge_source_check CHECK (((ibge_code IS NOT NULL) = COALESCE((area_source = 'ibge'::text), false))),
     CONSTRAINT unit_neighborhoods_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60)))
 );
 
@@ -947,6 +971,14 @@ ALTER TABLE ONLY public.coupons
 
 ALTER TABLE ONLY public.geo_lookups
     ADD CONSTRAINT geo_lookups_pkey PRIMARY KEY (kind, key);
+
+
+--
+-- Name: geo_neighborhoods geo_neighborhoods_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.geo_neighborhoods
+    ADD CONSTRAINT geo_neighborhoods_pkey PRIMARY KEY (code);
 
 
 --
@@ -1432,6 +1464,13 @@ CREATE UNIQUE INDEX coupons_code_key ON public.coupons USING btree (tenant_id, c
 --
 
 CREATE UNIQUE INDEX coupons_featured_key ON public.coupons USING btree (tenant_id) WHERE featured;
+
+
+--
+-- Name: geo_neighborhoods_city_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX geo_neighborhoods_city_idx ON public.geo_neighborhoods USING btree (city_ibge_code);
 
 
 --
@@ -2391,4 +2430,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20270107000001'),
     ('20270108000001'),
     ('20270109000001'),
-    ('20270110000001');
+    ('20270110000001'),
+    ('20270111000001');

@@ -21,6 +21,7 @@
     "build": "npm run build -w @foodflow/admin -w @foodflow/loja -w @foodflow/platform",
     "perf:size": "node tools/perf/size.ts apps/loja/dist/spa",
     "tenant:create": "npm run tenant:create -w @foodflow/api --",
+    "geo:load-city": "npm run geo:load-city -w @foodflow/api --",
     "platform:operator-add": "npm run platform:operator-add -w @foodflow/api --",
     "platform:operator-revoke": "npm run platform:operator-revoke -w @foodflow/api --",
     "dev:seed": "npm run dev:seed -w @foodflow/api"

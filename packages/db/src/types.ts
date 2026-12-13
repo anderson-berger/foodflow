@@ -78,6 +78,16 @@ export interface GeoLookups {
   payload: Json;
 }
 
+export interface GeoNeighborhoods {
+  area: Json;
+  cityIbgeCode: string;
+  cityName: string;
+  code: string;
+  loadedAt: Generated<Timestamp>;
+  name: string;
+  state: string;
+}
+
 export interface MembershipUnits {
   createdAt: Generated<Timestamp>;
   membershipId: string;
@@ -414,6 +424,7 @@ export interface UnitNeighborhoods {
   areaSource: string | null;
   createdAt: Generated<Timestamp>;
   feeCents: number;
+  ibgeCode: string | null;
   id: string;
   name: string;
   sort: Generated<number>;
@@ -494,6 +505,7 @@ export interface DB {
   authThrottle: AuthThrottle;
   coupons: Coupons;
   geoLookups: GeoLookups;
+  geoNeighborhoods: GeoNeighborhoods;
   membershipUnits: MembershipUnits;
   menuCategories: MenuCategories;
   menuIngredients: MenuIngredients;

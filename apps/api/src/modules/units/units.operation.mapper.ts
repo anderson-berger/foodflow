@@ -28,6 +28,7 @@ export const toNeighborhood = (row: NeighborhoodRow): Neighborhood => ({
   // O banco garante o formato (CHECK); a escrita passa pelo contrato.
   area: row.area as GeoPolygon | null,
   areaSource: row.areaSource as Neighborhood['areaSource'],
+  ibgeCode: row.ibgeCode,
   version: row.version,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
