@@ -63,11 +63,11 @@ Cada envio gera uma chave nova (decisão 120), então o cache `immutable` nunca 
 
 | Ambiente | Adaptador | Detalhe |
 |---|---|---|
-| Dev, teste e e2e | `DiskImageStorage` | Grava em `IMAGE_DISK_DIR`. Sem ela, em `apps/api/.uploads`. O e2e usa `e2e/.uploads` e a apaga antes de cada execução |
+| Dev e teste | `DiskImageStorage` | Grava em `IMAGE_DISK_DIR`. Sem ela, em `apps/api/.uploads` |
 | Stage e prod | `S3ImageStorage` | Bucket em `IMAGE_BUCKET`. O envio é um `createPresignedPost` com limite de tamanho. O S3 de verdade só roda no stage |
 
 - **Rotas só de dev** (registradas só quando o adaptador é o de disco; no Lambda dão `404`): `POST /api/dev/uploads` faz o papel do S3 e confere assinatura, validade (300 s), `Content-Type` e tamanho (V3), e `GET /api/dev/img/*` serve só chave final, com o cache eterno. Temporária e chave inexistente dão `404`.
-- **`/img/<chave>`:** a URL pública. Em dev, o `quasar dev` das duas apps e o `e2e/serve.ts` reescrevem `/img/*` para `/api/dev/img/*`; na AWS, o CloudFront lê direto do S3.
+- **`/img/<chave>`:** a URL pública. Em dev, o `quasar dev` das duas apps reescreve `/img/*` para `/api/dev/img/*`; na AWS, o CloudFront lê direto do S3.
 
 ## `image.discarded`
 
@@ -117,6 +117,5 @@ Aparência e fotos pedem `catalog.manage` (dono e gerente), sem permissão nova 
 | [`menu.photos.test.ts`](../../apps/api/src/modules/menu/__tests__/menu.photos.test.ts) | A foto |
 | [`appearance.test.ts`](../../packages/contracts/test/appearance.test.ts) | As listas e o contraste (V7) |
 | [`image-crop.test.ts`](../../apps/admin/src/__tests__/image-crop.test.ts) | Corte e limite de 15 MB (V8) |
-| [`aparencia.spec.ts`](../../e2e/tests/aparencia.spec.ts) | Logo e foto enviados no admin aparecem na loja (V10) |
 
 As telas do admin são conferidas à mão.

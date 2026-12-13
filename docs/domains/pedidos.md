@@ -116,4 +116,3 @@ Os eventos levam só ids, número e status: nunca telefone, nome, endereço ou t
 - Banco: `packages/db/__tests__/orders.constraints.test.ts`.
 - Contratos e núcleo: `packages/contracts/test/orders.test.ts` e `packages/store-core/test/` (`checkout.test.ts`, `useCheckout.test.ts`, `useOrderTracking.test.ts`).
 - Admin e loja: `apps/admin/src/__tests__/order-*.test.ts`, `apps/loja/src/__tests__/CheckoutPage.test.ts` e `OrderPage.test.ts`.
-- E2E: `e2e/tests/carrinho.spec.ts` e `e2e/tests/cupons.spec.ts` passam pelo pedido.
