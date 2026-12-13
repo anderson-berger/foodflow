@@ -26,6 +26,8 @@ const store: PublicStore = {
       name: 'Aeroporto',
       phone: '11987654321',
       addressLine: 'Rua A, 1',
+      city: null,
+      state: null,
       isOpen: true,
       status: {
         open: true,
@@ -45,6 +47,8 @@ const store: PublicStore = {
       name: 'Centro',
       phone: null,
       addressLine: null,
+      city: null,
+      state: null,
       isOpen: false,
       status: {
         open: false,

@@ -30,6 +30,7 @@ describe('entrada pública do store-core', () => {
         'useOpenOrder',
         'useOrderTracking',
         'maskPhone',
+        'maskPostalCode',
         'useCartQuantity',
         'MAX_ITEM_QUANTITY',
         'useCheckout',

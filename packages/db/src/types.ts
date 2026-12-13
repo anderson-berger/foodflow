@@ -278,6 +278,8 @@ export interface Orders {
   autoCancelled: Generated<boolean>;
   changeForCents: number | null;
   channel: Generated<string>;
+  city: string | null;
+  cityIbgeCode: string | null;
   couponCode: string | null;
   couponId: string | null;
   createdAt: Generated<Timestamp>;
@@ -285,6 +287,7 @@ export interface Orders {
   customerPhone: string;
   deliveryFeeCents: Generated<number>;
   discountCents: Generated<number>;
+  district: string | null;
   finishedAt: Timestamp | null;
   fulfillment: string;
   id: string;
@@ -299,8 +302,12 @@ export interface Orders {
   paymentMethod: string;
   paymentStatus: Generated<string>;
   pixPayload: string | null;
+  postalCode: string | null;
+  state: string | null;
   status: Generated<string>;
   statusReason: string | null;
+  street: string | null;
+  streetNumber: string | null;
   subtotalCents: number;
   tenantId: string;
   totalCents: number;

@@ -2,7 +2,7 @@
 import { symRoundedArrowBack, symRoundedError } from '@quasar/extras/material-symbols-rounded';
 // O checkout no Balcão (spec 003, 7.2). As regras são do useCheckout; aqui só se desenha.
 import { QIcon } from 'quasar';
-import { computed, onMounted, watch } from 'vue';
+import { computed, onMounted, useTemplateRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   formatCents,
@@ -56,6 +56,24 @@ watch(
   },
 );
 
+const formEl = useTemplateRef<HTMLFormElement>('formEl');
+const cepProblem = computed(() => {
+  if (checkout.cepStatus.value === 'not_found') {
+    return 'Não achamos esse CEP. Confira os números ou preencha o endereço abaixo.';
+  }
+  if (checkout.cepStatus.value === 'unavailable') {
+    return 'Não foi possível buscar o CEP agora. Preencha o endereço abaixo.';
+  }
+  return '';
+});
+
+/** Com o endereço preenchido pelo CEP, falta só o número: o foco vai para ele. */
+async function onPostalCode(value: string) {
+  if (await checkout.setPostalCode(value)) {
+    formEl.value?.querySelector<HTMLInputElement>('input[name="number"]')?.focus();
+  }
+}
+
 async function submit() {
   const token = await checkout.submit();
   if (token) await router.push({ path: '/pedido', hash: `#${token}` });
@@ -80,7 +98,7 @@ async function submit() {
     <ClosedBanner v-if="!checkout.unit.value.status.open" class="checkout__closed" />
 
     <div class="checkout__grid">
-      <form class="checkout__form" novalidate @submit.prevent="submit">
+      <form ref="formEl" class="checkout__form" novalidate @submit.prevent="submit">
         <section class="checkout__section" aria-labelledby="who-title">
           <h2 id="who-title" class="checkout__heading">Seus dados</h2>
           <label v-if="checkout.hasUnitChoice.value" class="unit">
@@ -140,8 +158,95 @@ async function submit() {
           </p>
 
           <template v-if="form.fulfillment === 'delivery'">
+            <div class="address">
+              <template v-if="!checkout.cepManual.value">
+                <UiField
+                  :model-value="form.postalCode"
+                  name="postalCode"
+                  label="CEP"
+                  inputmode="numeric"
+                  autocomplete="postal-code"
+                  placeholder="00000-000"
+                  :error="errors.postalCode ?? ''"
+                  :hint="checkout.cepStatus.value === 'searching' ? 'Buscando o endereço...' : ''"
+                  @update:model-value="onPostalCode"
+                />
+                <div class="checkout__forget">
+                  <UiButton variant="tertiary" @click="checkout.setCepManual(true)">
+                    Não sei o CEP
+                  </UiButton>
+                </div>
+              </template>
+              <div v-else class="checkout__forget">
+                <UiButton variant="tertiary" @click="checkout.setCepManual(false)">
+                  Informar o CEP
+                </UiButton>
+              </div>
+              <UiAlert v-if="cepProblem" kind="info">{{ cepProblem }}</UiAlert>
+              <UiField
+                v-model="form.street"
+                name="street"
+                label="Rua"
+                autocomplete="address-line1"
+                :error="errors.street ?? ''"
+              />
+              <div class="address__row address__row--number">
+                <UiField
+                  v-model="form.number"
+                  name="number"
+                  label="Número"
+                  :maxlength="20"
+                  :error="errors.number ?? ''"
+                />
+                <UiField
+                  v-model="form.complement"
+                  name="complement"
+                  label="Complemento (opcional)"
+                  :maxlength="80"
+                  :error="errors.complement ?? ''"
+                />
+              </div>
+              <UiField
+                v-model="form.district"
+                name="district"
+                label="Bairro"
+                :error="errors.district ?? ''"
+              />
+              <div class="address__row address__row--city">
+                <UiField
+                  v-model="form.city"
+                  name="city"
+                  label="Cidade"
+                  autocomplete="address-level2"
+                  :error="errors.city ?? ''"
+                />
+                <UiField
+                  v-model="form.state"
+                  name="state"
+                  label="UF"
+                  :maxlength="2"
+                  autocomplete="address-level1"
+                  :error="errors.state ?? ''"
+                />
+              </div>
+            </div>
             <div v-if="neighborhoods.length" class="neighborhoods">
-              <p class="neighborhoods__title">Bairro</p>
+              <p class="neighborhoods__title">Área de entrega</p>
+              <p
+                v-if="checkout.areaHint.value?.kind === 'suggested'"
+                class="neighborhoods__hint neighborhoods__hint--ok"
+                role="status"
+              >
+                Sugerido pelo seu CEP
+              </p>
+              <p
+                v-else-if="checkout.areaHint.value?.kind === 'unmatched'"
+                class="neighborhoods__hint neighborhoods__hint--warn"
+                role="status"
+              >
+                O CEP diz <strong>{{ checkout.areaHint.value.district }}</strong>, que não está na
+                lista. Escolha o seu bairro.
+              </p>
               <template v-if="neighborhoods.length > MANY_NEIGHBORHOODS">
                 <p v-if="chosenNeighborhood" class="neighborhoods__chosen">
                   {{ chosenNeighborhood }}
@@ -170,18 +275,6 @@ async function submit() {
                 <span>{{ errors.neighborhoodId }}</span>
               </p>
             </div>
-            <UiField
-              v-model="form.addressLine"
-              name="addressLine"
-              label="Endereço"
-              :error="errors.addressLine ?? ''"
-            />
-            <UiField
-              v-model="form.addressDetails"
-              name="addressDetails"
-              label="Complemento e referência"
-              :error="errors.addressDetails ?? ''"
-            />
           </template>
         </section>
 
@@ -365,6 +458,42 @@ async function submit() {
   margin: 0;
   font-size: 14px;
   font-weight: 500;
+}
+
+.address {
+  display: grid;
+  gap: var(--ff-space-3);
+}
+
+.address__row {
+  display: grid;
+  gap: var(--ff-space-3);
+}
+
+.address__row--number {
+  grid-template-columns: 1fr 2fr;
+}
+
+.address__row--city {
+  grid-template-columns: 1fr 88px;
+}
+
+.neighborhoods__hint {
+  margin: 0;
+  padding: var(--ff-space-2) var(--ff-space-3);
+  border-radius: var(--ff-radius-md);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.neighborhoods__hint--ok {
+  background: var(--ff-success-soft);
+  color: var(--ff-success);
+}
+
+.neighborhoods__hint--warn {
+  background: var(--ff-error-soft);
+  color: var(--ff-error);
 }
 
 .neighborhoods__chosen {

@@ -54,6 +54,27 @@ export const AddressInput = z.object({
 });
 export type AddressInput = z.infer<typeof AddressInput>;
 
+/**
+ * O endereço de entrega do pedido (spec 025). O CEP é opcional ("Não sei o CEP");
+ * rua, número, bairro, cidade e UF são obrigatórios. O código IBGE vem do CEP, quando há.
+ */
+export const DeliveryAddressInput = z.object({
+  postalCode: PostalCode.optional(),
+  street: text(120),
+  number: text(20),
+  complement: text(80).optional(),
+  district: text(80),
+  city: text(80),
+  state: stateCode,
+  cityIbgeCode: ibgeCode.optional(),
+});
+export type DeliveryAddressInput = z.infer<typeof DeliveryAddressInput>;
+
+/** Nome de lugar sem acento, em minúsculas e com espaços aparados, para comparar bairros. */
+export function normalizePlaceName(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
 export const CepParams = z.object({ cep: PostalCode });
 
 /** Há CEP de cidade inteira: rua, bairro e ponto podem faltar. */

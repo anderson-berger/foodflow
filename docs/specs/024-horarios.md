@@ -1,6 +1,6 @@
 # 024 — Horários: tela nova no desktop e status no fuso da loja
 
-> Status: **em revisão** nesta branch (`feat/024a-horarios-desktop`). A 024b (celular e bottom sheet) fica para outra sessão. Decisão: **202**.
+> Status: a 024a está **concluída** (PR #211). A 024b (celular e bottom sheet) fica para outra sessão. Decisão: **202**.
 
 Branch: `feat/024a-horarios-desktop`, criada da `main` atualizada (`8f88a31`), com `--no-track` e em worktree.
 

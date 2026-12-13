@@ -7,6 +7,7 @@ import { captureLogger } from '../../../../test/http.js';
 import { suspendTenant } from '../../../platform/auth/__tests__/helpers.js';
 import { tenantDomainsRepo } from '../../../platform/db/global-repos/tenant-domains.repo.js';
 import {
+  ADDRESS,
   addUnit,
   colaItem,
   countersOf,
@@ -64,8 +65,14 @@ describe('C1. pedido válido no forno-alto', () => {
       minutesMax: 70,
       customerName: 'Maria Souza',
       customerPhone: '11987654321',
-      addressLine: 'Rua das Flores, 10',
+      addressLine: 'Rua das Flores, 10 – Jardim, São Paulo/SP',
       addressDetails: 'Apto 4',
+      postalCode: '01310100',
+      street: 'Rua das Flores',
+      streetNumber: '10',
+      district: 'Jardim',
+      city: 'São Paulo',
+      state: 'SP',
       autoCancelAt: null,
     });
     expect(order!.totalCents).toBe(body.expectedTotalCents);
@@ -89,6 +96,30 @@ describe('C1. pedido válido no forno-alto', () => {
     await expect(eventsOfType(store.tenant.id, 'order.auto_cancel_due')).resolves.toEqual([]);
   });
 
+  it('entrega sem CEP nem complemento: grava só os campos obrigatórios', async () => {
+    const store = await orderStore();
+    const noCep: Record<string, string> = { ...ADDRESS };
+    delete noCep.postalCode;
+    const body = await readyOrder(store, {
+      fulfillment: {
+        type: 'delivery',
+        neighborhoodId: neighborhoodId(store, 'Jardim'),
+        address: noCep,
+      },
+    });
+
+    expect((await postOrder(store.host, body)).status).toBe(201);
+
+    const [order] = await ordersOf(store.tenant.id);
+    expect(order).toMatchObject({
+      addressLine: 'Rua das Flores, 10 – Jardim, São Paulo/SP',
+      addressDetails: null,
+      postalCode: null,
+      street: 'Rua das Flores',
+      state: 'SP',
+    });
+  });
+
   it('retirada: sem taxa, sem endereço, com os minutos da retirada', async () => {
     const store = await orderStore();
     const body = await readyOrder(store, { fulfillment: { type: 'pickup' } });
@@ -101,6 +132,13 @@ describe('C1. pedido válido no forno-alto', () => {
       deliveryFeeCents: 0,
       neighborhoodId: null,
       addressLine: null,
+      addressDetails: null,
+      postalCode: null,
+      street: null,
+      streetNumber: null,
+      district: null,
+      city: null,
+      state: null,
       minutesMin: 20,
       minutesMax: 30,
     });
@@ -225,7 +263,7 @@ describe('C5. bairro', () => {
     const delivery = (id: string | null) => ({
       type: 'delivery',
       neighborhoodId: id,
-      addressLine: 'Rua das Flores, 10',
+      address: ADDRESS,
     });
 
     const ids = [
@@ -663,12 +701,12 @@ describe('C20. mesmo token com chave nova', () => {
 });
 
 describe('C21. texto que o banco recusa', () => {
-  it('nome de um emoji, endereço de três e observação quebrada → 400', async () => {
+  it('nome de um emoji, endereço sem rua e observação quebrada → 400', async () => {
     const store = await orderStore();
     const delivery = {
       type: 'delivery',
       neighborhoodId: neighborhoodId(store, 'Jardim'),
-      addressLine: '😀😀😀',
+      address: { ...ADDRESS, street: '' },
     };
     const cola = colaItem(store);
     const broken = [

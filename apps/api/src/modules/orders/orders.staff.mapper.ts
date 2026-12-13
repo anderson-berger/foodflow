@@ -40,6 +40,7 @@ export function toStaffOrder(
     customer: { name: row.customerName, phone: row.customerPhone },
     addressLine: row.addressLine,
     addressDetails: row.addressDetails,
+    postalCode: row.postalCode,
     notes: row.notes,
     items: items.map(toItem),
     subtotalCents: row.subtotalCents,

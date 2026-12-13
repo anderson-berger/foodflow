@@ -50,6 +50,8 @@ export function toPublicUnit(
     name: row.name,
     phone: row.phone,
     addressLine: row.addressLine,
+    city: row.city,
+    state: row.state,
     isOpen: status.open,
     status,
     week: operation.shifts.map(toShift),

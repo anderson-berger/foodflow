@@ -73,6 +73,14 @@ Implemente o plano docs/specs/NNN-<nome>.md na worktree <caminho>, branch feat/N
 Não faça commit nem push. Não amplie o escopo. Se algo invalida o plano, pare e relate.
 Rode: npm run format:check && npm run lint && npm run typecheck && npm run depcruise && npm test
 (e npm run lint:sql se mexer em migration).
+Economize token (decisão 205):
+- Durante o trabalho, rode só os testes dos arquivos afetados (npx vitest run <arquivos>).
+  A verificação completa roda uma vez, no fim. Se falhar, corrija, rode de novo só o que
+  falhou e depois a completa uma última vez.
+- Não espere com sleep nem confira várias vezes. Comando longo vai em segundo plano
+  (run_in_background), e você espera a notificação.
+- Não tire captura de tela nem leia imagem.
+- Leia só o trecho necessário (grep -n e depois sed -n), não o arquivo inteiro.
 Relate em até 15 linhas: arquivos alterados, resultado da verificação, cada critério de aceite (ok ou não), pendências.
 ```
 
@@ -137,6 +145,8 @@ A cada resposta, o modelo relê a conversa inteira. Uma sessão longa custa cada
 3. **Subagente para ler e para escrever código.** O contexto do Opus recebe só a conclusão do Haiku e o relatório do Sonnet.
 4. **Ler só o trecho necessário.** Documento grande, `git diff` e `git log`: `grep -n` ou `--stat` primeiro, depois só a parte que importa.
 5. **Sem imagem por padrão.** Captura de tela só quando você pedir.
+6. **Tarefa grande, executor em partes.** Se o plano prevê muitos arquivos ou mais de uma camada, o Opus chama o executor mais de uma vez, cada vez com uma parte do plano. Nenhuma execução acumula contexto demais (decisão 205).
+7. **O prompt do executor é o da etapa 2.** Ele leva as regras de economia, e o Opus não as tira.
 
 ## 10. Specs no Claude web
 
