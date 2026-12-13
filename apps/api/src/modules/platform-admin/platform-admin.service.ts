@@ -7,6 +7,8 @@ import {
   type InviteLink,
   type PlatformTenant,
   type PlatformTenantDetail,
+  type PlatformTenantListQuery,
+  type PlatformTenantPage,
   type SupportState,
   type UpdateTenantInput,
 } from '@foodflow/contracts';
@@ -18,7 +20,7 @@ import type { Clock } from '../../platform/clock.js';
 import type { AppConfig } from '../../platform/config.js';
 import { accountsRepo } from '../../platform/db/global-repos/accounts.repo.js';
 import { tenantDomainsRepo } from '../../platform/db/global-repos/tenant-domains.repo.js';
-import { tenantsRepo } from '../../platform/db/global-repos/tenants.repo.js';
+import { searchKey, tenantsRepo } from '../../platform/db/global-repos/tenants.repo.js';
 import { withTenant } from '../../platform/db/with-tenant.js';
 import { AppError } from '../../platform/http/errors.js';
 import { newId } from '../../platform/ids.js';
@@ -183,17 +185,27 @@ export async function createTenant(
   }
 }
 
-/** Um `withTenant` por restaurante (spec 010, 4.5); com dezenas, o laço cabe. */
-export async function listTenants(env: AppConfig['env'], clock: Clock): Promise<PlatformTenant[]> {
-  const rows = await tenantsRepo.list();
-  const list: PlatformTenant[] = [];
+/** A situação custa um `withTenant` por restaurante: só a da página é calculada (decisão 204). */
+export async function listTenants(
+  query: PlatformTenantListQuery,
+  env: AppConfig['env'],
+  clock: Clock,
+): Promise<PlatformTenantPage> {
+  const { page, pageSize } = query;
+  const term = query.q ? searchKey(query.q) : undefined;
+  const { rows, total } = await tenantsRepo.page({
+    term,
+    limit: pageSize,
+    offset: (page - 1) * pageSize,
+  });
+  const items: PlatformTenant[] = [];
   for (const row of rows) {
     const situation = await withTenant({ tenantId: row.id, accountId: null }, (tx) =>
       tenantSituation(tx, row, clock),
     );
-    list.push(toPlatformTenant(row, env, situation));
+    items.push(toPlatformTenant(row, env, situation));
   }
-  return list;
+  return { items, total, page, pageSize };
 }
 
 export async function getTenant(

@@ -1173,11 +1173,11 @@ const ENDPOINTS: Endpoint[] = [
   },
   {
     name: 'listTenants',
-    call: (api) => api.listTenants(),
+    call: (api) => api.listTenants({ page: 2, pageSize: 20, q: 'são & cia' }),
     method: 'GET',
-    url: '/api/platform/tenants',
-    response: () => json([platformTenant]),
-    result: [platformTenant],
+    url: '/api/platform/tenants?page=2&pageSize=20&q=s%C3%A3o+%26+cia',
+    response: () => json({ items: [platformTenant], total: 21, page: 2, pageSize: 20 }),
+    result: { items: [platformTenant], total: 21, page: 2, pageSize: 20 },
     error: [401, 'unauthenticated'],
   },
   {

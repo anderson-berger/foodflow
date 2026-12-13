@@ -174,7 +174,7 @@ export const CreateTenantResult = z.object({ tenant: PlatformTenant, invite: Inv
 
 - Quasar puro (156), português, telas de 390 px a 1440 px.
 - **Login:** e-mail e senha.
-- **Lista:** nome, slug, status, plano, modelo, último pedido, pedidos no mês, cancelados sem aceite, falhas, selo "acesso pendente" e selo "suporte ativo". Busca por nome ou slug.
+- **Lista:** nome, slug, status, plano, modelo, último pedido, pedidos no mês, cancelados sem aceite, falhas, selo "acesso pendente" e selo "suporte ativo". Busca por nome ou slug. Paginada no servidor, 20 por página (decisão 204).
 - **Cadastro:** formulário de `CreateTenantInput`. O slug é sugerido a partir do nome e mostra o endereço da loja ao vivo. Ao criar, a tela mostra o link com "Copiar" e o texto pronto para o WhatsApp.
 - **Detalhe:** dados editáveis, suspender e reativar (com confirmação), gerar link do dono, entrar e sair do suporte (com o link do admin), auditoria.
 - A validação e a sugestão de slug ficam em `.ts` testável.

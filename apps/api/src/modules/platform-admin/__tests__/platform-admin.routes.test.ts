@@ -266,17 +266,29 @@ describe('POST /platform/tenants', () => {
 });
 
 describe('GET /platform/tenants', () => {
-  it('R6: lista os dois, o mais novo primeiro, com storeUrl', async () => {
-    const t = await setup();
-    const a = await t.create();
-    const b = await t.create();
-
-    const res = await t.request('/platform/tenants', { cookie: t.cookie });
+  interface Page {
+    items: Created['tenant'][];
+    total: number;
+    page: number;
+    pageSize: number;
+  }
+  type T = Awaited<ReturnType<typeof setup>>;
+  const list = async (t: T, query: string) => {
+    const res = await t.request(`/platform/tenants${query}`, { cookie: t.cookie });
     expect(res.status).toBe(200);
-    const list = (await res.json()) as Created['tenant'][];
-    const ids = list.map((x) => x.id);
-    expect(ids.indexOf(b.created.tenant.id)).toBeLessThan(ids.indexOf(a.created.tenant.id));
-    const found = list.find((x) => x.id === a.created.tenant.id)!;
+    return (await res.json()) as Page;
+  };
+
+  it('R6: a busca acha pelo slug, o mais novo primeiro, com storeUrl e situação', async () => {
+    const t = await setup();
+    const tag = suffix();
+    const a = await t.create({ slug: `pa-${tag}` });
+    const b = await t.create({ slug: `pb-${tag}` });
+
+    const page = await list(t, `?q=${tag}`);
+    expect(page).toMatchObject({ total: 2, page: 1, pageSize: 20 });
+    expect(page.items.map((x) => x.id)).toEqual([b.created.tenant.id, a.created.tenant.id]);
+    const found = page.items[1]!;
     expect(found.storeUrl).toBe(`http://${a.body.slug}.loja.localhost`);
     expect(found.situation).toEqual({
       lastOrderAt: null,
@@ -286,6 +298,49 @@ describe('GET /platform/tenants', () => {
       ownerAccess: 'pending',
       activeSupport: [],
     });
+  });
+
+  it('R6b: pagina a busca; o total é o da busca, não o da página', async () => {
+    const t = await setup();
+    const tag = suffix();
+    const ids: string[] = [];
+    for (const n of [1, 2, 3]) {
+      ids.push((await t.create({ slug: `p${n}-${tag}` })).created.tenant.id);
+    }
+    const newest = [...ids].reverse();
+
+    const first = await list(t, `?q=${tag}&page=1&pageSize=2`);
+    expect(first).toMatchObject({ total: 3, page: 1, pageSize: 2 });
+    expect(first.items.map((x) => x.id)).toEqual(newest.slice(0, 2));
+
+    const second = await list(t, `?q=${tag}&page=2&pageSize=2`);
+    expect(second.total).toBe(3);
+    expect(second.items.map((x) => x.id)).toEqual(newest.slice(2));
+
+    const past = await list(t, `?q=${tag}&page=5&pageSize=2`);
+    expect(past).toMatchObject({ total: 3, items: [] });
+  });
+
+  it('R6c: o nome casa sem acento e sem caixa; % e _ são texto, não curinga', async () => {
+    const t = await setup();
+    const tag = suffix();
+    const { created } = await t.create({ name: `Cantina São João ${tag}` });
+
+    const ids = (await list(t, `?q=${encodeURIComponent(`SAO JOÃO ${tag}`)}`)).items.map(
+      (x) => x.id,
+    );
+    expect(ids).toEqual([created.tenant.id]);
+
+    expect((await list(t, `?q=${encodeURIComponent(`${tag}%`)}`)).total).toBe(0);
+    expect((await list(t, `?q=${encodeURIComponent(`s_o jo_o ${tag}`)}`)).total).toBe(0);
+  });
+
+  it('R6d: página e tamanho fora da faixa dão 400', async () => {
+    const t = await setup();
+    for (const query of ['?page=0', '?pageSize=101', '?pageSize=abc']) {
+      const res = await t.request(`/platform/tenants${query}`, { cookie: t.cookie });
+      expect(res.status).toBe(400);
+    }
   });
 });
 

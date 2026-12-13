@@ -1,5 +1,9 @@
 // HTTP dos restaurantes da plataforma (spec 010, seção 7). Sob o platformContext.
-import { PlatformTenantIdParams, UpdateTenantInput } from '@foodflow/contracts';
+import {
+  PlatformTenantIdParams,
+  PlatformTenantListQuery,
+  UpdateTenantInput,
+} from '@foodflow/contracts';
 import type { Context, Hono } from 'hono';
 import { z } from 'zod';
 import type { AppEnv } from '../../platform/http/context.js';
@@ -22,8 +26,11 @@ const operatorId = (c: Context<AppEnv>) => c.get('operator').accountId;
 const envOf = (c: Context<AppEnv>) => c.get('config').env;
 
 export function registerPlatformAdminRoutes(app: Hono<AppEnv>): void {
-  route(app, { method: 'get', path: '/platform/tenants', platform: true }, {}, async (c) =>
-    c.json(await listTenants(envOf(c), c.get('clock'))),
+  route(
+    app,
+    { method: 'get', path: '/platform/tenants', platform: true },
+    { query: PlatformTenantListQuery },
+    async (c, { query }) => c.json(await listTenants(query, envOf(c), c.get('clock'))),
   );
 
   // O corpo é validado pelo serviço (CreateTenantInput), que separa o slug reservado.
