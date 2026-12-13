@@ -1,5 +1,5 @@
 // Salvar da Entrega: o que mudou, o plano e o Descartar (spec 009b).
-import type { Neighborhood } from '@foodflow/contracts';
+import type { GeoPolygon, Neighborhood } from '@foodflow/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   dirtyNeighborhoods,
@@ -22,6 +22,8 @@ const hood = (id: string, name: string, feeCents: number, active = true): Neighb
   name,
   feeCents,
   active,
+  area: null,
+  areaSource: null,
   sort: 0,
   version: 1,
   createdAt: '2026-01-01T00:00:00.000Z',
@@ -74,6 +76,58 @@ describe('dirtyNeighborhoods e isDirty', () => {
 
     expect(dirtyNeighborhoods(saved.neighborhoods, rows)).toEqual([]);
     expect(isDirty(saved, form, rows)).toBe(true);
+  });
+});
+
+const triangle: GeoPolygon = {
+  type: 'Polygon',
+  coordinates: [
+    [
+      [-46.1, -23.1],
+      [-46.2, -23.1],
+      [-46.2, -23.2],
+      [-46.1, -23.1],
+    ],
+  ],
+};
+
+describe('área do bairro', () => {
+  it('desenhar um contorno suja só esse bairro e entra no plano', () => {
+    const { form, rows } = untouched();
+    rows.b!.area = triangle;
+
+    expect(dirtyNeighborhoods(saved.neighborhoods, rows)).toEqual(['b']);
+    expect(planSave(saved, form, rows)).toEqual({
+      error: null,
+      steps: [{ kind: 'neighborhood', id: 'b', name: 'Vila Nova' }],
+    });
+  });
+
+  it('apagar o contorno gravado suja; voltar ao gravado limpa', () => {
+    const withArea = { ...saved, neighborhoods: [{ ...hood('a', 'Centro', 300), area: triangle }] };
+    const rows = { a: toNeighborhoodForm(withArea.neighborhoods[0]!) };
+    rows.a.area = null;
+    expect(dirtyNeighborhoods(withArea.neighborhoods, rows)).toEqual(['a']);
+    rows.a.area = structuredClone(triangle);
+    expect(dirtyNeighborhoods(withArea.neighborhoods, rows)).toEqual([]);
+  });
+
+  it('contorno com menos de 3 cantos não passa', () => {
+    const { form, rows } = untouched();
+    rows.b!.area = {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [0, 0],
+          [1, 1],
+          [0, 0],
+        ],
+      ],
+    };
+
+    expect(planSave(saved, form, rows)).toEqual({
+      error: 'O contorno precisa de pelo menos 3 cantos.',
+    });
   });
 });
 
@@ -159,6 +213,6 @@ describe('discardedForms', () => {
     const back = discardedForms(saved);
 
     expect(back.form).toEqual(toSettingsForm(saved.settings));
-    expect(back.rows.b).toEqual({ name: 'Vila Nova', fee: '8,00', active: true });
+    expect(back.rows.b).toEqual({ name: 'Vila Nova', fee: '8,00', active: true, area: null });
   });
 });

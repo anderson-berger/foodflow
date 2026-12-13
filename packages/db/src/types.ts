@@ -410,6 +410,8 @@ export interface Tenants {
 
 export interface UnitNeighborhoods {
   active: Generated<boolean>;
+  area: Json | null;
+  areaSource: string | null;
   createdAt: Generated<Timestamp>;
   feeCents: number;
   id: string;

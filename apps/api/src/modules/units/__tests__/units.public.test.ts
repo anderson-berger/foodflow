@@ -7,6 +7,7 @@ import { errorCode, suspendTenant } from '../../../platform/auth/__tests__/helpe
 import { tenantDomainsRepo } from '../../../platform/db/global-repos/tenant-domains.repo.js';
 import { openAllWeek } from './fixtures.js';
 import { withTenant } from '../../../platform/db/with-tenant.js';
+import { newId } from '../../../platform/ids.js';
 
 async function store(...unitNames: string[]) {
   const tenant = await createTenant();
@@ -118,6 +119,43 @@ describe('U6. loja pelo host', () => {
       'status',
       'week',
     ]);
+  });
+
+  it('o bairro com contorno não vaza o contorno na loja (spec 028)', async () => {
+    const { tenant, host, unitIds } = await store('Centro');
+    const ring = [
+      [-46.6, -23.5],
+      [-46.5, -23.5],
+      [-46.5, -23.4],
+      [-46.6, -23.5],
+    ];
+    await withTenant({ tenantId: tenant.id, accountId: null }, async (tx) => {
+      await tx
+        .insertInto('unitSettings')
+        .values({ tenantId: tenant.id, unitId: unitIds[0]!, deliveryMode: 'neighborhoods' })
+        .execute();
+      await tx
+        .insertInto('unitNeighborhoods')
+        .values({
+          id: newId(),
+          tenantId: tenant.id,
+          unitId: unitIds[0]!,
+          name: 'Centro',
+          feeCents: 500,
+          area: JSON.stringify({ type: 'Polygon', coordinates: [ring] }) as never,
+          areaSource: 'drawn',
+        })
+        .execute();
+    });
+
+    const text = await (await getStore(host)).text();
+    const raw = JSON.parse(text) as { units: { delivery: { neighborhoods: object[] } }[] };
+
+    expect(raw.units[0]!.delivery.neighborhoods).toEqual([
+      { id: expect.any(String) as string, name: 'Centro', feeCents: 500 },
+    ]);
+    expect(text).not.toContain('area');
+    expect(text).not.toContain('Polygon');
   });
 
   it('a unidade com endereço expõe cidade e UF, para o checkout (spec 025)', async () => {

@@ -5,6 +5,7 @@ import {
   CreateUnitInput,
   DeliveryAddressInput,
   ERRORS,
+  GeoPolygon,
   GeocodeInput,
   PostalCode,
   UpdateUnitInput,
@@ -162,5 +163,37 @@ describe('DeliveryAddressInput', () => {
     });
     expect(parsed).toMatchObject({ state: 'SP' });
     expect(parsed.postalCode).toBeUndefined();
+  });
+});
+
+describe('GeoPolygon', () => {
+  const ring = [
+    [-46.6, -23.5],
+    [-46.5, -23.5],
+    [-46.5, -23.4],
+    [-46.6, -23.5],
+  ];
+  const polygon = (coordinates: number[][][]) => ({ type: 'Polygon', coordinates });
+
+  it('aceita um anel fechado de 4 pontos', () => {
+    expect(GeoPolygon.safeParse(polygon([ring])).success).toBe(true);
+  });
+
+  it.each([
+    ['anel aberto', [ring.slice(0, 3).concat([[-46.4, -23.3]])]],
+    ['menos de 4 pontos', [ring.slice(0, 3)]],
+    [
+      'mais de 500 pontos',
+      [[...Array.from({ length: 500 }, (_, i) => [-46 + i / 1000, -23]), ring[0]]],
+    ],
+    ['longitude fora da faixa', [ring.map(([, lat]) => [200, lat])]],
+    ['latitude fora da faixa', [ring.map(([lng]) => [lng, 95])]],
+    ['com buraco (dois anéis)', [ring, ring]],
+  ])('recusa %s', (_label, coordinates) => {
+    expect(GeoPolygon.safeParse(polygon(coordinates as number[][][])).success).toBe(false);
+  });
+
+  it('recusa outro tipo de geometria', () => {
+    expect(GeoPolygon.safeParse({ type: 'Point', coordinates: [ring[0]] }).success).toBe(false);
   });
 });

@@ -15,6 +15,27 @@ export const GeoPoint = z.object({
 });
 export type GeoPoint = z.infer<typeof GeoPoint>;
 
+const MAX_AREA_POINTS = 500;
+const position = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
+
+/** Contorno de bairro: GeoJSON Polygon de um anel só, em [lng, lat], fechado, até 500 pontos. */
+export const GeoPolygon = z
+  .object({
+    type: z.literal('Polygon'),
+    coordinates: z.tuple([z.array(position).min(4).max(MAX_AREA_POINTS)]),
+  })
+  .refine(
+    ({ coordinates: [ring] }) => {
+      const first = ring[0];
+      const last = ring[ring.length - 1];
+      return (
+        first !== undefined && last !== undefined && first[0] === last[0] && first[1] === last[1]
+      );
+    },
+    { message: 'O contorno precisa fechar no primeiro ponto' },
+  );
+export type GeoPolygon = z.infer<typeof GeoPolygon>;
+
 const text = (max: number) => z.string().trim().min(1, 'Preencha este campo').max(max);
 const stateCode = z
   .string()

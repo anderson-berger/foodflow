@@ -1,7 +1,7 @@
 # FoodFlow — Roadmap até a v1
 
 > Fonte oficial do planejamento e **o único lugar com status de tarefa** (decisões 80 e 84). O escopo técnico de cada tarefa está na spec e no arquivo da tarefa; aqui fica só a ordem, a dependência e o status.
-> Atualizado em: 13/12/2026, com a 020 (PR #206), o estudo da 021 (PR #207), a 022 (turno de Pedidos num cartão; PR #208), a 018 (controles do Quasar direto no admin; PR #210), a 023 (endereço da loja; PR #209), a 024a (Horários no desktop; PR #211) e a 025 (endereço no checkout).
+> Atualizado em: 13/12/2026, com a 028 (áreas desenhadas), a 020 (PR #206), o estudo da 021 (PR #207), a 022 (turno de Pedidos num cartão; PR #208), a 018 (controles do Quasar direto no admin; PR #210), a 023 (endereço da loja; PR #209), a 024a (Horários no desktop; PR #211) e a 025 (endereço no checkout).
 
 **Mudou o rumo, muda aqui.** Qualquer mudança de ordem ou de escopo vira uma decisão numerada no [`decisoes.md`](decisoes.md) e uma edição deste arquivo. Conversa não muda o roadmap.
 
@@ -9,7 +9,7 @@
 
 **Marco 1 — O pedido funciona** · 003a, 004 e 005 concluídas · em andamento: spec **006** (pedido), aprovada (PR #68). A 006a está concluída: do carrinho à página do pedido (PRs #71 a #76 e #78, com a correção #79). Da 006b, estão concluídas a `pedidos/api-painel` (PR #77), a `admin/painel-pedidos` (PR #83), a `admin/acoes-pedido` (PR #85) e a `admin/alarme-pedidos` (PR #87): o painel está completo (o roteiro manual da `admin/alarme-pedidos` está pendente com o usuário). A `pedidos/cancelamento-automatico` está concluída (PR #88). A `pedidos/comanda` segue bloqueada pela H5 (impressão), que espera a mensagem ao dono do piloto; sem ela, a `pedidos/aceite` também não começa. O arquivo de cada tarefa vai no PR da anterior (decisão 98).
 
-**Marco 2 — A loja vende** · uma linha por spec (decisão 206):
+**Marco 2 — A loja vende** · uma linha por spec (decisão 206; PR #215):
 
 - A **007** (aparência) está concluída (PR #100). A 003b + 003c (visual Balcão) tem a spec v2 aprovada (PR #102) e 15 tarefas; concluídas a `loja/linha-de-base` e a `loja/tema` (PR #103); concluídas também a `carrinho/quantidade` (PR #104) e a `loja/fontes-icones` (PR #105); concluídas também a `loja/componentes-base` (PR #106) e a `loja/componentes-camadas` (PR #107): **a 003b está concluída**. Da 003c, estão concluídas a `loja/topo-loja` (PR #109), a `loja/montador-sabores` (PR #112), a `loja/cardapio` (PR #113) a `loja/montador-adicionais` (PR #114), a `loja/carrinho` (PR #115), a `loja/checkout` (PR #116), a `loja/produto` (PR #117) e a `loja/acompanhamento` (PR #118). A `loja/aceite-balcao` está concluída (PR #120). A `loja/desempenho-capa` está concluída (PR #122): com a capa pré-carregada, a mediana do LCP caiu de 3,76 s para 2,11 s. **A 003c está concluída.** A **008** (cupons) tem o estudo feito (decisões 130 a 133) e a [spec](specs/008-cupons.md) aprovada (PR #123; decisões 134 a 142), com 9 tarefas ([`specs/008/README.md`](specs/008/README.md)). A `cupons/contratos` (PR #124) e a `cupons/migration` (PR #125) estão concluídas. A `cupons/api-admin` está concluída (PR #126; decisão 143). A `admin/cupons` (PR #127) e a `pedidos/cupom` (PR #128) estão concluídas. A `admin/desconto-pedido` e a `loja/cupom-checkout` estão concluídas (PR #130). A `loja/faixa-cupom` está concluída (PR #131). A `cupons/aceite` está concluída (PR #132): **a 008 está concluída**.
 - A **009** (admin organizado; decisão 144) está concluída (PR #133), numa branch só ([spec](specs/009-admin-organizado.md)).
@@ -23,7 +23,7 @@
 - A **017** (produto novo em modal, com rascunho; decisão 192) está concluída (PR #202), numa branch só (decisão 187; [spec](specs/017-produto-em-modal.md)). O ajuste dela (um scroll só no modal; a pergunta "Continuar" ou "Começar outro" no lugar do botão "Continuar: …") está concluído (PR #203).
 - A **019** (a barra de salvar sempre visível; decisão 194) está concluída (PR #204), numa branch só ([spec](specs/019-barra-salvar-visivel.md)).
 - A **020** (o esgotado só volta quando alguém reativa; decisão 196) está concluída (PR #206; [spec](specs/020-esgotado-manual.md)). A partir de 13/12/2026 vale o processo v2 (decisão 195): plano no plan mode, execução pelo Sonnet, um commit e um PR por tarefa, sem e2e. A decisão 205 ajusta o executor para gastar menos token ([027](specs/027-economia-subagente.md)).
-- A **021** (endereço, mapa e áreas de entrega) tem o [estudo](specs/021-estudo-endereco-entrega.md) aprovado (PR #207; decisões 197 a 200), com 4 tarefas a planejar.
+- A **021** (endereço, mapa e áreas de entrega) tem o [estudo](specs/021-estudo-endereco-entrega.md) aprovado (PR #207; decisões 197 a 200), com 4 tarefas. A **028** (`entrega/areas-desenhadas`, a 3a; decisão 207; [spec](specs/028-areas-desenhadas.md)) está concluída: o dono desenha o contorno de cada bairro no mapa da Entrega; a 3b (bairros do IBGE) espera a cidade do piloto.
 - A **018** (controles do Quasar direto no admin: saem `FfButton`, `FfField` e `FfSwitchRow`; decisão 193) tem a [spec](specs/018-controles-quasar.md) aprovada, com 3 tarefas numa branch só; as 3 tarefas (`admin/botoes-quasar`, `admin/campos-quasar` e `admin/chaves-quasar`) estão concluídas: **a 018 está concluída** (PR #210).
 - A **024** (Horários redesenhados; decisão 202; [spec](specs/024-horarios.md)) tem duas tarefas: a **024a** (desktop, estado vazio com modelos, copiar e status no fuso da loja) está concluída (PR #211); a 024b (celular e bottom sheet) a planejar. A `endereco/loja` (023; decisão 201; [spec](specs/023-endereco-loja.md); PR #209) está concluída: a loja tem CEP, endereço estruturado e pino no mapa. A `endereco/checkout` (025; PR #213; decisão 203; [spec](specs/025-endereco-checkout.md)) está concluída: o cliente informa o endereço em campos, o CEP preenche e sugere a área, e o pedido grava os campos; a `entrega/mapa-areas` está liberada, e a `entrega/area-pelo-ponto` continua bloqueada por ela.
 
@@ -303,8 +303,9 @@ Endereço estruturado com CEP, mapa de áreas de entrega e taxa por área (decis
 |---|---|---|---|---|
 | 1 | `endereco/loja` | `Address`, CEP pelo servidor, Dados da loja com endereço e pino ([spec](specs/023-endereco-loja.md)) | — | Concluída (PR #209) |
 | 2 | `endereco/checkout` | Endereço no checkout e no pedido; o CEP sugere a área ([spec](specs/025-endereco-checkout.md)) | 1 | Concluída (PR #213) |
-| 3 | `entrega/mapa-areas` | Malha do IBGE por cidade, mapa na Entrega, desenhar área, taxa na área | 1 | Liberada |
-| 4 | `entrega/area-pelo-ponto` | O ponto do endereço escolhe a área | 2, 3 | Bloqueada |
+| 3a | `entrega/areas-desenhadas` | Mapa na Entrega e contorno desenhado de cada bairro ([spec](specs/028-areas-desenhadas.md)) | 1 | Concluída |
+| 3b | `entrega/bairros-ibge` | Malha de bairros do IBGE no mapa, para clicar | 1 | Bloqueada: espera a cidade do piloto |
+| 4 | `entrega/area-pelo-ponto` | O ponto do endereço escolhe a área | 2, 3a | Liberada |
 
 ### 024 — Horários de atendimento · [spec](specs/024-horarios.md)
 

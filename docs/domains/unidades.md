@@ -97,3 +97,9 @@ A página da loja ([`StorePage.vue`](../../apps/loja/src/pages/StorePage.vue)) m
 - **Loja fechada:** um aviso com `role="status"`. O cardápio, o montador e o carrinho continuam funcionando; o bloqueio do pedido é da 006.
 - **Recarga:** o estado vem da API. Enquanto a página está montada, o `reloadStore()` relê a loja a cada 60 s; se falhar, mantém a loja atual.
 - A lista "Nossas unidades" segue com "Aberta agora"/"Fechada" por unidade.
+
+## Contorno do bairro (spec 028, decisão 207)
+
+- **Dado:** `unit_neighborhoods.area` é um GeoJSON `Polygon` de um anel só, em `[lng, lat]`, de 4 a 500 pontos, fechado (`GeoPolygon`, em [`address.ts`](../../packages/contracts/src/address.ts)). `area_source` é `drawn` (desenhado no admin) ou `ibge` (3b, ainda não usada). As duas colunas vêm juntas ou nulas; o banco recusa tipo que não seja `Polygon`.
+- **API:** `PATCH /neighborhoods/:id` aceita `area` (ou `null` para apagar); a origem é do servidor. Contorno inválido responde `400`. `Neighborhood` devolve `area` e `areaSource`; a rota pública da loja não devolve o contorno (teste garante).
+- **Admin:** na aba Entrega, o mapa (`FfMapAreas.vue`, Leaflet e Geoman, carregado só nessa tela) abre no pino da loja, que vem da unidade ativa (`useActiveUnitStore`). Verde: bairro ativo; cinza: inativo. Tocar no bairro, na lista ou no mapa, o seleciona; "Desenhar área", "Editar área" e "Apagar área" mudam só o formulário. A barra de salvar grava junto, e "Descartar" volta ao gravado. Bairro sem contorno continua valendo e ganha o selo "sem área". A regra pura fica em `area-form.ts` (`toGeoPolygon`, `areaError`, `sameArea`); `useLeafletMap.ts` é a base comum com o `FfMapPin.vue`.

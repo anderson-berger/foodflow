@@ -1,5 +1,11 @@
 // Linha do banco → contrato, campo por campo (spec 005, seção 8).
-import type { Neighborhood, PutUnitSettingsInput, Shift, UnitSettings } from '@foodflow/contracts';
+import type {
+  GeoPolygon,
+  Neighborhood,
+  PutUnitSettingsInput,
+  Shift,
+  UnitSettings,
+} from '@foodflow/contracts';
 import type {
   NeighborhoodRow,
   SettingsRow,
@@ -19,6 +25,9 @@ export const toNeighborhood = (row: NeighborhoodRow): Neighborhood => ({
   feeCents: row.feeCents,
   sort: row.sort,
   active: row.active,
+  // O banco garante o formato (CHECK); a escrita passa pelo contrato.
+  area: row.area as GeoPolygon | null,
+  areaSource: row.areaSource as Neighborhood['areaSource'],
   version: row.version,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),

@@ -281,6 +281,63 @@ describe('O6. último bairro ativo', () => {
   });
 });
 
+describe('O11. contorno do bairro (spec 028)', () => {
+  const ring = [
+    [-46.6, -23.5],
+    [-46.5, -23.5],
+    [-46.5, -23.4],
+    [-46.6, -23.5],
+  ];
+  const area = { type: 'Polygon', coordinates: [ring] };
+
+  it('grava com origem drawn, devolve na operação e apaga com null', async () => {
+    const { send, addNeighborhood, operation } = await setup();
+    const centro = await addNeighborhood('Centro');
+
+    const res = await send('PATCH', `/neighborhoods/${centro.id}`, { version: 1, area });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ area, areaSource: 'drawn', version: 2 });
+    expect((await operation()).neighborhoods[0]).toMatchObject({ area, areaSource: 'drawn' });
+
+    const cleared = await send('PATCH', `/neighborhoods/${centro.id}`, { version: 2, area: null });
+    expect(await cleared.json()).toMatchObject({ area: null, areaSource: null, version: 3 });
+  });
+
+  it('bairro novo nasce sem contorno', async () => {
+    const { addNeighborhood, operation } = await setup();
+    await addNeighborhood('Centro');
+    expect((await operation()).neighborhoods[0]).toMatchObject({ area: null, areaSource: null });
+  });
+
+  it.each([
+    ['anel aberto', { type: 'Polygon', coordinates: [ring.slice(0, 3)] }],
+    ['outro tipo', { type: 'Point', coordinates: [ring] }],
+    [
+      'mais de 500 pontos',
+      {
+        type: 'Polygon',
+        coordinates: [[...Array.from({ length: 500 }, (_, i) => [-46 + i / 1000, -23]), ring[0]]],
+      },
+    ],
+  ])('contorno inválido (%s) → 400', async (_label, bad) => {
+    const { send, addNeighborhood } = await setup();
+    const centro = await addNeighborhood('Centro');
+    const res = await send('PATCH', `/neighborhoods/${centro.id}`, { version: 1, area: bad });
+    expect(res.status).toBe(400);
+  });
+
+  it('a origem enviada pelo cliente é ignorada', async () => {
+    const { send, addNeighborhood } = await setup();
+    const centro = await addNeighborhood('Centro');
+    const res = await send('PATCH', `/neighborhoods/${centro.id}`, {
+      version: 1,
+      area,
+      areaSource: 'ibge',
+    });
+    expect(await res.json()).toMatchObject({ areaSource: 'drawn' });
+  });
+});
+
 describe('O12. prévia do Pix', () => {
   it('com a chave gravada: o payload é o do pixPayload e o CRC confere', async () => {
     const { send } = await setup();

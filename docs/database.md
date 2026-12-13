@@ -42,6 +42,7 @@ O modelo de dados **de hoje**, conferido no `packages/db/schema.sql`. Esse arqui
 | `20270105000002_first_unit.sql` | Só dados: uma unidade, com o nome do tenant, para cada tenant que não tinha nenhuma (spec 014) |
 | `20270106000001_drop_product_color.sql` | Tira a coluna `color` de `menu_products` (decisão 182) |
 | `20270107000001_sold_out_manual.sql` | O esgotado não volta sozinho (decisão 196): libera os vencidos, tira `sold_out_until` e apaga o `catalog_settings` |
+| `20270110000001_neighborhood_area.sql` | Contorno do bairro em `unit_neighborhoods`: `area` (GeoJSON `Polygon`, `jsonb`, até 40000 bytes) e `area_source` (`drawn` ou `ibge`), as duas nulas ou as duas preenchidas (spec 028, decisão 207) |
 | `20270109000001_order_address.sql` | Endereço do pedido em campos em `orders` (CEP opcional, rua, número, bairro, cidade, UF e IBGE), com CHECK de completude e a retirada sem endereço (spec 025, decisão 198) |
 | `20270108000001_unit_address.sql` | Endereço estruturado em `units` (CEP, rua, número, complemento, bairro, cidade, UF, IBGE, latitude e longitude, com CHECK de completude) e a tabela global `geo_lookups`, o cache de CEP e geocodificação (spec 023, decisão 198) |
 

@@ -753,6 +753,11 @@ CREATE TABLE public.unit_neighborhoods (
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    area jsonb,
+    area_source text,
+    CONSTRAINT unit_neighborhoods_area_pair_check CHECK (((area IS NULL) = (area_source IS NULL))),
+    CONSTRAINT unit_neighborhoods_area_shape_check CHECK (((jsonb_typeof(area) = 'object'::text) AND ((area ->> 'type'::text) = 'Polygon'::text) AND (octet_length((area)::text) <= 40000))),
+    CONSTRAINT unit_neighborhoods_area_source_check CHECK ((area_source = ANY (ARRAY['drawn'::text, 'ibge'::text]))),
     CONSTRAINT unit_neighborhoods_fee_cents_check CHECK (((fee_cents >= 0) AND (fee_cents <= 100000))),
     CONSTRAINT unit_neighborhoods_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60)))
 );
@@ -2385,4 +2390,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20270106000001'),
     ('20270107000001'),
     ('20270108000001'),
-    ('20270109000001');
+    ('20270109000001'),
+    ('20270110000001');

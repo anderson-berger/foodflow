@@ -219,6 +219,65 @@ describe('funcionamento da loja: constraints', () => {
     });
   });
 
+  describe('T10b: contorno do bairro (spec 028)', () => {
+    const polygon = JSON.stringify({
+      type: 'Polygon',
+      coordinates: [
+        [
+          [-46.6, -23.5],
+          [-46.5, -23.5],
+          [-46.5, -23.4],
+          [-46.6, -23.5],
+        ],
+      ],
+    });
+
+    async function insertWithArea(area: string | null, source: string | null): Promise<void> {
+      const tenantId = await createTenant();
+      await setTenant(tenantId);
+      const unitId = await insertUnit(tenantId);
+      await app.query(
+        `insert into unit_neighborhoods (id, tenant_id, unit_id, name, fee_cents, area, area_source)
+         values ($1, $2, $3, 'Centro', 500, $4::jsonb, $5)`,
+        [randomUUID(), tenantId, unitId, area, source],
+      );
+    }
+
+    it('aceita sem contorno e com Polygon e origem', async () => {
+      await inRolledBackTransaction(async () => {
+        await insertWithArea(null, null);
+        await insertWithArea(polygon, 'drawn');
+        await insertWithArea(polygon, 'ibge');
+      });
+    });
+
+    it.each([
+      [
+        'tipo diferente de Polygon',
+        JSON.stringify({ type: 'Point', coordinates: [0, 0] }),
+        'drawn',
+        'unit_neighborhoods_area_shape_check',
+      ],
+      ['valor que não é objeto', '[1]', 'drawn', 'unit_neighborhoods_area_shape_check'],
+      [
+        'mais de 40000 bytes',
+        JSON.stringify({ type: 'Polygon', coordinates: 'x'.repeat(40000) }),
+        'drawn',
+        'unit_neighborhoods_area_shape_check',
+      ],
+      ['origem desconhecida', polygon, 'other', 'unit_neighborhoods_area_source_check'],
+      ['contorno sem origem', polygon, null, 'unit_neighborhoods_area_pair_check'],
+      ['origem sem contorno', null, 'drawn', 'unit_neighborhoods_area_pair_check'],
+    ])('recusa %s', async (_label, area, source, constraint) => {
+      await inRolledBackTransaction(async () => {
+        await expect(insertWithArea(area, source)).rejects.toMatchObject({
+          code: CHECK_VIOLATION,
+          constraint,
+        });
+      });
+    });
+  });
+
   it('T11: apagar unidade com bairro viola a FK; com turnos e configurações, apaga em cascata', async () => {
     await inRolledBackTransaction(async () => {
       const tenantId = await createTenant();
