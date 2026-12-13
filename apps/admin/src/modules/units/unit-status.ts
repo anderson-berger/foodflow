@@ -1,30 +1,29 @@
-// O texto do estado da unidade, com a hora local do navegador (spec 005, seção 10).
+// O texto do estado da unidade, com a hora do fuso da loja (spec 005, seção 10; decisão 202).
 import type { OpeningStatus } from '@foodflow/contracts';
 import { WEEKDAYS } from './shifts-form';
-
-const clock = (date: Date): string =>
-  `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-
-const startOfDay = (date: Date): number =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-
-/** Dias de calendário entre `now` e `date`, no relógio local (a virada do horário de verão não conta). */
-const daysFrom = (now: Date, date: Date): number =>
-  Math.round((startOfDay(date) - startOfDay(now)) / 86_400_000);
+import { zonedClock, zonedDaysAhead, zonedParts } from './zoned-time';
 
 export function unitStatusText(status: OpeningStatus, now: Date): string {
+  const zone = status.timeZone;
   if (status.open) {
-    return status.closesAt === null ? 'Aberta' : `Aberta até ${clock(new Date(status.closesAt))}`;
+    return status.closesAt === null
+      ? 'Aberta'
+      : `Aberta até ${zonedClock(new Date(status.closesAt), zone)}`;
   }
   if (status.opensAt === null) return status.paused ? 'Pausada' : 'Fechada · sem horário';
 
   const opensAt = new Date(status.opensAt);
-  if (status.paused) return `Pausada até ${clock(opensAt)}`;
+  const clock = zonedClock(opensAt, zone);
+  if (status.paused) return `Pausada até ${clock}`;
 
-  const days = daysFrom(now, opensAt);
+  const days = zonedDaysAhead(opensAt, now, zone);
   const when =
-    days <= 0 ? 'hoje' : days === 1 ? 'amanhã' : (WEEKDAYS[opensAt.getDay()] ?? 'em breve');
-  return `Fechada · abre ${when} às ${clock(opensAt)}`;
+    days <= 0
+      ? 'hoje'
+      : days === 1
+        ? 'amanhã'
+        : (WEEKDAYS[zonedParts(opensAt, zone).weekday] ?? 'em breve');
+  return `Fechada · abre ${when} às ${clock}`;
 }
 
 /** O estado em uma palavra, para a pílula do cabeçalho no celular. */
@@ -32,3 +31,7 @@ export function unitStatusShort(status: OpeningStatus): 'Aberta' | 'Pausada' | '
   if (status.open) return 'Aberta';
   return status.paused ? 'Pausada' : 'Fechada';
 }
+
+/** Sem nenhum turno: fechada, não pausada e sem próxima abertura. */
+export const hasNoShifts = (status: OpeningStatus): boolean =>
+  !status.open && !status.paused && status.opensAt === null;

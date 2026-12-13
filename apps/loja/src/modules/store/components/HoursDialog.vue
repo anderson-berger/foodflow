@@ -8,7 +8,7 @@ import UiLayer from '../../../ui/UiLayer.vue';
 const props = defineProps<{ modelValue: boolean; unit: PublicStore['units'][number] }>();
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
 
-const rows = computed(() => weekRows(props.unit.week, new Date()));
+const rows = computed(() => weekRows(props.unit.week, new Date(), props.unit.status.timeZone));
 const payments = computed(() => paymentNames(props.unit.payments));
 </script>
 

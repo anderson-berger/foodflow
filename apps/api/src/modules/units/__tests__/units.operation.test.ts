@@ -57,7 +57,13 @@ describe('O14. unidade nova', () => {
     expect(res.status).toBe(200);
     const body = await operation();
     expect(body).toEqual({
-      status: { open: false, paused: false, closesAt: null, opensAt: null },
+      status: {
+        open: false,
+        paused: false,
+        closesAt: null,
+        opensAt: null,
+        timeZone: 'America/Sao_Paulo',
+      },
       shifts: [],
       settings: {
         deliveryMode: 'off',

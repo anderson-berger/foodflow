@@ -33,7 +33,7 @@ async function statusOf(
   now: Date,
 ): Promise<OpeningStatus> {
   const shifts = (await operationRepo.listShifts(tx, row.id)).map(toShift);
-  return toOpeningStatus(openingState(shifts, timeZone, now, row.pausedUntil));
+  return toOpeningStatus(openingState(shifts, timeZone, now, row.pausedUntil), timeZone);
 }
 
 export async function listUnits(ctx: ServiceContext): Promise<Unit[]> {
@@ -133,6 +133,7 @@ export async function getPublicStore(host: string): Promise<PublicStore> {
         const shifts = await operationRepo.listShifts(tx, row.id);
         const status = toOpeningStatus(
           openingState(shifts.map(toShift), timeZone, now, row.pausedUntil),
+          timeZone,
         );
         result.push(
           toPublicUnit(row, status, {

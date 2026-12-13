@@ -14,7 +14,13 @@ describe('Pausar e Retomar', () => {
   const open = (overrides = {}) =>
     unit({
       isOpen: true,
-      status: { open: true, paused: false, closesAt: '2026-01-01T23:30:00.000Z', opensAt: null },
+      status: {
+        open: true,
+        paused: false,
+        closesAt: '2026-01-01T23:30:00.000Z',
+        opensAt: null,
+        timeZone: 'America/Sao_Paulo',
+      },
       ...overrides,
     });
 
@@ -39,6 +45,7 @@ describe('Pausar e Retomar', () => {
                   paused: true,
                   closesAt: null,
                   opensAt: '2026-01-01T23:30:00.000Z',
+                  timeZone: 'America/Sao_Paulo',
                 },
               }),
             )),

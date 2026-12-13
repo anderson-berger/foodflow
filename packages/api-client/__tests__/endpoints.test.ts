@@ -44,7 +44,13 @@ const unit: Unit = {
   phone: null,
   addressLine: null,
   isOpen: false,
-  status: { open: false, paused: false, closesAt: null, opensAt: null },
+  status: {
+    open: false,
+    paused: false,
+    closesAt: null,
+    opensAt: null,
+    timeZone: 'America/Sao_Paulo',
+  },
   pausedUntil: null,
   version: 1,
   createdAt: '2026-01-01T12:00:00.000Z',
@@ -61,7 +67,13 @@ const neighborhood: Neighborhood = {
   updatedAt: '2026-01-01T12:00:00.000Z',
 };
 const operation: UnitOperation = {
-  status: { open: false, paused: false, closesAt: null, opensAt: null },
+  status: {
+    open: false,
+    paused: false,
+    closesAt: null,
+    opensAt: null,
+    timeZone: 'America/Sao_Paulo',
+  },
   shifts: [{ weekday: 0, opensAt: 1080, closesAt: 120 }],
   settings: {
     deliveryMode: 'fixed',
@@ -115,7 +127,13 @@ const store: PublicStore = {
       phone: null,
       addressLine: null,
       isOpen: true,
-      status: { open: true, paused: false, closesAt: null, opensAt: null },
+      status: {
+        open: true,
+        paused: false,
+        closesAt: null,
+        opensAt: null,
+        timeZone: 'America/Sao_Paulo',
+      },
       week: [],
       delivery: { mode: 'off', feeCents: null, neighborhoods: [], minutes: null },
       pickup: { enabled: false, minutes: null },
