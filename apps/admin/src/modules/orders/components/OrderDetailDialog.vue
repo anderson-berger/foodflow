@@ -2,7 +2,6 @@
 import type { StaffOrder } from '@foodflow/contracts';
 import { useQuasar } from 'quasar';
 import { computed, ref } from 'vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfTag from '../../../components/ui/FfTag.vue';
 import { useSessionStore } from '../../../stores/session';
@@ -128,24 +127,28 @@ function close() {
       </div>
 
       <footer class="detail__actions">
-        <FfButton
+        <q-btn
           v-for="action in actions"
           :key="action.to"
           :label="action.label"
-          :variant="action.needsReason ? 'danger' : 'primary'"
           :loading="busy"
           :disable="busy"
           @click="onAction(action)"
+          :color="action.needsReason ? 'negative' : 'primary'"
+          :flat="action.needsReason"
+          :unelevated="!action.needsReason"
+          no-caps
         />
-        <FfButton
+        <q-btn
           v-if="payment"
           :label="payment.label"
-          variant="tonal"
           :loading="busy"
           :disable="busy"
           @click="setPayment(order, payment.paid)"
+          outline
+          no-caps
         />
-        <FfButton variant="secondary" label="Fechar" @click="close" />
+        <q-btn label="Fechar" @click="close" outline no-caps />
       </footer>
 
       <ReasonDialog

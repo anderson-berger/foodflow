@@ -4,12 +4,9 @@ import type { MenuGrid, MenuSize } from '@foodflow/contracts';
 import { computed, reactive, ref, shallowRef } from 'vue';
 import { api } from '../../../boot/api';
 import EmptyState from '../../../components/EmptyState.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfOptionCards from '../../../components/ui/FfOptionCards.vue';
-import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
 import {
   FRACTION_PRICING,
@@ -146,20 +143,31 @@ async function submitGrid() {
     title="Nenhuma grade de tamanhos"
     text="A grade reúne os tamanhos e as regras de divisão, como a das pizzas."
   >
-    <FfButton v-if="canManage" icon="add" label="Nova grade" @click="openGrid()" />
+    <q-btn
+      v-if="canManage"
+      icon="add"
+      label="Nova grade"
+      @click="openGrid()"
+      color="primary"
+      unelevated
+      no-caps
+    />
   </EmptyState>
   <template v-else>
     <div class="sizes__top">
       <p class="sizes__intro">
         Cada grade reúne os tamanhos e as regras de divisão. A categoria escolhe a grade.
       </p>
-      <FfButton
+      <q-btn
+        class="ff-tap"
         v-if="canManage"
         icon="add"
-        collapse
-        variant="secondary"
-        label="Nova grade"
         @click="openGrid()"
+        outline
+        no-caps
+        :label="$q.screen.lt.sm ? undefined : 'Nova grade'"
+        :round="$q.screen.lt.sm"
+        aria-label="Nova grade"
       />
     </div>
     <FfCard
@@ -170,33 +178,47 @@ async function submitGrid() {
       :description="gridSummary(grid)"
     >
       <template v-if="canManage" #actions>
-        <FfButton
+        <q-btn
           v-if="grids.length > 1"
-          variant="text"
           icon="arrow_upward"
-          icon-only
           :aria-label="`Subir a grade ${grid.name}`"
           :disable="saving || gridIndex === 0"
           @click="save(() => api.reorderMenuGrids(moveUp(gridIds(), gridIndex)))"
+          flat
+          no-caps
+          round
         />
-        <FfButton
+        <q-btn
           v-if="grids.length > 1"
-          variant="text"
           icon="arrow_downward"
-          icon-only
           :aria-label="`Descer a grade ${grid.name}`"
           :disable="saving || gridIndex === grids.length - 1"
           @click="save(() => api.reorderMenuGrids(moveDown(gridIds(), gridIndex)))"
+          flat
+          no-caps
+          round
         />
-        <FfButton
-          variant="secondary"
+        <q-btn
+          class="ff-tap"
           icon="tune"
-          collapse
-          label="Regras"
           :aria-label="`Regras da grade ${grid.name}`"
           @click="openGrid(grid)"
+          outline
+          no-caps
+          :label="$q.screen.lt.sm ? undefined : 'Regras'"
+          :round="$q.screen.lt.sm"
         />
-        <FfButton icon="add" collapse label="Novo tamanho" @click="openSize(grid)" />
+        <q-btn
+          class="ff-tap"
+          icon="add"
+          @click="openSize(grid)"
+          color="primary"
+          unelevated
+          no-caps
+          :label="$q.screen.lt.sm ? undefined : 'Novo tamanho'"
+          :round="$q.screen.lt.sm"
+          aria-label="Novo tamanho"
+        />
       </template>
       <p v-if="grid.sizes.length === 0" class="sizes__empty">Nenhum tamanho nesta grade ainda.</p>
       <FfTable v-else class="cfg-table" :columns="columns" :label="`Tamanhos de ${grid.name}`">
@@ -220,28 +242,31 @@ async function submitGrid() {
             />
           </td>
           <td v-if="canManage" class="ff-table__actions" @click.stop @keydown.stop>
-            <FfButton
-              variant="text"
+            <q-btn
               icon="edit"
-              icon-only
               :aria-label="`Editar ${size.name}`"
               @click="openSize(grid, size)"
+              flat
+              no-caps
+              round
             />
-            <FfButton
-              variant="text"
+            <q-btn
               icon="arrow_upward"
-              icon-only
               :aria-label="`Subir ${size.name}`"
               :disable="saving || index === 0"
               @click="moveSize(grid, moveUp(sizeIds(grid), index))"
+              flat
+              no-caps
+              round
             />
-            <FfButton
-              variant="text"
+            <q-btn
               icon="arrow_downward"
-              icon-only
               :aria-label="`Descer ${size.name}`"
               :disable="saving || index === grid.sizes.length - 1"
               @click="moveSize(grid, moveDown(sizeIds(grid), index))"
+              flat
+              no-caps
+              round
             />
           </td>
         </tr>
@@ -261,38 +286,56 @@ async function submitGrid() {
           O tamanho nasce inativo. Ative depois de preencher os preços.
         </FfNotice>
         <form id="size-form" class="dialog-card__body" @submit.prevent="submitSize">
-          <FfField v-model="sizeForm.name" label="Nome" :error="sizeErrors.name" />
-          <FfField
+          <q-input
+            v-model="sizeForm.name"
+            outlined
+            stack-label
+            label="Nome"
+            :error="!!sizeErrors.name"
+            :error-message="sizeErrors.name ?? undefined"
+            hide-bottom-space
+          />
+          <q-input
             v-model="sizeForm.diameterCm"
+            inputmode="numeric"
+            outlined
+            stack-label
             label="Diâmetro em cm (opcional)"
-            inputmode="numeric"
-            :error="sizeErrors.diameterCm"
+            :error="!!sizeErrors.diameterCm"
+            :error-message="sizeErrors.diameterCm ?? undefined"
+            hide-bottom-space
           />
-          <FfField
+          <q-input
             v-model="sizeForm.slices"
-            label="Fatias (opcional)"
             inputmode="numeric"
-            :error="sizeErrors.slices"
+            outlined
+            stack-label
+            label="Fatias (opcional)"
+            :error="!!sizeErrors.slices"
+            :error-message="sizeErrors.slices ?? undefined"
+            hide-bottom-space
           />
-          <FfField
+          <q-select
+            v-model="sizeForm.maxParts"
+            :options="MAX_PARTS_OPTIONS"
+            outlined
+            stack-label
             :label="`Máximo de ${sizeGrid?.partLabelPlural ?? 'partes'}`"
-            :help="maxPartsHelp(sizeForm.maxParts, sizeGrid?.partLabelPlural ?? 'partes')"
-          >
-            <template #default="{ id }">
-              <q-select
-                v-model="sizeForm.maxParts"
-                :for="id"
-                :options="MAX_PARTS_OPTIONS"
-                outlined
-                hide-bottom-space
-              />
-            </template>
-          </FfField>
+            :hint="maxPartsHelp(sizeForm.maxParts, sizeGrid?.partLabelPlural ?? 'partes')"
+          />
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <FfButton v-close-popup variant="secondary" label="Cancelar" />
-        <FfButton type="submit" form="size-form" label="Salvar" :loading="saving" />
+        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn
+          type="submit"
+          form="size-form"
+          label="Salvar"
+          :loading="saving"
+          color="primary"
+          unelevated
+          no-caps
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -306,19 +349,33 @@ async function submitGrid() {
         <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
         <FfNotice v-if="error" tone="error">{{ error }}</FfNotice>
         <form id="grid-form" class="dialog-card__body" @submit.prevent="submitGrid">
-          <FfField v-model="gridForm.name" label="Nome" :error="gridErrors.name" />
+          <q-input
+            v-model="gridForm.name"
+            outlined
+            stack-label
+            label="Nome"
+            :error="!!gridErrors.name"
+            :error-message="gridErrors.name ?? undefined"
+            hide-bottom-space
+          />
           <div class="dialog-card__pair">
-            <FfField
+            <q-input
               v-model="gridForm.partLabel"
+              outlined
+              stack-label
               label="Nome da parte"
-              help="No singular, como sabor"
-              :error="gridErrors.partLabel"
+              hint="No singular, como sabor"
+              :error="!!gridErrors.partLabel"
+              :error-message="gridErrors.partLabel ?? undefined"
             />
-            <FfField
+            <q-input
               v-model="gridForm.partLabelPlural"
+              outlined
+              stack-label
               label="No plural"
-              help="Como sabores"
-              :error="gridErrors.partLabelPlural"
+              hint="Como sabores"
+              :error="!!gridErrors.partLabelPlural"
+              :error-message="gridErrors.partLabelPlural ?? undefined"
             />
           </div>
           <FfOptionCards
@@ -333,16 +390,35 @@ async function submitGrid() {
             label="Adicional em parte"
             show-label
           />
-          <FfSwitchRow
-            v-model="gridForm.allowMixedCategories"
-            title="Misturar categorias"
-            help="Permite partes de categorias diferentes na mesma pizza, como salgada e doce"
-          />
+          <q-item tag="label" class="q-px-none">
+            <q-item-section>
+              <q-item-label class="text-weight-bold">Misturar categorias</q-item-label>
+              <q-item-label caption
+                >Permite partes de categorias diferentes na mesma pizza, como salgada e
+                doce</q-item-label
+              >
+            </q-item-section>
+            <q-item-section side>
+              <q-toggle
+                v-model="gridForm.allowMixedCategories"
+                color="primary"
+                aria-label="Misturar categorias"
+              />
+            </q-item-section>
+          </q-item>
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <FfButton v-close-popup variant="secondary" label="Cancelar" />
-        <FfButton type="submit" form="grid-form" label="Salvar" :loading="saving" />
+        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn
+          type="submit"
+          form="grid-form"
+          label="Salvar"
+          :loading="saving"
+          color="primary"
+          unelevated
+          no-caps
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>

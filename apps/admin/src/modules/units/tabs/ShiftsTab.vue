@@ -3,7 +3,6 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { api } from '../../../boot/api';
 import LeaveDialog from '../../../components/LeaveDialog.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
@@ -124,32 +123,35 @@ async function submit() {
                   tone="neutral"
                   label="vira o dia"
                 />
-                <FfButton
+                <q-btn
                   v-if="canManage"
                   class="shift__remove"
-                  variant="text"
-                  compact
-                  icon-only
                   icon="delete"
                   :aria-label="`Remover turno ${index + 1} de ${name}`"
                   @click="removeRow(day, index)"
+                  flat
+                  no-caps
+                  dense
+                  round
                 />
               </div>
             </div>
             <div v-if="canManage" class="day__actions">
-              <FfButton
+              <q-btn
                 v-if="(week.days[day] ?? []).length < MAX_ROWS"
-                variant="text"
-                compact
                 label="+ turno"
                 @click="addRow(day)"
+                flat
+                no-caps
+                dense
               />
-              <FfButton
+              <q-btn
                 v-if="(week.days[day] ?? []).length > 0"
-                variant="text"
-                compact
                 label="Copiar para todos os dias"
                 @click="copyDay(day)"
+                flat
+                no-caps
+                dense
               />
             </div>
           </div>

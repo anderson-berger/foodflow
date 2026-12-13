@@ -11,7 +11,6 @@ import { api } from '../../../boot/api';
 import EmptyState from '../../../components/EmptyState.vue';
 import PageHeader from '../../../components/PageHeader.vue';
 import PageShell from '../../../components/PageShell.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
@@ -161,12 +160,17 @@ onMounted(() => {
         >
           <template #prepend><q-icon name="search" /></template>
         </q-input>
-        <FfButton
+        <q-btn
+          class="ff-tap"
           v-if="canManage && menu && !empty"
           icon="add"
-          label="Novo produto"
-          collapse
           @click="startNew()"
+          color="primary"
+          unelevated
+          no-caps
+          :label="$q.screen.lt.sm ? undefined : 'Novo produto'"
+          :round="$q.screen.lt.sm"
+          aria-label="Novo produto"
         />
       </template>
     </PageHeader>
@@ -175,16 +179,17 @@ onMounted(() => {
     <FfNotice v-if="notice" tone="attention">
       {{ notice }}
       <template #action>
-        <FfButton
-          variant="text"
+        <q-btn
           label="Abrir Configuração"
           @click="router.push('/cardapio/configuracao')"
+          flat
+          no-caps
         />
       </template>
     </FfNotice>
     <FfNotice v-if="error" tone="error">
       {{ error }}
-      <template #action><FfButton variant="text" label="Recarregar" @click="load" /></template>
+      <template #action><q-btn label="Recarregar" @click="load" flat no-caps /></template>
     </FfNotice>
     <q-spinner v-if="loading && !menu" size="2em" aria-label="Carregando" />
 
@@ -196,13 +201,16 @@ onMounted(() => {
         text="Comece com o modelo de pizzaria (categorias, tamanhos e ingredientes comuns) ou crie o primeiro produto."
       >
         <div v-if="canManage" class="products-empty__actions">
-          <FfButton
+          <q-btn
             icon="local_pizza"
             label="Começar com o modelo de pizzaria"
             :loading="saving"
             @click="applyStarter"
+            color="primary"
+            unelevated
+            no-caps
           />
-          <FfButton variant="secondary" icon="add" label="Novo produto" @click="startNew()" />
+          <q-btn icon="add" label="Novo produto" @click="startNew()" outline no-caps />
         </div>
       </EmptyState>
 
@@ -271,12 +279,13 @@ onMounted(() => {
                 />
               </span>
               <span class="prow__ctl" @click.stop @keydown.stop>
-                <FfButton
-                  variant="text"
+                <q-btn
                   icon="more_horiz"
-                  icon-only
                   class="prow__more"
                   :aria-label="`Mais ações de ${product.name}`"
+                  flat
+                  no-caps
+                  round
                 >
                   <q-menu auto-close>
                     <q-list class="prow__menu">
@@ -308,7 +317,7 @@ onMounted(() => {
                       </q-item>
                     </q-list>
                   </q-menu>
-                </FfButton>
+                </q-btn>
               </span>
             </li>
             <template v-if="productCanSoldOut(product, category)">
@@ -376,9 +385,7 @@ onMounted(() => {
               </td>
               <td data-label="Preço">{{ productPriceText(product, category, menu) }}</td>
               <td class="ff-table__ctl products-star" @click.stop @keydown.stop>
-                <FfButton
-                  variant="text"
-                  icon-only
+                <q-btn
                   :class="{ 'products-star--on': product.featured }"
                   :icon="product.featured ? 'star' : 'star_border'"
                   :aria-label="
@@ -388,6 +395,9 @@ onMounted(() => {
                   "
                   :disable="saving || !canManage"
                   @click="setFeatured(product)"
+                  flat
+                  no-caps
+                  round
                 />
               </td>
               <td class="ff-table__ctl" @click.stop @keydown.stop>
@@ -412,12 +422,13 @@ onMounted(() => {
                 />
               </td>
               <td class="ff-table__actions" @click.stop @keydown.stop>
-                <FfButton
-                  variant="text"
+                <q-btn
                   icon="edit"
-                  icon-only
                   :aria-label="`Editar ${product.name}`"
                   @click="openProduct(product)"
+                  flat
+                  no-caps
+                  round
                 />
               </td>
             </tr>
@@ -468,8 +479,8 @@ onMounted(() => {
           </h2>
         </q-card-section>
         <q-card-actions align="right" class="products-ask__actions">
-          <FfButton variant="secondary" label="Começar outro" @click="startOther" />
-          <FfButton label="Continuar" @click="continueDraft" />
+          <q-btn label="Começar outro" @click="startOther" outline no-caps />
+          <q-btn label="Continuar" @click="continueDraft" color="primary" unelevated no-caps />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -488,8 +499,8 @@ onMounted(() => {
 
 <style scoped>
 /* Estrela de destaque: âmbar, também no hover. */
-.ff-btn.products-star--on.q-btn--round,
-.ff-btn.products-star--on.q-btn--round:hover {
+.q-btn.products-star--on.q-btn--round,
+.q-btn.products-star--on.q-btn--round:hover {
   color: var(--ff-star);
 }
 

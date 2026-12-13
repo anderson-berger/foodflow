@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // Barra presa no rodapé da tela, sempre visível (decisão 194).
-import FfButton from './FfButton.vue';
 
 withDefaults(
   defineProps<{
@@ -28,20 +27,24 @@ defineEmits<{ save: []; discard: [] }>();
       >{{ dirty ? text : cleanText }}</span
     >
     <div class="ff-savebar__actions">
-      <FfButton
+      <q-btn
         v-if="!hideDiscard"
-        variant="secondary"
         label="Descartar"
         :disable="saving || !dirty"
         @click="$emit('discard')"
+        outline
+        no-caps
       />
       <!-- Uma ação a mais, antes da principal (ex.: "Criar e cadastrar outro"). -->
       <slot name="extra" />
-      <FfButton
+      <q-btn
         :label="saveLabel"
         :loading="saving"
         :disable="!dirty && !saving"
         @click="$emit('save')"
+        color="primary"
+        unelevated
+        no-caps
       />
     </div>
   </div>
@@ -76,9 +79,10 @@ defineEmits<{ save: []; discard: [] }>();
 }
 
 /* Salvar desabilitado fica cinza: o verde é só da ação habilitada (decisão 189). */
-.ff-savebar :deep(.ff-btn--primary.disabled) {
-  background: var(--ff-neutral-soft);
-  color: var(--ff-text-3);
+/* O bg-primary e o text-white do Quasar usam !important. */
+.ff-savebar :deep(.q-btn.bg-primary.disabled) {
+  background: var(--ff-neutral-soft) !important;
+  color: var(--ff-text-3) !important;
   opacity: 1 !important;
 }
 

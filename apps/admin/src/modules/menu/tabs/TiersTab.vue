@@ -6,9 +6,7 @@ import { computed, reactive, ref, shallowRef } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '../../../boot/api';
 import EmptyState from '../../../components/EmptyState.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfTable, { type FfTableColumn } from '../../../components/ui/FfTable.vue';
 import { formatReais } from '../money';
@@ -107,7 +105,17 @@ async function submit() {
       description="A ordem aqui é a ordem das faixas no produto."
     >
       <template v-if="canManage && grid.sizes.length > 0" #actions>
-        <FfButton icon="add" collapse label="Nova faixa" @click="openDialog(grid)" />
+        <q-btn
+          class="ff-tap"
+          icon="add"
+          @click="openDialog(grid)"
+          color="primary"
+          unelevated
+          no-caps
+          :label="$q.screen.lt.sm ? undefined : 'Nova faixa'"
+          :round="$q.screen.lt.sm"
+          aria-label="Nova faixa"
+        />
       </template>
       <p v-if="grid.sizes.length === 0" class="tiers__empty">
         Crie os tamanhos antes das faixas.
@@ -139,28 +147,31 @@ async function submit() {
             {{ priceText(tier, size.id) }}
           </td>
           <td v-if="canManage" class="ff-table__actions" @click.stop @keydown.stop>
-            <FfButton
-              variant="text"
+            <q-btn
               icon="edit"
-              icon-only
               :aria-label="`Editar ${tier.name}`"
               @click="openDialog(grid, tier)"
+              flat
+              no-caps
+              round
             />
-            <FfButton
-              variant="text"
+            <q-btn
               icon="arrow_upward"
-              icon-only
               :aria-label="`Subir ${tier.name}`"
               :disable="saving || index === 0"
               @click="move(grid, moveUp(ids(grid), index))"
+              flat
+              no-caps
+              round
             />
-            <FfButton
-              variant="text"
+            <q-btn
               icon="arrow_downward"
-              icon-only
               :aria-label="`Descer ${tier.name}`"
               :disable="saving || index === tiersOf(grid).length - 1"
               @click="move(grid, moveDown(ids(grid), index))"
+              flat
+              no-caps
+              round
             />
           </td>
         </tr>
@@ -177,23 +188,42 @@ async function submit() {
         <FfNotice v-if="notice" tone="attention">{{ notice }}</FfNotice>
         <FfNotice v-if="error" tone="error">{{ error }}</FfNotice>
         <form id="tier-form" class="dialog-card__body" @submit.prevent="submit">
-          <FfField v-model="form.name" label="Nome" :error="errors.name" />
-          <FfField
+          <q-input
+            v-model="form.name"
+            outlined
+            stack-label
+            label="Nome"
+            :error="!!errors.name"
+            :error-message="errors.name ?? undefined"
+            hide-bottom-space
+          />
+          <q-input
             v-for="size in sizes"
             :key="size.id"
             :model-value="form.cells[size.id] ?? ''"
             @update:model-value="(text) => (form.cells[size.id] = String(text ?? ''))"
-            :label="size.active ? size.name : `${size.name} (inativo)`"
             prefix="R$"
             inputmode="decimal"
-            :help="size.active ? '' : 'Pode ficar vazio enquanto o tamanho está inativo'"
-            :error="errors[size.id]"
+            outlined
+            stack-label
+            :label="size.active ? size.name : `${size.name} (inativo)`"
+            :hint="size.active ? '' : 'Pode ficar vazio enquanto o tamanho está inativo'"
+            :error="!!errors[size.id]"
+            :error-message="errors[size.id] ?? undefined"
           />
         </form>
       </q-card-section>
       <q-card-actions align="right" class="dialog-card__actions">
-        <FfButton v-close-popup variant="secondary" label="Cancelar" />
-        <FfButton type="submit" form="tier-form" label="Salvar" :loading="saving" />
+        <q-btn v-close-popup label="Cancelar" outline no-caps />
+        <q-btn
+          type="submit"
+          form="tier-form"
+          label="Salvar"
+          :loading="saving"
+          color="primary"
+          unelevated
+          no-caps
+        />
       </q-card-actions>
     </q-card>
   </q-dialog>

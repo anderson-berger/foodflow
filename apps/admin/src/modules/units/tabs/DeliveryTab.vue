@@ -4,13 +4,10 @@ import { useQuasar } from 'quasar';
 import { computed, reactive, ref, watch } from 'vue';
 import { api } from '../../../boot/api';
 import { useLeaveGuard } from '../../../composables/useLeaveGuard';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfOptionCards, { type FfOption } from '../../../components/ui/FfOptionCards.vue';
 import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
-import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import FfTag from '../../../components/ui/FfTag.vue';
 import { parseReais } from '../../menu/money';
 import {
@@ -197,30 +194,39 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
         :disable="!canManage"
       />
       <div v-if="form.deliveryMode === 'fixed'" class="delivery__row delivery__row--single">
-        <FfField
+        <q-input
           v-model="form.deliveryFee"
-          label="Taxa de entrega"
           prefix="R$"
           inputmode="decimal"
           :disable="!canManage"
+          outlined
+          stack-label
+          label="Taxa de entrega"
+          hide-bottom-space
         />
       </div>
       <fieldset v-if="form.deliveryMode !== 'off'" class="delivery__time">
         <legend class="delivery__legend">Tempo de entrega</legend>
         <div class="delivery__row">
-          <FfField
+          <q-input
             v-model="form.deliveryMin"
+            suffix="min"
+            inputmode="numeric"
+            :disable="!canManage"
+            outlined
+            stack-label
             label="De"
-            suffix="min"
-            inputmode="numeric"
-            :disable="!canManage"
+            hide-bottom-space
           />
-          <FfField
+          <q-input
             v-model="form.deliveryMax"
-            label="Até"
             suffix="min"
             inputmode="numeric"
             :disable="!canManage"
+            outlined
+            stack-label
+            label="Até"
+            hide-bottom-space
           />
         </div>
       </fieldset>
@@ -282,23 +288,25 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
               :disable="!canManage"
             />
             <div v-if="canManage" class="hoods__moves">
-              <FfButton
-                variant="text"
-                compact
-                icon-only
+              <q-btn
                 icon="arrow_upward"
                 :aria-label="`Subir ${row.name}`"
                 :disable="saving || index === 0"
                 @click="move(index, -1)"
+                flat
+                no-caps
+                dense
+                round
               />
-              <FfButton
-                variant="text"
-                compact
-                icon-only
+              <q-btn
                 icon="arrow_downward"
                 :aria-label="`Descer ${row.name}`"
                 :disable="saving || index === (operation?.neighborhoods.length ?? 0) - 1"
                 @click="move(index, 1)"
+                flat
+                no-caps
+                dense
+                round
               />
             </div>
           </template>
@@ -306,14 +314,29 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
       </div>
 
       <form v-if="canManage" class="hoods__new" @submit.prevent="addRow">
-        <FfField v-model="created.name" label="Novo bairro" />
-        <FfField v-model="created.fee" label="Taxa" prefix="R$" inputmode="decimal" />
-        <FfButton
+        <q-input
+          v-model="created.name"
+          outlined
+          stack-label
+          label="Novo bairro"
+          hide-bottom-space
+        />
+        <q-input
+          v-model="created.fee"
+          prefix="R$"
+          inputmode="decimal"
+          outlined
+          stack-label
+          label="Taxa"
+          hide-bottom-space
+        />
+        <q-btn
           type="submit"
-          variant="secondary"
           icon="add"
           label="Adicionar bairro"
           :disable="saving"
+          outline
+          no-caps
         />
       </form>
     </FfCard>
@@ -323,28 +346,42 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
       title="Retirada no balcão"
       description="O cliente busca o pedido na loja, sem taxa."
     >
-      <FfSwitchRow
-        v-model="form.pickupEnabled"
-        title="Aceitar retirada"
-        help="Se desligar, o cliente só vê a entrega."
-        :disable="!canManage"
-      />
+      <q-item tag="label" class="q-px-none" :disable="!canManage">
+        <q-item-section>
+          <q-item-label class="text-weight-bold">Aceitar retirada</q-item-label>
+          <q-item-label caption>Se desligar, o cliente só vê a entrega.</q-item-label>
+        </q-item-section>
+        <q-item-section side>
+          <q-toggle
+            v-model="form.pickupEnabled"
+            color="primary"
+            :disable="!canManage"
+            aria-label="Aceitar retirada"
+          />
+        </q-item-section>
+      </q-item>
       <fieldset v-if="form.pickupEnabled" class="delivery__time">
         <legend class="delivery__legend">Tempo até ficar pronto</legend>
         <div class="delivery__row">
-          <FfField
+          <q-input
             v-model="form.pickupMin"
+            suffix="min"
+            inputmode="numeric"
+            :disable="!canManage"
+            outlined
+            stack-label
             label="De"
-            suffix="min"
-            inputmode="numeric"
-            :disable="!canManage"
+            hide-bottom-space
           />
-          <FfField
+          <q-input
             v-model="form.pickupMax"
-            label="Até"
             suffix="min"
             inputmode="numeric"
             :disable="!canManage"
+            outlined
+            stack-label
+            label="Até"
+            hide-bottom-space
           />
         </div>
       </fieldset>
@@ -356,12 +393,15 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
       description="Vale para entrega e retirada. Deixe 0,00 para não ter mínimo."
     >
       <div class="delivery__row delivery__row--single">
-        <FfField
+        <q-input
           v-model="form.minOrder"
-          label="Valor mínimo"
           prefix="R$"
           inputmode="decimal"
           :disable="!canManage"
+          outlined
+          stack-label
+          label="Valor mínimo"
+          hide-bottom-space
         />
       </div>
     </FfCard>
@@ -374,14 +414,36 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
           <h2 class="dialog-card__title">Editar bairro</h2>
         </q-card-section>
         <q-card-section class="dialog-card__body">
-          <FfField v-model="draft.name" label="Nome do bairro" />
-          <FfField v-model="draft.fee" label="Taxa" prefix="R$" inputmode="decimal" />
-          <FfSwitchRow v-model="draft.active" title="Atende" help="Desligado, o bairro pausa." />
+          <q-input
+            v-model="draft.name"
+            outlined
+            stack-label
+            label="Nome do bairro"
+            hide-bottom-space
+          />
+          <q-input
+            v-model="draft.fee"
+            prefix="R$"
+            inputmode="decimal"
+            outlined
+            stack-label
+            label="Taxa"
+            hide-bottom-space
+          />
+          <q-item tag="label" class="q-px-none">
+            <q-item-section>
+              <q-item-label class="text-weight-bold">Atende</q-item-label>
+              <q-item-label caption>Desligado, o bairro pausa.</q-item-label>
+            </q-item-section>
+            <q-item-section side>
+              <q-toggle v-model="draft.active" color="primary" aria-label="Atende" />
+            </q-item-section>
+          </q-item>
           <FfNotice v-if="formError" tone="error">{{ formError }}</FfNotice>
         </q-card-section>
         <q-card-actions align="right" class="dialog-card__actions">
-          <FfButton variant="secondary" label="Cancelar" @click="dialogOpen = false" />
-          <FfButton label="Pronto" @click="confirmRow" />
+          <q-btn label="Cancelar" @click="dialogOpen = false" outline no-caps />
+          <q-btn label="Pronto" @click="confirmRow" color="primary" unelevated no-caps />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -393,8 +455,8 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
           <p class="dialog-card__text">As alterações desta tela serão perdidas.</p>
         </q-card-section>
         <q-card-actions align="right" class="dialog-card__actions">
-          <FfButton variant="secondary" label="Continuar editando" @click="answer(false)" />
-          <FfButton variant="danger" label="Sair sem salvar" @click="answer(true)" />
+          <q-btn label="Continuar editando" @click="answer(false)" outline no-caps />
+          <q-btn label="Sair sem salvar" @click="answer(true)" flat no-caps color="negative" />
         </q-card-actions>
       </q-card>
     </q-dialog>

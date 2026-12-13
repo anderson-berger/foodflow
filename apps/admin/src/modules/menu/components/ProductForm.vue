@@ -16,12 +16,9 @@ import {
 } from 'vue';
 import { useRouter } from 'vue-router';
 import { api } from '../../../boot/api';
-import FfButton from '../../../components/ui/FfButton.vue';
 import FfCard from '../../../components/ui/FfCard.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
-import FfSwitchRow from '../../../components/ui/FfSwitchRow.vue';
 import { photoLock } from '../../../images/photo-lock';
 import { uploadImage } from '../../../images/upload';
 import { useSessionStore } from '../../../stores/session';
@@ -527,7 +524,7 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
     <FfNotice v-if="error" tone="error">
       {{ error }}
       <template v-if="!menu" #action
-        ><FfButton variant="text" label="Recarregar" @click="load"
+        ><q-btn label="Recarregar" @click="load" flat no-caps
       /></template>
     </FfNotice>
     <q-spinner v-if="loading && !menu" size="2em" aria-label="Carregando" />
@@ -551,46 +548,42 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
               @staged="(blob) => (stagedPhoto = blob)"
             />
             <div class="pf__ident-fields">
-              <FfField label="Nome" :error="errors.name">
-                <template #default="{ id }">
-                  <q-input
-                    ref="nameInput"
-                    v-model="form.name"
-                    :for="id"
-                    outlined
-                    hide-bottom-space
-                    maxlength="60"
-                    :autofocus="productId === null && canManage"
-                    :disable="readonly"
-                    :error="errors.name !== undefined"
-                  />
-                </template>
-              </FfField>
-              <FfField label="Categoria" :error="errors.categoryId">
-                <template #default="{ id }">
-                  <q-select
-                    :for="id"
-                    :model-value="form.categoryId"
-                    :options="categorySelectOptions"
-                    emit-value
-                    map-options
-                    outlined
-                    hide-bottom-space
-                    :disable="readonly"
-                    :error="errors.categoryId !== undefined"
-                    @update:model-value="onCategorySelect"
+              <q-input
+                ref="nameInput"
+                v-model="form.name"
+                maxlength="60"
+                :autofocus="productId === null && canManage"
+                :disable="readonly"
+                outlined
+                stack-label
+                label="Nome"
+                :error="!!errors.name"
+                :error-message="errors.name ?? undefined"
+                hide-bottom-space
+              />
+              <q-select
+                :model-value="form.categoryId"
+                :options="categorySelectOptions"
+                emit-value
+                map-options
+                :disable="readonly"
+                @update:model-value="onCategorySelect"
+                outlined
+                stack-label
+                label="Categoria"
+                :error="!!errors.categoryId"
+                :error-message="errors.categoryId ?? undefined"
+                hide-bottom-space
+              >
+                <template #option="scope">
+                  <q-item
+                    v-bind="scope.itemProps"
+                    :class="{ 'pf__new-category': scope.opt.value === NEW_CATEGORY }"
                   >
-                    <template #option="scope">
-                      <q-item
-                        v-bind="scope.itemProps"
-                        :class="{ 'pf__new-category': scope.opt.value === NEW_CATEGORY }"
-                      >
-                        <q-item-section>{{ scope.opt.label }}</q-item-section>
-                      </q-item>
-                    </template>
-                  </q-select>
+                    <q-item-section>{{ scope.opt.label }}</q-item-section>
+                  </q-item>
                 </template>
-              </FfField>
+              </q-select>
             </div>
           </div>
 
@@ -617,27 +610,21 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
                   </button>
                 </div>
               </div>
-              <FfField
+              <q-select
                 v-if="form.priceMode === 'tier'"
+                v-model="form.tierId"
+                :options="tierOptions"
+                emit-value
+                map-options
+                :display-value="form.tierId ? undefined : 'Escolha a faixa'"
+                :disable="readonly"
+                outlined
+                stack-label
                 label="Faixa"
-                :help="tierLine"
-                :error="errors.tierId"
-              >
-                <template #default="{ id }">
-                  <q-select
-                    v-model="form.tierId"
-                    :for="id"
-                    :options="tierOptions"
-                    emit-value
-                    map-options
-                    outlined
-                    hide-bottom-space
-                    :display-value="form.tierId ? undefined : 'Escolha a faixa'"
-                    :disable="readonly"
-                    :error="errors.tierId !== undefined"
-                  />
-                </template>
-              </FfField>
+                :hint="tierLine"
+                :error="!!errors.tierId"
+                :error-message="errors.tierId ?? undefined"
+              />
               <p v-if="form.priceMode === 'tier' && tierOptions.length === 0" class="pf__muted">
                 Esta grade ainda não tem faixas. Crie uma em
                 <router-link to="/cardapio/configuracao?aba=faixas"
@@ -646,37 +633,46 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
                 ou escolha "Por tamanho".
               </p>
               <div v-if="form.priceMode === 'own'" class="pf__sizes">
-                <FfField
+                <q-input
                   v-for="size in grid.sizes"
                   :key="size.id"
                   :model-value="form.cells[size.id] ?? ''"
                   @update:model-value="(text) => (form.cells[size.id] = String(text ?? ''))"
-                  :label="size.active ? size.name : `${size.name} (inativo)`"
                   prefix="R$"
                   inputmode="decimal"
                   :class="{ 'pf__size--off': !size.active }"
-                  :error="errors[`cell:${size.id}`]"
                   :disable="readonly"
+                  outlined
+                  stack-label
+                  :label="size.active ? size.name : `${size.name} (inativo)`"
+                  :error="!!errors[`cell:${size.id}`]"
+                  :error-message="errors[`cell:${size.id}`] ?? undefined"
+                  hide-bottom-space
                 />
               </div>
             </template>
 
             <div v-else-if="singlePrice" class="pf__single">
-              <FfField
+              <q-input
                 v-model="form.variants[0]!.price"
-                class="pf__single-price"
-                label="Preço"
                 prefix="R$"
                 inputmode="decimal"
-                :error="errors['variant:0:price']"
                 :disable="readonly"
+                outlined
+                stack-label
+                label="Preço"
+                :error="!!errors['variant:0:price']"
+                :error-message="errors['variant:0:price'] ?? undefined"
+                hide-bottom-space
+                class="pf__single-price"
               />
-              <FfButton
+              <q-btn
                 v-if="canManage"
-                variant="text"
                 icon="add"
                 label="Outra variação"
                 @click="addVariant"
+                flat
+                no-caps
               />
             </div>
 
@@ -689,21 +685,29 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
                   :key="row.id ?? `new-${index}`"
                   class="pf__variant"
                 >
-                  <FfField
+                  <q-input
                     v-model="row.name"
-                    class="pf__variant-name"
-                    label="Rótulo"
-                    :error="errors[`variant:${index}:name`]"
                     :disable="readonly"
+                    outlined
+                    stack-label
+                    label="Rótulo"
+                    :error="!!errors[`variant:${index}:name`]"
+                    :error-message="errors[`variant:${index}:name`] ?? undefined"
+                    hide-bottom-space
+                    class="pf__variant-name"
                   />
-                  <FfField
+                  <q-input
                     v-model="row.price"
-                    class="pf__variant-price"
-                    label="Preço"
                     prefix="R$"
                     inputmode="decimal"
-                    :error="errors[`variant:${index}:price`]"
                     :disable="readonly"
+                    outlined
+                    stack-label
+                    label="Preço"
+                    :error="!!errors[`variant:${index}:price`]"
+                    :error-message="errors[`variant:${index}:price`] ?? undefined"
+                    hide-bottom-space
+                    class="pf__variant-price"
                   />
                   <div v-if="canManage" class="pf__variant-ctl">
                     <q-toggle
@@ -712,40 +716,44 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
                       label="Ativa"
                       :aria-label="`${row.name || 'Variação'}: ativa`"
                     />
-                    <FfButton
-                      variant="text"
+                    <q-btn
                       icon="arrow_upward"
-                      icon-only
                       :aria-label="`Subir ${row.name || 'variação'}`"
                       :disable="index === 0"
                       @click="moveVariant(index, true)"
+                      flat
+                      no-caps
+                      round
                     />
-                    <FfButton
-                      variant="text"
+                    <q-btn
                       icon="arrow_downward"
-                      icon-only
                       :aria-label="`Descer ${row.name || 'variação'}`"
                       :disable="index === form.variants.length - 1"
                       @click="moveVariant(index, false)"
+                      flat
+                      no-caps
+                      round
                     />
-                    <FfButton
+                    <q-btn
                       v-if="row.id === null && form.variants.length > 1"
-                      variant="text"
                       icon="close"
-                      icon-only
                       :aria-label="`Remover ${row.name || 'variação'}`"
                       @click="removeVariant(index)"
+                      flat
+                      no-caps
+                      round
                     />
                   </div>
                 </li>
               </ol>
               <div v-if="canManage">
-                <FfButton
-                  variant="text"
+                <q-btn
                   icon="add"
                   label="Outra variação"
                   :disable="form.variants.length >= MAX_VARIANTS"
                   @click="addVariant"
+                  flat
+                  no-caps
                 />
               </div>
               <p class="pf__muted">
@@ -763,58 +771,46 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
             title="Descrição e ingredientes"
             :summary="summaries.details"
           >
-            <FfField
+            <q-input
+              v-model="form.description"
+              type="textarea"
+              autogrow
+              maxlength="300"
+              :disable="readonly"
+              outlined
+              stack-label
               label="Descrição"
-              help="Até 300 letras. Aparece na loja."
-              :error="errors.description"
-            >
-              <template #default="{ id }">
-                <q-input
-                  :for="id"
-                  v-model="form.description"
-                  type="textarea"
-                  outlined
-                  autogrow
-                  maxlength="300"
-                  :disable="readonly"
-                  :error="errors.description !== undefined"
-                  hide-bottom-space
-                />
-              </template>
-            </FfField>
-            <FfField
+              hint="Até 300 letras. Aparece na loja."
+              :error="!!errors.description"
+              :error-message="errors.description ?? undefined"
+            />
+            <q-select
+              :model-value="form.ingredientIds"
+              :options="ingredientOptions"
+              :option-label="ingredientName"
+              multiple
+              use-chips
+              use-input
+              emit-value
+              input-debounce="0"
+              hide-dropdown-icon
+              :disable="readonly"
+              @update:model-value="(ids: string[]) => (form.ingredientIds = ids)"
+              @filter="filterIngredients"
+              @new-value="addIngredient"
+              outlined
+              stack-label
               label="Ingredientes"
-              help="Escolha na lista ou digite um nome novo e aperte Enter para criar."
+              hint="Escolha na lista ou digite um nome novo e aperte Enter para criar."
             >
-              <template #default="{ id }">
-                <q-select
-                  :for="id"
-                  :model-value="form.ingredientIds"
-                  :options="ingredientOptions"
-                  :option-label="ingredientName"
-                  multiple
-                  use-chips
-                  use-input
-                  emit-value
-                  outlined
-                  hide-bottom-space
-                  input-debounce="0"
-                  hide-dropdown-icon
-                  :disable="readonly"
-                  @update:model-value="(ids: string[]) => (form.ingredientIds = ids)"
-                  @filter="filterIngredients"
-                  @new-value="addIngredient"
+              <template #no-option>
+                <q-item
+                  ><q-item-section class="text-grey"
+                    >Nenhum ingrediente. Aperte Enter para criar.</q-item-section
+                  ></q-item
                 >
-                  <template #no-option>
-                    <q-item
-                      ><q-item-section class="text-grey"
-                        >Nenhum ingrediente. Aperte Enter para criar.</q-item-section
-                      ></q-item
-                    >
-                  </template>
-                </q-select>
               </template>
-            </FfField>
+            </q-select>
           </ProductSection>
 
           <ProductSection
@@ -832,31 +828,23 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
                 >.
               </p>
             </div>
-            <FfField
+            <q-select
+              v-model="form.optionGroupIds"
+              :options="groupOptions"
+              multiple
+              emit-value
+              map-options
+              :display-value="form.optionGroupIds.length === 0 ? 'Nenhum grupo extra' : undefined"
+              :disable="readonly || groupOptions.length === 0"
+              outlined
+              stack-label
               label="Só deste produto"
-              :help="
+              :hint="
                 groupOptions.length === 0
                   ? 'Nenhum grupo serve para esta categoria. Crie um em Configuração › Adicionais.'
                   : 'Os grupos aparecem neste produto, nesta ordem'
               "
-            >
-              <template #default="{ id }">
-                <q-select
-                  v-model="form.optionGroupIds"
-                  :for="id"
-                  :options="groupOptions"
-                  multiple
-                  emit-value
-                  map-options
-                  outlined
-                  hide-bottom-space
-                  :display-value="
-                    form.optionGroupIds.length === 0 ? 'Nenhum grupo extra' : undefined
-                  "
-                  :disable="readonly || groupOptions.length === 0"
-                />
-              </template>
-            </FfField>
+            />
             <ol
               v-if="form.optionGroupIds.length > 1"
               class="pf__links"
@@ -865,21 +853,23 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
               <li v-for="(groupId, index) in form.optionGroupIds" :key="groupId" class="pf__link">
                 <span class="pf__link-name">{{ groupLabel(groupId) }}</span>
                 <template v-if="canManage">
-                  <FfButton
-                    variant="text"
+                  <q-btn
                     icon="arrow_upward"
-                    icon-only
                     :aria-label="`Subir ${groupLabel(groupId)}`"
                     :disable="index === 0"
                     @click="form.optionGroupIds = moveUp(form.optionGroupIds, index)"
+                    flat
+                    no-caps
+                    round
                   />
-                  <FfButton
-                    variant="text"
+                  <q-btn
                     icon="arrow_downward"
-                    icon-only
                     :aria-label="`Descer ${groupLabel(groupId)}`"
                     :disable="index === form.optionGroupIds.length - 1"
                     @click="form.optionGroupIds = moveDown(form.optionGroupIds, index)"
+                    flat
+                    no-caps
+                    round
                   />
                 </template>
               </li>
@@ -891,12 +881,20 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
             title="Destaque"
             :summary="summaries.featured"
           >
-            <FfSwitchRow
-              v-model="form.featured"
-              title="Destaque"
-              help="Aparece primeiro na categoria."
-              :disable="readonly"
-            />
+            <q-item tag="label" class="q-px-none" :disable="readonly">
+              <q-item-section>
+                <q-item-label class="text-weight-bold">Destaque</q-item-label>
+                <q-item-label caption>Aparece primeiro na categoria.</q-item-label>
+              </q-item-section>
+              <q-item-section side>
+                <q-toggle
+                  v-model="form.featured"
+                  color="primary"
+                  :disable="readonly"
+                  aria-label="Destaque"
+                />
+              </q-item-section>
+            </q-item>
           </ProductSection>
         </FfCard>
 
@@ -914,11 +912,12 @@ defineExpose({ dirty, hasDraft, discardDraft, flush: flushDraft });
           @discard="discard"
         >
           <template v-if="original === null" #extra>
-            <FfButton
-              variant="secondary"
+            <q-btn
               :label="$q.screen.lt.sm ? 'Criar e novo' : 'Criar e cadastrar outro'"
               :disable="saving"
               @click="submit('another')"
+              outline
+              no-caps
             />
           </template>
         </FfSaveBar>

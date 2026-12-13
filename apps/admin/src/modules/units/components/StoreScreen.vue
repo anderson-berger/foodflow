@@ -3,8 +3,6 @@
 import { onMounted } from 'vue';
 import PageHeader from '../../../components/PageHeader.vue';
 import PageShell from '../../../components/PageShell.vue';
-import FfButton from '../../../components/ui/FfButton.vue';
-import FfField from '../../../components/ui/FfField.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import { useActiveUnitStore } from '../../../stores/active-unit';
 
@@ -19,28 +17,27 @@ onMounted(() => void store.load());
   <PageShell>
     <PageHeader class="store-screen__header" :title="title" :description="description">
       <template v-if="store.showSelector" #actions>
-        <FfField label="Unidade" class="store-screen__unit">
-          <template #default="{ id }">
-            <q-select
-              :model-value="store.activeId"
-              :for="id"
-              :options="store.units"
-              option-value="id"
-              option-label="name"
-              emit-value
-              map-options
-              outlined
-              @update:model-value="store.select"
-            />
-          </template>
-        </FfField>
+        <q-select
+          :model-value="store.activeId"
+          :options="store.units"
+          option-value="id"
+          option-label="name"
+          emit-value
+          map-options
+          @update:model-value="store.select"
+          outlined
+          stack-label
+          label="Unidade"
+          hide-bottom-space
+          class="store-screen__unit"
+        />
       </template>
     </PageHeader>
 
     <FfNotice v-if="store.error" tone="error">
       {{ store.error }}
       <template #action>
-        <FfButton variant="text" compact label="Recarregar" @click="store.load" />
+        <q-btn label="Recarregar" @click="store.load" flat no-caps dense />
       </template>
     </FfNotice>
     <q-linear-progress v-if="store.loading && !store.loaded" indeterminate />
