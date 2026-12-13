@@ -1,0 +1,142 @@
+// Contratos do endereço da loja (spec 023).
+import { describe, expect, it } from 'vitest';
+import {
+  AddressInput,
+  CreateUnitInput,
+  ERRORS,
+  GeocodeInput,
+  PostalCode,
+  UpdateUnitInput,
+  formatAddressLine,
+  formatPostalCode,
+} from '../src/index.js';
+
+const base = {
+  postalCode: '01310-100',
+  street: 'Avenida Paulista',
+  number: '1000',
+  district: 'Bela Vista',
+  city: 'São Paulo',
+  state: 'sp',
+};
+
+describe('PostalCode', () => {
+  it('aceita com ou sem hífen e normaliza para 8 dígitos', () => {
+    expect(PostalCode.parse('01310-100')).toBe('01310100');
+    expect(PostalCode.parse(' 01310100 ')).toBe('01310100');
+  });
+
+  it('recusa o que não tem 8 dígitos', () => {
+    expect(PostalCode.safeParse('1310-100').success).toBe(false);
+    expect(PostalCode.safeParse('0131010a').success).toBe(false);
+    expect(PostalCode.safeParse('').success).toBe(false);
+  });
+});
+
+describe('AddressInput', () => {
+  it('normaliza CEP e UF e preenche os opcionais com nulo', () => {
+    expect(AddressInput.parse(base)).toEqual({
+      ...base,
+      postalCode: '01310100',
+      state: 'SP',
+      complement: null,
+      cityIbgeCode: null,
+      location: null,
+    });
+  });
+
+  it.each(['postalCode', 'street', 'number', 'district', 'city', 'state'])(
+    'recusa sem %s',
+    (field) => {
+      expect(AddressInput.safeParse({ ...base, [field]: '' }).success).toBe(false);
+      const rest: Record<string, string> = { ...base };
+      delete rest[field];
+      expect(AddressInput.safeParse(rest).success).toBe(false);
+    },
+  );
+
+  it('recusa UF com mais de 2 letras, IBGE torto e ponto fora da faixa', () => {
+    expect(AddressInput.safeParse({ ...base, state: 'SPP' }).success).toBe(false);
+    expect(AddressInput.safeParse({ ...base, cityIbgeCode: '123' }).success).toBe(false);
+    expect(AddressInput.safeParse({ ...base, location: { lat: 91, lng: 0 } }).success).toBe(false);
+    expect(AddressInput.safeParse({ ...base, location: { lat: -23.5, lng: -46.6 } }).success).toBe(
+      true,
+    );
+  });
+});
+
+describe('unidade com endereço', () => {
+  it('CreateUnitInput: address é opcional e vale nulo', () => {
+    expect(CreateUnitInput.parse({ name: 'Matriz' }).address).toBeNull();
+    expect(CreateUnitInput.parse({ name: 'Matriz', address: base }).address?.postalCode).toBe(
+      '01310100',
+    );
+  });
+
+  it('UpdateUnitInput: address nulo limpa o endereço e conta como alteração', () => {
+    expect(UpdateUnitInput.safeParse({ version: 1, address: null }).success).toBe(true);
+    expect(UpdateUnitInput.safeParse({ version: 1 }).success).toBe(false);
+  });
+});
+
+describe('GeocodeInput', () => {
+  it('exige rua, número, cidade e UF', () => {
+    const ok = { street: 'Rua X', number: '10', city: 'Recife', state: 'PE' };
+    expect(GeocodeInput.safeParse(ok).success).toBe(true);
+    expect(GeocodeInput.safeParse({ ...ok, number: '' }).success).toBe(false);
+  });
+});
+
+describe('formatAddressLine', () => {
+  it('monta o texto com complemento', () => {
+    expect(
+      formatAddressLine({
+        street: 'Rua X',
+        number: '482',
+        complement: 'Sala 2',
+        district: 'Centro',
+        city: 'Cidade',
+        state: 'SP',
+      }),
+    ).toBe('Rua X, 482 – Sala 2 – Centro, Cidade/SP');
+  });
+
+  it('monta o texto sem complemento', () => {
+    expect(
+      formatAddressLine({
+        street: 'Rua X',
+        number: '482',
+        complement: null,
+        district: 'Centro',
+        city: 'Cidade',
+        state: 'SP',
+      }),
+    ).toBe('Rua X, 482 – Centro, Cidade/SP');
+  });
+
+  it('nunca passa de 200 caracteres', () => {
+    const long = 'a'.repeat(120);
+    const line = formatAddressLine({
+      street: long,
+      number: '1',
+      complement: 'c'.repeat(80),
+      district: 'd'.repeat(80),
+      city: 'e'.repeat(80),
+      state: 'SP',
+    });
+    expect(line.length).toBeLessThanOrEqual(200);
+  });
+});
+
+describe('formatPostalCode e erros', () => {
+  it('põe o hífen no CEP', () => {
+    expect(formatPostalCode('01310100')).toBe('01310-100');
+    expect(formatPostalCode('123')).toBe('123');
+  });
+
+  it('os erros novos têm status e mensagem', () => {
+    expect(ERRORS.cep_not_found.status).toBe(404);
+    expect(ERRORS.cep_unavailable.status).toBe(503);
+    expect(ERRORS.geocode_unavailable.status).toBe(503);
+  });
+});

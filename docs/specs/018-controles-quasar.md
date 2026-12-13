@@ -1,6 +1,6 @@
 # 018 — Controles do Quasar direto no admin
 
-Status: **em revisão** (12/12/2026; as 3 tarefas estão na branch; vira concluída depois do merge). Decisão 193. Branch única: `feat/018-controles-quasar` (decisão 187). Tarefas em [`018/README.md`](018/README.md).
+Status: **concluída** (PR #210, 13/12/2026). Decisão 193. Branch única: `feat/018-controles-quasar` (decisão 187). Tarefas em [`018/README.md`](018/README.md).
 
 ## Por que
 

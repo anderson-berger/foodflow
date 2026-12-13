@@ -53,6 +53,7 @@ export const unit = (overrides: Partial<Unit> = {}): Unit => ({
   name: 'Matriz',
   phone: null,
   addressLine: null,
+  address: null,
   isOpen: false,
   status: { open: false, paused: false, closesAt: null, opensAt: null },
   pausedUntil: null,

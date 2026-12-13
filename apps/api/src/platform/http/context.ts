@@ -30,6 +30,8 @@ export interface AppEnv {
     imageStorage: ImageStorage;
     workerTrigger: WorkerTrigger;
     config: AppConfig;
+    /** O fetch dos provedores de CEP e mapa; os testes passam um falso. */
+    fetch: typeof fetch;
     requestId: string;
     logger: Logger;
     session: SessionContext;

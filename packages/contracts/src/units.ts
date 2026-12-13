@@ -1,5 +1,6 @@
 // Contratos do módulo Unidades (spec 000, 10.2).
 import { z } from 'zod';
+import { Address, AddressInput } from './address.js';
 import { PublicAppearance } from './appearance.js';
 import { PublicCoupon } from './coupons.js';
 import { OpeningStatus, PublicUnitOperation } from './operation.js';
@@ -21,7 +22,8 @@ export const Unit = z.object({
   id: z.uuid(),
   name: z.string(),
   phone: z.string().nullable(),
-  addressLine: z.string().nullable(),
+  addressLine: z.string().nullable(), // texto montado pelo servidor a partir de address
+  address: Address.nullable(), // nulo na loja antiga, que só tem o texto
   isOpen: z.boolean(), // sempre igual a status.open; a coluna is_open não é mais lida
   status: OpeningStatus,
   pausedUntil: z.iso.datetime().nullable(),
@@ -34,7 +36,7 @@ export type Unit = z.infer<typeof Unit>;
 export const CreateUnitInput = z.object({
   name: unitName,
   phone: phone.nullable().default(null),
-  addressLine: z.string().trim().max(200).nullable().default(null),
+  address: AddressInput.nullable().default(null),
 });
 export type CreateUnitInput = z.infer<typeof CreateUnitInput>;
 
@@ -43,7 +45,7 @@ export const UpdateUnitInput = z
     version: inputVersion,
     name: unitName.optional(),
     phone: phone.nullable().optional(),
-    addressLine: z.string().trim().max(200).nullable().optional(),
+    address: AddressInput.nullable().optional(),
   })
   .refine((v) => Object.keys(v).length > 1, { message: 'Nada para alterar' });
 export type UpdateUnitInput = z.infer<typeof UpdateUnitInput>;

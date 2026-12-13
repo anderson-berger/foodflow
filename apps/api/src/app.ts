@@ -1,5 +1,6 @@
 // Ponto único de montagem da aplicação (spec 000, 6.4).
 import { Hono } from 'hono';
+import { registerGeoRoutes } from './modules/geo/index.js';
 import { registerAppearanceRoutes } from './modules/appearance/index.js';
 import { registerCouponsPublicRoutes, registerCouponsRoutes } from './modules/coupons/index.js';
 import { registerCatalogAvailabilityRoutes } from './modules/catalog-availability/index.js';
@@ -38,6 +39,8 @@ export interface AppDeps {
   imageStorage: ImageStorage;
   workerTrigger: WorkerTrigger;
   config: AppConfig;
+  /** O fetch dos provedores externos (CEP, mapa). Sem ele, vale o global. */
+  fetch?: typeof fetch;
   /** Só os testes passam um, para capturar o log. */
   logger?: Logger;
 }
@@ -51,6 +54,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     c.set('imageStorage', deps.imageStorage);
     c.set('workerTrigger', deps.workerTrigger);
     c.set('config', deps.config);
+    c.set('fetch', deps.fetch ?? fetch);
     c.set('logger', logger);
     await next();
   });
@@ -81,6 +85,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   registerMenuRoutes(app);
   registerCatalogAvailabilityRoutes(app);
   registerAppearanceRoutes(app);
+  registerGeoRoutes(app);
   registerCouponsRoutes(app);
   registerUnitsPublicRoutes(app);
   registerMenuPublicRoutes(app);

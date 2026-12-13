@@ -1,17 +1,22 @@
 // SQL de units. Toda função recebe TenantTx e filtra por tenant_id, além do RLS (spec 000, 6.1).
-import type { CreateUnitInput } from '@foodflow/contracts';
 import type { DB } from '@foodflow/db';
 import { sql, type Selectable } from 'kysely';
 import type { TenantTx } from '../../platform/db/with-tenant.js';
 import type { AuthContext } from '../../platform/http/context.js';
+import type { AddressColumns } from './units.address.js';
 
 export type UnitRow = Selectable<DB['units']>;
 
 /** Campos cadastrais; um campo ausente ou undefined não muda. */
-export interface UnitChanges {
+export interface UnitChanges extends Partial<AddressColumns> {
   name?: string | undefined;
   phone?: string | null | undefined;
-  addressLine?: string | null | undefined;
+}
+
+export interface UnitInsert extends AddressColumns {
+  id: string;
+  name: string;
+  phone: string | null;
 }
 
 const byId = (tx: TenantTx, id: string) =>
@@ -41,7 +46,7 @@ export const unitsRepo = {
     return byId(tx, id).forUpdate().executeTakeFirst();
   },
 
-  insert(tx: TenantTx, unit: CreateUnitInput & { id: string }): Promise<UnitRow> {
+  insert(tx: TenantTx, unit: UnitInsert): Promise<UnitRow> {
     return tx
       .insertInto('units')
       .values({ ...unit, tenantId: tx.tenantId })
