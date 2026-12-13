@@ -45,7 +45,7 @@ export const ERRORS = {
   },
   // Catálogo geral (spec 004, 9.5).
   product_not_found: { status: 422, message: 'Produto indisponível' },
-  product_sold_out: { status: 422, message: 'Produto esgotado hoje' },
+  product_sold_out: { status: 422, message: 'Produto esgotado' },
   variant_not_found: { status: 422, message: 'Variação indisponível' },
   variant_sold_out: { status: 422, message: 'Esta opção do produto esgotou' },
   option_sold_out: { status: 422, message: 'Um adicional esgotou' },

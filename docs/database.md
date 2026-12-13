@@ -32,15 +32,16 @@ O modelo de dados **de hoje**, conferido no `packages/db/schema.sql`. Esse arqui
 | `20261201000001_platform_globals.sql` | `tenants`, `tenant_domains`, `accounts`, `sessions`, `auth_throttle`, `outbox_events` e as funções `app_current_tenant()` e `app_current_account()` |
 | `20261201000002_tenant_tables.sql` | `tenant_memberships`, `units`, `membership_units` |
 | `20261210000001_pizza_catalog.sql` | O catálogo de pizza (saiu na `20270105000001`) |
-| `20261220000001_product_catalog.sql` | O catálogo geral (saiu na `20270105000001`; ficou o `catalog_settings`) |
+| `20261220000001_product_catalog.sql` | O catálogo geral (saiu na `20270105000001`; o `catalog_settings` saiu na `20270107000001`) |
 | `20261230000001_unit_operation.sql` | Funcionamento da unidade: configurações, turnos e bairros |
 | `20261231000001_orders.sql` | Pedidos |
 | `20270101000001_appearance.sql` | Aparência da loja |
 | `20270102000001_coupons.sql` | Cupons e as colunas do cupom no pedido |
 | `20270104000001_menu.sql` | O cardápio unificado (spec 013): 14 tabelas `menu_*` e o `kind = 'item'` no `order_items` |
-| `20270105000001_drop_old_catalog.sql` | Apaga as 14 tabelas do catálogo de pizza e do catálogo geral. O `catalog_settings` e o `order_items` ficam |
+| `20270105000001_drop_old_catalog.sql` | Apaga as 14 tabelas do catálogo de pizza e do catálogo geral. O `order_items` fica |
 | `20270105000002_first_unit.sql` | Só dados: uma unidade, com o nome do tenant, para cada tenant que não tinha nenhuma (spec 014) |
 | `20270106000001_drop_product_color.sql` | Tira a coluna `color` de `menu_products` (decisão 182) |
+| `20270107000001_sold_out_manual.sql` | O esgotado não volta sozinho (decisão 196): libera os vencidos, tira `sold_out_until` e apaga o `catalog_settings` |
 
 As datas no nome só ordenam as migrations; não são datas reais.
 
@@ -77,7 +78,7 @@ As datas no nome só ordenam as migrations; não são datas reais.
 
 ### Cardápio ([cardápio](domains/cardapio.md))
 
-O catálogo de pizza e o geral saíram na `20270105000001`. Ficou o `catalog_settings`, do esgotado.
+O catálogo de pizza e o geral saíram na `20270105000001`. O esgotado é só a coluna `sold_out` (decisão 196).
 
 | Tabela | O que guarda | Relações |
 |---|---|---|
@@ -95,7 +96,6 @@ O catálogo de pizza e o geral saíram na `20270105000001`. Ficou o `catalog_set
 | `menu_option_items` | Opções: nome ou variação (combo), com esgotado | → `menu_option_groups`, → `menu_variants` |
 | `menu_option_item_prices` | Preço da opção por tamanho | → `menu_option_items`, → `menu_sizes` (cascade) |
 | `menu_option_group_links` | Grupo ligado a uma categoria ou a um produto | → `menu_option_groups`, → `menu_categories`, → `menu_products` |
-| `catalog_settings` | Como o esgotado volta (`sold_out_mode`: `next_day` ou `manual`) | 1 por empresa |
 
 O banco segura: faixa e tamanho de um preço na mesma grade (FK composta), opção com nome ou variação, combo com acréscimo, ligação com um só alvo, mínimo ≤ máximo e esgotado com prazo só se `sold_out`. O resto é regra do serviço: preços completos, faixa e preço próprio, grupo de grade ligado só à mesma grade, combo só em produto sem grade e nome de ingrediente único.
 

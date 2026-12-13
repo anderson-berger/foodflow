@@ -23,13 +23,6 @@ const ENDPOINTS: Endpoint[] = [
     permission: 'catalog.toggle_availability',
     body: (ids) => ({ target: 'menu_product', id: ids.menu_product, soldOut: true }),
   },
-  { method: 'GET', path: '/staff/catalog/settings', permission: 'catalog.read' },
-  {
-    method: 'PUT',
-    path: '/staff/catalog/settings',
-    permission: 'catalog.manage',
-    body: () => ({ version: 0, soldOutMode: 'manual' }),
-  },
 ];
 
 describe('B8. matriz papel × rota', () => {
