@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import StoreStatusPill from '../components/StoreStatusPill.vue';
 import SupportBanner from '../components/SupportBanner.vue';
+import { hasNoShifts } from '../modules/units/unit-status';
 import { roleLabel } from '../modules/home/home-view';
 import { errorMessage } from '../errors';
 import { useActiveUnitStore } from '../stores/active-unit';
@@ -22,6 +23,8 @@ const logoBroken = ref(false);
 const error = ref<string | null>(null);
 
 const menu = computed(() => visibleMenu(session.can));
+/** Sem turno nenhum, a loja nunca abre: o item Horários ganha um ponto. */
+const noShifts = computed(() => (units.active ? hasNoShifts(units.active.status) : false));
 const where = computed(() => breadcrumb(route.path));
 const canSwitchTenant = computed(() => showTenantSwitch(session.memberships));
 const tenantName = computed(() => session.me?.activeTenant?.name ?? '');
@@ -148,6 +151,9 @@ function viewKey(): string {
               >
                 <q-item-section avatar><q-icon :name="item.icon" size="20px" /></q-item-section>
                 <q-item-section>{{ item.label }}</q-item-section>
+                <q-item-section v-if="item.attention === 'no-shifts' && noShifts" side>
+                  <span class="main-item__dot" role="img" aria-label="Sem horário cadastrado" />
+                </q-item-section>
               </q-item>
             </q-list>
           </section>
@@ -267,6 +273,14 @@ function viewKey(): string {
 .main-item :deep(.q-item__section--avatar) {
   min-width: 0;
   padding-right: 12px;
+}
+
+.main-item__dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  background: var(--ff-warning-dot);
+  border-radius: 50%;
 }
 
 .main-item:hover {

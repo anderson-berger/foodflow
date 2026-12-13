@@ -113,7 +113,13 @@ describe('pausar e retomar', () => {
   const paused = unit({
     id: 'a',
     name: 'Centro',
-    status: { open: false, paused: true, closesAt: null, opensAt: null },
+    status: {
+      open: false,
+      paused: true,
+      closesAt: null,
+      opensAt: null,
+      timeZone: 'America/Sao_Paulo',
+    },
   });
 
   it('setPaused(true) chama closeUnit e troca a unidade', async () => {

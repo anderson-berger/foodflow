@@ -275,7 +275,13 @@ describe('O14. unidade sem configuração, pública', () => {
 
     expect(store.units[0]).toMatchObject({
       isOpen: false,
-      status: { open: false, paused: false, closesAt: null, opensAt: null },
+      status: {
+        open: false,
+        paused: false,
+        closesAt: null,
+        opensAt: null,
+        timeZone: 'America/Sao_Paulo',
+      },
       week: [],
       delivery: { mode: 'off', feeCents: null, neighborhoods: [], minutes: null },
       pickup: { enabled: false, minutes: null },
