@@ -71,4 +71,3 @@ O `PublicOrder` (página do pedido na loja) e o `StaffOrder` (detalhe do painel)
 - Banco: `packages/db/__tests__/coupons.constraints.test.ts`.
 - Contratos e núcleo: `packages/contracts/test/coupons.test.ts` e `packages/store-core/test/` (`cart.coupon.test.ts`, `useCheckout.coupon.test.ts`, `coupon.test.ts`).
 - Admin e loja: `apps/admin/src/__tests__/` (`coupons.test.ts`, `coupon-form.test.ts`, `coupon-text.test.ts`) e `apps/loja/src/__tests__/` (`CheckoutPage.coupon.test.ts`, `StorePage.coupon.test.ts`).
-- E2E: `e2e/tests/cupons.spec.ts` (E7). O cupom `E2E10` fica divulgado no forno-alto depois do teste, e os e2e seguintes passam com a faixa na loja.

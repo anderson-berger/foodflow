@@ -16,7 +16,6 @@ O sistema roda **só em ambiente local e no CI**. Não há deploy (decisão 62):
 | `packages/api-client` | A única forma de os fronts chamarem a API |
 | `packages/db` | Migrations em SQL, schema e tipos gerados |
 | `packages/menu-pricing` | Cálculo do preço do item do cardápio |
-| `e2e` | Testes de ponta a ponta com Playwright |
 
 Quem pode importar o quê está em `.dependency-cruiser.cjs`, conferido no CI. Não existe app da cozinha (KDS): o valor `kds` já é aceito como app de sessão, mas nada o usa.
 
@@ -115,13 +114,12 @@ O papel `support` (só a plataforma o cria) tem as mesmas permissões do dono. O
 
 ## Testes e CI
 
-Os testes usam um Postgres real, com o papel `foodflow_app`, num banco só deles: o `foodflow_test`, recriado a cada execução com todas as migrations (`packages/db/testing/global-setup.ts`). O E2E usa o `foodflow_e2e`, criado pelo mesmo código (`packages/db/testing/databases.ts`). Nenhum dos dois toca o banco de desenvolvimento, então a API local pode ficar ligada durante o `npm test`.
+Os testes usam um Postgres real, com o papel `foodflow_app`, num banco só deles: o `foodflow_test`, recriado a cada execução com todas as migrations (`packages/db/testing/global-setup.ts`). Ele não toca o banco de desenvolvimento, então a API local pode ficar ligada durante o `npm test`.
 
 - Só os projetos `db` e `api` precisam de banco. Eles criam o deles com o administrador do Postgres local; fora do devcontainer e do CI, informe-o em `TEST_ADMIN_DATABASE_URL`.
-- O E2E sobe também a plataforma, em `http://127.0.0.1:9100` (host diferente do admin, para os cookies não se misturarem). O `e2e/tests/plataforma.spec.ts` (E8, P15) percorre a 010: o operador cadastra o restaurante, o dono define a senha pelo link e entra, o operador implanta como suporte e sai, e a suspensão tira a loja do ar e bloqueia o login do dono.
 - Duas execuções ao mesmo tempo não se atrapalham: a segunda espera a primeira terminar.
 
-O CI (`.github/workflows/ci.yml`) roda, em todo PR e na `main`: typecheck, lint, formato, dependências, squawk, migrations com conferência do schema e dos tipos, testes, build e os testes de ponta a ponta.
+O CI (`.github/workflows/ci.yml`) roda, em todo PR e na `main`: typecheck, lint, formato, dependências, squawk, migrations com conferência do schema e dos tipos, testes, build e o tamanho da loja (`perf:size`). Não há e2e (decisão 195).
 
 ## Dados de desenvolvimento
 

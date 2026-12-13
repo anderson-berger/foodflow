@@ -75,8 +75,8 @@ O que **nunca** vai para o log:
 **Não há.** Sem rastreamento de erros, painel de métricas ou alerta. O que existe:
 
 - O alarme de orçamento da AWS ([runbook](runbooks/bootstrap-aws-neon.md), seção 3), que ainda não foi executado.
-- O orçamento de desempenho da loja: `npm run perf:size` no CI e `npm run perf:lighthouse` local (decisão 126).
+- O orçamento de desempenho da loja: `npm run perf:size` no CI (decisão 126). O Lighthouse local saiu junto com o e2e (decisão 195).
 
 ## CI
 
-`.github/workflows/ci.yml`, em todo PR e na `main`: formato, lint, typecheck, dependências, squawk, migrations com a conferência do schema e dos tipos, testes, build, tamanho da loja (`perf:size`) e e2e. Não há workflow de deploy.
+`.github/workflows/ci.yml`, em todo PR e na `main`: formato, lint, typecheck, dependências, squawk, migrations com a conferência do schema e dos tipos, testes, build, tamanho da loja (`perf:size`). Não há workflow de deploy.

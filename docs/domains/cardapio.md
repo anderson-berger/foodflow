@@ -124,7 +124,6 @@ Os itens `pizza` e `product` gravados antes da 013 continuam abrindo no painel p
 | Admin: lista, formulário, Configuração, adicionais | [`menu-product-list`](../../apps/admin/src/__tests__/menu-product-list.test.ts), [`menu-product-form`](../../apps/admin/src/__tests__/menu-product-form.test.ts), [`product-form-page`](../../apps/admin/src/__tests__/product-form-page.test.ts) (cadastro da 015: criar sem abrir seção, criar e cadastrar outro, seção aberta por erro, foto ao criar), [`menu`](../../apps/admin/src/__tests__/menu.test.ts) (menu e cabeçalho da 009d), [`menu-config`](../../apps/admin/src/__tests__/menu-config.test.ts) e [`menu-options`](../../apps/admin/src/__tests__/menu-options.test.ts) |
 | Loja: regras, carrinho e Adicionar | [`packages/store-core/test`](../../packages/store-core/test/menu-builder.test.ts) |
 | Loja: telas | [`apps/loja/src/__tests__`](../../apps/loja/src/__tests__/StorePage.products.test.ts) |
-| Ponta a ponta | [`roteiro.spec.ts`](../../e2e/tests/roteiro.spec.ts), [`cardapio-produtos.spec.ts`](../../e2e/tests/cardapio-produtos.spec.ts) e [`disponibilidade.spec.ts`](../../e2e/tests/disponibilidade.spec.ts) |
 
 ## Fora
 
