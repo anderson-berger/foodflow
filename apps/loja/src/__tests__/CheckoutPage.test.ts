@@ -71,12 +71,14 @@ interface Routes {
   quote?: () => Response | Promise<Response>;
   /** A resposta de GET /public/cep/13010100; sem ela, o CEP não é consultado. */
   cep?: () => Response | Promise<Response>;
+  /** A resposta de GET /delivery-area; sem ela, o endereço não é localizado. */
+  area?: () => Response | Promise<Response>;
 }
 
 /** Abre o app na rota dada, com o carrinho que já estiver salvo. */
 async function open(
   path: string,
-  { units = [pickupUnit()], orders, track, quote, cep }: Routes = {},
+  { units = [pickupUnit()], orders, track, quote, cep, area }: Routes = {},
 ) {
   const fetch = fakeApi({
     [STORE_PATH]: () =>
@@ -91,6 +93,7 @@ async function open(
     ...(track ? { '/orders/track': track } : {}),
     ...(quote ? { '/menu/quote': quote } : {}),
     ...(cep ? { '/public/cep/13010100': cep } : {}),
+    ...(area ? { '/delivery-area': area } : {}),
   });
   const mounted = await mountPage(AppRoot, { path });
   app = mounted.app;
@@ -354,13 +357,17 @@ describe('endereço pelo CEP (spec 025)', () => {
     });
   const value = (name: string) => (get(`[name="${name}"]`) as HTMLInputElement).value;
 
-  async function openDelivery(cep?: () => Response | Promise<Response>) {
+  async function openDelivery(
+    cep?: () => Response | Promise<Response>,
+    area?: () => Response | Promise<Response>,
+  ) {
     addPizza();
     const opened = await open('/checkout', {
       units: [delivering()],
       orders: () => json({ number: 3, trackingToken: TOKEN }, 201),
       track: () => json(trackedOrder(3)),
       ...(cep ? { cep } : {}),
+      ...(area ? { area } : {}),
     });
     await fillCustomer();
     labelled('label:has(input[type="radio"])', 'Entrega')!.click();
@@ -403,6 +410,42 @@ describe('endereço pelo CEP (spec 025)', () => {
     await tap();
     expect(posts()).toHaveLength(0);
     expect(text()).toContain('Escolha o bairro');
+  });
+
+  /** Digita rua, número e cidade e sai do Número, como o cliente faz. */
+  async function typeAddress() {
+    type('street', 'Rua A');
+    type('city', 'Campinas');
+    type('number', '10');
+    (get('[name="number"]') as HTMLInputElement).dispatchEvent(
+      new FocusEvent('focusout', { bubbles: true }),
+    );
+    await settle();
+    await settle();
+  }
+
+  it('o ponto do endereço marca a área e avisa "Pelo seu endereço" (spec 030)', async () => {
+    await openDelivery(undefined, () => json({ match: JARDIM }));
+
+    await typeAddress();
+
+    expect((get(`input[name="neighborhood"][value="${JARDIM}"]`) as HTMLInputElement).checked).toBe(
+      true,
+    );
+    expect(text()).toContain('Pelo seu endereço');
+    expect(text(get('section.summary'))).toContain('R$ 9,00');
+  });
+
+  it('endereço fora de todos os contornos avisa, e o pedido ainda sai (spec 030)', async () => {
+    const { posts } = await openDelivery(undefined, () => json({ outside: true }));
+
+    await typeAddress();
+
+    expect(text()).toContain('Seu endereço parece fora da área de entrega. Confira o bairro.');
+    type('district', 'Centro');
+    choose('neighborhood', NEIGHBORHOOD);
+    await tap();
+    expect(posts()).toHaveLength(1);
   });
 
   it('CEP fora do ar: avisa e o pedido sai só com os campos digitados', async () => {

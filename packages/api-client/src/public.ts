@@ -2,6 +2,7 @@
 import type { z } from 'zod';
 import {
   CheckCouponInput,
+  DeliveryAreaResult,
   MenuQuote,
   PlaceOrderInput,
   PlaceOrderResult,
@@ -9,6 +10,7 @@ import {
   PublicMenu,
   PublicOrder,
   PublicStore,
+  type DeliveryAreaQuery,
   type MenuItemInput,
 } from '@foodflow/contracts';
 import type { Request } from './http.js';
@@ -32,6 +34,13 @@ export function publicApi(request: Request) {
     /** 200 com o cupom, ou ApiError 422 com o motivo (4.1). */
     checkCoupon: (host: string, input: z.input<typeof CheckCouponInput>) =>
       request(`${storePath(host)}/coupons/check`, PublicCoupon, { method: 'POST', body: input }),
+
+    /** O bairro pelo ponto do endereço: `match`, `outside` ou `unknown` (spec 030). */
+    deliveryArea: (host: string, query: DeliveryAreaQuery) =>
+      request(
+        `${storePath(host)}/delivery-area?${new URLSearchParams({ ...query })}`,
+        DeliveryAreaResult,
+      ),
 
     /** O token vai no header, não na URL (decisão 116). */
     getPublicOrder: (host: string, token: string) =>

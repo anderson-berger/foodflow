@@ -12,7 +12,7 @@ O que o FoodFlow usa de fora **hoje**, conferido no código. Além da AWS e do b
 | **CloudFront** | Fica na frente da API e serve as imagens do S3 | `apps/api/src/platform/http/middlewares/origin-secret.ts` | Não existe; o middleware fica desligado |
 | **Pix** | O "copia e cola" do pedido | `packages/pix/` | Igual |
 | **BrasilAPI e ViaCEP** | Consulta de CEP, pela API | `apps/api/src/modules/geo/geo.providers.ts` | Igual; os testes usam `fetch` falso |
-| **Nominatim (OSM)** | Localizar o endereço da loja, só no admin | `apps/api/src/modules/geo/geo.providers.ts` | Igual; os testes usam `fetch` falso |
+| **Nominatim (OSM)** | Localizar o endereço da loja (admin) e achar o bairro do cliente (loja, só pelo servidor) | `apps/api/src/modules/geo/geo.providers.ts` | Igual; os testes usam `fetch` falso |
 | **Tiles do OpenStreetMap** | O mapa do admin, direto do navegador | `apps/admin/src/components/map/FfMapPin.vue` | Igual |
 
 ### Imagens (S3)
@@ -50,6 +50,8 @@ Em stage e prod, a API só aceita requisição com o header `X-Origin-Secret`, q
 ### Localização do endereço (Nominatim)
 
 `GET /staff/geo/locate?street&number&city&state` (só staff, permissão `units.update`) consulta o Nominatim (`countrycodes=br`) quando o CEP não trouxe coordenada. É a decisão 201: a loja (cliente) não usa essa rota.
+
+A loja usa o mesmo Nominatim, só pelo servidor, em `GET /public/stores/by-host/:host/delivery-area` (spec 030, decisão 209, que muda a 201 nesse ponto). Mesmo cache e mesma cota global de 1 por segundo, mais limite por IP (`delivery_area_ip:`, 60 por hora). Cota estourada ou Nominatim fora do ar viram `{ unknown: true }`, sem erro: o checkout não trava.
 
 - **Política do OSM:** no máximo 1 consulta por segundo no sistema todo (`nominatim:global` em `auth_throttle`, janela de 1 s) e `User-Agent` próprio. Passou: `429 too_many_attempts`; o admin só abre o mapa no Brasil.
 - Cache de 30 dias em `geo_lookups`, por endereço em minúsculas. Só resultado achado é guardado.

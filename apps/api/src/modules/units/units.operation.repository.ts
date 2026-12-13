@@ -114,6 +114,23 @@ export function listNeighborhoods(tx: TenantTx, unitId: string): Promise<Neighbo
     .execute();
 }
 
+/** Os bairros ativos com contorno desenhado, para achar o bairro pelo ponto (spec 030). */
+export function listActiveAreas(
+  tx: TenantTx,
+  unitId: string,
+): Promise<{ id: string; area: unknown }[]> {
+  return tx
+    .selectFrom('unitNeighborhoods')
+    .select(['id', 'area'])
+    .where('tenantId', '=', tx.tenantId)
+    .where('unitId', '=', unitId)
+    .where('active', '=', true)
+    .where('area', 'is not', null)
+    .orderBy('sort')
+    .orderBy('id')
+    .execute();
+}
+
 export function findNeighborhood(
   tx: TenantTx,
   unitId: string,

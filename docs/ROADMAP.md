@@ -23,7 +23,7 @@
 - A **017** (produto novo em modal, com rascunho; decisão 192) está concluída (PR #202), numa branch só (decisão 187; [spec](specs/017-produto-em-modal.md)). O ajuste dela (um scroll só no modal; a pergunta "Continuar" ou "Começar outro" no lugar do botão "Continuar: …") está concluído (PR #203).
 - A **019** (a barra de salvar sempre visível; decisão 194) está concluída (PR #204), numa branch só ([spec](specs/019-barra-salvar-visivel.md)).
 - A **020** (o esgotado só volta quando alguém reativa; decisão 196) está concluída (PR #206; [spec](specs/020-esgotado-manual.md)). A partir de 13/12/2026 vale o processo v2 (decisão 195): plano no plan mode, execução pelo Sonnet, um commit e um PR por tarefa, sem e2e. A decisão 205 ajusta o executor para gastar menos token ([027](specs/027-economia-subagente.md)).
-- A **021** (endereço, mapa e áreas de entrega) tem o [estudo](specs/021-estudo-endereco-entrega.md) aprovado (PR #207; decisões 197 a 200), com 4 tarefas. A **028** (`entrega/areas-desenhadas`, a 3a; decisão 207; [spec](specs/028-areas-desenhadas.md)) está concluída: o dono desenha o contorno de cada bairro no mapa da Entrega; a 3b (bairros do IBGE) espera a cidade do piloto.
+- A **021** (endereço, mapa e áreas de entrega) tem o [estudo](specs/021-estudo-endereco-entrega.md) aprovado (PR #207; decisões 197 a 200), com 4 tarefas. A **028** (`entrega/areas-desenhadas`, a 3a; decisão 207; [spec](specs/028-areas-desenhadas.md); PR #217) está concluída: o dono desenha o contorno de cada bairro no mapa da Entrega; a **030** (`entrega/area-pelo-ponto`, a 4; decisão 209; [spec](specs/030-area-pelo-ponto.md)) também: o servidor acha o bairro pelo ponto do endereço e a loja marca a área; a 3b (bairros do IBGE) espera a cidade do piloto.
 - A **018** (controles do Quasar direto no admin: saem `FfButton`, `FfField` e `FfSwitchRow`; decisão 193) tem a [spec](specs/018-controles-quasar.md) aprovada, com 3 tarefas numa branch só; as 3 tarefas (`admin/botoes-quasar`, `admin/campos-quasar` e `admin/chaves-quasar`) estão concluídas: **a 018 está concluída** (PR #210).
 - A **024** (Horários redesenhados; decisão 202; [spec](specs/024-horarios.md)) tem duas tarefas: a **024a** (desktop, estado vazio com modelos, copiar e status no fuso da loja) está concluída (PR #211); a 024b (celular e bottom sheet) a planejar. A `endereco/loja` (023; decisão 201; [spec](specs/023-endereco-loja.md); PR #209) está concluída: a loja tem CEP, endereço estruturado e pino no mapa. A `endereco/checkout` (025; PR #213; decisão 203; [spec](specs/025-endereco-checkout.md)) está concluída: o cliente informa o endereço em campos, o CEP preenche e sugere a área, e o pedido grava os campos; a `entrega/mapa-areas` está liberada, e a `entrega/area-pelo-ponto` continua bloqueada por ela.
 - A **029** (salvar no cabeçalho e no fim da tela; decisão 208) está concluída ([plano](specs/029-salvar-cabecalho-e-fim.md)): "Salvar" à direita do título e no fim da tela, sem barra presa no rodapé.
@@ -304,9 +304,9 @@ Endereço estruturado com CEP, mapa de áreas de entrega e taxa por área (decis
 |---|---|---|---|---|
 | 1 | `endereco/loja` | `Address`, CEP pelo servidor, Dados da loja com endereço e pino ([spec](specs/023-endereco-loja.md)) | — | Concluída (PR #209) |
 | 2 | `endereco/checkout` | Endereço no checkout e no pedido; o CEP sugere a área ([spec](specs/025-endereco-checkout.md)) | 1 | Concluída (PR #213) |
-| 3a | `entrega/areas-desenhadas` | Mapa na Entrega e contorno desenhado de cada bairro ([spec](specs/028-areas-desenhadas.md)) | 1 | Concluída |
+| 3a | `entrega/areas-desenhadas` | Mapa na Entrega e contorno desenhado de cada bairro ([spec](specs/028-areas-desenhadas.md)) | 1 | Concluída (PR #217) |
 | 3b | `entrega/bairros-ibge` | Malha de bairros do IBGE no mapa, para clicar | 1 | Bloqueada: espera a cidade do piloto |
-| 4 | `entrega/area-pelo-ponto` | O ponto do endereço escolhe a área | 2, 3a | Liberada |
+| 4 | `entrega/area-pelo-ponto` | O ponto do endereço escolhe a área ([spec](specs/030-area-pelo-ponto.md)) | 2, 3a | Concluída |
 
 ### 024 — Horários de atendimento · [spec](specs/024-horarios.md)
 

@@ -270,3 +270,104 @@ describe('useCheckout: endereço pelo CEP (spec 025)', () => {
     expect(useCheckout().form).toMatchObject({ street: 'Rua Barão de Jaguara', number: '10' });
   });
 });
+
+describe('useCheckout: área pelo ponto do endereço (spec 030)', () => {
+  const CENTRO = '00000000-0000-7000-8000-000000000a01';
+  const JARDIM = '00000000-0000-7000-8000-000000000a02';
+  const delivering: PublicStore = structuredClone(FORNO_ALTO_STORE);
+  Object.assign(delivering.units[0]!, {
+    city: 'Campinas',
+    state: 'SP',
+    delivery: {
+      mode: 'neighborhoods',
+      feeCents: null,
+      minutes: { min: 40, max: 60 },
+      neighborhoods: [
+        { id: CENTRO, name: 'Centro', feeCents: 500 },
+        { id: JARDIM, name: 'Jardim São Paulo', feeCents: 700 },
+      ],
+    },
+  });
+
+  async function open(area: () => Response | Promise<Response>) {
+    const fetch = fakeApi({
+      '/by-host/forno-alto.loja.localhost': () => json(delivering),
+      '/delivery-area': area,
+    });
+    addPizza();
+    await useStorefrontStore().load();
+    const checkout = useCheckout();
+    checkout.form.fulfillment = 'delivery';
+    Object.assign(checkout.form, { street: 'Rua A', number: '10' });
+    const calls = () => fetch.mock.calls.filter(([url]) => url.includes('/delivery-area'));
+    return { checkout, calls };
+  }
+
+  it('match marca a área, avisa "pelo endereço" e muda a taxa', async () => {
+    const { checkout, calls } = await open(() => json({ match: JARDIM }));
+
+    await checkout.locateArea();
+
+    expect(checkout.form.neighborhoodId).toBe(JARDIM);
+    expect(checkout.areaHint.value).toEqual({ kind: 'by_address' });
+    expect(checkout.feeCents.value).toBe(700);
+    const url = new URL(calls()[0]![0], 'http://x');
+    expect(url.searchParams.get('street')).toBe('Rua A');
+    expect(url.searchParams.get('city')).toBe('Campinas');
+  });
+
+  it('não troca a escolha do cliente', async () => {
+    const { checkout } = await open(() => json({ match: JARDIM }));
+    checkout.form.neighborhoodId = CENTRO;
+
+    await checkout.locateArea();
+
+    expect(checkout.form.neighborhoodId).toBe(CENTRO);
+    expect(checkout.areaHint.value).toBeNull();
+  });
+
+  it('outside só avisa, e o cliente ainda escolhe', async () => {
+    const { checkout } = await open(() => json({ outside: true }));
+
+    await checkout.locateArea();
+
+    expect(checkout.areaHint.value).toEqual({ kind: 'outside' });
+    expect(checkout.form.neighborhoodId).toBeNull();
+    checkout.form.neighborhoodId = CENTRO;
+    expect(checkout.feeCents.value).toBe(500);
+  });
+
+  it('unknown e erro mantêm o que já havia, sem travar', async () => {
+    const unknown = await open(() => json({ unknown: true }));
+    unknown.checkout.form.neighborhoodId = CENTRO;
+    await unknown.checkout.locateArea();
+    expect(unknown.checkout.form.neighborhoodId).toBe(CENTRO);
+    expect(unknown.checkout.areaHint.value).toBeNull();
+
+    const down = await open(() => Promise.reject(new TypeError('Failed to fetch')));
+    await down.checkout.locateArea();
+    expect(down.checkout.areaHint.value).toBeNull();
+  });
+
+  it('o mesmo endereço não chama de novo; outro número chama', async () => {
+    const { checkout, calls } = await open(() => json({ outside: true }));
+
+    await checkout.locateArea();
+    await checkout.locateArea();
+    expect(calls()).toHaveLength(1);
+
+    checkout.form.number = '11';
+    await checkout.locateArea();
+    expect(calls()).toHaveLength(2);
+  });
+
+  it('sem número, ou na retirada, não chama', async () => {
+    const { checkout, calls } = await open(() => json({ outside: true }));
+    checkout.form.number = '';
+    await checkout.locateArea();
+    checkout.form.number = '10';
+    checkout.form.fulfillment = 'pickup';
+    await checkout.locateArea();
+    expect(calls()).toHaveLength(0);
+  });
+});

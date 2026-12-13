@@ -74,6 +74,12 @@ async function onPostalCode(value: string) {
   }
 }
 
+/** Ao sair de Rua, Número ou Cidade, o servidor acha o bairro pelo ponto (só com o endereço completo). */
+function onAddressFocusout(event: FocusEvent) {
+  const name = (event.target as HTMLInputElement | null)?.name;
+  if (name === 'street' || name === 'number' || name === 'city') void checkout.locateArea();
+}
+
 async function submit() {
   const token = await checkout.submit();
   if (token) await router.push({ path: '/pedido', hash: `#${token}` });
@@ -158,7 +164,7 @@ async function submit() {
           </p>
 
           <template v-if="form.fulfillment === 'delivery'">
-            <div class="address">
+            <div class="address" @focusout="onAddressFocusout">
               <template v-if="!checkout.cepManual.value">
                 <UiField
                   :model-value="form.postalCode"
@@ -233,7 +239,21 @@ async function submit() {
             <div v-if="neighborhoods.length" class="neighborhoods">
               <p class="neighborhoods__title">Área de entrega</p>
               <p
-                v-if="checkout.areaHint.value?.kind === 'suggested'"
+                v-if="checkout.areaHint.value?.kind === 'by_address'"
+                class="neighborhoods__hint neighborhoods__hint--ok"
+                role="status"
+              >
+                Pelo seu endereço
+              </p>
+              <p
+                v-else-if="checkout.areaHint.value?.kind === 'outside'"
+                class="neighborhoods__hint neighborhoods__hint--warn"
+                role="status"
+              >
+                Seu endereço parece fora da área de entrega. Confira o bairro.
+              </p>
+              <p
+                v-else-if="checkout.areaHint.value?.kind === 'suggested'"
                 class="neighborhoods__hint neighborhoods__hint--ok"
                 role="status"
               >

@@ -1,6 +1,10 @@
 // Regras puras do endereço no checkout (spec 025): o que o CEP preenche e a área que ele sugere.
 // O servidor continua decidindo a taxa pelo neighborhoodId (decisões 14 e 200).
-import { normalizePlaceName, type CepLookupResult } from '@foodflow/contracts';
+import {
+  normalizePlaceName,
+  type CepLookupResult,
+  type DeliveryAreaResult,
+} from '@foodflow/contracts';
 import type { CheckoutForm } from './form.js';
 import type { StoreUnit } from './options.js';
 
@@ -41,4 +45,34 @@ export function suggestNeighborhood(
 /** Cidade e UF da loja, para pré-preencher o formulário. */
 export function storeCityState(unit: StoreUnit): { city: string; state: string } | null {
   return unit.city && unit.state ? { city: unit.city, state: unit.state } : null;
+}
+
+export type AreaStatus = 'idle' | 'by_address' | 'outside';
+
+export interface AreaState {
+  /** A área escolhida agora, ou nula. */
+  neighborhoodId: string | null;
+  /** A área que o sistema marcou sozinho (CEP ou endereço); a escolha do cliente nunca entra aqui. */
+  autoId: string | null;
+  /** Os ids das áreas da unidade. */
+  knownIds: readonly string[];
+}
+
+/**
+ * O que o servidor achou pelo ponto do endereço (spec 030). `match` marca a área só se o
+ * cliente ainda não escolheu uma: a marca do CEP (ou de um endereço anterior) pode ser trocada,
+ * a escolha dele não. `outside` só avisa. `unknown` não muda nada.
+ */
+export function applyAreaResult(
+  state: AreaState,
+  result: DeliveryAreaResult,
+): { neighborhoodId: string | null; autoId: string | null; status: AreaStatus } {
+  const keep = { neighborhoodId: state.neighborhoodId, autoId: state.autoId };
+  if ('outside' in result) return { ...keep, status: 'outside' };
+  if (!('match' in result) || !state.knownIds.includes(result.match)) {
+    return { ...keep, status: 'idle' };
+  }
+  const free = state.neighborhoodId === null || state.neighborhoodId === state.autoId;
+  if (free) return { neighborhoodId: result.match, autoId: result.match, status: 'by_address' };
+  return { ...keep, status: state.neighborhoodId === result.match ? 'by_address' : 'idle' };
 }
