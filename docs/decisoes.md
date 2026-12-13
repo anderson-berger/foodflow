@@ -306,6 +306,17 @@ Com a [spec 009d](specs/009d-admin-moldura.md) (11/12/2026), aprovada pelo usuá
 | 192 | Criar produto é um modal sobre Produtos (`/cardapio/produtos?novo=1`), com um rascunho no `localStorage` por conta e por tenant, sem a foto; `/cardapio/produtos/novo` leva para lá. A edição continua página, com o "Sair sem salvar?". Motivo: quem é interrompido no meio do cadastro perdia o que digitou e a lista. Alternativas descartadas: rascunho no servidor (pede tabela e API para continuar em outro aparelho, caso que não temos); a foto no IndexedDB (mais código e teste para um arquivo que se escolhe de novo em segundos); a edição também em modal (é longa, tem a prévia e o link direto). Spec 017 (12/12/2026) | Aceita | — |
 | 194 | A barra de salvar (`FfSaveBar`) fica sempre visível no pé das telas que a usam. Sem mudança, "Descartar" e "Salvar" ficam desabilitados e o texto diz "Tudo salvo"; com mudança, habilitam e o texto diz "Alterações não salvas". Muda o "some sem mudança" da 009b. Motivo: a barra que surgia do nada assustava, e antes de mexer não se via onde salvar. O 193 é da spec 018, em outra branch. Spec 019 (12/12/2026) | Aceita | — |
 
+## Spec 021 — Endereço, mapa e áreas de entrega
+
+Com o [estudo 021](specs/021-estudo-endereco-entrega.md) (13/12/2026), aprovado pelo usuário sobre a maquete. O usuário escolheu Leaflet e OpenStreetMap.
+
+| # | Decisão | Status | ADR |
+|---|---|---|---|
+| 197 | Mapas com Leaflet e tiles do OpenStreetMap, só no admin: o uso é leve, como a política de tiles do OSM pede. O endereço dos tiles e a atribuição ficam em configuração, para trocar de provedor sem código. Desenho de área com `@geoman-io/leaflet-geoman-free`. Mapa na loja, para o cliente, exige decisão nova: os planos gratuitos dos provedores não aceitam uso comercial (13/12/2026) | Aceita | — |
+| 198 | Endereço estruturado num tipo só (`Address`: CEP, logradouro, número, complemento, bairro, cidade, UF, código IBGE da cidade e ponto opcional), usado na loja, no checkout e no pedido. O CEP é buscado pelo servidor, com cache, pela BrasilAPI e com o ViaCEP de reserva; se o CEP falhar, o endereço é digitado à mão. O pedido grava o endereço estruturado e mantém o `address_line` montado, para o painel e a comanda (13/12/2026) | Aceita | — |
+| 199 | A área de entrega é o bairro de hoje (`unit_neighborhoods`) com cidade, geometria em GeoJSON, origem (`ibge`, `drawn` ou `radius`) e código IBGE; área sem geometria continua valendo, só na lista. A malha de bairros do IBGE (Censo 2022) fica numa tabela global, sem tenant, carregada por cidade; ao ser ligada, a área copia o contorno. No mapa, o dono liga bairros, desenha o que a malha não tem e dá a taxa de cada área. A conta "ponto dentro da área" é feita em TypeScript, sem PostGIS (13/12/2026) | Aceita | — |
+| 200 | No checkout, a lista fechada de áreas continua, e o CEP só sugere a área pelo nome: o nome dos Correios nem sempre bate com o do IBGE ou o da loja. Escolher a área pelo ponto do endereço e o raio em km ficam para depois, sem mudar o modelo. Realiza o "CEP e raio depois" das decisões 74 e 95 (13/12/2026) | Aceita | — |
+
 ## Ordem de trabalho
 
 | # | Decisão | Status | ADR |
