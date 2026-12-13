@@ -30,7 +30,15 @@ const order = {
   items: [item],
   expectedTotalCents: 3000,
 };
-const delivery = { type: 'delivery', neighborhoodId: ID, addressLine: 'Rua das Flores, 10' };
+const address = {
+  postalCode: '01310-100',
+  street: 'Rua das Flores',
+  number: '10',
+  district: 'Centro',
+  city: 'São Paulo',
+  state: 'SP',
+};
+const delivery = { type: 'delivery', neighborhoodId: ID, address };
 
 const parse = (over: Record<string, unknown>) => PlaceOrderInput.safeParse({ ...order, ...over });
 
@@ -46,7 +54,7 @@ describe('PlaceOrderInput', () => {
   });
 
   it('Q3: recusa endereço na retirada', () => {
-    expect(parse({ fulfillment: { type: 'pickup', addressLine: 'Rua A, 1' } }).success).toBe(false);
+    expect(parse({ fulfillment: { type: 'pickup', address } }).success).toBe(false);
   });
 
   it('Q4: troco só no dinheiro', () => {
@@ -59,9 +67,45 @@ describe('PlaceOrderInput', () => {
     expect(parse({ items: Array(31).fill(item) }).success).toBe(false);
   });
 
-  it('Q6: entrega pede endereço de 5+ caracteres; bairro pode ser null', () => {
-    expect(parse({ fulfillment: { ...delivery, addressLine: 'Rua1' } }).success).toBe(false);
+  it('Q6: entrega pede rua, número, bairro, cidade e UF; bairro da loja pode ser null', () => {
+    expect(
+      parse({ fulfillment: { ...delivery, address: { ...address, street: '' } } }).success,
+    ).toBe(false);
     expect(parse({ fulfillment: { ...delivery, neighborhoodId: null } }).success).toBe(true);
+  });
+});
+
+describe('PlaceOrderInput: endereço de entrega (spec 025)', () => {
+  const withAddress = (over: Record<string, unknown>) =>
+    parse({ fulfillment: { ...delivery, address: { ...address, ...over } } });
+
+  it('E1: o CEP é opcional e sai com 8 dígitos', () => {
+    const noCep: Record<string, string> = { ...address };
+    delete noCep.postalCode;
+    expect(parse({ fulfillment: { ...delivery, address: noCep } }).success).toBe(true);
+    const ok = withAddress({});
+    expect(ok.success && ok.data.fulfillment).toMatchObject({
+      address: { postalCode: '01310100' },
+    });
+  });
+
+  it.each(['street', 'number', 'district', 'city', 'state'])('E2: %s é obrigatório', (field) => {
+    expect(withAddress({ [field]: '' }).success).toBe(false);
+    expect(withAddress({ [field]: undefined }).success).toBe(false);
+  });
+
+  it('E3: complemento opcional; UF em maiúsculas; CEP inválido é recusado', () => {
+    expect(withAddress({ complement: 'Apto 4' }).success).toBe(true);
+    const ok = withAddress({ state: 'sp' });
+    expect(ok.success && ok.data.fulfillment).toMatchObject({ address: { state: 'SP' } });
+    expect(withAddress({ postalCode: '123' }).success).toBe(false);
+  });
+
+  it('E4: o texto antigo (addressLine) não vale mais na entrega', () => {
+    expect(
+      parse({ fulfillment: { type: 'delivery', neighborhoodId: ID, addressLine: 'Rua A, 1' } })
+        .success,
+    ).toBe(false);
   });
 });
 
@@ -164,7 +208,9 @@ describe('PlaceOrderInput: o que o banco recusaria', () => {
   it('o mínimo conta caracteres, como o length() do Postgres', () => {
     expect(parse({ customer: { name: '😀', phone: '11987654321' } }).success).toBe(false);
     expect(parse({ customer: { name: '😀😀', phone: '11987654321' } }).success).toBe(true);
-    expect(parse({ fulfillment: { ...delivery, addressLine: '😀😀😀' } }).success).toBe(false);
+    expect(
+      parse({ fulfillment: { ...delivery, address: { ...address, number: '' } } }).success,
+    ).toBe(false);
   });
 
   it('recusa Unicode quebrado na observação do item', () => {

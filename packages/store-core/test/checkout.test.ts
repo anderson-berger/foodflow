@@ -9,6 +9,7 @@ import { newTrackingToken, useAttemptStore } from '../src/checkout/attempt.js';
 import {
   emptyForm,
   maskPhone,
+  maskPostalCode,
   parseReais,
   toPlaceOrderInput,
   validateForm,
@@ -85,7 +86,12 @@ function formFor(unit: StoreUnit, changes: Partial<CheckoutForm> = {}): Checkout
     phone: '(11) 98765-4321',
     fulfillment: 'delivery',
     neighborhoodId: unit.delivery.mode === 'neighborhoods' ? NEIGHBORHOOD : null,
-    addressLine: 'Rua das Flores, 10',
+    postalCode: '01310-100',
+    street: 'Rua das Flores',
+    number: '10',
+    district: 'Centro',
+    city: 'São Paulo',
+    state: 'SP',
     paymentMethod: 'pix',
     ...changes,
   };
@@ -150,7 +156,7 @@ describe('L11: pagamento', () => {
 describe('L2: toPlaceOrderInput', () => {
   it('entrega: passa no contrato, com o input dos itens, na ordem, sem preço', () => {
     const input = toPlaceOrderInput(
-      chosen(formFor(byNeighborhood, { addressDetails: '  ', notes: '' })),
+      chosen(formFor(byNeighborhood, { complement: '  ', notes: '' })),
       items,
       attempt,
       byNeighborhood,
@@ -162,7 +168,14 @@ describe('L2: toPlaceOrderInput', () => {
     expect(input.fulfillment).toEqual({
       type: 'delivery',
       neighborhoodId: NEIGHBORHOOD,
-      addressLine: 'Rua das Flores, 10',
+      address: {
+        postalCode: '01310100',
+        street: 'Rua das Flores',
+        number: '10',
+        district: 'Centro',
+        city: 'São Paulo',
+        state: 'SP',
+      },
     });
     expect(input).not.toHaveProperty('notes');
     expect(input.unitId).toBe(byNeighborhood.id);
@@ -222,11 +235,15 @@ describe('validateForm', () => {
   it('uma mensagem por campo', () => {
     const errors = validateForm({ ...emptyForm(), fulfillment: 'delivery' }, items, byNeighborhood);
     expect(Object.keys(errors).sort()).toEqual([
-      'addressLine',
+      'city',
+      'district',
       'name',
       'neighborhoodId',
+      'number',
       'paymentMethod',
       'phone',
+      'state',
+      'street',
     ]);
   });
 
@@ -236,7 +253,7 @@ describe('validateForm', () => {
     ).toEqual({ neighborhoodId: 'Escolha o bairro' });
     expect(
       validateForm(
-        formFor(byNeighborhood, { fulfillment: 'pickup', addressLine: '' }),
+        formFor(byNeighborhood, { fulfillment: 'pickup', street: '' }),
         items,
         byNeighborhood,
       ),
@@ -292,6 +309,45 @@ describe('tentativa', () => {
   });
 });
 
+describe('CEP e endereço no formulário', () => {
+  it('maskPostalCode: máscara enquanto digita, só 8 dígitos', () => {
+    expect(maskPostalCode('')).toBe('');
+    expect(maskPostalCode('0131')).toBe('0131');
+    expect(maskPostalCode('013101')).toBe('01310-1');
+    expect(maskPostalCode('01310-100999')).toBe('01310-100');
+    expect(maskPostalCode('ab01310x100')).toBe('01310-100');
+  });
+
+  it('sem CEP: a entrega vale só com rua, número, bairro, cidade e UF, sem o campo postalCode', () => {
+    const form = formFor(byNeighborhood, { postalCode: '', complement: ' Apto 4 ' });
+    expect(validateForm(form, items, byNeighborhood)).toEqual({});
+    const input = toPlaceOrderInput(chosen(form), items, attempt, byNeighborhood);
+    expect(input.fulfillment).toMatchObject({
+      address: { street: 'Rua das Flores', complement: 'Apto 4' },
+    });
+    expect(JSON.stringify(input.fulfillment)).not.toContain('postalCode');
+  });
+
+  it('CEP pela metade é recusado, com o caminho de saída', () => {
+    const errors = validateForm(
+      formFor(byNeighborhood, { postalCode: '01310' }),
+      items,
+      byNeighborhood,
+    );
+    expect(Object.keys(errors)).toEqual(['postalCode']);
+    expect(errors.postalCode).toContain('Não sei o CEP');
+  });
+
+  it('rua em branco e UF com 3 letras caem no campo certo', () => {
+    const errors = validateForm(
+      formFor(byNeighborhood, { street: '  ', state: 'SPP' }),
+      items,
+      byNeighborhood,
+    );
+    expect(Object.keys(errors).sort()).toEqual(['state', 'street']);
+  });
+});
+
 describe('no aparelho', () => {
   it('ff.orders.v1: até 10, o mais novo primeiro; lixo vira lista vazia', () => {
     for (let n = 1; n <= 12; n++) {
@@ -303,10 +359,45 @@ describe('no aparelho', () => {
     expect(loadOrders()).toEqual([]);
   });
 
-  it('ff.customer.v1: a retirada não apaga o endereço salvo', () => {
-    const address = { neighborhoodId: null, addressLine: 'Rua A, 1', addressDetails: 'ap 2' };
+  it('ff.customer.v2: a retirada não apaga o endereço salvo', () => {
+    const address = {
+      neighborhoodId: null,
+      postalCode: '01310-100',
+      street: 'Rua A',
+      number: '1',
+      complement: 'ap 2',
+      district: 'Centro',
+      city: 'São Paulo',
+      state: 'SP',
+    };
     saveCustomer({ name: 'Ana', phone: '11999999999', address });
     saveCustomer({ name: 'Ana Maria', phone: '11999999999' });
     expect(loadCustomer()).toEqual({ name: 'Ana Maria', phone: '11999999999', address });
+  });
+
+  it('ff.customer.v1: aproveita nome e telefone, descarta o endereço em texto e apaga o v1', () => {
+    localStorage.setItem(
+      'ff.customer.v1',
+      JSON.stringify({
+        name: 'Ana',
+        phone: '11999999999',
+        address: { neighborhoodId: null, addressLine: 'Rua A, 1', addressDetails: '' },
+      }),
+    );
+    expect(loadCustomer()).toEqual({ name: 'Ana', phone: '11999999999', address: null });
+    expect(localStorage.getItem('ff.customer.v1')).toBeNull();
+    expect(JSON.parse(localStorage.getItem('ff.customer.v2')!)).toEqual({
+      name: 'Ana',
+      phone: '11999999999',
+      address: null,
+    });
+  });
+
+  it('o v2 vale mais que o v1; lixo no v1 é ignorado', () => {
+    localStorage.setItem('ff.customer.v1', '{lixo');
+    expect(loadCustomer()).toBeNull();
+    saveCustomer({ name: 'Bia', phone: '11888888888' });
+    localStorage.setItem('ff.customer.v1', JSON.stringify({ name: 'Velho', phone: '1' }));
+    expect(loadCustomer()?.name).toBe('Bia');
   });
 });

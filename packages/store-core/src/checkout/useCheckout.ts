@@ -13,10 +13,18 @@ import { useCartStore } from '../cart/cart.js';
 import { formatCents } from '../format.js';
 import { primaryUnit } from '../operation/status-text.js';
 import { useStorefrontStore } from '../storefront/storefront.js';
+import {
+  applyCep,
+  storeCityState,
+  suggestNeighborhood,
+  type NeighborhoodSuggestion,
+} from './address-lookup.js';
 import { useAttemptStore } from './attempt.js';
 import { forgetCustomer, loadCustomer, saveCustomer } from './customer-storage.js';
 import {
+  completePostalCode,
   emptyForm,
+  maskPostalCode,
   MAX_ITEMS,
   toPlaceOrderInput,
   validateForm,
@@ -78,10 +86,25 @@ export function useCheckout() {
   if (saved) {
     form.name = saved.name;
     form.phone = saved.phone;
-    form.neighborhoodId = saved.address?.neighborhoodId ?? null;
-    form.addressLine = saved.address?.addressLine ?? '';
-    form.addressDetails = saved.address?.addressDetails ?? '';
+    if (saved.address) {
+      const a = saved.address;
+      form.neighborhoodId = a.neighborhoodId;
+      Object.assign(form, {
+        postalCode: a.postalCode,
+        street: a.street,
+        number: a.number,
+        complement: a.complement,
+        district: a.district,
+        city: a.city,
+        state: a.state,
+      });
+    }
   }
+  /** "Não sei o CEP": os campos ficam à mostra sem o CEP. */
+  const cepManual = shallowRef(saved?.address != null && saved.address.postalCode === '');
+  const cepStatus = shallowRef<'idle' | 'searching' | 'not_found' | 'unavailable'>('idle');
+  const suggestion = shallowRef<NeighborhoodSuggestion | null>(null);
+  let searchSeq = 0;
   const hasSavedCustomer = shallowRef(saved !== null);
 
   // Unidade (decisão 110): a principal; com mais de uma aberta, o cliente escolhe.
@@ -102,6 +125,9 @@ export function useCheckout() {
     unit,
     (current, previous) => {
       if (!current) return;
+      // Cidade e UF da loja, enquanto o cliente não digitou as dele.
+      const home = storeCityState(current);
+      if (home && form.city === '' && form.state === '') Object.assign(form, home);
       const known =
         current.delivery.mode === 'neighborhoods' &&
         current.delivery.neighborhoods.some((n) => n.id === form.neighborhoodId);
@@ -237,8 +263,82 @@ export function useCheckout() {
     form.name = '';
     form.phone = '';
     form.neighborhoodId = null;
-    form.addressLine = '';
-    form.addressDetails = '';
+    Object.assign(form, {
+      postalCode: '',
+      street: '',
+      number: '',
+      complement: '',
+      district: '',
+      city: '',
+      state: '',
+    });
+    cepManual.value = false;
+    cepStatus.value = 'idle';
+    suggestion.value = null;
+    searchSeq++;
+    const home = unit.value ? storeCityState(unit.value) : null;
+    if (home) Object.assign(form, home);
+  }
+
+  /** A área sugerida pelo CEP, e o aviso que a tela mostra: marcada ("suggested") ou sem par ("unmatched"). */
+  const areaHint = computed<{ kind: 'suggested' } | { kind: 'unmatched'; district: string } | null>(
+    () => {
+      const current = suggestion.value;
+      if (!current) return null;
+      if ('id' in current) return form.neighborhoodId === current.id ? { kind: 'suggested' } : null;
+      return form.neighborhoodId === null
+        ? { kind: 'unmatched', district: current.unmatched }
+        : null;
+    },
+  );
+
+  /** Compara o bairro do CEP com a lista da loja; não troca a área que o cliente já escolheu. */
+  function suggestArea(district: string | null) {
+    suggestion.value = null;
+    const current = unit.value;
+    if (!current || current.delivery.mode !== 'neighborhoods' || form.neighborhoodId) return;
+    const found = suggestNeighborhood(district, current.delivery.neighborhoods);
+    suggestion.value = found;
+    if (found && 'id' in found) form.neighborhoodId = found.id;
+  }
+
+  /**
+   * Chamada a cada mudança do CEP. Com 8 dígitos busca na API e preenche o endereço. Devolve
+   * true se preencheu, para a tela levar o foco ao número. Falha nunca trava o pedido.
+   */
+  async function setPostalCode(value: string): Promise<boolean> {
+    form.postalCode = maskPostalCode(value);
+    const mine = ++searchSeq;
+    suggestion.value = null;
+    const cep = completePostalCode(form.postalCode);
+    if (!cep) {
+      cepStatus.value = 'idle';
+      return false;
+    }
+    cepStatus.value = 'searching';
+    try {
+      const result = await api.lookupCep(cep);
+      if (mine !== searchSeq) return false; // o cliente já digitou outro CEP
+      Object.assign(form, applyCep(result));
+      cepStatus.value = 'idle';
+      suggestArea(result.district);
+      return true;
+    } catch (error) {
+      if (mine !== searchSeq) return false;
+      cepStatus.value =
+        error instanceof ApiError && error.code === 'cep_not_found' ? 'not_found' : 'unavailable';
+      return false;
+    }
+  }
+
+  function setCepManual(manual: boolean) {
+    cepManual.value = manual;
+    if (manual) {
+      form.postalCode = '';
+      cepStatus.value = 'idle';
+      suggestion.value = null;
+      searchSeq++;
+    }
   }
 
   function removeItem(id: string) {
@@ -327,8 +427,13 @@ export function useCheckout() {
           ? {
               address: {
                 neighborhoodId: form.neighborhoodId,
-                addressLine: form.addressLine,
-                addressDetails: form.addressDetails,
+                postalCode: form.postalCode,
+                street: form.street,
+                number: form.number,
+                complement: form.complement,
+                district: form.district,
+                city: form.city,
+                state: form.state,
               },
             }
           : {}),
@@ -369,6 +474,11 @@ export function useCheckout() {
     itemErrors: readonly(itemErrors),
     placed: readonly(placed),
     hasSavedCustomer: readonly(hasSavedCustomer),
+    cepManual: readonly(cepManual),
+    cepStatus: readonly(cepStatus),
+    areaHint,
+    setPostalCode,
+    setCepManual,
     disabledReason,
     canSubmit,
     open,

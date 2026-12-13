@@ -89,6 +89,16 @@ export function colaItem(store: OrderStore) {
  * Corpo válido: a pizza meio a meio e o refrigerante, entrega no Jardim (R$ 6,00), Pix.
  * `expectedTotalCents` precisa ser o total certo; os testes que mudam o pedido o passam.
  */
+/** O endereço de entrega dos testes (spec 025). */
+export const ADDRESS = {
+  postalCode: '01310100',
+  street: 'Rua das Flores',
+  number: '10',
+  district: 'Jardim',
+  city: 'São Paulo',
+  state: 'SP',
+};
+
 export function validOrder(store: OrderStore, over: Record<string, unknown> = {}) {
   return {
     idempotencyKey: randomUUID(),
@@ -98,8 +108,7 @@ export function validOrder(store: OrderStore, over: Record<string, unknown> = {}
     fulfillment: {
       type: 'delivery',
       neighborhoodId: neighborhoodId(store, 'Jardim'),
-      addressLine: 'Rua das Flores, 10',
-      addressDetails: 'Apto 4',
+      address: { ...ADDRESS, complement: 'Apto 4' },
     },
     payment: { method: 'pix' },
     items: [pizzaItem(store), colaItem(store)],

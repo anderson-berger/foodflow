@@ -112,3 +112,161 @@ describe('useCheckout', () => {
     expect(bodies()[1]!.idempotencyKey).toBe(bodies()[0]!.idempotencyKey);
   });
 });
+
+describe('useCheckout: endereço pelo CEP (spec 025)', () => {
+  const CENTRO = '00000000-0000-7000-8000-000000000a01';
+  const JARDIM = '00000000-0000-7000-8000-000000000a02';
+  const delivering: PublicStore = structuredClone(FORNO_ALTO_STORE);
+  Object.assign(delivering.units[0]!, {
+    city: 'Campinas',
+    state: 'SP',
+    delivery: {
+      mode: 'neighborhoods',
+      feeCents: null,
+      minutes: { min: 40, max: 60 },
+      neighborhoods: [
+        { id: CENTRO, name: 'Centro', feeCents: 500 },
+        { id: JARDIM, name: 'Jardim São Paulo', feeCents: 700 },
+      ],
+    },
+    payments: { ...delivering.units[0]!.payments, pix: true },
+  });
+  const cepResult = {
+    postalCode: '13010100',
+    street: 'Rua Barão de Jaguara',
+    district: 'CENTRO',
+    city: 'Campinas',
+    state: 'SP',
+    cityIbgeCode: '3509502',
+    location: null,
+  };
+
+  async function open(cep: () => Response | Promise<Response>) {
+    const fetch = fakeApi({
+      '/by-host/forno-alto.loja.localhost': () => json(delivering),
+      '/public/cep/13010100': cep,
+      '/orders': () => json({ number: 1, trackingToken: TOKEN }, 201),
+    });
+    addPizza();
+    await useStorefrontStore().load();
+    const checkout = useCheckout();
+    Object.assign(checkout.form, { name: 'Maria Souza', phone: '(11) 98765-4321' });
+    checkout.form.fulfillment = 'delivery';
+    return { checkout, fetch };
+  }
+
+  it('cidade e UF já vêm com as da loja', async () => {
+    const { checkout } = await open(() => json(cepResult));
+    expect(checkout.form).toMatchObject({ city: 'Campinas', state: 'SP' });
+  });
+
+  it('CEP completo preenche o endereço e marca a área, sem acento nem maiúscula', async () => {
+    const { checkout } = await open(() => json(cepResult));
+
+    expect(await checkout.setPostalCode('13010100')).toBe(true);
+
+    expect(checkout.form).toMatchObject({
+      postalCode: '13010-100',
+      street: 'Rua Barão de Jaguara',
+      district: 'CENTRO',
+      neighborhoodId: CENTRO,
+    });
+    expect(checkout.areaHint.value).toEqual({ kind: 'suggested' });
+    expect(checkout.feeCents.value).toBe(500);
+    expect(checkout.cepStatus.value).toBe('idle');
+  });
+
+  it('CEP incompleto não busca', async () => {
+    const { checkout, fetch } = await open(() => json(cepResult));
+    fetch.mockClear();
+    expect(await checkout.setPostalCode('1301010')).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(checkout.form.postalCode).toBe('13010-10');
+  });
+
+  it('bairro fora da lista: avisa, não marca nada e barra o envio', async () => {
+    const { checkout, fetch } = await open(() => json({ ...cepResult, district: 'Taquaral' }));
+
+    await checkout.setPostalCode('13010100');
+
+    expect(checkout.form.neighborhoodId).toBeNull();
+    expect(checkout.areaHint.value).toEqual({ kind: 'unmatched', district: 'Taquaral' });
+    Object.assign(checkout.form, { number: '10' });
+    fetch.mockClear();
+    expect(await checkout.submit()).toBeNull();
+    expect(checkout.errors.value).toEqual({ neighborhoodId: 'Escolha o bairro' });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('não troca a área que o cliente já escolheu', async () => {
+    const { checkout } = await open(() => json(cepResult));
+    checkout.form.neighborhoodId = JARDIM;
+
+    await checkout.setPostalCode('13010100');
+
+    expect(checkout.form.neighborhoodId).toBe(JARDIM);
+    expect(checkout.areaHint.value).toBeNull();
+  });
+
+  it('CEP que não existe ou API fora do ar: avisa e deixa os campos livres', async () => {
+    const missing = await open(() => apiError(404, 'cep_not_found'));
+    expect(await missing.checkout.setPostalCode('13010100')).toBe(false);
+    expect(missing.checkout.cepStatus.value).toBe('not_found');
+    expect(missing.checkout.form.street).toBe('');
+
+    const down = await open(() => Promise.reject(new TypeError('Failed to fetch')));
+    expect(await down.checkout.setPostalCode('13010100')).toBe(false);
+    expect(down.checkout.cepStatus.value).toBe('unavailable');
+  });
+
+  it('com o CEP fora do ar, o pedido sai só com rua, número, bairro, cidade e UF', async () => {
+    const { checkout, fetch } = await open(() => Promise.reject(new TypeError('Failed to fetch')));
+    await checkout.setPostalCode('13010100');
+    checkout.setCepManual(true);
+    Object.assign(checkout.form, {
+      street: 'Rua A',
+      number: '5',
+      district: 'Centro',
+      neighborhoodId: CENTRO,
+    });
+    fetch.mockClear();
+
+    expect(await checkout.submit()).toBe(TOKEN);
+
+    const body = JSON.parse(
+      fetch.mock.calls.find(([url]) => url.endsWith('/orders'))![1]!.body as string,
+    ) as { fulfillment: unknown };
+    expect(body.fulfillment).toEqual({
+      type: 'delivery',
+      neighborhoodId: CENTRO,
+      address: { street: 'Rua A', number: '5', district: 'Centro', city: 'Campinas', state: 'SP' },
+    });
+  });
+
+  it('uma busca que chega atrasada não sobrescreve o CEP seguinte', async () => {
+    let release: (res: Response) => void = () => {};
+    const { checkout } = await open(() => new Promise<Response>((resolve) => (release = resolve)));
+    const first = checkout.setPostalCode('13010100');
+    await checkout.setPostalCode('1301');
+    release(json(cepResult));
+
+    expect(await first).toBe(false);
+    expect(checkout.form.street).toBe('');
+  });
+
+  it('o endereço do pedido fica lembrado no v2 e volta no próximo checkout', async () => {
+    const { checkout } = await open(() => json(cepResult));
+    await checkout.setPostalCode('13010100');
+    checkout.form.number = '10';
+    await checkout.submit();
+
+    expect(loadCustomer()?.address).toMatchObject({
+      neighborhoodId: CENTRO,
+      postalCode: '13010-100',
+      street: 'Rua Barão de Jaguara',
+      number: '10',
+    });
+    setActivePinia(createPinia());
+    expect(useCheckout().form).toMatchObject({ street: 'Rua Barão de Jaguara', number: '10' });
+  });
+});

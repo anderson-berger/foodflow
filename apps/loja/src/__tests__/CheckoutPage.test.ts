@@ -69,10 +69,15 @@ interface Routes {
   orders?: () => Response | Promise<Response>;
   track?: () => Response | Promise<Response>;
   quote?: () => Response | Promise<Response>;
+  /** A resposta de GET /public/cep/13010100; sem ela, o CEP não é consultado. */
+  cep?: () => Response | Promise<Response>;
 }
 
 /** Abre o app na rota dada, com o carrinho que já estiver salvo. */
-async function open(path: string, { units = [pickupUnit()], orders, track, quote }: Routes = {}) {
+async function open(
+  path: string,
+  { units = [pickupUnit()], orders, track, quote, cep }: Routes = {},
+) {
   const fetch = fakeApi({
     [STORE_PATH]: () =>
       json({
@@ -85,6 +90,7 @@ async function open(path: string, { units = [pickupUnit()], orders, track, quote
     ...(orders ? { '/orders': orders } : {}),
     ...(track ? { '/orders/track': track } : {}),
     ...(quote ? { '/menu/quote': quote } : {}),
+    ...(cep ? { '/public/cep/13010100': cep } : {}),
   });
   const mounted = await mountPage(AppRoot, { path });
   app = mounted.app;
@@ -239,7 +245,11 @@ describe('fazer o pedido', () => {
     labelled('label:has(input[type="radio"])', 'Entrega')!.click();
     await settle();
     choose('neighborhood', NEIGHBORHOOD);
-    type('addressLine', 'Rua das Flores, 10');
+    type('street', 'Rua das Flores');
+    type('number', '10');
+    type('district', 'Centro');
+    type('city', 'Campinas');
+    type('state', 'SP');
     labelled('label:has(input[type="radio"])', 'Dinheiro')!.click();
     await settle();
     type('changeFor', '100');
@@ -254,7 +264,13 @@ describe('fazer o pedido', () => {
       fulfillment: {
         type: 'delivery',
         neighborhoodId: NEIGHBORHOOD,
-        addressLine: 'Rua das Flores, 10',
+        address: {
+          street: 'Rua das Flores',
+          number: '10',
+          district: 'Centro',
+          city: 'Campinas',
+          state: 'SP',
+        },
       },
       payment: { method: 'cash', changeForCents: 10_000 },
     });
@@ -277,7 +293,7 @@ describe('fazer o pedido', () => {
     expect(JSON.parse(localStorage.getItem('ff.orders.v1')!)).toMatchObject([
       { token: TOKEN, number: 12 },
     ]);
-    expect(JSON.parse(localStorage.getItem('ff.customer.v1')!)).toMatchObject({
+    expect(JSON.parse(localStorage.getItem('ff.customer.v2')!)).toMatchObject({
       name: 'Maria Souza',
     });
     expect(localStorage.getItem('ff.cart.v2')).toBeNull();
@@ -305,8 +321,113 @@ describe('fazer o pedido', () => {
 
     expect((get('[name="name"]') as HTMLInputElement).value).toBe('');
     expect((get('[name="phone"]') as HTMLInputElement).value).toBe('');
-    expect(localStorage.getItem('ff.customer.v1')).toBeNull();
+    expect(localStorage.getItem('ff.customer.v2')).toBeNull();
     expect(labelled('button', 'Não sou eu')).toBeUndefined();
+  });
+});
+
+describe('endereço pelo CEP (spec 025)', () => {
+  const JARDIM = '00000000-0000-7000-8000-000000000502';
+  const delivering = (): Unit =>
+    pickupUnit({
+      city: 'Campinas',
+      state: 'SP',
+      delivery: {
+        mode: 'neighborhoods',
+        feeCents: null,
+        neighborhoods: [
+          { id: NEIGHBORHOOD, name: 'Centro', feeCents: 700 },
+          { id: JARDIM, name: 'Jardim São Paulo', feeCents: 900 },
+        ],
+        minutes: { min: 40, max: 60 },
+      },
+    });
+  const cepResult = (district: string) =>
+    json({
+      postalCode: '13010100',
+      street: 'Rua Barão de Jaguara',
+      district,
+      city: 'Campinas',
+      state: 'SP',
+      cityIbgeCode: '3509502',
+      location: null,
+    });
+  const value = (name: string) => (get(`[name="${name}"]`) as HTMLInputElement).value;
+
+  async function openDelivery(cep?: () => Response | Promise<Response>) {
+    addPizza();
+    const opened = await open('/checkout', {
+      units: [delivering()],
+      orders: () => json({ number: 3, trackingToken: TOKEN }, 201),
+      track: () => json(trackedOrder(3)),
+      ...(cep ? { cep } : {}),
+    });
+    await fillCustomer();
+    labelled('label:has(input[type="radio"])', 'Entrega')!.click();
+    await settle();
+    return opened;
+  }
+
+  const typeCep = async (cep: string) => {
+    type('postalCode', cep);
+    await settle();
+    await settle();
+  };
+
+  it('o CEP preenche o endereço, marca a área sugerida e mostra a taxa', async () => {
+    await openDelivery(() => cepResult('CENTRO'));
+    expect(value('city')).toBe('Campinas');
+
+    await typeCep('13010100');
+
+    expect(value('postalCode')).toBe('13010-100');
+    expect(value('street')).toBe('Rua Barão de Jaguara');
+    expect(value('district')).toBe('CENTRO');
+    expect(
+      (get(`input[name="neighborhood"][value="${NEIGHBORHOOD}"]`) as HTMLInputElement).checked,
+    ).toBe(true);
+    expect(text()).toContain('Sugerido pelo seu CEP');
+    expect(text(get('section.summary'))).toContain('R$ 7,00');
+    expect(document.activeElement).toBe(get('[name="number"]'));
+  });
+
+  it('bairro que não está na lista: avisa, não marca nada e o envio é barrado', async () => {
+    const { posts } = await openDelivery(() => cepResult('Taquaral'));
+
+    await typeCep('13010100');
+    type('number', '10');
+    await settle();
+
+    expect(text()).toContain('O CEP diz Taquaral, que não está na lista');
+    expect(all('input[name="neighborhood"]:checked')).toHaveLength(0);
+    await tap();
+    expect(posts()).toHaveLength(0);
+    expect(text()).toContain('Escolha o bairro');
+  });
+
+  it('CEP fora do ar: avisa e o pedido sai só com os campos digitados', async () => {
+    const { posts } = await openDelivery(() => Promise.reject(new TypeError('Failed to fetch')));
+
+    await typeCep('13010100');
+    expect(text()).toContain('Não foi possível buscar o CEP agora');
+    labelled('button', 'Não sei o CEP')!.click();
+    await settle();
+    expect(all('[name="postalCode"]')).toHaveLength(0);
+    type('street', 'Rua A');
+    type('number', '5');
+    type('district', 'Centro');
+    choose('neighborhood', NEIGHBORHOOD);
+    await tap();
+
+    expect(posts()).toHaveLength(1);
+    const { address } = posts()[0]!.fulfillment as { address: Record<string, string> };
+    expect(address).toEqual({
+      street: 'Rua A',
+      number: '5',
+      district: 'Centro',
+      city: 'Campinas',
+      state: 'SP',
+    });
   });
 });
 

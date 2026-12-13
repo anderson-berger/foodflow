@@ -12,9 +12,15 @@ export interface CheckoutForm {
   phone: string;
   fulfillment: FulfillmentType | null;
   neighborhoodId: string | null;
-  addressLine: string;
-  /** Complemento e referência, num campo só. */
-  addressDetails: string;
+  /** CEP como o cliente digita ("00000-000"); vazio quando ele não sabe o CEP. */
+  postalCode: string;
+  street: string;
+  number: string;
+  complement: string;
+  /** O bairro como texto livre; a área da taxa é o `neighborhoodId`. */
+  district: string;
+  city: string;
+  state: string;
   paymentMethod: PaymentMethod | null;
   /** "Não preciso de troco". */
   noChange: boolean;
@@ -28,8 +34,13 @@ export type FormField =
   | 'phone'
   | 'fulfillment'
   | 'neighborhoodId'
-  | 'addressLine'
-  | 'addressDetails'
+  | 'postalCode'
+  | 'street'
+  | 'number'
+  | 'complement'
+  | 'district'
+  | 'city'
+  | 'state'
   | 'paymentMethod'
   | 'changeFor'
   | 'notes'
@@ -41,8 +52,13 @@ export const emptyForm = (): CheckoutForm => ({
   phone: '',
   fulfillment: null,
   neighborhoodId: null,
-  addressLine: '',
-  addressDetails: '',
+  postalCode: '',
+  street: '',
+  number: '',
+  complement: '',
+  district: '',
+  city: '',
+  state: '',
   paymentMethod: null,
   noChange: false,
   changeFor: '',
@@ -56,6 +72,18 @@ export function maskPhone(value: string): string {
   const split = digits.length > 10 ? 7 : 6;
   const head = `(${digits.slice(0, 2)}) ${digits.slice(2, split)}`;
   return digits.length > split ? `${head}-${digits.slice(split)}` : head;
+}
+
+/** "01310-100" enquanto o cliente digita; só os 8 primeiros dígitos contam. */
+export function maskPostalCode(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 8);
+  return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+}
+
+/** Os 8 dígitos do CEP, se ele está completo; senão null. */
+export function completePostalCode(value: string): string | null {
+  const digits = value.replace(/\D/g, '');
+  return digits.length === 8 ? digits : null;
 }
 
 /** "100" ou "100,00" (ou com ponto) em centavos; null se não for um valor. */
@@ -79,7 +107,8 @@ export function toPlaceOrderInput(
   unit: StoreUnit,
   coupon?: { code: string; discountCents: number },
 ): z.input<typeof PlaceOrderInput> {
-  const details = form.addressDetails.trim();
+  const postalCode = completePostalCode(form.postalCode);
+  const complement = form.complement.trim();
   const notes = form.notes.trim();
   const changeFor =
     form.paymentMethod === 'cash' && !form.noChange ? parseReais(form.changeFor) : null;
@@ -94,8 +123,16 @@ export function toPlaceOrderInput(
         : {
             type: 'delivery',
             neighborhoodId: unit.delivery.mode === 'fixed' ? null : form.neighborhoodId,
-            addressLine: form.addressLine,
-            ...(details ? { addressDetails: details } : {}),
+            address: {
+              // CEP incompleto não vai: validateForm o recusa antes.
+              ...(postalCode ? { postalCode } : {}),
+              street: form.street,
+              number: form.number,
+              ...(complement ? { complement } : {}),
+              district: form.district,
+              city: form.city,
+              state: form.state,
+            },
           },
     payment:
       form.paymentMethod === 'cash'
@@ -114,14 +151,30 @@ export function toPlaceOrderInput(
 
 type MessageField = Extract<
   FormField,
-  'name' | 'phone' | 'addressLine' | 'addressDetails' | 'notes' | 'items' | 'neighborhoodId'
+  | 'name'
+  | 'phone'
+  | 'postalCode'
+  | 'street'
+  | 'number'
+  | 'complement'
+  | 'district'
+  | 'city'
+  | 'state'
+  | 'notes'
+  | 'items'
+  | 'neighborhoodId'
 >;
 
 const MESSAGES: Record<MessageField, string> = {
   name: 'Informe seu nome, de 2 a 80 letras',
   phone: 'Informe o telefone com DDD',
-  addressLine: 'Informe o endereço, de 5 a 200 caracteres',
-  addressDetails: 'No máximo 200 caracteres',
+  postalCode: 'CEP com 8 dígitos. Se não sabe, toque em "Não sei o CEP"',
+  street: 'Informe a rua',
+  number: 'Informe o número',
+  complement: 'No máximo 80 caracteres',
+  district: 'Informe o bairro',
+  city: 'Informe a cidade',
+  state: 'UF com 2 letras',
   notes: 'No máximo 280 caracteres',
   items: `O pedido leva de 1 a ${MAX_ITEMS} itens`,
   neighborhoodId: 'Escolha o bairro',
@@ -131,8 +184,13 @@ const FIELD_OF_PATH: Record<string, MessageField> = {
   'customer.name': 'name',
   'customer.phone': 'phone',
   'fulfillment.neighborhoodId': 'neighborhoodId',
-  'fulfillment.addressLine': 'addressLine',
-  'fulfillment.addressDetails': 'addressDetails',
+  'fulfillment.address.postalCode': 'postalCode',
+  'fulfillment.address.street': 'street',
+  'fulfillment.address.number': 'number',
+  'fulfillment.address.complement': 'complement',
+  'fulfillment.address.district': 'district',
+  'fulfillment.address.city': 'city',
+  'fulfillment.address.state': 'state',
   notes: 'notes',
   items: 'items',
 };
@@ -166,11 +224,17 @@ export function validateForm(
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
       const field =
-        FIELD_OF_PATH[issue.path.slice(0, 2).join('.')] ?? FIELD_OF_PATH[String(issue.path[0])];
+        FIELD_OF_PATH[issue.path.slice(0, 3).join('.')] ??
+        FIELD_OF_PATH[issue.path.slice(0, 2).join('.')] ??
+        FIELD_OF_PATH[String(issue.path[0])];
       if (field && !errors[field]) errors[field] = MESSAGES[field];
     }
   }
 
+  const typedCep = form.postalCode.replace(/\D/g, '');
+  if (form.fulfillment === 'delivery' && typedCep !== '' && typedCep.length !== 8) {
+    errors.postalCode = MESSAGES.postalCode;
+  }
   if (
     form.fulfillment === 'delivery' &&
     unit.delivery.mode === 'neighborhoods' &&

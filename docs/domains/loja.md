@@ -44,8 +44,11 @@ O comportamento sem visual (decisão 76): nenhum arquivo Vue e nenhum CSS. A loj
 | Adicionar | `packages/store-core/src/menu-builder/useAddMenuItem.ts` | Pedem a cotação ao servidor e só então põem no carrinho |
 | Produto | `packages/store-core/src/menu-builder/useVariantBuilder.ts` | O estado do diálogo do produto (variação ou combo) e a cotação (`quoteItem`) |
 | Checkout | `packages/store-core/src/checkout/useCheckout.ts` | O formulário, o envio e a tentativa de pedido |
+| Endereço | `packages/store-core/src/checkout/address-lookup.ts` | Regras puras: o que o CEP preenche (`applyCep`) e a área que ele sugere (`suggestNeighborhood`, com `normalizePlaceName`) |
 | Pedido | `packages/store-core/src/order/useOrderTracking.ts` | Consulta o pedido a cada 15 s |
 | Tema | `packages/store-core/src/theme/deriveTheme.ts` | Das escolhas do restaurante às variáveis CSS |
+
+**Endereço no checkout (spec 025, decisão 203).** Na entrega, o cliente digita o CEP (máscara `#####-###`); com 8 dígitos o `useCheckout` busca em `GET /public/cep/:cep` e preenche rua, bairro, cidade e UF, e a tela leva o foco ao número. "Não sei o CEP" libera os campos sem o CEP; cidade e UF já vêm com as da loja (`PublicStore.units[].city` e `state`). Na entrega por bairro, o bairro do CEP é comparado com a lista da loja, sem acento e sem diferença de maiúscula: se casar, a área vem marcada com "Sugerido pelo seu CEP"; se não, aparece o aviso e nada é marcado. A sugestão nunca troca a área que o cliente já escolheu, e a taxa é a da área escolhida (decisão 200). CEP inexistente ou fora do ar só mostra um aviso: o pedido nunca fica preso no CEP. O aparelho lembra o endereço em `ff.customer.v2`; do `ff.customer.v1` aproveita nome e telefone, descarta o endereço em texto e apaga a chave.
 
 O servidor é quem confere o preço: se ele mudou, a loja avisa e mostra o novo total antes de o item entrar.
 

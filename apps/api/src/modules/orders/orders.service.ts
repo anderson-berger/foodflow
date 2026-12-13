@@ -3,6 +3,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   TrackingToken,
+  formatAddressLine,
   type ErrorCode,
   type ErrorDetail,
   type MenuQuote,
@@ -203,7 +204,7 @@ async function placeInTx(
       : null;
 
   const { fulfillment } = input;
-  const delivery = fulfillment.type === 'delivery' ? fulfillment : null;
+  const address = fulfillment.type === 'delivery' ? fulfillment.address : null;
   // `now` é o now() do tx: o mesmo instante do created_at.
   const autoCancelAt =
     conditions.autoCancelMinutes === null
@@ -221,8 +222,16 @@ async function placeInTx(
     customerPhone: input.customer.phone,
     neighborhoodId: neighborhood?.id ?? null,
     neighborhoodName: neighborhood?.name ?? null,
-    addressLine: delivery?.addressLine ?? null,
-    addressDetails: delivery?.addressDetails ?? null,
+    // O texto corrido vai sem o complemento, que fica à parte (spec 025).
+    addressLine: address ? formatAddressLine({ ...address, complement: null }) : null,
+    addressDetails: address?.complement ?? null,
+    postalCode: address?.postalCode ?? null,
+    street: address?.street ?? null,
+    streetNumber: address?.number ?? null,
+    district: address?.district ?? null,
+    city: address?.city ?? null,
+    state: address?.state ?? null,
+    cityIbgeCode: address?.cityIbgeCode ?? null,
     notes: input.notes ?? null,
     subtotalCents,
     deliveryFeeCents: feeCents,

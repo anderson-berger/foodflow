@@ -127,6 +127,8 @@ const store: PublicStore = {
       name: 'Matriz',
       phone: null,
       addressLine: null,
+      city: null,
+      state: null,
       isOpen: true,
       status: {
         open: true,
@@ -197,6 +199,7 @@ const staffOrder: StaffOrder = {
   customer: { name: 'Maria Souza', phone: '11987654321' },
   addressLine: null,
   addressDetails: null,
+  postalCode: null,
   notes: null,
   items: [],
   autoCancelAt: null,

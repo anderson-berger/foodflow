@@ -1,5 +1,6 @@
 // Contratos do pedido (spec 006, seção 8): checkout, acompanhamento, painel e as transições (S1, S2).
 import { z } from 'zod';
+import { DeliveryAddressInput } from './address.js';
 import type { Permission } from './authz.js';
 import { CouponCode } from './coupon-code.js';
 import { MenuItemInput, MenuQuote } from './menu.js';
@@ -60,8 +61,7 @@ const FulfillmentInput = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('delivery'),
     neighborhoodId: z.uuid().nullable(),
-    addressLine: text(5, 200),
-    addressDetails: z.string().trim().max(200).optional(),
+    address: DeliveryAddressInput,
   }),
   // Estrito: endereço na retirada é 400 (P7).
   z.strictObject({ type: z.literal('pickup') }),
@@ -170,6 +170,7 @@ export const StaffOrder = PublicOrder.omit({ items: true }).extend({
   customer: z.object({ name: z.string(), phone: z.string() }),
   addressLine: z.string().nullable(),
   addressDetails: z.string().nullable(),
+  postalCode: z.string().nullable(),
   notes: z.string().nullable(),
   items: z.array(StaffOrderItem),
   autoCancelAt: z.iso.datetime().nullable(),

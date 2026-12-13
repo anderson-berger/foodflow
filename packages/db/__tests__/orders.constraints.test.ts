@@ -186,6 +186,74 @@ describe('pedido: constraints', () => {
     });
   });
 
+  it('O17: endereço em campos: entrega com CEP, entrega sem CEP e pedido antigo passam', async () => {
+    await inRolledBackTransaction(async () => {
+      const { tenantId, unitId } = await setup();
+      const fields = {
+        street: 'Rua das Flores',
+        street_number: '10',
+        district: 'Centro',
+        city: 'São Paulo',
+        state: 'SP',
+      };
+      const base = { fulfillment: 'delivery', address_line: 'Rua das Flores, 10' };
+      await insertOrder(tenantId, unitId, { ...base, ...fields, postal_code: '01310100' });
+      await insertOrder(tenantId, unitId, { ...base, ...fields });
+      await insertOrder(tenantId, unitId, base);
+    });
+  });
+
+  it('O18: endereço em campos incompleto, sem rua com CEP ou fora do formato é recusado', async () => {
+    await inRolledBackTransaction(async () => {
+      const { tenantId, unitId } = await setup();
+      const base = { fulfillment: 'delivery', address_line: 'Rua das Flores, 10' };
+      const fields = {
+        street: 'Rua das Flores',
+        street_number: '10',
+        district: 'Centro',
+        city: 'São Paulo',
+        state: 'SP',
+      };
+      await rejects(() => insertOrder(tenantId, unitId, { ...base, street: 'Rua A' }), {
+        code: CHECK_VIOLATION,
+        constraint: 'orders_address_complete_check',
+      });
+      await rejects(() => insertOrder(tenantId, unitId, { ...base, ...fields, district: null }), {
+        code: CHECK_VIOLATION,
+        constraint: 'orders_address_complete_check',
+      });
+      await rejects(() => insertOrder(tenantId, unitId, { ...base, postal_code: '01310100' }), {
+        code: CHECK_VIOLATION,
+        constraint: 'orders_address_extras_check',
+      });
+      await rejects(
+        () => insertOrder(tenantId, unitId, { ...base, ...fields, postal_code: '01310-100' }),
+        { code: CHECK_VIOLATION, constraint: 'orders_postal_code_check' },
+      );
+      await rejects(() => insertOrder(tenantId, unitId, { ...base, ...fields, state: 'sp' }), {
+        code: CHECK_VIOLATION,
+        constraint: 'orders_state_check',
+      });
+    });
+  });
+
+  it('O19: retirada com qualquer coluna do endereço em campos viola orders_pickup_check', async () => {
+    await inRolledBackTransaction(async () => {
+      const { tenantId, unitId } = await setup();
+      const fields = {
+        street: 'Rua das Flores',
+        street_number: '10',
+        district: 'Centro',
+        city: 'São Paulo',
+        state: 'SP',
+      };
+      await rejects(() => insertOrder(tenantId, unitId, fields), {
+        code: CHECK_VIOLATION,
+        constraint: 'orders_pickup_check',
+      });
+    });
+  });
+
   it('O4: entrega sem address_line viola orders_delivery_address_check', async () => {
     await inRolledBackTransaction(async () => {
       const { tenantId, unitId } = await setup();
