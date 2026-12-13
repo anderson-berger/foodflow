@@ -122,6 +122,20 @@ ALTER TABLE ONLY public.coupons FORCE ROW LEVEL SECURITY;
 
 
 --
+-- Name: geo_lookups; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.geo_lookups (
+    kind text NOT NULL,
+    key text NOT NULL,
+    payload jsonb NOT NULL,
+    fetched_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT geo_lookups_key_check CHECK (((length(key) >= 1) AND (length(key) <= 300))),
+    CONSTRAINT geo_lookups_kind_check CHECK ((kind = ANY (ARRAY['cep'::text, 'geocode'::text])))
+);
+
+
+--
 -- Name: membership_units; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -828,9 +842,31 @@ CREATE TABLE public.units (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     paused_until timestamp with time zone,
+    postal_code text,
+    street text,
+    street_number text,
+    complement text,
+    district text,
+    city text,
+    state text,
+    city_ibge_code text,
+    latitude numeric(9,6),
+    longitude numeric(9,6),
+    CONSTRAINT units_address_complete_check CHECK ((((postal_code IS NULL) = (street IS NULL)) AND ((postal_code IS NULL) = (street_number IS NULL)) AND ((postal_code IS NULL) = (district IS NULL)) AND ((postal_code IS NULL) = (city IS NULL)) AND ((postal_code IS NULL) = (state IS NULL)))),
     CONSTRAINT units_address_line_check CHECK ((length(address_line) <= 200)),
+    CONSTRAINT units_city_check CHECK (((length(city) >= 1) AND (length(city) <= 80))),
+    CONSTRAINT units_city_ibge_code_check CHECK ((city_ibge_code ~ '^\d{7}$'::text)),
+    CONSTRAINT units_complement_check CHECK (((length(complement) >= 1) AND (length(complement) <= 80))),
+    CONSTRAINT units_district_check CHECK (((length(district) >= 1) AND (length(district) <= 80))),
+    CONSTRAINT units_latitude_check CHECK (((latitude >= ('-90'::integer)::numeric) AND (latitude <= (90)::numeric))),
+    CONSTRAINT units_location_pair_check CHECK (((latitude IS NULL) = (longitude IS NULL))),
+    CONSTRAINT units_longitude_check CHECK (((longitude >= ('-180'::integer)::numeric) AND (longitude <= (180)::numeric))),
     CONSTRAINT units_name_check CHECK (((length(name) >= 2) AND (length(name) <= 80))),
-    CONSTRAINT units_phone_check CHECK ((phone ~ '^\d{10,11}$'::text))
+    CONSTRAINT units_phone_check CHECK ((phone ~ '^\d{10,11}$'::text)),
+    CONSTRAINT units_postal_code_check CHECK ((postal_code ~ '^\d{8}$'::text)),
+    CONSTRAINT units_state_check CHECK ((state ~ '^[A-Z]{2}$'::text)),
+    CONSTRAINT units_street_check CHECK (((length(street) >= 1) AND (length(street) <= 120))),
+    CONSTRAINT units_street_number_check CHECK (((length(street_number) >= 1) AND (length(street_number) <= 20)))
 );
 
 ALTER TABLE ONLY public.units FORCE ROW LEVEL SECURITY;
@@ -882,6 +918,14 @@ ALTER TABLE ONLY public.coupons
 
 ALTER TABLE ONLY public.coupons
     ADD CONSTRAINT coupons_tenant_id_id_key UNIQUE (tenant_id, id);
+
+
+--
+-- Name: geo_lookups geo_lookups_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.geo_lookups
+    ADD CONSTRAINT geo_lookups_pkey PRIMARY KEY (kind, key);
 
 
 --
@@ -2323,4 +2367,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20270105000001'),
     ('20270105000002'),
     ('20270106000001'),
-    ('20270107000001');
+    ('20270107000001'),
+    ('20270108000001');

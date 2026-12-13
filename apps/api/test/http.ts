@@ -57,6 +57,8 @@ export interface TestAppOptions {
   clock?: ReturnType<typeof fakeClock>;
   workerTrigger?: WorkerTrigger;
   imageStorage?: ImageStorage;
+  /** O fetch dos provedores externos. Sem ele, valeria a rede de verdade: sempre passe um falso. */
+  fetch?: typeof fetch;
 }
 
 export function createTestApp(options: TestAppOptions = {}) {
@@ -75,6 +77,8 @@ export function createTestApp(options: TestAppOptions = {}) {
     workerTrigger: options.workerTrigger ?? fakeWorkerTrigger(),
     config: testConfig(options.config),
     logger: options.logger ?? captureLogger().logger,
+    // Nenhum teste chama a rede: sem um fetch falso, qualquer chamada falha.
+    fetch: options.fetch ?? (() => Promise.reject(new Error('rede desligada nos testes'))),
   });
   return { app, clock, imageStorage };
 }

@@ -48,6 +48,18 @@ const ENDPOINTS: Endpoint[] = [
   },
 ];
 
+const ADDRESS = {
+  postalCode: '01310-100',
+  street: 'Avenida Paulista',
+  number: '1000',
+  complement: 'Sala 2',
+  district: 'Bela Vista',
+  city: 'São Paulo',
+  state: 'SP',
+  cityIbgeCode: '3550308',
+  location: { lat: -23.561414, lng: -46.655881 },
+};
+
 async function ownerSetup() {
   const app = authApp();
   const { tenantId, unitId } = await tenantWithUnit();
@@ -117,6 +129,25 @@ describe('respostas', () => {
     });
   });
 
+  it('PATCH com address grava os campos e monta o addressLine; null limpa tudo', async () => {
+    const { unitId, send } = await ownerSetup();
+
+    const saved = await send('PATCH', `/staff/units/${unitId}`, { version: 1, address: ADDRESS });
+    expect(saved.status).toBe(200);
+    expect(Unit.strict().parse(await saved.json())).toMatchObject({
+      addressLine: 'Avenida Paulista, 1000 – Sala 2 – Bela Vista, São Paulo/SP',
+      address: { ...ADDRESS, postalCode: '01310100' },
+      version: 2,
+    });
+
+    // Outro campo não mexe no endereço.
+    const renamed = await send('PATCH', `/staff/units/${unitId}`, { version: 2, name: 'Filial' });
+    expect(await renamed.json()).toMatchObject({ address: { street: 'Avenida Paulista' } });
+
+    const cleared = await send('PATCH', `/staff/units/${unitId}`, { version: 3, address: null });
+    expect(await cleared.json()).toMatchObject({ address: null, addressLine: null });
+  });
+
   it('name com dois emojis é aceito pelo contrato e pelo banco', async () => {
     const { unitId, send } = await ownerSetup();
     const res = await send('PATCH', `/staff/units/${unitId}`, { version: 1, name: '🍕🍔' });
@@ -143,7 +174,18 @@ describe('U2. entrada inválida → 400 apontando o campo', () => {
     ['name só com espaços', 'PATCH', { version: 1, name: '     ' }, 'name'],
     ['name com um só emoji', 'PATCH', { version: 1, name: '🍕' }, 'name'],
     ['telefone com hífen', 'PATCH', { version: 1, phone: '12-3456' }, 'phone'],
-    ['endereço longo', 'PATCH', { version: 1, addressLine: 'x'.repeat(201) }, 'addressLine'],
+    [
+      'rua longa',
+      'PATCH',
+      { version: 1, address: { ...ADDRESS, street: 'x'.repeat(121) } },
+      'address.street',
+    ],
+    [
+      'endereço sem número',
+      'PATCH',
+      { version: 1, address: { ...ADDRESS, number: '' } },
+      'address.number',
+    ],
     ['sem version', 'PATCH', { name: 'Nova' }, 'version'],
     ['nada para alterar', 'PATCH', { version: 1 }, ''],
     ['só campo desconhecido', 'PATCH', { version: 1, isOpen: true }, ''],

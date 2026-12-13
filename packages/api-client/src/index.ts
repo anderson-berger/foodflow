@@ -3,6 +3,7 @@ import { appearanceStaffApi } from './appearance-staff.js';
 import { couponsStaffApi } from './coupons-staff.js';
 import { authApi } from './auth.js';
 import { catalogStaffApi } from './catalog-staff.js';
+import { geoApi } from './geo.js';
 import { createRequest, type Fetch } from './http.js';
 import { menuStaffApi } from './menu-staff.js';
 import { ordersStaffApi } from './orders-staff.js';
@@ -35,6 +36,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
     ...authApi(request),
     ...unitsApi(request),
     ...unitsOperationApi(request),
+    ...geoApi(request),
     ...publicApi(request),
     ...menuStaffApi(request),
     ...catalogStaffApi(request),

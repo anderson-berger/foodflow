@@ -20,10 +20,21 @@ A unidade nasce com o tenant (spec 014, decisão 180): o `createTenant` chama `i
 
 | Termo | No código | O que é |
 |---|---|---|
-| Unidade | `units` | Um ponto de venda do tenant: nome, telefone, endereço. `paused_until` guarda a pausa até o fim do turno; a coluna `is_open` não é mais usada |
+| Unidade | `units` | Um ponto de venda do tenant: nome, telefone, endereço (texto e campos). `paused_until` guarda a pausa até o fim do turno; a coluna `is_open` não é mais usada |
 | Turno | `unit_shifts` | Um intervalo de abertura num dia da semana (0 = domingo), em minutos do dia. `closes_at` menor que `opens_at` vira o dia; igual é 24 h. Até 3 por dia (D1) |
 | Configurações | `unit_settings` | Uma linha por unidade: modo de entrega, taxa fixa, retirada, pedido mínimo, tempos, os 5 pagamentos, a chave Pix e o `autoCancelMinutes` (cancelamento automático do pedido sem resposta: nulo = desligado, ou de 5 a 60 min; campo obrigatório no `PUT`, a aba Entrega tem o seletor). Sem linha, a unidade não vende (entrega e retirada desligadas, nenhum pagamento, `version: 0`) |
 | Bairro | `unit_neighborhoods` | Nome, taxa e ordem, por unidade. Nunca se apaga, só se desativa (D7) |
+
+## O endereço da unidade
+
+Spec 023, decisão 198. O endereço é estruturado: CEP, rua, número, complemento, bairro, cidade, UF, código IBGE da cidade e um ponto no mapa (`latitude` e `longitude`, o pino na porta da loja). É o `Address` de [`address.ts`](../../packages/contracts/src/address.ts); o ponto é o centro do futuro mapa de entrega.
+
+- **Entrada:** `CreateUnitInput` e `UpdateUnitInput` trazem `address: AddressInput | null`. Obrigatórios: CEP, rua, número, bairro, cidade e UF. `address: null` limpa tudo; campo ausente no `PATCH` não mexe no endereço.
+- **O servidor monta o texto:** `address_line` = `formatAddressLine(address)`, "Rua X, 482 – Sala 2 – Centro, Cidade/SP". O admin nunca o envia. A loja, o checklist da Home ("Dados") e o pedido continuam lendo `addressLine`, sem mudança.
+- **Loja antiga:** só tem o texto (`address: null`, `addressLine` preenchido). O admin mostra o texto como "Endereço atual" e convida a preencher pelo CEP. Até lá, nada quebra.
+- **Banco:** colunas opcionais em `units`, com CHECK de formato. `units_address_complete_check`: CEP, rua, número, bairro, cidade e UF vêm todos juntos ou todos nulos. `units_location_pair_check`: latitude e longitude vêm juntas.
+- **CEP e localização:** módulo `geo` da API (`GET /public/cep/:cep` e `GET /staff/geo/locate`), com cache na tabela global `geo_lookups`. Veja [integrações](../integracoes.md).
+- **Admin:** em Dados da loja, o cartão "Endereço" (`UnitAddressFields.vue`): CEP com máscara e "Buscar endereço", os campos (editáveis, com a dica "Veio do CEP") e o mapa com o pino arrastável (`FfMapPin.vue`, Leaflet carregado só nessa tela). A regra fica em `address-form.ts`: faltar rua, número, bairro, cidade ou UF bloqueia o salvar, com a mensagem no campo. Sem coordenada do CEP, a tela pede a localização ao Nominatim quando o dono sai do campo Número; sem resultado, o mapa abre no Brasil.
 
 ## Onde está
 

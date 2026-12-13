@@ -4,6 +4,16 @@ import type { ErrorDetail, Unit, UpdateUnitInput } from '@foodflow/contracts';
 import { computed, reactive, ref, shallowRef } from 'vue';
 import { api } from '../../boot/api';
 import { errorMessage } from '../../errors';
+import {
+  ADDRESS_MESSAGES,
+  addressChanged,
+  addressFormError,
+  emptyAddressForm,
+  toAddressForm,
+  toAddressInput,
+  type AddressField,
+  type AddressForm,
+} from './address-form';
 
 export function useUnits() {
   const units = ref<Unit[]>([]);
@@ -58,8 +68,17 @@ export const CONFLICT_MESSAGE = 'Outra pessoa alterou esta unidade. Os dados for
 const FIELD_MESSAGES = {
   name: 'Use de 2 a 80 caracteres.',
   phone: 'Informe DDD + número, só dígitos.',
-  addressLine: 'Use no máximo 200 caracteres.',
+  ...addressMessages(),
 };
+
+/** `address.street` e os outros: o caminho que a API devolve e que a tela confere antes. */
+function addressMessages() {
+  const entries = Object.entries(ADDRESS_MESSAGES) as [AddressField, string][];
+  return Object.fromEntries(entries.map(([field, text]) => [`address.${field}`, text])) as Record<
+    `address.${AddressField}`,
+    string
+  >;
+}
 
 type Field = keyof typeof FIELD_MESSAGES;
 
@@ -68,36 +87,37 @@ const isField = (path: string): path is Field => Object.hasOwn(FIELD_MESSAGES, p
 interface FormValues {
   name: string;
   phone: string;
-  addressLine: string;
+  address: AddressForm;
 }
 
 const toFormValues = (unit: Unit): FormValues => ({
   name: unit.name,
   phone: unit.phone ?? '',
-  addressLine: unit.addressLine ?? '',
+  address: toAddressForm(unit.address),
 });
 
 /** Campo vazio vai como null, nunca como "". */
-const toInput = ({ name, phone, addressLine }: FormValues) => ({
+const toInput = ({ name, phone, address }: FormValues) => ({
   name: name.trim(),
   phone: phone.trim() || null,
-  addressLine: addressLine.trim() || null,
+  address: toAddressInput(address),
 });
 
 /** Só o que mudou, mais o version; null se nada mudou. */
 function changesFrom(original: Unit, form: FormValues): UpdateUnitInput | null {
-  const { name, phone, addressLine } = toInput(form);
+  const { name, phone, address } = toInput(form);
   const changes = {
     ...(name === original.name ? {} : { name }),
     ...(phone === original.phone ? {} : { phone }),
-    ...(addressLine === original.addressLine ? {} : { addressLine }),
+    // O endereço é comparado por valor; o texto antigo (addressLine) não é editável.
+    ...(addressChanged(original.address, form.address) ? { address } : {}),
   };
   return Object.keys(changes).length === 0 ? null : { version: original.version, ...changes };
 }
 
 /** Sem unitId, o formulário cria; com ele, edita. */
 export function useUnitForm(unitId?: string) {
-  const form = reactive<FormValues>({ name: '', phone: '', addressLine: '' });
+  const form = reactive<FormValues>({ name: '', phone: '', address: emptyAddressForm() });
   /** A unidade como a API a devolveu; é dela que saem o version e o que mudou. */
   const original = shallowRef<Unit | null>(null);
   const loading = ref(false);
@@ -105,6 +125,10 @@ export function useUnitForm(unitId?: string) {
   const error = ref<string | null>(null);
   const notice = ref<string | null>(null);
   const fieldErrors = ref<Partial<Record<Field, string>>>({});
+  /** O texto antigo de uma loja sem endereço estruturado; some quando ela for refeita. */
+  const legacyLine = computed(() =>
+    original.value !== null && original.value.address === null ? original.value.addressLine : null,
+  );
   /** Na edição: o formulário difere do que a API devolveu? */
   const dirty = computed(
     () => original.value !== null && changesFrom(original.value, form) !== null,
@@ -156,6 +180,15 @@ export function useUnitForm(unitId?: string) {
   /** true: pode sair do formulário. */
   async function save(): Promise<boolean> {
     if (saving.value || !ready()) return false;
+    const addressErrors = addressFormError(form.address);
+    if (Object.keys(addressErrors).length > 0) {
+      error.value = null;
+      notice.value = null;
+      fieldErrors.value = Object.fromEntries(
+        Object.entries(addressErrors).map(([field, text]) => [`address.${field}`, text]),
+      );
+      return false;
+    }
     saving.value = true;
     error.value = null;
     notice.value = null;
@@ -176,5 +209,18 @@ export function useUnitForm(unitId?: string) {
     }
   }
 
-  return { form, loading, saving, error, notice, fieldErrors, dirty, ready, load, save, discard };
+  return {
+    form,
+    loading,
+    saving,
+    error,
+    notice,
+    fieldErrors,
+    legacyLine,
+    dirty,
+    ready,
+    load,
+    save,
+    discard,
+  };
 }

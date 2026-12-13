@@ -9,4 +9,5 @@ outbox_events      # o worker lê eventos de todos os tenants; escrita só via o
 platform_operators # operador da plataforma é por conta, sem tenant; consultado antes de haver tenant
 platform_audit     # auditoria do operador, que age sobre vários tenants e às vezes sobre nenhum
 account_invites    # convite pertence à conta, e é resgatado antes de haver sessão ou tenant
+geo_lookups        # cache de CEP e geocodificação, igual para todas as lojas; sem dado de tenant
 schema_migrations  # controle do dbmate; foodflow_app não tem nenhum privilégio nela

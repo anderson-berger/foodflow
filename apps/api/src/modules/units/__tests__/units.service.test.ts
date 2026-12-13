@@ -51,7 +51,18 @@ describe('U3. version', () => {
     const ctx = await ownerContext();
     const created = await createUnit(
       ctx,
-      CreateUnitInput.parse({ name: 'Matriz', phone: '11987654321', addressLine: 'Rua A, 1' }),
+      CreateUnitInput.parse({
+        name: 'Matriz',
+        phone: '11987654321',
+        address: {
+          postalCode: '01310100',
+          street: 'Rua A',
+          number: '1',
+          district: 'Centro',
+          city: 'São Paulo',
+          state: 'SP',
+        },
+      }),
     );
 
     const updated = await updateUnit(ctx, created.id, { version: 1, name: 'Nova' });
@@ -59,7 +70,7 @@ describe('U3. version', () => {
       name: 'Nova',
       // Campos ausentes na entrada não mudam.
       phone: '11987654321',
-      addressLine: 'Rua A, 1',
+      addressLine: 'Rua A, 1 – Centro, São Paulo/SP',
       version: 2,
     });
     expect(Date.parse(updated.updatedAt)).toBeGreaterThan(Date.parse(created.updatedAt));

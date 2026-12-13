@@ -17,6 +17,8 @@ const names = [
   'openUnit',
   'closeUnit',
   'getUnitOperation',
+  'lookupCep',
+  'locate',
   'putUnitShifts',
   'putUnitSettings',
   'createNeighborhood',

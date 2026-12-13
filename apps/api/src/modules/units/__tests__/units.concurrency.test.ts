@@ -16,7 +16,7 @@ beforeAll(async () => {
 
 async function newUnit() {
   const ctx = await ownerContext();
-  const { id } = await createUnit(ctx, { name: 'Matriz', phone: null, addressLine: null });
+  const { id } = await createUnit(ctx, { name: 'Matriz', phone: null, address: null });
   await openAllWeek(ctx.tenantId, id);
   return { ctx, unitId: id };
 }

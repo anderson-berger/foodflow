@@ -1,4 +1,5 @@
 // Schemas Zod, tipos, códigos de erro, papéis e permissões compartilhados entre API e fronts.
+export * from './address.js';
 export * from './appearance.js';
 export * from './auth.js';
 export * from './authz.js';
