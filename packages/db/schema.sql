@@ -83,22 +83,6 @@ CREATE TABLE public.auth_throttle (
 
 
 --
--- Name: catalog_settings; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.catalog_settings (
-    tenant_id uuid NOT NULL,
-    sold_out_mode text DEFAULT 'next_day'::text NOT NULL,
-    version integer DEFAULT 1 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT catalog_settings_sold_out_mode_check CHECK ((sold_out_mode = ANY (ARRAY['next_day'::text, 'manual'::text])))
-);
-
-ALTER TABLE ONLY public.catalog_settings FORCE ROW LEVEL SECURITY;
-
-
---
 -- Name: coupons; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -264,13 +248,11 @@ CREATE TABLE public.menu_option_items (
     sort integer DEFAULT 0 NOT NULL,
     active boolean DEFAULT true NOT NULL,
     sold_out boolean DEFAULT false NOT NULL,
-    sold_out_until timestamp with time zone,
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT menu_option_items_check CHECK (((name IS NULL) <> (variant_id IS NULL))),
     CONSTRAINT menu_option_items_check1 CHECK (((variant_id IS NULL) OR (price_cents IS NOT NULL))),
-    CONSTRAINT menu_option_items_check2 CHECK ((sold_out OR (sold_out_until IS NULL))),
     CONSTRAINT menu_option_items_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
     CONSTRAINT menu_option_items_price_cents_check CHECK (((price_cents >= 0) AND (price_cents <= 1000000)))
 );
@@ -325,11 +307,9 @@ CREATE TABLE public.menu_products (
     featured boolean DEFAULT false NOT NULL,
     active boolean DEFAULT true NOT NULL,
     sold_out boolean DEFAULT false NOT NULL,
-    sold_out_until timestamp with time zone,
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT menu_products_check CHECK ((sold_out OR (sold_out_until IS NULL))),
     CONSTRAINT menu_products_description_check CHECK ((length(description) <= 300)),
     CONSTRAINT menu_products_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
     CONSTRAINT menu_products_photo_key_check CHECK ((photo_key ~ '^t/[0-9a-f-]{36}/photo/[0-9a-f-]{36}\.(webp|jpg)$'::text))
@@ -441,11 +421,9 @@ CREATE TABLE public.menu_variants (
     sort integer DEFAULT 0 NOT NULL,
     active boolean DEFAULT true NOT NULL,
     sold_out boolean DEFAULT false NOT NULL,
-    sold_out_until timestamp with time zone,
     version integer DEFAULT 1 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT menu_variants_check CHECK ((sold_out OR (sold_out_until IS NULL))),
     CONSTRAINT menu_variants_name_check CHECK (((length(name) >= 1) AND (length(name) <= 40))),
     CONSTRAINT menu_variants_price_cents_check CHECK (((price_cents >= 0) AND (price_cents <= 1000000)))
 );
@@ -888,14 +866,6 @@ ALTER TABLE ONLY public.accounts
 
 ALTER TABLE ONLY public.auth_throttle
     ADD CONSTRAINT auth_throttle_pkey PRIMARY KEY (key);
-
-
---
--- Name: catalog_settings catalog_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.catalog_settings
-    ADD CONSTRAINT catalog_settings_pkey PRIMARY KEY (tenant_id);
 
 
 --
@@ -1549,14 +1519,6 @@ ALTER TABLE ONLY public.account_invites
 
 
 --
--- Name: catalog_settings catalog_settings_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.catalog_settings
-    ADD CONSTRAINT catalog_settings_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id);
-
-
---
 -- Name: coupons coupons_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2005,12 +1967,6 @@ ALTER TABLE ONLY public.units
 
 
 --
--- Name: catalog_settings; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.catalog_settings ENABLE ROW LEVEL SECURITY;
-
---
 -- Name: coupons; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -2130,13 +2086,6 @@ CREATE POLICY own_memberships_read ON public.tenant_memberships FOR SELECT USING
 --
 
 ALTER TABLE public.tenant_appearance ENABLE ROW LEVEL SECURITY;
-
---
--- Name: catalog_settings tenant_isolation; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY tenant_isolation ON public.catalog_settings USING ((tenant_id = public.app_current_tenant())) WITH CHECK ((tenant_id = public.app_current_tenant()));
-
 
 --
 -- Name: coupons tenant_isolation; Type: POLICY; Schema: public; Owner: -
@@ -2373,4 +2322,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20270104000001'),
     ('20270105000001'),
     ('20270105000002'),
-    ('20270106000001');
+    ('20270106000001'),
+    ('20270107000001');

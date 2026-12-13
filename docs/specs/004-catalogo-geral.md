@@ -1,5 +1,7 @@
 # Spec 004 — Catálogo geral
 
+> **Desde a spec 020 (decisão 196):** o esgotado não volta sozinho. Saíram o modo (`catalog_settings`), a hora de volta (`sold_out_until`) e o "hoje" dos textos. O que esta spec diz sobre isso é histórico.
+
 > Épico: Catálogo · Versão: v1 (02/12/2026) · Status: **aprovada; 004a a 004d entregues** (02/12/2026)
 > Gabarito: Spec 000 e Spec 001. Tudo que esta spec não diz segue a 001 (catálogo de pizza) e a 000. **Se divergirem, vale a 000**, exceto nas decisões novas da seção 2.
 > Roteiro: [`ROADMAP.md`](../ROADMAP.md), Marco 1, item 2. Escopo do produto: [`produto-v1.md`](../produto-v1.md), 5.1 ("Cardápio", "Produtos simples") e 5.2 ("Cardápio geral").

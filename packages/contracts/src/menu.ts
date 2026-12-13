@@ -14,8 +14,8 @@ export type PricingRule = z.infer<typeof PricingRule>;
 export const FractionOptionPricing = z.enum(['full', 'proportional']);
 export type FractionOptionPricing = z.infer<typeof FractionOptionPricing>;
 
-/** Esgotado efetivo (D7). until null com soldOut = até reativar. */
-export const Availability = z.object({ soldOut: z.boolean(), until: z.iso.datetime().nullable() });
+/** Esgotado: fica até alguém desmarcar (decisão 196). */
+export const Availability = z.object({ soldOut: z.boolean() });
 export type Availability = z.infer<typeof Availability>;
 
 export const ReorderInput = z.object({

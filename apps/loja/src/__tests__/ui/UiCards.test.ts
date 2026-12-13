@@ -27,13 +27,13 @@ describe('UiProductCard', () => {
 
   it('C1: indisponível não emite select, fica aria-disabled e mostra o motivo', async () => {
     const onSelect = vi.fn();
-    ({ app } = await mountUi(UiProductCard, { ...card, unavailable: 'Esgotado hoje', onSelect }));
+    ({ app } = await mountUi(UiProductCard, { ...card, unavailable: 'Esgotado', onSelect }));
     const button = get('button');
     button.click();
     expect(onSelect).not.toHaveBeenCalled();
     expect(button.getAttribute('aria-disabled')).toBe('true');
     const details = document.getElementById(button.getAttribute('aria-describedby') ?? '');
-    expect(text(details ?? undefined)).toContain('Esgotado hoje');
+    expect(text(details ?? undefined)).toContain('Esgotado');
   });
 
   it('C2: um botão com o nome do produto, "+" escondido e sem foto nenhuma imagem', async () => {
@@ -76,13 +76,13 @@ describe('UiProductCard', () => {
         h(UiProductCard, {
           ...card,
           to: { path: '/montar', query: { sabor: 'f1' } },
-          unavailable: 'Esgotado hoje',
+          unavailable: 'Esgotado',
         }),
     }));
     expect(all('a')).toHaveLength(0);
     const off = get('[aria-disabled="true"]');
     const details = document.getElementById(off.getAttribute('aria-describedby') ?? '');
-    expect(text(details ?? undefined)).toContain('Esgotado hoje');
+    expect(text(details ?? undefined)).toContain('Esgotado');
   });
 
   it('com foto, a imagem é decorativa e carrega sob demanda', async () => {

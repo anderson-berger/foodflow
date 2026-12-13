@@ -64,7 +64,7 @@ describe('categoria com grade: faixa ou preço próprio', () => {
       variants: [],
       ingredientIds: [],
       photoUrl: null,
-      availability: { soldOut: false, until: null },
+      availability: { soldOut: false },
       version: 1,
     });
   });
@@ -292,7 +292,7 @@ describe('categoria sem grade: variações', () => {
       ['Lata', 600, 0, true],
       ['2 L', 1200, 1, true],
     ]);
-    expect(product.variants[0]!.availability).toEqual({ soldOut: false, until: null });
+    expect(product.variants[0]!.availability).toEqual({ soldOut: false });
   });
 
   it.each([

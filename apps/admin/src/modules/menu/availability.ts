@@ -8,28 +8,9 @@ import type {
   MenuVariant,
 } from '@foodflow/contracts';
 
-const TIME_ZONE = 'America/Sao_Paulo';
-
-/** "Volta às 05:00" (hora de until em America/Sao_Paulo), "Até reativar", ou null se não está esgotado. */
-export function availabilityLabel(
-  availability: Pick<Availability, 'soldOut' | 'until'>,
-): string | null {
-  if (!availability.soldOut) return null;
-  if (!availability.until) return 'Até reativar';
-  const time = new Date(availability.until).toLocaleTimeString('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-    timeZone: TIME_ZONE,
-  });
-  return `Volta às ${time}`;
-}
-
-/** "Esgotado · Volta às 05:00", ou null se não está esgotado. */
-export function soldOutText(availability: Pick<Availability, 'soldOut' | 'until'>): string | null {
-  const label = availabilityLabel(availability);
-  return label === null ? null : `Esgotado · ${label}`;
-}
+/** "Esgotado", ou null se não está esgotado. Fica até alguém desmarcar (decisão 196). */
+export const soldOutText = (availability: Availability): string | null =>
+  availability.soldOut ? 'Esgotado' : null;
 
 /** Produto inativo, ou de categoria inativa, já não aparece na loja: sem interruptor. */
 export const productCanSoldOut = (product: MenuProduct, category: MenuCategory): boolean =>
