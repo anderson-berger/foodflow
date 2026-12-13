@@ -1,4 +1,5 @@
 // SQL do funcionamento da unidade. Toda função filtra por tenant_id, além do RLS.
+import type { GeoPolygon } from '@foodflow/contracts';
 import type { DB } from '@foodflow/db';
 import { sql, type Selectable } from 'kysely';
 import type { TenantTx } from '../../platform/db/with-tenant.js';
@@ -142,6 +143,8 @@ export interface NeighborhoodChanges {
   name?: string | undefined;
   feeCents?: number | undefined;
   active?: boolean | undefined;
+  area?: GeoPolygon | null | undefined;
+  areaSource?: 'drawn' | 'ibge' | null | undefined;
 }
 
 /** Devolve undefined se nenhuma linha tinha esse id e essa versão. */

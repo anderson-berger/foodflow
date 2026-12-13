@@ -1,5 +1,6 @@
 // Funcionamento da unidade no admin (spec 005, seção 8): turnos, configurações, bairros e Pix.
 import { z } from 'zod';
+import { GeoPolygon } from './address.js';
 import { inputVersion, inputVersionOrNew } from './version.js';
 
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -82,6 +83,8 @@ export const Neighborhood = z.object({
   feeCents: z.number().int(),
   sort: z.number().int(),
   active: z.boolean(),
+  area: GeoPolygon.nullable(),
+  areaSource: z.enum(['drawn', 'ibge']).nullable(),
   version: z.number().int().positive(),
   ...timestamps,
 });
@@ -96,6 +99,8 @@ export const UpdateNeighborhoodInput = z
     name: text(60).optional(),
     feeCents: cents(100_000).optional(),
     active: z.boolean().optional(),
+    // A origem é do servidor: 'drawn' com contorno, nula sem ele.
+    area: GeoPolygon.nullable().optional(),
   })
   .refine(hasChanges, NOTHING_TO_CHANGE);
 export type UpdateNeighborhoodInput = z.infer<typeof UpdateNeighborhoodInput>;

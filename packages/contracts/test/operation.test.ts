@@ -1,6 +1,11 @@
 // Contratos do funcionamento da unidade (spec 005, seção 8; tarefa 005/T04).
 import { describe, expect, it } from 'vitest';
-import { ERRORS, PutUnitShiftsInput, PutUnitSettingsInput } from '../src/index.js';
+import {
+  ERRORS,
+  PutUnitShiftsInput,
+  PutUnitSettingsInput,
+  UpdateNeighborhoodInput,
+} from '../src/index.js';
 
 const shift = { weekday: 1, opensAt: 1080, closesAt: 1380 };
 
@@ -56,5 +61,33 @@ describe('erros novos', () => {
     ] as const) {
       expect(ERRORS[code].status).toBe(422);
     }
+  });
+});
+
+describe('UpdateNeighborhoodInput: area', () => {
+  const area = {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [-46.6, -23.5],
+        [-46.5, -23.5],
+        [-46.5, -23.4],
+        [-46.6, -23.5],
+      ],
+    ],
+  };
+  const version = 1;
+
+  it('aceita só o contorno, ou null para apagar', () => {
+    expect(UpdateNeighborhoodInput.safeParse({ version, area }).success).toBe(true);
+    expect(UpdateNeighborhoodInput.safeParse({ version, area: null }).success).toBe(true);
+  });
+
+  it('não aceita a origem vinda do cliente nem contorno inválido', () => {
+    const parsed = UpdateNeighborhoodInput.parse({ version, area, areaSource: 'ibge' });
+    expect('areaSource' in parsed).toBe(false);
+    expect(
+      UpdateNeighborhoodInput.safeParse({ version, area: { ...area, type: 'Point' } }).success,
+    ).toBe(false);
   });
 });

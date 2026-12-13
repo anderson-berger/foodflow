@@ -63,6 +63,8 @@ const neighborhood: Neighborhood = {
   feeCents: 500,
   sort: 10,
   active: true,
+  area: null,
+  areaSource: null,
   version: 1,
   createdAt: '2026-01-01T12:00:00.000Z',
   updatedAt: '2026-01-01T12:00:00.000Z',

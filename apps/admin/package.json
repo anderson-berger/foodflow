@@ -20,6 +20,7 @@
     "@foodflow/api-client": "*",
     "@foodflow/contracts": "*",
     "@foodflow/opening-hours": "*",
+    "@geoman-io/leaflet-geoman-free": "^2.20.9",
     "@quasar/extras": "^2.1.0",
     "leaflet": "^1.9.4",
     "pinia": "^4.1.0",

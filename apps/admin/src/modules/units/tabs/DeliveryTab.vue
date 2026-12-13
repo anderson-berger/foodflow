@@ -1,15 +1,19 @@
 <script setup lang="ts">
 // Entrega (spec 009b): cinco cartões e um Salvar só, na barra presa no rodapé.
 import { useQuasar } from 'quasar';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue';
+import type { GeoPolygon } from '@foodflow/contracts';
 import { api } from '../../../boot/api';
+import { useActiveUnitStore } from '../../../stores/active-unit';
 import { useLeaveGuard } from '../../../composables/useLeaveGuard';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfOptionCards, { type FfOption } from '../../../components/ui/FfOptionCards.vue';
 import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
 import FfTag from '../../../components/ui/FfTag.vue';
+import type { MapArea } from '../../../components/map/FfMapAreas.vue';
 import { parseReais } from '../../menu/money';
+import { sameArea } from '../area-form';
 import {
   discardedForms,
   failureText,
@@ -27,6 +31,8 @@ import {
   type NeighborhoodForm,
 } from '../settings-form';
 import type { UnitOperationState } from '../useUnitOperation';
+
+const FfMapAreas = defineAsyncComponent(() => import('../../../components/map/FfMapAreas.vue'));
 
 const props = defineProps<{ unitId: string; state: UnitOperationState }>();
 const { operation, form, saving, error, canManage, save } = props.state;
@@ -95,6 +101,7 @@ async function runStep(step: SaveStep): Promise<boolean> {
         name: edited.name.trim(),
         feeCents: parseReais(edited.fee) ?? 0,
         active: edited.active,
+        ...(sameArea(edited.area, saved.area) ? {} : { area: edited.area }),
       }),
     'Configurações salvas.',
   );
@@ -121,6 +128,7 @@ function discard() {
   Object.assign(form, back.form);
   for (const key of Object.keys(rows)) delete rows[key];
   Object.assign(rows, back.rows);
+  areaMode.value = null;
   formError.value = null;
 }
 
@@ -147,9 +155,45 @@ async function move(index: number, by: -1 | 1) {
   if (ids) await save(() => api.reorderNeighborhoods(props.unitId, ids));
 }
 
+// ── Mapa e contorno dos bairros (spec 028) ──
+// O ponto da loja vem da unidade ativa, que o cabeçalho já carregou: sem chamada nova.
+const activeUnit = useActiveUnitStore();
+const storePoint = computed(() => activeUnit.active?.address?.location ?? null);
+const selectedId = ref<string | null>(null);
+const areaMode = ref<'draw' | 'edit' | null>(null);
+const selectedRow = computed(() => (selectedId.value ? (rows[selectedId.value] ?? null) : null));
+
+const mapAreas = computed<MapArea[]>(() =>
+  (operation.value?.neighborhoods ?? []).flatMap((row) => {
+    const form = rows[row.id];
+    return form ? [{ id: row.id, name: form.name, active: form.active, area: form.area }] : [];
+  }),
+);
+
+function selectRow(id: string) {
+  if (selectedId.value !== id) areaMode.value = null;
+  selectedId.value = id;
+}
+
+function changeArea(id: string, area: GeoPolygon | null) {
+  const row = rows[id];
+  if (!row) return;
+  row.area = area;
+  // Desenho terminado sai do modo; na edição, cada canto arrastado chega aqui e o modo continua.
+  if (areaMode.value === 'draw' || area === null) areaMode.value = null;
+}
+
+function startArea(mode: 'draw' | 'edit') {
+  areaMode.value = areaMode.value === mode ? null : mode;
+}
+
+function clearArea() {
+  if (selectedId.value) changeArea(selectedId.value, null);
+}
+
 // ── Celular: o bairro abre num diálogo; ele só muda o formulário em memória ──
 const editingId = ref<string | null>(null);
-const draft = reactive({ name: '', fee: '', active: true });
+const draft = reactive<NeighborhoodForm>({ name: '', fee: '', active: true, area: null });
 const dialogOpen = computed({
   get: () => editingId.value !== null,
   set: (open) => {
@@ -242,17 +286,70 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
         Nenhum bairro cadastrado.
       </p>
 
-      <ul v-else-if="mobile" class="touch-list">
+      <div v-if="(operation?.neighborhoods.length ?? 0) > 0" class="areas">
+        <FfMapAreas
+          :areas="mapAreas"
+          :selected-id="selectedId"
+          :editing="canManage ? areaMode : null"
+          :store-point="storePoint"
+          @select="selectRow"
+          @change="changeArea"
+        />
+        <div class="areas__bar">
+          <p class="areas__hint">
+            <template v-if="!selectedRow">Toque num bairro para desenhar a área dele.</template>
+            <template v-else-if="areaMode === 'draw'">
+              Clique os cantos de {{ selectedRow.name }} no mapa e feche no primeiro canto.
+            </template>
+            <template v-else-if="areaMode === 'edit'">
+              Arraste os cantos de {{ selectedRow.name }}.
+            </template>
+            <template v-else>{{ selectedRow.name }}</template>
+          </p>
+          <div v-if="canManage && selectedRow" class="areas__buttons">
+            <q-btn
+              v-if="!selectedRow.area"
+              :label="areaMode === 'draw' ? 'Cancelar desenho' : 'Desenhar área'"
+              icon="polyline"
+              @click="startArea('draw')"
+              outline
+              no-caps
+            />
+            <template v-else>
+              <q-btn
+                :label="areaMode === 'edit' ? 'Concluir edição' : 'Editar área'"
+                icon="edit"
+                @click="startArea('edit')"
+                outline
+                no-caps
+              />
+              <q-btn
+                label="Apagar área"
+                icon="delete"
+                @click="clearArea"
+                flat
+                no-caps
+                color="negative"
+              />
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <ul v-if="mobile && (operation?.neighborhoods.length ?? 0) > 0" class="touch-list">
         <li v-for="row in operation?.neighborhoods" :key="row.id">
           <button
             v-if="rows[row.id]"
             type="button"
             class="touch-list__row"
             :disabled="!canManage"
-            @click="openRow(row.id)"
+            @click="(selectRow(row.id), openRow(row.id))"
           >
             <span class="touch-list__name">{{ rows[row.id]!.name }}</span>
-            <span class="touch-list__fee">{{ feeLabel(rows[row.id]!.fee) }}</span>
+            <span class="touch-list__fee">
+              {{ feeLabel(rows[row.id]!.fee)
+              }}<template v-if="!rows[row.id]!.area"> · sem área</template>
+            </span>
             <FfTag
               :tone="rows[row.id]!.active ? 'success' : 'neutral'"
               :label="rows[row.id]!.active ? 'Atende' : 'Pausado'"
@@ -261,11 +358,18 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
         </li>
       </ul>
 
-      <div v-else class="hoods">
+      <div v-else-if="(operation?.neighborhoods.length ?? 0) > 0" class="hoods">
         <div class="hoods__head" aria-hidden="true">
           <span>Bairro</span><span>Taxa</span><span>Atende</span><span />
         </div>
-        <div v-for="(row, index) in operation?.neighborhoods" :key="row.id" class="hoods__row">
+        <div
+          v-for="(row, index) in operation?.neighborhoods"
+          :key="row.id"
+          class="hoods__row"
+          :class="{ 'hoods__row--selected': row.id === selectedId }"
+          @focusin="selectRow(row.id)"
+          @click="selectRow(row.id)"
+        >
           <template v-if="rows[row.id]">
             <q-input
               v-model="rows[row.id]!.name"
@@ -287,6 +391,7 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
               :aria-label="`${row.name}: atende`"
               :disable="!canManage"
             />
+            <FfTag v-if="!rows[row.id]!.area" tone="neutral" label="sem área" class="hoods__tag" />
             <div v-if="canManage" class="hoods__moves">
               <q-btn
                 icon="arrow_upward"
@@ -517,6 +622,41 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
 .hoods :deep(.q-field--outlined .q-field__control) {
   height: 48px;
   min-height: 48px;
+}
+
+.areas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.areas__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.areas__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ff-text-3);
+}
+
+.areas__buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.hoods__row--selected {
+  background: var(--ff-surface-2, rgb(30 107 71 / 8%));
+  border-radius: var(--ff-radius-option);
+}
+
+.hoods__tag {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .hoods__moves {

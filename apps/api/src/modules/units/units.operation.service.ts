@@ -192,7 +192,13 @@ export function updateNeighborhood(
       }
     }
 
-    const updated = await repo.updateNeighborhood(tx, unitId, neighborhoodId, version, changes);
+    const { area, ...rest } = changes;
+    const areaChanges =
+      area === undefined ? {} : { area, areaSource: area === null ? null : ('drawn' as const) };
+    const updated = await repo.updateNeighborhood(tx, unitId, neighborhoodId, version, {
+      ...rest,
+      ...areaChanges,
+    });
     if (!updated) throw new AppError('version_conflict');
     return toNeighborhood(updated);
   });

@@ -1,6 +1,7 @@
 // Salvar da tela Entrega (spec 009b): o que mudou, o plano de gravação e o Descartar.
 // Regra pura, sem Vue: a tela só liga campos e botões.
 import type { Neighborhood, UnitSettings } from '@foodflow/contracts';
+import { areaError, sameArea } from './area-form';
 import {
   neighborhoodError,
   settingsFormError,
@@ -13,7 +14,7 @@ import {
 export type NeighborhoodRows = Record<string, NeighborhoodForm>;
 
 const sameNeighborhood = (a: NeighborhoodForm, b: NeighborhoodForm) =>
-  a.name === b.name && a.fee === b.fee && a.active === b.active;
+  a.name === b.name && a.fee === b.fee && a.active === b.active && sameArea(a.area, b.area);
 
 /** Os ids dos bairros cujo formulário difere do gravado, na ordem da lista gravada. */
 export function dirtyNeighborhoods(saved: readonly Neighborhood[], edited: NeighborhoodRows) {
@@ -66,7 +67,7 @@ export function planSave(
 
   for (const id of dirtyIds) {
     const row = edited[id]!;
-    const invalid = neighborhoodError(row);
+    const invalid = neighborhoodError(row) ?? areaError(row.area);
     if (invalid) return { error: `${invalid}.` };
     steps.push({ kind: 'neighborhood', id, name: row.name.trim() });
   }

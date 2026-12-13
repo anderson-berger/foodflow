@@ -1,6 +1,7 @@
 // Entrega, retirada, mínimo, tempos, pagamento e Pix no formulário (spec 005, D6 a D11 e seção 10).
 import type {
   DeliveryMode,
+  GeoPolygon,
   Neighborhood,
   PixKeyType,
   PutUnitSettingsInput,
@@ -154,12 +155,15 @@ export interface NeighborhoodForm {
   name: string;
   fee: string;
   active: boolean;
+  /** O contorno no mapa (spec 028); null: o bairro só vale pela lista. */
+  area: GeoPolygon | null;
 }
 
 export const toNeighborhoodForm = (row: Neighborhood): NeighborhoodForm => ({
   name: row.name,
   fee: formatReais(row.feeCents),
   active: row.active,
+  area: row.area,
 });
 
 /** Nome e taxa para a API, ou a mensagem de erro. */
