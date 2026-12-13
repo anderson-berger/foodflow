@@ -2,6 +2,7 @@
 import type { PublicStore } from '@foodflow/contracts';
 import { formatCents } from '../format.js';
 import { weekdayName } from './status-text.js';
+import { zonedParts } from './zoned-time.js';
 
 type StoreUnit = PublicStore['units'][number];
 
@@ -51,10 +52,11 @@ export interface WeekRow {
   text: string; // os turnos, ou "Fechado"
 }
 
-/** 7 linhas a partir de hoje ("Hoje", "Amanhã", depois o nome do dia). */
-export function weekRows(week: StoreUnit['week'], now: Date): WeekRow[] {
+/** 7 linhas a partir de hoje no fuso da loja ("Hoje", "Amanhã", depois o nome do dia). */
+export function weekRows(week: StoreUnit['week'], now: Date, timeZone: string): WeekRow[] {
+  const today = zonedParts(now, timeZone).weekday;
   return Array.from({ length: 7 }, (_, offset) => {
-    const weekday = (now.getDay() + offset) % 7;
+    const weekday = (today + offset) % 7;
     const label =
       offset === 0 ? 'Hoje' : offset === 1 ? 'Amanhã' : capitalize(weekdayName(weekday));
     const shifts = week

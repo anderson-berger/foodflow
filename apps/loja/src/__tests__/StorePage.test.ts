@@ -29,7 +29,13 @@ const store: PublicStore = {
       city: null,
       state: null,
       isOpen: true,
-      status: { open: true, paused: false, closesAt: CLOSES_AT, opensAt: null },
+      status: {
+        open: true,
+        paused: false,
+        closesAt: CLOSES_AT,
+        opensAt: null,
+        timeZone: 'America/Sao_Paulo',
+      },
       week: [],
       delivery: { mode: 'off', feeCents: null, neighborhoods: [], minutes: null },
       pickup: { enabled: false, minutes: null },
@@ -44,7 +50,13 @@ const store: PublicStore = {
       city: null,
       state: null,
       isOpen: false,
-      status: { open: false, paused: false, closesAt: null, opensAt: null },
+      status: {
+        open: false,
+        paused: false,
+        closesAt: null,
+        opensAt: null,
+        timeZone: 'America/Sao_Paulo',
+      },
       week: [],
       delivery: { mode: 'off', feeCents: null, neighborhoods: [], minutes: null },
       pickup: { enabled: false, minutes: null },
@@ -162,7 +174,13 @@ describe('cabeçalho', () => {
     await openStore();
 
     const open = statusText(
-      { open: true, paused: false, closesAt: CLOSES_AT, opensAt: null },
+      {
+        open: true,
+        paused: false,
+        closesAt: CLOSES_AT,
+        opensAt: null,
+        timeZone: 'America/Sao_Paulo',
+      },
       new Date(),
     );
     expect(open).toMatch(/^Aberta · fecha às \d{2}:\d{2}$/);

@@ -7,16 +7,20 @@ import { FORNO_ALTO_STORE } from '../testing/index.js';
 
 type Unit = PublicStore['units'][number];
 
-// Quinta-feira, 12:00, no relógio local do teste.
-const NOW = new Date(2026, 11, 3, 12, 0);
-const at = (days: number, hour: number, minute = 0) =>
-  new Date(2026, 11, 3 + days, hour, minute).toISOString();
+// Relógio de parede de São Paulo (UTC-3, sem horário de verão), em qualquer fuso da máquina.
+const sp = (day: number, hour: number, minute = 0) =>
+  new Date(Date.UTC(2026, 11, day, hour + 3, minute));
+const ZONE = 'America/Sao_Paulo';
+// Quinta-feira, 12:00.
+const NOW = sp(3, 12);
+const at = (days: number, hour: number, minute = 0) => sp(3 + days, hour, minute).toISOString();
 
 const status = (patch: Partial<Unit['status']>): Unit['status'] => ({
   open: false,
   paused: false,
   closesAt: null,
   opensAt: null,
+  timeZone: 'America/Sao_Paulo',
   ...patch,
 });
 
@@ -134,6 +138,28 @@ describe('paymentNames', () => {
   });
 });
 
+describe('fuso da loja', () => {
+  // 03:30 UTC é 23:30 de quinta em Manaus (UTC-4) e 00:30 de sexta em São Paulo.
+  const now = new Date('2026-12-04T03:30:00Z');
+  const opensAt = '2026-12-04T22:30:00Z';
+
+  it('statusText lê "hoje" e a hora no fuso do status, não no da máquina', () => {
+    expect(statusText(status({ opensAt, timeZone: 'America/Manaus' }), now)).toBe(
+      'Fechada · abre amanhã às 18:30',
+    );
+    expect(statusText(status({ opensAt, timeZone: 'America/Sao_Paulo' }), now)).toBe(
+      'Fechada · abre hoje às 19:30',
+    );
+  });
+
+  it('weekRows começa no dia de hoje da loja', () => {
+    expect(weekRows([], now, 'America/Manaus')[0]).toEqual({ label: 'Hoje', text: 'Fechado' });
+    expect(weekRows([], now, 'America/Manaus')[1]!.label).toBe('Amanhã');
+    expect(weekRows([], now, 'America/Manaus')[2]!.label).toBe('Sábado');
+    expect(weekRows([], now, 'America/Sao_Paulo')[2]!.label).toBe('Domingo');
+  });
+});
+
 describe('weekRows', () => {
   it('7 linhas a partir de hoje, com turno que vira o dia, 24 h e dia sem turno', () => {
     const week = [
@@ -142,7 +168,7 @@ describe('weekRows', () => {
       { weekday: 6, opensAt: 1080, closesAt: 1410 },
       { weekday: 6, opensAt: 660, closesAt: 900 },
     ];
-    const rows = weekRows(week, NOW);
+    const rows = weekRows(week, NOW, ZONE);
 
     expect(rows.map((row) => row.label)).toEqual([
       'Hoje',

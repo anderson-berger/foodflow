@@ -204,7 +204,13 @@ describe('L3: botão desligado', () => {
   it('loja fechada: aviso, motivo e nenhum POST', async () => {
     addPizza();
     const closed = pickupUnit({
-      status: { open: false, paused: false, closesAt: null, opensAt: null },
+      status: {
+        open: false,
+        paused: false,
+        closesAt: null,
+        opensAt: null,
+        timeZone: 'America/Sao_Paulo',
+      },
     });
     const { posts } = await open('/checkout', { units: [closed] });
     await fillCustomer();

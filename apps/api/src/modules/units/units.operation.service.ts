@@ -69,6 +69,7 @@ export async function getUnitOperation(
     return {
       status: toOpeningStatus(
         openingState(shifts.map(toShift), timeZone, now, unit?.pausedUntil ?? null),
+        timeZone,
       ),
       shifts: shifts.map(toShift),
       settings: toUnitSettings(await repo.findSettings(tx, unitId)),

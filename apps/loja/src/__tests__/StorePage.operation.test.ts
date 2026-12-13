@@ -13,14 +13,17 @@ type Unit = PublicStore['units'][number];
 
 const base = FORNO_ALTO_STORE.units[0]!;
 const STORE_PATH = '/by-host/forno-alto.loja.localhost';
+// Hora de parede de São Paulo (UTC-3), em qualquer fuso da máquina.
 const at = (days: number, hour: number, minute = 0) => {
-  const today = new Date();
+  const today = new Date(Date.now() - 3 * 3_600_000); // os campos UTC são os de São Paulo
   return new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate() + days,
-    hour,
-    minute,
+    Date.UTC(
+      today.getUTCFullYear(),
+      today.getUTCMonth(),
+      today.getUTCDate() + days,
+      hour + 3,
+      minute,
+    ),
   ).toISOString();
 };
 
@@ -29,6 +32,7 @@ const status = (patch: Partial<Unit['status']>): Unit['status'] => ({
   paused: false,
   closesAt: null,
   opensAt: null,
+  timeZone: 'America/Sao_Paulo',
   ...patch,
 });
 const storeWith = (patch: Partial<Unit>): PublicStore => ({

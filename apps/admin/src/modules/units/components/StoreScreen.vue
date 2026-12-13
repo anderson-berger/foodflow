@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Moldura das telas de Loja: cabeçalho, seletor de unidade e o aviso de quando não há unidade.
+// O slot `actions` leva ações extras da tela, ao lado do seletor.
 import { onMounted } from 'vue';
 import PageHeader from '../../../components/PageHeader.vue';
 import PageShell from '../../../components/PageShell.vue';
@@ -16,8 +17,10 @@ onMounted(() => void store.load());
 <template>
   <PageShell>
     <PageHeader class="store-screen__header" :title="title" :description="description">
-      <template v-if="store.showSelector" #actions>
+      <template v-if="store.showSelector || $slots.actions" #actions>
+        <slot name="actions" />
         <q-select
+          v-if="store.showSelector"
           :model-value="store.activeId"
           :options="store.units"
           option-value="id"

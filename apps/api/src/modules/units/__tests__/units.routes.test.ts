@@ -123,7 +123,13 @@ describe('respostas', () => {
       phone: '11987654321',
       addressLine: null,
       isOpen: false,
-      status: { open: false, paused: false, closesAt: null, opensAt: null },
+      status: {
+        open: false,
+        paused: false,
+        closesAt: null,
+        opensAt: null,
+        timeZone: 'America/Sao_Paulo',
+      },
       pausedUntil: null,
       version: 2,
     });

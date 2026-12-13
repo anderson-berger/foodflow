@@ -26,14 +26,26 @@ const NO_OPERATION = {
 };
 const CLOSED = {
   isOpen: false,
-  status: { open: false, paused: false, closesAt: null, opensAt: null },
+  status: {
+    open: false,
+    paused: false,
+    closesAt: null,
+    opensAt: null,
+    timeZone: 'America/Sao_Paulo',
+  },
   week: [],
   ...NO_OPERATION,
 };
 // Aberta pelo turno de 24 h: o fim do turno depende do relógio do banco.
 const OPEN = {
   isOpen: true,
-  status: { open: true, paused: false, closesAt: expect.any(String) as string, opensAt: null },
+  status: {
+    open: true,
+    paused: false,
+    closesAt: expect.any(String) as string,
+    opensAt: null,
+    timeZone: 'America/Sao_Paulo',
+  },
   week: expect.any(Array) as unknown[],
   ...NO_OPERATION,
 };

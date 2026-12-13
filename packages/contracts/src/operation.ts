@@ -106,6 +106,7 @@ export const OpeningStatus = z.object({
   paused: z.boolean(),
   closesAt: z.iso.datetime().nullable(), // aberta: quando fecha
   opensAt: z.iso.datetime().nullable(), // fechada: quando abre; null sem turno
+  timeZone: z.string().min(1), // o fuso do restaurante: "hoje" e a hora do texto saem dele
 });
 export type OpeningStatus = z.infer<typeof OpeningStatus>;
 
