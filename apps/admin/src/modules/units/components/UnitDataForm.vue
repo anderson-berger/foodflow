@@ -8,12 +8,25 @@ import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
 import { useLeaveGuard } from '../../../composables/useLeaveGuard';
 import { useUnitForm } from '../useUnits';
+import UnitAddressFields from './UnitAddressFields.vue';
 
 const props = defineProps<{ id?: string | undefined; cancelTo?: string; readonly?: boolean }>();
 const emit = defineEmits<{ saved: [] }>();
 
-const { form, loading, saving, error, notice, fieldErrors, dirty, ready, load, save, discard } =
-  useUnitForm(props.id);
+const {
+  form,
+  loading,
+  saving,
+  error,
+  notice,
+  fieldErrors,
+  legacyLine,
+  dirty,
+  ready,
+  load,
+  save,
+  discard,
+} = useUnitForm(props.id);
 const { leaveOpen, answer } = useLeaveGuard(dirty);
 
 onMounted(() => void load());
@@ -67,16 +80,16 @@ async function submit() {
         />
       </FfCard>
 
-      <FfCard aside title="Endereço" description="Onde fica a unidade.">
-        <q-input
-          v-model="form.addressLine"
+      <FfCard
+        aside
+        title="Endereço"
+        description="Digite o CEP e arraste o pino até a porta da loja. É daqui que sai o mapa de entrega."
+      >
+        <UnitAddressFields
+          v-model="form.address"
+          :errors="fieldErrors"
           :disable="loading || readonly"
-          outlined
-          stack-label
-          label="Endereço"
-          :error="!!fieldErrors.addressLine"
-          :error-message="fieldErrors.addressLine ?? undefined"
-          hide-bottom-space
+          :legacy-line="legacyLine"
         />
         <div v-if="id === undefined && !readonly" class="unit-form__actions">
           <q-btn

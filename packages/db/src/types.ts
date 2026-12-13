@@ -21,6 +21,8 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
+export type Numeric = ColumnType<string, number | string, number | string>;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface AccountInvites {
@@ -67,6 +69,13 @@ export interface Coupons {
   tenantId: string;
   updatedAt: Generated<Timestamp>;
   version: Generated<number>;
+}
+
+export interface GeoLookups {
+  fetchedAt: Generated<Timestamp>;
+  key: string;
+  kind: string;
+  payload: Json;
 }
 
 export interface MembershipUnits {
@@ -413,12 +422,22 @@ export interface UnitOrderCounters {
 
 export interface Units {
   addressLine: string | null;
+  city: string | null;
+  cityIbgeCode: string | null;
+  complement: string | null;
   createdAt: Generated<Timestamp>;
+  district: string | null;
   id: string;
   isOpen: Generated<boolean>;
+  latitude: Numeric | null;
+  longitude: Numeric | null;
   name: string;
   pausedUntil: Timestamp | null;
   phone: string | null;
+  postalCode: string | null;
+  state: string | null;
+  street: string | null;
+  streetNumber: string | null;
   tenantId: string;
   updatedAt: Generated<Timestamp>;
   version: Generated<number>;
@@ -465,6 +484,7 @@ export interface DB {
   accounts: Accounts;
   authThrottle: AuthThrottle;
   coupons: Coupons;
+  geoLookups: GeoLookups;
   membershipUnits: MembershipUnits;
   menuCategories: MenuCategories;
   menuIngredients: MenuIngredients;

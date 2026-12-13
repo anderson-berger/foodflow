@@ -42,6 +42,7 @@ O modelo de dados **de hoje**, conferido no `packages/db/schema.sql`. Esse arqui
 | `20270105000002_first_unit.sql` | Só dados: uma unidade, com o nome do tenant, para cada tenant que não tinha nenhuma (spec 014) |
 | `20270106000001_drop_product_color.sql` | Tira a coluna `color` de `menu_products` (decisão 182) |
 | `20270107000001_sold_out_manual.sql` | O esgotado não volta sozinho (decisão 196): libera os vencidos, tira `sold_out_until` e apaga o `catalog_settings` |
+| `20270108000001_unit_address.sql` | Endereço estruturado em `units` (CEP, rua, número, complemento, bairro, cidade, UF, IBGE, latitude e longitude, com CHECK de completude) e a tabela global `geo_lookups`, o cache de CEP e geocodificação (spec 023, decisão 198) |
 
 As datas no nome só ordenam as migrations; não são datas reais.
 
@@ -55,7 +56,8 @@ As datas no nome só ordenam as migrations; não são datas reais.
 | `tenant_domains` | Endereço da loja (`host`, minúsculo) → empresa. `kind`: `platform` ou `custom` | `tenant_id` → `tenants` |
 | `accounts` | A conta: e-mail (único), nome e hash da senha | — |
 | `sessions` | Sessão da equipe: hash do token, app (`admin`, `kds`), empresa ativa, validade | `account_id` → `accounts` (cascade); `active_tenant_id` → `tenants` |
-| `auth_throttle` | Limite de tentativas por chave e janela (login, pedido, prévia de cupom) | — |
+| `auth_throttle` | Limite de tentativas por chave e janela (login, pedido, prévia de cupom, CEP por IP e consulta ao Nominatim) | — |
+| `geo_lookups` | Cache de 30 dias da consulta de CEP e da localização de endereço: `kind` (`cep` ou `geocode`), `key`, `payload` (jsonb). Chave primária `(kind, key)`; só a API lê e grava | — |
 | `outbox_events` | Eventos de domínio: tipo, payload, status (`pending`, `processed`, `dead`), tentativas e próxima tentativa | `tenant_id` → `tenants` |
 | `schema_migrations` | Controle do dbmate | — |
 

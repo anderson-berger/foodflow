@@ -108,6 +108,13 @@ export const ERRORS = {
   invalid_status: { status: 409, message: 'O restaurante não está neste estado' },
   version_conflict: { status: 409, message: 'O registro foi alterado. Recarregue e tente de novo' },
   invite_invalid: { status: 410, message: 'Este link não vale mais. Peça um novo ao suporte.' },
+  // Endereço da loja (spec 023).
+  cep_not_found: { status: 404, message: 'CEP não encontrado' },
+  cep_unavailable: {
+    status: 503,
+    message: 'Não foi possível consultar o CEP agora. Preencha o endereço à mão',
+  },
+  geocode_unavailable: { status: 503, message: 'Não foi possível localizar o endereço no mapa' },
   too_many_attempts: { status: 429, message: 'Muitas tentativas. Tente mais tarde' },
   internal_error: { status: 500, message: 'Erro interno' },
 } as const;

@@ -80,14 +80,14 @@ describe('Pausar e Retomar', () => {
 describe('formulário', () => {
   it('criar: campo vazio vai como null, nunca como ""', async () => {
     const { form, save } = useUnitForm();
-    Object.assign(form, { name: '  Centro  ', phone: '', addressLine: '   ' });
+    Object.assign(form, { name: '  Centro  ', phone: '' });
 
     await expect(save()).resolves.toBe(true);
 
     expect(api.createUnit).toHaveBeenCalledWith({
       name: 'Centro',
       phone: null,
-      addressLine: null,
+      address: null,
     });
   });
 
@@ -101,14 +101,14 @@ describe('formulário', () => {
   it('editar: manda só o que mudou, mais o version', async () => {
     const { form, save } = await editing();
     form.name = 'Nova';
-    form.addressLine = '';
+    form.phone = '';
 
     await expect(save()).resolves.toBe(true);
 
     expect(api.updateUnit).toHaveBeenCalledWith('unit-1', {
       version: 1,
       name: 'Nova',
-      addressLine: null,
+      phone: null,
     });
   });
 
@@ -129,7 +129,7 @@ describe('formulário', () => {
     await expect(save()).resolves.toBe(false);
 
     expect(notice.value).toBe(CONFLICT_MESSAGE);
-    expect(form).toMatchObject({ name: 'Da outra pessoa', phone: '', addressLine: '' });
+    expect(form).toMatchObject({ name: 'Da outra pessoa', phone: '' });
 
     form.name = 'De novo';
     await save();

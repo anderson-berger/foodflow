@@ -19,6 +19,7 @@ import { newId } from '../../platform/ids.js';
 import { outbox } from '../../platform/outbox/append.js';
 import { findPublicAppearance } from '../appearance/index.js';
 import { findFeaturedCoupon } from '../coupons/index.js';
+import { toAddressColumns } from './units.address.js';
 import { unitStatusChanged } from './units.events.js';
 import { toOpeningStatus, toPublicUnit, toUnit } from './units.mapper.js';
 import { toShift } from './units.operation.mapper.js';
@@ -60,7 +61,12 @@ export async function getUnit(ctx: ServiceContext, unitId: string): Promise<Unit
 export async function createUnit(ctx: ServiceContext, input: CreateUnitInput): Promise<Unit> {
   const timeZone = await tenantTimeZone(ctx.tenantId);
   return withTenant(ctx, async (tx) => {
-    const row = await unitsRepo.insert(tx, { id: newId(), ...input });
+    const row = await unitsRepo.insert(tx, {
+      id: newId(),
+      name: input.name,
+      phone: input.phone,
+      ...toAddressColumns(input.address),
+    });
     return toUnit(row, await statusOf(tx, row, timeZone, await unitsRepo.dbNow(tx)));
   });
 }
@@ -68,13 +74,17 @@ export async function createUnit(ctx: ServiceContext, input: CreateUnitInput): P
 export async function updateUnit(
   ctx: ServiceContext,
   unitId: string,
-  { version, ...changes }: UpdateUnitInput,
+  { version, address, ...changes }: UpdateUnitInput,
 ): Promise<Unit> {
   const timeZone = await tenantTimeZone(ctx.tenantId);
   return withTenant(ctx, async (tx) => {
     // Antes do update: fora do escopo, nada é gravado.
     if (!inUnitScope(ctx, unitId)) throw new AppError('not_found');
-    const updated = await unitsRepo.update(tx, unitId, version, changes);
+    const updated = await unitsRepo.update(tx, unitId, version, {
+      ...changes,
+      // address ausente não mexe no endereço; nulo limpa tudo.
+      ...(address !== undefined && toAddressColumns(address)),
+    });
     if (updated) {
       return toUnit(updated, await statusOf(tx, updated, timeZone, await unitsRepo.dbNow(tx)));
     }

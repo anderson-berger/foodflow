@@ -1,6 +1,6 @@
 # FoodFlow — Integrações
 
-O que o FoodFlow usa de fora **hoje**, conferido no código. Resumo: o sistema não chama nenhum serviço de terceiros além da AWS e do banco, e **não recebe webhooks**.
+O que o FoodFlow usa de fora **hoje**, conferido no código. Além da AWS e do banco, só consulta CEP e localização de endereço (todos públicos e sem chave), e **não recebe webhooks**.
 
 ## O que existe
 
@@ -11,6 +11,9 @@ O que o FoodFlow usa de fora **hoje**, conferido no código. Resumo: o sistema n
 | **AWS Lambda** (invocação) | A API dispara o worker do outbox depois do commit | `apps/api/src/platform/outbox/trigger.ts` (`LambdaWorkerTrigger`) | O worker roda no mesmo processo |
 | **CloudFront** | Fica na frente da API e serve as imagens do S3 | `apps/api/src/platform/http/middlewares/origin-secret.ts` | Não existe; o middleware fica desligado |
 | **Pix** | O "copia e cola" do pedido | `packages/pix/` | Igual |
+| **BrasilAPI e ViaCEP** | Consulta de CEP, pela API | `apps/api/src/modules/geo/geo.providers.ts` | Igual; os testes usam `fetch` falso |
+| **Nominatim (OSM)** | Localizar o endereço da loja, só no admin | `apps/api/src/modules/geo/geo.providers.ts` | Igual; os testes usam `fetch` falso |
+| **Tiles do OpenStreetMap** | O mapa do admin, direto do navegador | `apps/admin/src/components/map/FfMapPin.vue` | Igual |
 
 ### Imagens (S3)
 
@@ -36,6 +39,26 @@ Em stage e prod, a API só aceita requisição com o header `X-Origin-Secret`, q
 - O `txid` é `PED<número do pedido>`.
 - **Não há confirmação automática**: a equipe marca o pedido como pago no painel. Pix automático fica para depois (decisão 73).
 
+### CEP (BrasilAPI e ViaCEP)
+
+`GET /public/cep/:cep` (pública, sem tenant) consulta primeiro o BrasilAPI v2 e, se ele cair ou não achar, o ViaCEP. Cada um tem timeout de 3 s e a chamada leva um `User-Agent` do FoodFlow. A resposta achada fica por 30 dias na tabela global `geo_lookups`; o segundo pedido do mesmo CEP não sai do servidor. O BrasilAPI traz coordenada; o ViaCEP traz o código IBGE e não traz coordenada.
+
+- **Limite:** 60 consultas por hora por IP (`cep_ip:<ip>` em `auth_throttle`), cobradas também quando o CEP está no cache. Passou: `429 too_many_attempts`.
+- **Caiu:** os dois fora dá `503 cep_unavailable`; o admin mostra "Preencha à mão" e o formulário continua salvando. CEP que não existe dá `404 cep_not_found`.
+- Sem chave nem cadastro. Nada de dado do cliente vai para fora: só o CEP.
+
+### Localização do endereço (Nominatim)
+
+`GET /staff/geo/locate?street&number&city&state` (só staff, permissão `units.update`) consulta o Nominatim (`countrycodes=br`) quando o CEP não trouxe coordenada. É a decisão 201: a loja (cliente) não usa essa rota.
+
+- **Política do OSM:** no máximo 1 consulta por segundo no sistema todo (`nominatim:global` em `auth_throttle`, janela de 1 s) e `User-Agent` próprio. Passou: `429 too_many_attempts`; o admin só abre o mapa no Brasil.
+- Cache de 30 dias em `geo_lookups`, por endereço em minúsculas. Só resultado achado é guardado.
+- **Caiu:** `503 geocode_unavailable`; o dono põe o pino à mão.
+
+### Tiles do OpenStreetMap
+
+O mapa do admin (Leaflet) pede os tiles direto do navegador. O endereço (`MAP_TILE_URL`) e a atribuição (`MAP_ATTRIBUTION`) são variáveis do build do admin; o padrão é `https://tile.openstreetmap.org/{z}/{x}/{y}.png` e "© OpenStreetMap", que aparece no canto do mapa. O servidor público do OSM não é para tráfego pesado: se o uso crescer, troque a variável por um provedor de tiles contratado (decisão 197). Se o servidor de tiles cair, o mapa fica cinza, mas o pino e o formulário continuam funcionando. Só o admin usa mapa; a loja não.
+
 ## O que não existe
 
 | Integração | Situação |
@@ -48,6 +71,7 @@ Em stage e prod, a API só aceita requisição com o header `X-Origin-Secret`, q
 | Impressora | Não há. A comanda (decisão 111) espera a H5 |
 | Monitoramento de erros | Não há. Veja [operação](operacao.md) |
 | Fontes e scripts de CDN | Não há: as fontes da loja são servidas pelo próprio app |
+| Mapa e CEP na loja (cliente) | Não há ainda: o checkout usa a lista de bairros (decisão 200) |
 
 ## Notificações do navegador
 

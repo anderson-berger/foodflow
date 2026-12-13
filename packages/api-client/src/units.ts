@@ -7,9 +7,9 @@ const UnitList = z.object({ items: z.array(Unit) });
 
 const unitPath = (unitId: string) => `/staff/units/${encodeURIComponent(unitId)}`;
 
-/** Na criação, phone e addressLine podem ser omitidos: a API os grava como null. */
+/** Na criação, phone e address podem ser omitidos: a API os grava como null. */
 export type NewUnit = Pick<CreateUnitInput, 'name'> &
-  Partial<Pick<CreateUnitInput, 'phone' | 'addressLine'>>;
+  Partial<Pick<CreateUnitInput, 'phone' | 'address'>>;
 
 export function unitsApi(request: Request) {
   return {
