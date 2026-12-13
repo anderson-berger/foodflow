@@ -43,7 +43,6 @@ Em 11/12/2026 o usuário achou o menu lateral e o admin feios. A análise das ca
 
 - Contador de pedidos novos no item Pedidos: precisa de consulta fora da tela de Pedidos.
 - "Ver minha loja": o admin não conhece o endereço da loja.
-- A tela "Iniciar turno" de Pedidos, que esconde o menu: próxima tarefa.
 
 ## Regras visuais do conteúdo (decisão 189)
 
@@ -56,6 +55,13 @@ Aprovadas em 12/12/2026 sobre a página "Conteúdo (tarefa 2)" da maquete. Detal
 - **Tela de lista** (Início, Pedidos, Promoções, Produtos, Disponibilidade hoje, Configuração): cartões na largura toda, com o título dentro.
 - **Título da tela:** 28 px (24 px no celular).
 - **Produtos no celular:** foto, nome, preço, chave e "⋯" (Editar, Destacar).
+
+## Turno de Pedidos (decisão 190)
+
+- "Iniciar turno" deixa de ser tela cheia: vira o cartão "O som está desligado" no topo de Pedidos, com menu, cabeçalho e painel à vista.
+- Saem o "Continuar sem som" e o aviso "Sem som".
+- Com o turno iniciado, o cabeçalho mostra "Turno iniciado · som ligado".
+- O turno vale só com a tela aberta. Sai o nome da unidade solto no cabeçalho. Plano em [`022-turno-pedidos.md`](022-turno-pedidos.md).
 
 ## Tarefas
 
