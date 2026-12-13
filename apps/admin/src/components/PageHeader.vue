@@ -1,6 +1,10 @@
 <script setup lang="ts">
 // Cabeçalho padrão: título, uma frase do que a tela faz e ações à direita.
+import { useSaveTarget } from './save-target';
+
 defineProps<{ title: string; description?: string }>();
+// O FfSaveBar leva o "Salvar" de cima para este alvo (decisão 208).
+const saveTarget = useSaveTarget();
 </script>
 
 <template>
@@ -9,7 +13,10 @@ defineProps<{ title: string; description?: string }>();
       <h1 class="page-header__title">{{ title }}</h1>
       <p v-if="description" class="page-header__description">{{ description }}</p>
     </div>
-    <div v-if="$slots.actions" class="page-header__actions"><slot name="actions" /></div>
+    <div v-if="$slots.actions || saveTarget" class="page-header__actions">
+      <div v-if="saveTarget" :id="saveTarget" class="page-header__save" />
+      <slot name="actions" />
+    </div>
   </header>
 </template>
 
@@ -48,7 +55,25 @@ defineProps<{ title: string; description?: string }>();
   gap: 8px;
 }
 
+/* Vazio quando a tela não tem salvar: não ocupa espaço nem gap. */
+.page-header__save:empty {
+  display: none;
+}
+
 @media (max-width: 599px) {
+  .page-header__actions {
+    flex: 1 1 100%;
+  }
+
+  /* No celular, o Salvar de cima ocupa a linha das ações. */
+  .page-header__save:not(:empty) {
+    flex: 1 1 100%;
+  }
+
+  .page-header__save :deep(.q-btn) {
+    width: 100%;
+  }
+
   .page-header__title {
     font-size: 24px;
   }

@@ -1,5 +1,9 @@
 <script setup lang="ts">
-// Barra presa no rodapé da tela, sempre visível (decisão 194).
+// Salvar em dois pontos (decisão 208): o botão no cabeçalho, à direita do título, e a barra no fim
+// do conteúdo, que rola com a página. Sem cabeçalho em volta, só a barra.
+import { useSaveTarget } from '../save-target';
+
+const saveTarget = useSaveTarget();
 
 withDefaults(
   defineProps<{
@@ -18,6 +22,19 @@ defineEmits<{ save: []; discard: [] }>();
 </script>
 
 <template>
+  <!-- O alvo só existe quando o cabeçalho o desenha; o defer espera por ele. -->
+  <Teleport v-if="saveTarget" :to="`#${saveTarget}`" defer>
+    <q-btn
+      class="ff-savebar__save"
+      :label="saveLabel"
+      :loading="saving"
+      :disable="!dirty && !saving"
+      @click="$emit('save')"
+      color="primary"
+      unelevated
+      no-caps
+    />
+  </Teleport>
   <div class="ff-savebar" role="region" aria-label="Salvar alterações">
     <span
       v-if="text"
@@ -38,6 +55,7 @@ defineEmits<{ save: []; discard: [] }>();
       <!-- Uma ação a mais, antes da principal (ex.: "Criar e cadastrar outro"). -->
       <slot name="extra" />
       <q-btn
+        class="ff-savebar__save"
         :label="saveLabel"
         :loading="saving"
         :disable="!dirty && !saving"
@@ -52,9 +70,6 @@ defineEmits<{ save: []; discard: [] }>();
 
 <style scoped>
 .ff-savebar {
-  position: sticky;
-  bottom: 0;
-  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -63,9 +78,7 @@ defineEmits<{ save: []; discard: [] }>();
   padding: 14px 20px;
   background: var(--ff-surface);
   border-radius: var(--ff-radius-card);
-  box-shadow:
-    0 -1px 2px rgb(20 20 40 / 4%),
-    0 8px 32px rgb(20 20 40 / 14%);
+  border: 1px solid var(--ff-border);
 }
 
 .ff-savebar__text {
@@ -80,7 +93,8 @@ defineEmits<{ save: []; discard: [] }>();
 
 /* Salvar desabilitado fica cinza: o verde é só da ação habilitada (decisão 189). */
 /* O bg-primary e o text-white do Quasar usam !important. */
-.ff-savebar :deep(.q-btn.bg-primary.disabled) {
+/* A classe própria cobre o botão de baixo e o do cabeçalho, que sai de .ff-savebar. */
+.ff-savebar__save.q-btn.bg-primary.disabled {
   background: var(--ff-neutral-soft) !important;
   color: var(--ff-text-3) !important;
   opacity: 1 !important;
