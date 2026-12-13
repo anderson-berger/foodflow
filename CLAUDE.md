@@ -31,7 +31,17 @@ SaaS multi-tenant de delivery para restaurantes; a v1 substitui o MenuDino numa 
 - Não declarar pronto só porque os testes passaram: confira cada critério de aceite.
 - Decisão de arquitetura aprovada é respeitada; mudar exige decisão nova no `decisoes.md`.
 
-## Verificação antes de todo commit
+## Verificação antes do commit
+
+Vai pelo risco (decisão 206):
+
+| Caso                                                   | Basta                                                                              |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Só docs (spec, ROADMAP, decisões, conflito de texto)   | `npm run format:check`                                                             |
+| Merge da `main` que traz código nos arquivos da tarefa | `npm run typecheck` e os testes dos pacotes afetados (`npx vitest run <caminhos>`) |
+| Commit da tarefa (código novo ou alterado)             | a verificação completa, abaixo                                                     |
+
+Verificação completa:
 
 ```
 npm run format:check && npm run lint && npm run typecheck && npm run depcruise && npm test
