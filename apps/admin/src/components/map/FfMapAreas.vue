@@ -2,6 +2,7 @@
 // Mapa das áreas de entrega (spec 028; decisão 197): contorno de cada bairro, pino da loja e,
 // só no modo desenhar ou editar, o Geoman. Quem grava é a tela; aqui só sai `change`.
 import type { GeoPoint, GeoPolygon, OfficialNeighborhood } from '@foodflow/contracts';
+import './leaflet-global';
 import '@geoman-io/leaflet-geoman-free';
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
 import L from 'leaflet';
