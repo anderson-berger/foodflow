@@ -19,7 +19,7 @@
 
 1. O dono entra no admin com e-mail e senha.
 2. Cadastra uma unidade e a marca como **aberta**.
-3. A loja pública (`forno-alto.foodflow.menu`) mostra a unidade como **"Aberta agora"**.
+3. A loja pública (`forno-alto.eatwise.com.br`) mostra a unidade como **"Aberta agora"**.
 4. A mudança gera um evento no outbox, e o worker o processa.
 5. Um dono de outro tenant não vê nada disso, e o CI prova isso a cada PR.
 
@@ -41,10 +41,10 @@ O módulo **Unidades** é o gabarito: a Spec 001 e todas as seguintes copiam a e
 | 51 | Tenant e dono criados por **CLI** (`npm run tenant:create`); sem cadastro self-service no MVP | Planos e cobrança estão fora do MVP; o piloto é criado à mão |
 | 52 | Postgres no **Neon**, um projeto para stage e outro para prod; a API usa a conexão com pooler e as migrations a conexão direta, rodando do CI | Sem VPC nem NAT para o Lambda, e sem Lambda de migration; continua sendo Postgres puro, portável por `pg_dump` |
 | 53 | Região **`sa-east-1`** para Lambda e banco (certificados do CloudFront em `us-east-1`) | Menor latência para o cliente e dados no Brasil; a região do projeto Neon não muda depois de criado |
-| 54 | Domínios só depois de fechar o nome (INPI + Registro.br); `.com.br` no Registro.br, `.menu` no Route 53; DNS dos dois no Route 53, com `stage.` delegado à conta de stage | Evita prender a infraestrutura a um nome provisório |
-| 55 | AWS Organizations com 3 contas (gestão, stage, prod); IAM Identity Center para login; GitHub Actions por OIDC em cada conta; alarme de orçamento em stage e prod | Um erro em stage não alcança prod, e não existe chave de acesso guardada no CI |
+| 54 (conta mudada pela 218) | Domínios só depois de fechar o nome (INPI + Registro.br); `.com.br` no Registro.br, `.menu` no Route 53; DNS dos dois no Route 53, com `stage.` delegado à conta de stage | Evita prender a infraestrutura a um nome provisório |
+| 55 (mudada pela 218) | AWS Organizations com 3 contas (gestão, stage, prod); IAM Identity Center para login; GitHub Actions por OIDC em cada conta; alarme de orçamento em stage e prod | Um erro em stage não alcança prod, e não existe chave de acesso guardada no CI |
 | 56 | O worker do outbox é **disparado pela API** (invocação assíncrona) logo depois de um commit que gravou eventos; um agendamento de varredura recolhe o que sobrou (prod: a cada 10 min; stage: a cada 6 h) | Evento processado em segundos, e o banco de stage consegue escalar a zero |
-| 57 | Artefatos de build guardados num bucket S3 na conta de prod, indexado pelo SHA do commit | Os artefatos do GitHub Actions expiram, e promover um SHA antigo para prod precisa continuar funcionando |
+| 57 (conta mudada pela 218) | Artefatos de build guardados num bucket S3 na conta de prod, indexado pelo SHA do commit | Os artefatos do GitHub Actions expiram, e promover um SHA antigo para prod precisa continuar funcionando |
 
 **Em aberto (não bloqueia o início; bloqueia a T15b):** o nome definitivo do produto e, com ele, os domínios. Até lá, os hosts desta spec usam `foodflow` como marcador.
 
@@ -84,8 +84,8 @@ Critério de pronto: os testes da seção 15 passam no CI, o smoke E2E passa con
 ```mermaid
 flowchart LR
   subgraph Navegador
-    A["admin.foodflow.com.br<br/>Quasar SPA"]
-    L["forno-alto.foodflow.menu<br/>Quasar SPA"]
+    A["painel.eatwise.com.br<br/>Quasar SPA"]
+    L["forno-alto.eatwise.com.br<br/>Quasar SPA"]
   end
   A -- "/api/staff/* + cookie de sessão" --> CFA[CloudFront admin]
   L -- "/api/public/*" --> CFL[CloudFront loja]
@@ -265,7 +265,7 @@ create table tenants (
   updated_at  timestamptz not null default now()
 );
 
--- host completo, minúsculo, sem porta. Ex.: 'forno-alto.foodflow.menu', 'forno-alto.loja.localhost'
+-- host completo, minúsculo, sem porta. Ex.: 'forno-alto.eatwise.com.br', 'forno-alto.loja.localhost'
 create table tenant_domains (
   host        text primary key check (host = lower(host)),
   tenant_id   uuid not null references tenants (id),
@@ -880,20 +880,20 @@ apps/admin/src/
 
 | | Local | Stage | Prod |
 |---|---|---|---|
-| Admin | `http://localhost:9000` | `admin.stage.foodflow.com.br` | `admin.foodflow.com.br` |
-| Loja | `http://forno-alto.loja.localhost:9002` | `forno-alto.stage.foodflow.menu` | `forno-alto.foodflow.menu` |
+| Admin | `http://localhost:9000` | `painel.stage.eatwise.com.br` | `painel.eatwise.com.br` |
+| Loja | `http://forno-alto.loja.localhost:9002` | `forno-alto.stage.eatwise.com.br` | `forno-alto.eatwise.com.br` |
 | API | `localhost:3000` (Node) | `/api/*` em cada CloudFront | igual |
 | Banco | postgres:18 no devcontainer | Neon `aws-sa-east-1`, projeto `foodflow-stage` (escala a zero) | Neon `aws-sa-east-1`, projeto `foodflow-prod` |
 | Worker | no mesmo processo do `local.ts` | Lambda disparado pela API + varredura a cada 6 h | Lambda disparado pela API + varredura a cada 10 min |
-| `STORE_BASE_DOMAIN` | `loja.localhost` | `stage.foodflow.menu` | `foodflow.menu` |
-| Conta AWS | — | `foodflow-stage` | `foodflow-prod` |
+| `STORE_BASE_DOMAIN` | `loja.localhost` | `stage.eatwise.com.br` | `eatwise.com.br` |
+| Conta AWS | — | `eatwise` | `eatwise` |
 | Região | — | `sa-east-1` (certificados em `us-east-1`) | igual |
 
 **Contas e acesso (decisão 55):**
 
-- AWS Organizations com três contas: `foodflow-management` (só cobrança e IAM Identity Center; nada roda nela), `foodflow-stage` e `foodflow-prod`.
-- Em stage e prod, um papel IAM `github-deploy` com trust por OIDC restrito ao repositório: o de stage só para o environment `stage` do GitHub, o de prod só para o environment `production`. Os dois environments aceitam só a branch `main`. O repositório é privado, e nos planos Pro e Team ele não tem aprovação obrigatória: a trava de prod é o deploy manual por SHA. O `sub` das trust policies usa o prefixo que o GitHub informa para o repositório (passo 4.1 do runbook).
-- Alarme do AWS Budgets em stage e prod.
+- Uma conta AWS só, `eatwise`, com stage e prod juntos (decisão 218). O IAM Identity Center fica nela. Stage e prod se separam pelo nome dos recursos e pelo environment do GitHub.
+- Na conta, um provedor OIDC e papéis IAM com trust restrito ao repositório: `github-deploy-stage` só para o environment `stage` do GitHub, `github-deploy-prod` só para o environment `production`. Os dois environments aceitam só a branch `main`. O repositório é privado, e nos planos Pro e Team ele não tem aprovação obrigatória: a trava de prod é o deploy manual por SHA. O `sub` das trust policies usa o prefixo que o GitHub informa para o repositório (passo 4.1 do runbook).
+- Um alarme do AWS Budgets para a conta.
 
 **Banco (decisões 52 e 53):**
 
@@ -905,13 +905,13 @@ apps/admin/src/
 - Lambda fora de VPC: ele acessa o Neon pela internet com TLS.
 - Na criação do projeto de prod, conferir se o plano permite desligar a escala a zero; se permitir, desligar.
 
-**DNS (decisão 54):** a zona de cada domínio fica na conta de prod. Os subdomínios `stage.foodflow.com.br` e `stage.foodflow.menu` têm zonas próprias na conta de stage, delegadas por registros NS. A validação dos certificados ACM é por DNS, na zona de cada conta.
+**DNS (decisões 54 e 218):** duas zonas públicas no Route 53 da conta única, `eatwise.com.br` e `admineatwise.com.br`, sem delegação; os nomes `stage.…` são registros dentro delas. Os servidores NS das zonas são os do Registro.br. A validação dos certificados ACM é por DNS, nessas zonas.
 
 O Chrome e o Firefox resolvem `*.localhost` para 127.0.0.1; em outro navegador, use o `/etc/hosts`. O `tenant:create` monta o host da plataforma como `<slug>.<STORE_BASE_DOMAIN>` e grava em `tenant_domains` com `kind = 'platform'`. O `dev:seed` usa o mesmo caminho e cria `forno-alto` e `nonna-verde`.
 
 Serviços do Compose (cada um com deploy independente):
 
-1. `certs` (us-east-1): certificados ACM de `admin[.stage].foodflow.com.br` e `*.foodflow.menu` / `*.stage.foodflow.menu`.
+1. `certs` (us-east-1): certificados ACM de `eatwise.com.br` + `*.eatwise.com.br`, `*.stage.eatwise.com.br` e `admineatwise.com.br` + `*.admineatwise.com.br`.
 2. `api`: Lambda HTTP (Node 24, arm64, 1024 MB) atrás de API Gateway HTTP API; Lambda do worker com a varredura agendada por estágio (decisão 56); segredos do SSM Parameter Store, em `/foodflow/<stage>/<NOME>` (`DATABASE_URL`, `ALLOWED_ORIGINS`, `SESSION_COOKIE_NAME`, `ORIGIN_SECRET`, `WORKER_FUNCTION_NAME`). O zip não tem dependência nativa (o hash de senha usa `node:crypto`, 7.4); se alguma for adicionada no futuro, ela precisa de ADR com a estratégia de empacotamento para arm64.
 3. `web`: um bucket S3 privado e uma distribuição CloudFront por front.
    - **Comportamento `/api/*`** → origem API Gateway:
@@ -923,9 +923,9 @@ Serviços do Compose (cada um com deploy independente):
 
 **Um artefato, promovido** (decisão 23):
 
-- **Bucket de artefatos (decisão 57):** `foodflow-artifacts`, na conta de prod, com versionamento ligado e sem permissão de `DeleteObject` para ninguém do CI. Estrutura: `<sha>/api.zip`, `<sha>/admin.tar.gz`, `<sha>/loja.tar.gz`, `<sha>/migrations.tar.gz`. Os objetos expiram depois de 1 ano.
-- A cada merge na `main`, o CI gera esses arquivos **uma vez** e os envia para o bucket, por um papel `github-artifacts` (OIDC, só a branch `main`, só `s3:PutObject` nesse bucket). O papel `github-deploy` de stage lê o bucket pela bucket policy; o de prod lê na própria conta.
-- `deploy-stage.yml` (em seguida ao upload): baixa os artefatos do SHA → `dbmate up` com `DATABASE_URL_DIRECT` → deploy de `api` com `package.artifact` apontando para o zip → sync dos `dist/` → invalidação do CloudFront → smoke em `https://admin.stage.foodflow.com.br/api/health`, **pelo CloudFront**. Chamada direto na URL do API Gateway, ela leva `403` do `originSecret`, e é esse o comportamento esperado.
+- **Bucket de artefatos (decisão 57):** `foodflow-artifacts`, na mesma conta, com versionamento ligado e sem permissão de `DeleteObject` para ninguém do CI. Estrutura: `<sha>/api.zip`, `<sha>/admin.tar.gz`, `<sha>/loja.tar.gz`, `<sha>/migrations.tar.gz`. Os objetos expiram depois de 1 ano.
+- A cada merge na `main`, o CI gera esses arquivos **uma vez** e os envia para o bucket, por um papel `github-artifacts` (OIDC, só a branch `main`, só `s3:PutObject` nesse bucket). Os papéis `github-deploy-stage` e `github-deploy-prod` leem o bucket pela política do próprio papel, na mesma conta.
+- `deploy-stage.yml` (em seguida ao upload): baixa os artefatos do SHA → `dbmate up` com `DATABASE_URL_DIRECT` → deploy de `api` com `package.artifact` apontando para o zip → sync dos `dist/` → invalidação do CloudFront → smoke em `https://painel.stage.eatwise.com.br/api/health`, **pelo CloudFront**. Chamada direto na URL do API Gateway, ela leva `403` do `originSecret`, e é esse o comportamento esperado.
 - `deploy-prod.yml` (manual, recebe o SHA, roda no environment `production`): os mesmos artefatos, baixados do bucket, e os mesmos passos.
 - O deploy usa o secret `SERVERLESS_ACCESS_KEY` (consequência da decisão 48).
 - Toda diferença entre ambientes fica no SSM e nos parâmetros do Serverless, nunca no código.
@@ -1037,7 +1037,7 @@ Testes de integração usam Postgres real com o papel `foodflow_app`. Cada teste
 | T12 | Admin: login, escolher empresa, lista e formulário de unidades | T11 | |
 | T13 | Loja: página da loja e "Loja não encontrada" | T11 | |
 | T14 | `e2e/serve.ts` e smoke E2E E1 no CI | T12, T13 | |
-| T15a | Bootstrap manual guiado (`docs/runbooks/bootstrap-aws-neon.md`): Organizations, contas, Identity Center, papéis OIDC, Budgets, conta no Serverless (`SERVERLESS_ACCESS_KEY`), projetos Neon em Postgres 18 e `bootstrap.sql` via `psql`. É um passo a passo para você executar, não código | T14 | |
+| T15a | Bootstrap manual guiado (`docs/runbooks/bootstrap-aws-neon.md`): conta única, Identity Center, Route 53 e Registro.br, papéis OIDC, Budgets, conta no Serverless (`SERVERLESS_ACCESS_KEY`), projetos Neon em Postgres 18 e `bootstrap.sql` via `psql`. É um passo a passo para você executar, não código | T14 | |
 | T15b | Infra `certs`, `api` e `web` (origin request policy própria, `x-origin-secret`, varredura por estágio), bucket `foodflow-artifacts` e papel `github-artifacts`; upload por SHA e `deploy-stage.yml` com migrations pela conexão direta | T15a + nome e domínios | ✔ |
 | T16 | `deploy-prod.yml` manual, com promoção por SHA no environment `production`; `docs/runbooks/deploy.md` | T15b | |
 | T17 | `docs/domains/platform.md` e `docs/guides/novo-modulo.md` (seção 17) | T16 | |

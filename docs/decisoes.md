@@ -57,7 +57,7 @@ Detalhe e justificativa em [`specs/000-base-ponta-a-ponta.md`](specs/000-base-po
 | 52 | Postgres no Neon, um projeto por ambiente; API pelo pooler, migrations pela conexão direta, do CI | Proposta | — |
 | 53 | Região `sa-east-1` (certificados do CloudFront em `us-east-1`) | Proposta | — |
 | 54 | Domínios só depois de fechar o nome (INPI + Registro.br); DNS no Route 53 | Fechada pela 214 | — |
-| 55 | AWS Organizations com 3 contas; IAM Identity Center; GitHub Actions por OIDC; alarme de orçamento | Proposta | — |
+| 55 | AWS Organizations com 3 contas; IAM Identity Center; GitHub Actions por OIDC; alarme de orçamento | Mudada pela 218 | — |
 | 56 | Worker do outbox disparado pela API após commit com eventos, mais varredura agendada | Proposta | — |
 | 57 | Artefatos de build num bucket S3 da conta de prod, indexados pelo SHA | Proposta | — |
 
@@ -330,6 +330,7 @@ Com o [estudo 021](specs/021-estudo-endereco-entrega.md) (13/12/2026), aprovado 
 | 215 | Endereços: página comercial em `eatwise.com.br`; admin do restaurante em `painel.eatwise.com.br`; lojas em `<slug>.eatwise.com.br`; plataforma em `admineatwise.com.br`; stage com `stage.` antes do domínio (`painel.stage.eatwise.com.br`, `<slug>.stage.eatwise.com.br`, `stage.admineatwise.com.br`). A API continua em `/api` de cada host (46), e `api.eatwise.com.br` fica reservado para integração externa. Muda a 16: painel e lojas dividem o domínio registrável, protegidos pelo cookie host-only `__Host-`, pelo `originGuard` e por o código das lojas ser nosso; a plataforma fica num domínio à parte. A 147 se cumpre pelos nomes reservados (`RESERVED_SLUGS`) (14/12/2026) | Aceita | — |
 | 216 | Alerta de erro pelo CloudWatch: alarmes nos `Errors` do Lambda da API e do worker, no 5xx do API Gateway e em metric filters dos logs `erro não tratado` e do evento `dead` do outbox, todos para um tópico SNS com assinatura por e-mail. Os grupos de log do Lambda guardam 14 dias em stage e 30 em prod. Sem serviço de fora (14/12/2026) | Aceita | — |
 | 217 | Backup pelo histórico (PITR) do Neon, na janela do plano contratado, conferida no console. O `docs/runbooks/backup.md` ensina a restaurar num branch do Neon, conferir e promover; um ensaio em stage faz parte do aceite da 034d (14/12/2026) | Aceita | — |
+| 218 | **Uma conta AWS só**, nova e dedicada ao EatWise, com stage e prod juntos. A separação é pelo nome com o stage (`foodflow-stage-*`, `/foodflow/<stage>/…`) e pelo environment do GitHub. O IAM Identity Center fica na própria conta (o console cria uma Organization de uma conta só). As duas zonas do Route 53 (`eatwise.com.br` e `admineatwise.com.br`) ficam nessa conta, sem delegação. As contas separadas voltam a ser estudadas depois de validar o produto. Muda a 55 e a parte "conta" da 54 e da 57 (14/12/2026; [spec 034a](specs/034a-marca-eatwise.md)) | Aceita | — |
 
 ## Ordem de trabalho
 

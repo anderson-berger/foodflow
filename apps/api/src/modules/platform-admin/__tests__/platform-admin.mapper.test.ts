@@ -13,6 +13,6 @@ describe('storeUrl', () => {
   });
 
   it.each(['stage', 'prod'] as const)('em %s, https e sem porta', (env) => {
-    expect(storeUrl(env, 'forno-alto.foodflow.com.br')).toBe('https://forno-alto.foodflow.com.br');
+    expect(storeUrl(env, 'forno-alto.eatwise.com.br')).toBe('https://forno-alto.eatwise.com.br');
   });
 });

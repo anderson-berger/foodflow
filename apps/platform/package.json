@@ -2,7 +2,7 @@
   "name": "@foodflow/platform",
   "private": true,
   "type": "module",
-  "productName": "FoodFlow Plataforma",
+  "productName": "EatWise Plataforma",
   "scripts": {
     "dev": "quasar dev",
     "build": "quasar build",

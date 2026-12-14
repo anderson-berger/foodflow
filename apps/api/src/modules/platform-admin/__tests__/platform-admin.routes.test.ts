@@ -110,6 +110,10 @@ describe('POST /platform/tenants', () => {
     expect(reservedBody.error.code).toBe('slug_reserved');
     expect(reservedBody.error.details[0]!.path).toBe('slug');
 
+    const painel = await t.post('/platform/tenants', newBody({ slug: 'painel' }));
+    expect(painel.status).toBe(422);
+    expect(((await painel.json()) as { error: { code: string } }).error.code).toBe('slug_reserved');
+
     const { body, created } = await t.create();
     expect(created.invite).toMatchObject({ purpose: 'first_access' });
     expect(created.invite!.url.startsWith(`${ADMIN_URL}/definir-senha?token=`)).toBe(true);
