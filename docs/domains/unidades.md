@@ -23,7 +23,7 @@ A unidade nasce com o tenant (spec 014, decisão 180): o `createTenant` chama `i
 | Unidade | `units` | Um ponto de venda do tenant: nome, telefone, endereço (texto e campos). `paused_until` guarda a pausa até o fim do turno; a coluna `is_open` não é mais usada |
 | Turno | `unit_shifts` | Um intervalo de abertura num dia da semana (0 = domingo), em minutos do dia. `closes_at` menor que `opens_at` vira o dia; igual é 24 h. Até 3 por dia (D1) |
 | Configurações | `unit_settings` | Uma linha por unidade: modo de entrega, taxa fixa, retirada, pedido mínimo, tempos, os 5 pagamentos, a chave Pix e o `autoCancelMinutes` (cancelamento automático do pedido sem resposta: nulo = desligado, ou de 5 a 60 min; campo obrigatório no `PUT`, a aba Entrega tem o seletor). Sem linha, a unidade não vende (entrega e retirada desligadas, nenhum pagamento, `version: 0`) |
-| Bairro | `unit_neighborhoods` | Nome, taxa e ordem, por unidade. Nunca se apaga, só se desativa (D7) |
+| Bairro | `unit_neighborhoods` | Nome, taxa, ordem e cidade (`city_ibge_code`, `city_name`, `state`), por unidade. `kind` é `neighborhood` (bairro) ou `city` (cidade inteira, sem contorno). O nome é único por cidade. Nunca se apaga, só se desativa (D7) |
 
 ## O endereço da unidade
 
@@ -98,7 +98,16 @@ A página da loja ([`StorePage.vue`](../../apps/loja/src/pages/StorePage.vue)) m
 - **Recarga:** o estado vem da API. Enquanto a página está montada, o `reloadStore()` relê a loja a cada 60 s; se falhar, mantém a loja atual.
 - A lista "Nossas unidades" segue com "Aberta agora"/"Fechada" por unidade.
 
+## Entrega por seleção (spec 032, decisão 211)
+
+- **Dado:** cada cidade atendida é **cidade inteira** (uma linha `kind = 'city'`, com a taxa) ou **por bairros** (linhas `kind = 'neighborhood'`, do IBGE ou digitadas). Criar ou reativar uma linha de um modo desativa, na mesma transação, as linhas ativas do outro modo na mesma cidade. Linha antiga sem cidade vale na cidade da loja.
+- **API:** `POST /neighborhoods` exige `cityIbgeCode`; nome e UF da cidade vêm do servidor (da loja ou da lista do IBGE). `GET /neighborhoods/official?city=` devolve código e nome dos bairros do IBGE, carregando a cidade na hora se ela ainda não foi buscada. `GET /staff/geo/cities?state=` lista os municípios da UF. IBGE fora do ar: `503 geocode_unavailable`.
+- **Admin:** a aba Entrega tem um cartão por cidade e o diálogo "Adicionar cidade" (UF e município). Não tem mapa de áreas nem setas de ordem: a lista de cada cidade fica em ordem alfabética.
+
 ## Contorno do bairro (spec 028, decisão 207)
+
+> Desde a 032 (decisão 211), o desenho e o clique no mapa saíram da tela. O contorno guardado e o `PATCH` com `area` continuam, e a área pelo ponto (030) segue usando-os.
+
 
 - **Dado:** `unit_neighborhoods.area` é um GeoJSON `Polygon` de um anel só, em `[lng, lat]`, de 4 a 500 pontos, fechado (`GeoPolygon`, em [`address.ts`](../../packages/contracts/src/address.ts)). `area_source` é `drawn` (desenhado no admin) ou `ibge` (copiado do bairro oficial, spec 031). As duas colunas vêm juntas ou nulas; o banco recusa tipo que não seja `Polygon`.
 - **API:** `PATCH /neighborhoods/:id` aceita `area` (ou `null` para apagar); a origem é do servidor. Contorno inválido responde `400`. `Neighborhood` devolve `area` e `areaSource`; a rota pública da loja não devolve o contorno (teste garante).

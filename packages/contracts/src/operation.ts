@@ -77,12 +77,20 @@ export const PutUnitSettingsInput = SettingsFields.extend({ version: inputVersio
   });
 export type PutUnitSettingsInput = z.infer<typeof PutUnitSettingsInput>;
 
+export const NeighborhoodKind = z.enum(['neighborhood', 'city']);
+export type NeighborhoodKind = z.infer<typeof NeighborhoodKind>;
+
 export const Neighborhood = z.object({
   id: z.uuid(),
   name: z.string(),
   feeCents: z.number().int(),
   sort: z.number().int(),
   active: z.boolean(),
+  // 'city' = cidade inteira (uma linha, sem contorno); 'neighborhood' = um bairro (spec 032).
+  kind: NeighborhoodKind,
+  cityIbgeCode: z.string().nullable(),
+  cityName: z.string().nullable(),
+  state: z.string().nullable(),
   area: GeoPolygon.nullable(),
   areaSource: z.enum(['drawn', 'ibge']).nullable(),
   ibgeCode: z.string().nullable(),
@@ -97,10 +105,14 @@ const officialCode = z.string().regex(/^\d{10}$/, 'Código de bairro com 10 díg
 export const CreateNeighborhoodInput = z.object({
   name: text(60),
   feeCents: cents(100_000),
+  kind: NeighborhoodKind.default('neighborhood'),
+  // O nome e a UF da cidade vêm do servidor, pela lista do IBGE, nunca do cliente.
+  cityIbgeCode: z.string().regex(/^\d{7}$/, 'Código IBGE da cidade com 7 dígitos'),
   // O servidor copia o contorno do bairro oficial e grava a origem 'ibge'.
   ibgeCode: officialCode.optional(),
 });
-export type CreateNeighborhoodInput = z.infer<typeof CreateNeighborhoodInput>;
+/** Entrada: `kind` pode faltar (vale `neighborhood`). */
+export type CreateNeighborhoodInput = z.input<typeof CreateNeighborhoodInput>;
 
 export const UpdateNeighborhoodInput = z
   .object({
@@ -120,16 +132,39 @@ export const UpdateNeighborhoodInput = z
   });
 export type UpdateNeighborhoodInput = z.infer<typeof UpdateNeighborhoodInput>;
 
-/** Bairro da malha do IBGE, para o dono escolher no mapa (spec 031). */
+/** Bairro da malha do IBGE, para o dono marcar na lista (specs 031 e 032). */
 export const OfficialNeighborhood = z.object({
   code: z.string(),
   name: z.string(),
-  area: GeoPolygon,
 });
 export type OfficialNeighborhood = z.infer<typeof OfficialNeighborhood>;
 
 export const OfficialNeighborhoodList = z.object({ items: z.array(OfficialNeighborhood) });
 export type OfficialNeighborhoodList = z.infer<typeof OfficialNeighborhoodList>;
+
+/** Município da lista do IBGE (spec 032). */
+export const IbgeCity = z.object({
+  code: z.string().regex(/^\d{7}$/),
+  name: z.string(),
+  state: z.string(),
+});
+export type IbgeCity = z.infer<typeof IbgeCity>;
+
+export const IbgeCityList = z.object({ items: z.array(IbgeCity) });
+export type IbgeCityList = z.infer<typeof IbgeCityList>;
+
+export const IbgeCitiesQuery = z.object({
+  state: z.string().regex(/^[A-Z]{2}$/, 'UF com 2 letras'),
+});
+export type IbgeCitiesQuery = z.infer<typeof IbgeCitiesQuery>;
+
+export const OfficialNeighborhoodsQuery = z.object({
+  city: z
+    .string()
+    .regex(/^\d{7}$/, 'Código IBGE da cidade com 7 dígitos')
+    .optional(),
+});
+export type OfficialNeighborhoodsQuery = z.infer<typeof OfficialNeighborhoodsQuery>;
 
 /** O estado calculado (spec 005, D3 e D5), com o relógio do banco e o fuso do restaurante. */
 export const OpeningStatus = z.object({

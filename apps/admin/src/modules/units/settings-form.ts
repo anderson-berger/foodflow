@@ -1,7 +1,6 @@
 // Entrega, retirada, mínimo, tempos, pagamento e Pix no formulário (spec 005, D6 a D11 e seção 10).
 import type {
   DeliveryMode,
-  GeoPolygon,
   Neighborhood,
   PixKeyType,
   PutUnitSettingsInput,
@@ -155,18 +154,12 @@ export interface NeighborhoodForm {
   name: string;
   fee: string;
   active: boolean;
-  /** O contorno no mapa (spec 028); null: o bairro só vale pela lista. */
-  area: GeoPolygon | null;
-  /** O bairro oficial do IBGE que deu o contorno (spec 031); null: desenhado ou sem contorno. */
-  ibgeCode: string | null;
 }
 
 export const toNeighborhoodForm = (row: Neighborhood): NeighborhoodForm => ({
   name: row.name,
   fee: formatReais(row.feeCents),
   active: row.active,
-  area: row.area,
-  ibgeCode: row.ibgeCode,
 });
 
 /** Nome e taxa para a API, ou a mensagem de erro. */
@@ -176,17 +169,4 @@ export function neighborhoodError(form: Pick<NeighborhoodForm, 'name' | 'fee'>):
   }
   const fee = parseReais(form.fee);
   return fee === null || fee > MAX_FEE_CENTS ? 'Taxa do bairro inválida' : null;
-}
-
-/** Os ids na ordem nova, com o bairro de `index` trocado com o vizinho; null na ponta. */
-export function movedIds(
-  rows: readonly Neighborhood[],
-  index: number,
-  by: -1 | 1,
-): string[] | null {
-  const target = index + by;
-  if (target < 0 || target >= rows.length) return null;
-  const ids = rows.map((row) => row.id);
-  [ids[index], ids[target]] = [ids[target]!, ids[index]!];
-  return ids;
 }

@@ -131,7 +131,7 @@ CREATE TABLE public.geo_lookups (
     payload jsonb NOT NULL,
     fetched_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT geo_lookups_key_check CHECK (((length(key) >= 1) AND (length(key) <= 300))),
-    CONSTRAINT geo_lookups_kind_check CHECK ((kind = ANY (ARRAY['cep'::text, 'geocode'::text])))
+    CONSTRAINT geo_lookups_kind_check CHECK ((kind = ANY (ARRAY['cep'::text, 'geocode'::text, 'cities'::text, 'neighborhoods'::text])))
 );
 
 
@@ -777,13 +777,22 @@ CREATE TABLE public.unit_neighborhoods (
     area jsonb,
     area_source text,
     ibge_code text,
+    kind text DEFAULT 'neighborhood'::text NOT NULL,
+    city_ibge_code text,
+    city_name text,
+    state text,
     CONSTRAINT unit_neighborhoods_area_pair_check CHECK (((area IS NULL) = (area_source IS NULL))),
     CONSTRAINT unit_neighborhoods_area_shape_check CHECK (((jsonb_typeof(area) = 'object'::text) AND ((area ->> 'type'::text) = 'Polygon'::text) AND (octet_length((area)::text) <= 40000))),
     CONSTRAINT unit_neighborhoods_area_source_check CHECK ((area_source = ANY (ARRAY['drawn'::text, 'ibge'::text]))),
+    CONSTRAINT unit_neighborhoods_city_ibge_code_check CHECK ((city_ibge_code ~ '^\d{7}$'::text)),
+    CONSTRAINT unit_neighborhoods_city_name_check CHECK (((length(city_name) >= 1) AND (length(city_name) <= 120))),
+    CONSTRAINT unit_neighborhoods_city_shape_check CHECK (((kind <> 'city'::text) OR ((city_ibge_code IS NOT NULL) AND (area IS NULL)))),
     CONSTRAINT unit_neighborhoods_fee_cents_check CHECK (((fee_cents >= 0) AND (fee_cents <= 100000))),
     CONSTRAINT unit_neighborhoods_ibge_code_check CHECK ((ibge_code ~ '^\d{10}$'::text)),
     CONSTRAINT unit_neighborhoods_ibge_source_check CHECK (((ibge_code IS NOT NULL) = COALESCE((area_source = 'ibge'::text), false))),
-    CONSTRAINT unit_neighborhoods_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60)))
+    CONSTRAINT unit_neighborhoods_kind_check CHECK ((kind = ANY (ARRAY['neighborhood'::text, 'city'::text]))),
+    CONSTRAINT unit_neighborhoods_name_check CHECK (((length(name) >= 1) AND (length(name) <= 60))),
+    CONSTRAINT unit_neighborhoods_state_check CHECK ((state ~ '^[A-Z]{2}$'::text))
 );
 
 ALTER TABLE ONLY public.unit_neighborhoods FORCE ROW LEVEL SECURITY;
@@ -2431,4 +2440,5 @@ INSERT INTO public.schema_migrations (version) VALUES
     ('20270108000001'),
     ('20270109000001'),
     ('20270110000001'),
-    ('20270111000001');
+    ('20270111000001'),
+    ('20270112000001');

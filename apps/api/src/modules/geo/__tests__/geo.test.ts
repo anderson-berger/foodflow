@@ -259,3 +259,52 @@ describe('GET /staff/geo/locate', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('GET /staff/geo/cities (spec 032)', () => {
+  const IBGE = {
+    '/estados/AC/municipios': {
+      body: [
+        { id: 1200401, nome: 'Rio Branco' },
+        { id: 1200013, nome: 'Acrelândia' },
+      ],
+    },
+  };
+
+  async function signedIn(fetch: typeof globalThis.fetch, role: 'owner' | 'kitchen' = 'owner') {
+    const app = authApp({ fetch });
+    const { account } = await createMember(role);
+    return { app, cookie: await app.signIn(account.email) };
+  }
+
+  it('lista os municípios da UF em ordem alfabética e a segunda consulta vem do cache', async () => {
+    const f = fakeFetch(IBGE);
+    const { app, cookie } = await signedIn(f.fetch);
+    const first = await app.request('/staff/geo/cities?state=AC', { cookie });
+    expect(first.status).toBe(200);
+    expect(await first.json()).toEqual({
+      items: [
+        { code: '1200013', name: 'Acrelândia', state: 'AC' },
+        { code: '1200401', name: 'Rio Branco', state: 'AC' },
+      ],
+    });
+    const second = await app.request('/staff/geo/cities?state=AC', { cookie });
+    expect(second.status).toBe(200);
+    expect(f.calls).toHaveLength(1);
+  });
+
+  it('UF inválida: 400; papel sem units.update: 403; IBGE fora: 503', async () => {
+    const f = fakeFetch(IBGE);
+    const { app, cookie } = await signedIn(f.fetch);
+    expect((await app.request('/staff/geo/cities?state=acre', { cookie })).status).toBe(400);
+    expect((await app.request('/staff/geo/cities', { cookie })).status).toBe(400);
+
+    const kitchen = await signedIn(f.fetch, 'kitchen');
+    expect(
+      (await kitchen.app.request('/staff/geo/cities?state=AC', { cookie: kitchen.cookie })).status,
+    ).toBe(403);
+
+    const down = await signedIn(fakeFetch({}).fetch);
+    const res = await down.app.request('/staff/geo/cities?state=RR', { cookie: down.cookie });
+    expect(res.status).toBe(503);
+  });
+});

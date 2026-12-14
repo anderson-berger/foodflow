@@ -153,6 +153,11 @@ export function insertNeighborhood(
     name: string;
     feeCents: number;
     sort: number;
+    // Sem cidade (o seed): vale na cidade da loja.
+    kind?: 'neighborhood' | 'city' | undefined;
+    cityIbgeCode?: string | undefined;
+    cityName?: string | undefined;
+    state?: string | undefined;
     area?: GeoPolygon | undefined;
     areaSource?: 'ibge' | undefined;
     ibgeCode?: string | undefined;

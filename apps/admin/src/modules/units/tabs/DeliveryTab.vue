@@ -1,43 +1,46 @@
 <script setup lang="ts">
-// Entrega (spec 009b): cinco cartões e um Salvar só, na barra presa no rodapé.
-import { useQuasar } from 'quasar';
-import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue';
-import type { GeoPolygon, OfficialNeighborhood } from '@foodflow/contracts';
+// Entrega (spec 009b e 032): configurações, cidades atendidas e um Salvar só.
+import { computed, reactive, ref, watch } from 'vue';
+import type { IbgeCity, OfficialNeighborhood } from '@foodflow/contracts';
 import { api } from '../../../boot/api';
-import { useActiveUnitStore } from '../../../stores/active-unit';
+import { errorMessage } from '../../../errors';
 import { useLeaveGuard } from '../../../composables/useLeaveGuard';
 import FfCard from '../../../components/ui/FfCard.vue';
 import FfNotice from '../../../components/ui/FfNotice.vue';
 import FfOptionCards, { type FfOption } from '../../../components/ui/FfOptionCards.vue';
 import FfSaveBar from '../../../components/ui/FfSaveBar.vue';
 import FfTag from '../../../components/ui/FfTag.vue';
-import type { MapArea } from '../../../components/map/FfMapAreas.vue';
 import { parseReais } from '../../menu/money';
+import {
+  UFS,
+  cityGroups,
+  hoodItems,
+  pickNeighborhood,
+  removeCity,
+  setByNeighborhoods,
+  setWholeCity,
+  unitCityInfo,
+  unpickNeighborhood,
+  type CityGroup,
+  type CityInfo,
+  type DraftState,
+  type HoodItem,
+} from '../delivery-cities';
 import {
   discardedForms,
   failureText,
   isDirty,
-  outlineChange,
   planSave,
   runSteps,
   type NeighborhoodRows,
+  type NewRow,
   type SaveStep,
 } from '../delivery-form';
-import {
-  movedIds,
-  neighborhoodError,
-  toNeighborhoodForm,
-  toPutSettings,
-  type NeighborhoodForm,
-} from '../settings-form';
+import { neighborhoodError, toNeighborhoodForm, toPutSettings } from '../settings-form';
 import type { UnitOperationState } from '../useUnitOperation';
-
-const FfMapAreas = defineAsyncComponent(() => import('../../../components/map/FfMapAreas.vue'));
 
 const props = defineProps<{ unitId: string; state: UnitOperationState }>();
 const { operation, form, saving, error, canManage, save } = props.state;
-const $q = useQuasar();
-const mobile = computed(() => $q.screen.lt.sm);
 
 const MODES: FfOption[] = [
   { value: 'fixed', title: 'Taxa fixa', description: 'Um valor para qualquer endereço.' },
@@ -45,9 +48,15 @@ const MODES: FfOption[] = [
   { value: 'off', title: 'Não entrego', description: 'Só retirada no balcão.' },
 ];
 
-/** O que está sendo editado em cada bairro, pelo id. */
+/** O que está sendo editado em cada linha gravada, pelo id. */
 const rows = reactive<NeighborhoodRows>({});
-/** A versão gravada de cada bairro: só o que mudou no servidor volta ao gravado. */
+/** Linhas novas, que só viram POST no Salvar. */
+const created = reactive<NewRow[]>([]);
+/** Cidades abertas na tela sem nenhuma linha ainda (por bairros, nada marcado). */
+const pending = reactive<Record<string, CityInfo>>({});
+/** A cidade da loja: nasce no diálogo e vale para a linha antiga, sem cidade. */
+const unitCity = ref<CityInfo | null>(null);
+/** A versão gravada de cada linha: só o que mudou no servidor volta ao gravado. */
 const seenVersions = new Map<string, number>();
 watch(
   () => operation.value?.neighborhoods,
@@ -69,17 +78,25 @@ watch(
   { immediate: true },
 );
 
-const created = reactive({ name: '', fee: '' });
+const draftState = computed<DraftState>(() => ({
+  neighborhoods: operation.value?.neighborhoods ?? [],
+  rows,
+  created,
+  unitCity: unitCity.value,
+}));
+const groups = computed(() => cityGroups(draftState.value, pending));
+
 const formError = ref<string | null>(null);
+/** Erro ao carregar municípios ou bairros do IBGE. */
+const geoError = ref<string | null>(null);
 
 const dirty = computed(() =>
-  operation.value && canManage.value ? isDirty(operation.value, form, rows) : false,
+  operation.value && canManage.value ? isDirty(operation.value, form, rows, created) : false,
 );
 
 const counts = computed(() => {
-  const list = operation.value?.neighborhoods ?? [];
-  const active = list.filter((row) => rows[row.id]?.active ?? row.active).length;
-  return `${list.length} ${list.length === 1 ? 'bairro' : 'bairros'} · ${active} ${active === 1 ? 'ativo' : 'ativos'}`;
+  const n = groups.value.length;
+  return `${n} ${n === 1 ? 'cidade' : 'cidades'}`;
 });
 
 async function runStep(step: SaveStep): Promise<boolean> {
@@ -91,6 +108,23 @@ async function runStep(step: SaveStep): Promise<boolean> {
       'Configurações salvas.',
     );
   }
+  if (step.kind === 'create') {
+    const row = created.find((item) => item.key === step.key);
+    if (!row) return false;
+    const done = await save(
+      () =>
+        api.createNeighborhood(props.unitId, {
+          kind: row.kind,
+          name: row.name.trim(),
+          feeCents: parseReais(row.fee) ?? 0,
+          cityIbgeCode: row.cityIbgeCode,
+          ...(row.ibgeCode ? { ibgeCode: row.ibgeCode } : {}),
+        }),
+      'Configurações salvas.',
+    );
+    if (done) created.splice(created.indexOf(row), 1);
+    return done;
+  }
   const saved = current.neighborhoods.find((row) => row.id === step.id);
   const edited = rows[step.id];
   if (!saved || !edited) return false;
@@ -101,7 +135,6 @@ async function runStep(step: SaveStep): Promise<boolean> {
         name: edited.name.trim(),
         feeCents: parseReais(edited.fee) ?? 0,
         active: edited.active,
-        ...outlineChange(saved, edited),
       }),
     'Configurações salvas.',
   );
@@ -111,12 +144,12 @@ async function submit() {
   formError.value = null;
   const current = operation.value;
   if (!current || saving.value) return;
-  const plan = planSave(current, form, rows);
+  const plan = planSave(current, form, rows, created, unitCity.value?.code ?? null);
   if (plan.error !== null) {
     formError.value = plan.error;
     return;
   }
-  // Os valores dos bairros são lidos de `rows` a cada passo, que o `save` preserva.
+  // Os valores são lidos de `rows` e `created` a cada passo, que o `save` preserva.
   const result = await runSteps(plan.steps, runStep);
   if (!result.ok) formError.value = failureText(result.failed);
 }
@@ -128,160 +161,183 @@ function discard() {
   Object.assign(form, back.form);
   for (const key of Object.keys(rows)) delete rows[key];
   Object.assign(rows, back.rows);
-  areaMode.value = null;
+  created.splice(0);
+  for (const key of Object.keys(pending)) delete pending[key];
   formError.value = null;
 }
 
-/** Valida no navegador antes de ir à API; true: pode seguir. */
-function valid(input: Pick<NeighborhoodForm, 'name' | 'fee'>): boolean {
-  const message = neighborhoodError(input);
-  formError.value = message === null ? null : `${message}.`;
-  return message === null;
-}
-
-async function addRow() {
-  if (!valid(created)) return;
-  const done = await save(() =>
-    api.createNeighborhood(props.unitId, {
-      name: created.name.trim(),
-      feeCents: parseReais(created.fee) ?? 0,
-    }),
-  );
-  if (done) Object.assign(created, { name: '', fee: '' });
-}
-
-async function move(index: number, by: -1 | 1) {
-  const ids = movedIds(operation.value?.neighborhoods ?? [], index, by);
-  if (ids) await save(() => api.reorderNeighborhoods(props.unitId, ids));
-}
-
-// ── Mapa e contorno dos bairros (spec 028) ──
-// O ponto da loja vem da unidade ativa, que o cabeçalho já carregou: sem chamada nova.
-const activeUnit = useActiveUnitStore();
-const storePoint = computed(() => activeUnit.active?.address?.location ?? null);
-const selectedId = ref<string | null>(null);
-const areaMode = ref<'draw' | 'edit' | null>(null);
-const selectedRow = computed(() => (selectedId.value ? (rows[selectedId.value] ?? null) : null));
-
-const mapAreas = computed<MapArea[]>(() =>
-  (operation.value?.neighborhoods ?? []).flatMap((row) => {
-    const form = rows[row.id];
-    return form ? [{ id: row.id, name: form.name, active: form.active, area: form.area }] : [];
-  }),
-);
-
-function selectRow(id: string) {
-  if (selectedId.value !== id) areaMode.value = null;
-  selectedId.value = id;
-}
-
-function changeArea(id: string, area: GeoPolygon | null) {
-  const row = rows[id];
-  if (!row) return;
-  row.area = area;
-  // Mexer no contorno o torna desenhado: o código do IBGE não vale mais.
-  row.ibgeCode = null;
-  // Desenho terminado sai do modo; na edição, cada canto arrastado chega aqui e o modo continua.
-  if (areaMode.value === 'draw' || area === null) areaMode.value = null;
-}
-
-function startArea(mode: 'draw' | 'edit') {
-  areaMode.value = areaMode.value === mode ? null : mode;
-}
-
-function clearArea() {
-  if (selectedId.value) changeArea(selectedId.value, null);
-}
-
-// ── Bairros oficiais do IBGE (spec 031) ──
-// Falha ao carregar não quebra a tela: só some a camada tracejada.
-const officialList = ref<OfficialNeighborhood[]>([]);
+// ── Cidade da loja e bairros do IBGE ──
 watch(
   () => props.unitId,
   async (unitId) => {
     try {
-      officialList.value = (await api.listOfficialNeighborhoods(unitId)).items;
+      unitCity.value = unitCityInfo((await api.getUnit(unitId)).address);
     } catch {
-      officialList.value = [];
+      unitCity.value = null;
     }
   },
   { immediate: true },
 );
 
-/** Os que ainda não são de nenhum bairro da lista. */
-const officialFree = computed(() => {
-  const used = new Set(Object.values(rows).map((row) => row.ibgeCode));
-  return officialList.value.filter((item) => !used.has(item.code));
-});
-const pickedCode = ref<string | null>(null);
-const picked = computed(() => officialFree.value.find((item) => item.code === pickedCode.value));
-const pickedFee = ref('');
+/** Bairros do IBGE por cidade; `null` enquanto carrega. Falha mostra o erro, sem quebrar a tela. */
+const officialByCity = reactive<Record<string, OfficialNeighborhood[] | null>>({});
+async function loadOfficial(code: string) {
+  if (code in officialByCity) return;
+  officialByCity[code] = null;
+  try {
+    officialByCity[code] = (await api.listOfficialNeighborhoods(props.unitId, code)).items;
+  } catch (err) {
+    delete officialByCity[code];
+    geoError.value = errorMessage(err);
+  }
+}
+watch(
+  groups,
+  (list) => {
+    for (const group of list) if (group.mode === 'neighborhood') void loadOfficial(group.code);
+  },
+  { immediate: true },
+);
 
-function pickOfficial(code: string) {
-  pickedCode.value = code;
-  pickedFee.value = '';
+/** A busca e o "adicionar pelo nome" de cada cidade. */
+const searches = reactive<Record<string, string>>({});
+const customs = reactive<Record<string, { name: string; fee: string }>>({});
+const customOf = (code: string) => (customs[code] ??= { name: '', fee: '' });
+
+const itemsOf = (group: CityGroup): HoodItem[] =>
+  hoodItems(group, officialByCity[group.code] ?? [], searches[group.code] ?? '');
+const loadedOfficial = (group: CityGroup) => officialByCity[group.code] ?? null;
+
+function toggleItem(group: CityGroup, item: HoodItem, on: boolean) {
+  if (on) {
+    pickNeighborhood(draftState.value, group, item.name, item.line?.form.fee ?? '', item.ibgeCode);
+  } else if (item.line) {
+    unpickNeighborhood(draftState.value, item.line.key);
+  }
 }
 
-async function addOfficial() {
-  const item = picked.value;
-  if (!item) return;
-  const input = { name: item.name.slice(0, 60), fee: pickedFee.value };
-  if (!valid(input)) return;
-  const done = await save(() =>
-    api.createNeighborhood(props.unitId, {
-      name: input.name,
-      feeCents: parseReais(input.fee) ?? 0,
-      ibgeCode: item.code,
-    }),
-  );
-  if (done) pickedCode.value = null;
+function addCustom(group: CityGroup) {
+  const custom = customOf(group.code);
+  const message = neighborhoodError(custom);
+  formError.value = message === null ? null : `${message}.`;
+  if (message !== null) return;
+  pickNeighborhood(draftState.value, group, custom.name, custom.fee, null);
+  Object.assign(custom, { name: '', fee: '' });
 }
 
-function useOfficial() {
-  const item = picked.value;
-  const row = selectedId.value ? rows[selectedId.value] : undefined;
-  if (!item || !row) return;
-  row.area = item.area;
-  row.ibgeCode = item.code;
-  areaMode.value = null;
-  pickedCode.value = null;
-}
-
-// ── Celular: o bairro abre num diálogo; ele só muda o formulário em memória ──
-const editingId = ref<string | null>(null);
-const draft = reactive<NeighborhoodForm>({
-  name: '',
-  fee: '',
-  active: true,
-  area: null,
-  ibgeCode: null,
-});
-const dialogOpen = computed({
-  get: () => editingId.value !== null,
+// ── Menu do cartão: trocar o modo e remover a cidade, com confirmação ──
+const confirming = ref<{ action: 'whole' | 'hoods' | 'remove'; group: CityGroup } | null>(null);
+const confirmOpen = computed({
+  get: () => confirming.value !== null,
   set: (open) => {
-    if (!open) editingId.value = null;
+    if (!open) confirming.value = null;
   },
 });
+const CONFIRM_TEXT = {
+  whole: 'Atender a cidade inteira, com uma taxa só? Os bairros marcados são desligados.',
+  hoods: 'Atender por bairros? A cidade inteira é desligada e você marca os bairros.',
+  remove: 'Remover a cidade? Todas as linhas dela são desligadas.',
+} as const;
 
-function openRow(id: string) {
-  const row = rows[id];
-  if (!row) return;
-  Object.assign(draft, row);
-  formError.value = null;
-  editingId.value = id;
+function confirmAction() {
+  const current = confirming.value;
+  if (!current) return;
+  const { action, group } = current;
+  if (action === 'whole') {
+    setWholeCity(draftState.value, group, group.wholeLine?.form.fee ?? '');
+  } else if (action === 'hoods') {
+    pending[group.code] = { code: group.code, name: group.name, state: group.state };
+    setByNeighborhoods(draftState.value, group.code);
+  } else {
+    removeCity(draftState.value, group.code);
+    delete pending[group.code];
+  }
+  confirming.value = null;
 }
 
-function confirmRow() {
-  const id = editingId.value;
-  if (!id || !valid(draft)) return;
-  rows[id] = { ...draft };
-  editingId.value = null;
+/** Sem bairros no IBGE: oferece a cidade inteira sem o diálogo de confirmação. */
+function wholeInstead(group: CityGroup) {
+  setWholeCity(draftState.value, group, group.wholeLine?.form.fee ?? '');
+}
+
+// ── Diálogo "Adicionar cidade" ──
+const addOpen = ref(false);
+const add = reactive<{
+  state: string;
+  city: IbgeCity | null;
+  mode: 'city' | 'neighborhood';
+  fee: string;
+  error: string | null;
+}>({
+  state: 'PR',
+  city: null,
+  mode: 'city',
+  fee: '',
+  error: null,
+});
+const cityList = ref<IbgeCity[]>([]);
+const cityOptions = ref<IbgeCity[]>([]);
+const loadingCities = ref(false);
+
+async function loadCities(state: string, preselect?: string) {
+  loadingCities.value = true;
+  try {
+    cityList.value = (await api.cities(state)).items;
+    cityOptions.value = cityList.value;
+    add.city = preselect ? (cityList.value.find((item) => item.code === preselect) ?? null) : null;
+  } catch (err) {
+    cityList.value = [];
+    cityOptions.value = [];
+    geoError.value = errorMessage(err);
+  } finally {
+    loadingCities.value = false;
+  }
+}
+
+function openAdd() {
+  geoError.value = null;
+  Object.assign(add, { mode: 'city', fee: '', error: null, city: null });
+  add.state = unitCity.value?.state ?? add.state;
+  addOpen.value = true;
+  void loadCities(add.state, unitCity.value?.code);
+}
+
+function onState(state: string) {
+  add.state = state;
+  void loadCities(state);
+}
+
+function filterCities(text: string, update: (fn: () => void) => void) {
+  update(() => {
+    const key = text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+    cityOptions.value = cityList.value.filter((item) =>
+      item.name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().includes(key),
+    );
+  });
+}
+
+function confirmAdd() {
+  const city = add.city;
+  if (!city) {
+    add.error = 'Escolha a cidade.';
+    return;
+  }
+  if (add.mode === 'city') {
+    const message = neighborhoodError({ name: city.name, fee: add.fee });
+    if (message !== null) {
+      add.error = `${message.replace('bairro', 'cidade')}.`;
+      return;
+    }
+    setWholeCity(draftState.value, city, add.fee);
+  } else {
+    pending[city.code] = { ...city };
+    setByNeighborhoods(draftState.value, city.code);
+  }
+  addOpen.value = false;
 }
 
 // ── Sair com mudança não salva ──
 const { leaveOpen, answer } = useLeaveGuard(dirty);
-
-const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
 </script>
 
 <template>
@@ -341,224 +397,129 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
     <FfCard
       aside
       v-if="form.deliveryMode === 'neighborhoods'"
-      title="Bairros atendidos"
-      :description="`${counts}. Bairro nunca se apaga: desligue o “Atende”.`"
+      title="Cidades atendidas"
+      :description="`${counts}. Nada se apaga: tirar da seleção desliga a linha.`"
     >
-      <p v-if="operation?.neighborhoods.length === 0" class="delivery__empty">
-        Nenhum bairro cadastrado.<template v-if="officialFree.length > 0">
-          Toque num bairro tracejado no mapa para adicioná-lo.</template
-        >
-      </p>
+      <FfNotice v-if="geoError" tone="error">{{ geoError }}</FfNotice>
+      <p v-if="groups.length === 0" class="delivery__empty">Nenhuma cidade atendida.</p>
 
-      <div
-        v-if="(operation?.neighborhoods.length ?? 0) > 0 || officialFree.length > 0"
-        class="areas"
-      >
-        <FfMapAreas
-          :areas="mapAreas"
-          :selected-id="selectedId"
-          :editing="canManage ? areaMode : null"
-          :store-point="storePoint"
-          :official-areas="officialFree"
-          :picked-code="pickedCode"
-          @select="selectRow"
-          @pick-official="pickOfficial"
-          @change="changeArea"
-        />
-        <div class="areas__bar">
-          <p class="areas__hint">
-            <template v-if="!selectedRow">
-              Toque num bairro para desenhar a área dele<template v-if="officialFree.length > 0">
-                ou num bairro tracejado, do IBGE, para adicioná-lo</template
-              >.
-            </template>
-            <template v-else-if="areaMode === 'draw'">
-              Clique os cantos de {{ selectedRow.name }} no mapa e feche no primeiro canto.
-            </template>
-            <template v-else-if="areaMode === 'edit'">
-              Arraste os cantos de {{ selectedRow.name }}.
-            </template>
-            <template v-else>{{ selectedRow.name }}</template>
-          </p>
-          <div v-if="canManage && selectedRow" class="areas__buttons">
+      <section v-for="group in groups" :key="group.code" class="city">
+        <header class="city__head">
+          <h3 class="city__title">{{ group.name }} – {{ group.state }}</h3>
+          <FfTag
+            :tone="group.mode === 'city' ? 'success' : 'neutral'"
+            :label="group.mode === 'city' ? 'Cidade inteira' : 'Por bairros'"
+          />
+          <q-btn
+            v-if="canManage"
+            icon="more_vert"
+            :aria-label="`Opções de ${group.name}`"
+            flat
+            round
+            dense
+          >
+            <q-menu>
+              <q-list>
+                <q-item
+                  v-close-popup
+                  clickable
+                  @click="confirming = { action: group.mode === 'city' ? 'hoods' : 'whole', group }"
+                >
+                  <q-item-section>
+                    {{ group.mode === 'city' ? 'Atender por bairros' : 'Atender a cidade inteira' }}
+                  </q-item-section>
+                </q-item>
+                <q-item v-close-popup clickable @click="confirming = { action: 'remove', group }">
+                  <q-item-section class="text-negative">Remover cidade</q-item-section>
+                </q-item>
+              </q-list>
+            </q-menu>
+          </q-btn>
+        </header>
+
+        <div v-if="group.mode === 'city' && group.wholeLine" class="delivery__row">
+          <q-input
+            v-model="group.wholeLine.form.fee"
+            prefix="R$"
+            inputmode="decimal"
+            :disable="!canManage"
+            outlined
+            stack-label
+            :label="`Taxa em ${group.name}`"
+            hide-bottom-space
+          />
+        </div>
+
+        <template v-else>
+          <q-input
+            v-model="searches[group.code]"
+            outlined
+            stack-label
+            label="Buscar bairro"
+            clearable
+            hide-bottom-space
+          />
+          <p v-if="loadedOfficial(group) === null" class="delivery__empty">Carregando bairros…</p>
+          <div
+            v-else-if="loadedOfficial(group)!.length === 0 && group.hoods.length === 0"
+            class="city__none"
+          >
+            <p class="delivery__empty">
+              O IBGE não tem bairros para esta cidade. Atenda a cidade inteira ou digite os bairros.
+            </p>
             <q-btn
-              v-if="!selectedRow.area"
-              :label="areaMode === 'draw' ? 'Cancelar desenho' : 'Desenhar área'"
-              icon="polyline"
-              @click="startArea('draw')"
+              v-if="canManage"
+              label="Atender a cidade inteira"
               outline
               no-caps
+              @click="wholeInstead(group)"
             />
-            <template v-else>
-              <q-btn
-                :label="areaMode === 'edit' ? 'Concluir edição' : 'Editar área'"
-                icon="edit"
-                @click="startArea('edit')"
-                outline
-                no-caps
-              />
-              <q-btn
-                label="Apagar área"
-                icon="delete"
-                @click="clearArea"
-                flat
-                no-caps
-                color="negative"
-              />
-            </template>
           </div>
-        </div>
-      </div>
-
-      <div v-if="canManage && picked" class="areas__official">
-        <p class="areas__hint">
-          Bairro oficial do IBGE: <strong>{{ picked.name }}</strong>
-        </p>
-        <q-input
-          v-model="pickedFee"
-          prefix="R$"
-          inputmode="decimal"
-          outlined
-          stack-label
-          label="Taxa"
-          hide-bottom-space
-        />
-        <div class="areas__buttons">
-          <q-btn
-            label="Adicionar bairro"
-            icon="add"
-            :disable="saving"
-            @click="addOfficial"
-            outline
-            no-caps
-          />
-          <q-btn
-            v-if="selectedRow"
-            :label="`Usar em ${selectedRow.name}`"
-            icon="swap_horiz"
-            @click="useOfficial"
-            outline
-            no-caps
-          />
-          <q-btn label="Fechar" flat no-caps @click="pickedCode = null" />
-        </div>
-      </div>
-
-      <ul v-if="mobile && (operation?.neighborhoods.length ?? 0) > 0" class="touch-list">
-        <li v-for="row in operation?.neighborhoods" :key="row.id">
-          <button
-            v-if="rows[row.id]"
-            type="button"
-            class="touch-list__row"
-            :disabled="!canManage"
-            @click="(selectRow(row.id), openRow(row.id))"
-          >
-            <span class="touch-list__name">{{ rows[row.id]!.name }}</span>
-            <span class="touch-list__fee">
-              {{ feeLabel(rows[row.id]!.fee)
-              }}<template v-if="!rows[row.id]!.area"> · sem área</template
-              ><template v-else-if="rows[row.id]!.ibgeCode"> · IBGE</template>
-            </span>
-            <FfTag
-              :tone="rows[row.id]!.active ? 'success' : 'neutral'"
-              :label="rows[row.id]!.active ? 'Atende' : 'Pausado'"
-            />
-          </button>
-        </li>
-      </ul>
-
-      <div v-else-if="(operation?.neighborhoods.length ?? 0) > 0" class="hoods">
-        <div class="hoods__head" aria-hidden="true">
-          <span>Bairro</span><span>Taxa</span><span>Atende</span><span />
-        </div>
-        <div
-          v-for="(row, index) in operation?.neighborhoods"
-          :key="row.id"
-          class="hoods__row"
-          :class="{ 'hoods__row--selected': row.id === selectedId }"
-          @focusin="selectRow(row.id)"
-          @click="selectRow(row.id)"
-        >
-          <template v-if="rows[row.id]">
+          <ul class="city__list">
+            <li v-for="item in itemsOf(group)" :key="item.id" class="city__item">
+              <q-checkbox
+                :model-value="item.line?.form.active ?? false"
+                :label="item.name"
+                :disable="!canManage"
+                @update:model-value="toggleItem(group, item, $event)"
+              />
+              <q-input
+                v-if="item.line?.form.active"
+                v-model="item.line.form.fee"
+                prefix="R$"
+                inputmode="decimal"
+                dense
+                outlined
+                :aria-label="`Taxa do bairro ${item.name}`"
+                :disable="!canManage"
+              />
+            </li>
+          </ul>
+          <form v-if="canManage" class="city__new" @submit.prevent="addCustom(group)">
             <q-input
-              v-model="rows[row.id]!.name"
+              v-model="customOf(group.code).name"
               outlined
-              :aria-label="`Nome do bairro ${row.name}`"
-              :disable="!canManage"
+              stack-label
+              label="Adicionar bairro pelo nome"
+              hide-bottom-space
             />
             <q-input
-              v-model="rows[row.id]!.fee"
-              outlined
+              v-model="customOf(group.code).fee"
               prefix="R$"
               inputmode="decimal"
-              :aria-label="`Taxa do bairro ${row.name}`"
-              :disable="!canManage"
+              outlined
+              stack-label
+              label="Taxa"
+              hide-bottom-space
             />
-            <q-toggle
-              v-model="rows[row.id]!.active"
-              color="primary"
-              :aria-label="`${row.name}: atende`"
-              :disable="!canManage"
-            />
-            <FfTag v-if="!rows[row.id]!.area" tone="neutral" label="sem área" class="hoods__tag" />
-            <FfTag
-              v-else-if="rows[row.id]!.ibgeCode"
-              tone="neutral"
-              label="IBGE"
-              class="hoods__tag"
-            />
-            <div v-if="canManage" class="hoods__moves">
-              <q-btn
-                icon="arrow_upward"
-                :aria-label="`Subir ${row.name}`"
-                :disable="saving || index === 0"
-                @click="move(index, -1)"
-                flat
-                no-caps
-                dense
-                round
-              />
-              <q-btn
-                icon="arrow_downward"
-                :aria-label="`Descer ${row.name}`"
-                :disable="saving || index === (operation?.neighborhoods.length ?? 0) - 1"
-                @click="move(index, 1)"
-                flat
-                no-caps
-                dense
-                round
-              />
-            </div>
-          </template>
-        </div>
-      </div>
+            <q-btn type="submit" icon="add" label="Adicionar" outline no-caps />
+          </form>
+        </template>
+      </section>
 
-      <form v-if="canManage" class="hoods__new" @submit.prevent="addRow">
-        <q-input
-          v-model="created.name"
-          outlined
-          stack-label
-          label="Novo bairro"
-          hide-bottom-space
-        />
-        <q-input
-          v-model="created.fee"
-          prefix="R$"
-          inputmode="decimal"
-          outlined
-          stack-label
-          label="Taxa"
-          hide-bottom-space
-        />
-        <q-btn
-          type="submit"
-          icon="add"
-          label="Adicionar bairro"
-          :disable="saving"
-          outline
-          no-caps
-        />
-      </form>
+      <div v-if="canManage">
+        <q-btn label="Adicionar cidade" icon="add" outline no-caps @click="openAdd" />
+      </div>
     </FfCard>
 
     <FfCard
@@ -628,21 +589,45 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
 
     <FfSaveBar v-if="canManage" :dirty="dirty" :saving="saving" @save="submit" @discard="discard" />
 
-    <q-dialog v-model="dialogOpen">
+    <q-dialog v-model="addOpen">
       <q-card class="dialog-card">
         <q-card-section>
-          <h2 class="dialog-card__title">Editar bairro</h2>
+          <h2 class="dialog-card__title">Adicionar cidade</h2>
         </q-card-section>
         <q-card-section class="dialog-card__body">
-          <q-input
-            v-model="draft.name"
+          <q-select
+            :model-value="add.state"
+            :options="[...UFS]"
             outlined
             stack-label
-            label="Nome do bairro"
+            label="Estado"
             hide-bottom-space
+            @update:model-value="onState"
+          />
+          <q-select
+            v-model="add.city"
+            :options="cityOptions"
+            option-value="code"
+            option-label="name"
+            :loading="loadingCities"
+            use-input
+            input-debounce="0"
+            outlined
+            stack-label
+            label="Cidade"
+            hide-bottom-space
+            @filter="filterCities"
+          />
+          <q-option-group
+            v-model="add.mode"
+            :options="[
+              { value: 'city', label: 'Cidade inteira, com uma taxa' },
+              { value: 'neighborhood', label: 'Por bairros' },
+            ]"
           />
           <q-input
-            v-model="draft.fee"
+            v-if="add.mode === 'city'"
+            v-model="add.fee"
             prefix="R$"
             inputmode="decimal"
             outlined
@@ -650,20 +635,24 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
             label="Taxa"
             hide-bottom-space
           />
-          <q-item tag="label" class="q-px-none">
-            <q-item-section>
-              <q-item-label class="text-weight-bold">Atende</q-item-label>
-              <q-item-label caption>Desligado, o bairro pausa.</q-item-label>
-            </q-item-section>
-            <q-item-section side>
-              <q-toggle v-model="draft.active" color="primary" aria-label="Atende" />
-            </q-item-section>
-          </q-item>
-          <FfNotice v-if="formError" tone="error">{{ formError }}</FfNotice>
+          <FfNotice v-if="add.error" tone="error">{{ add.error }}</FfNotice>
         </q-card-section>
         <q-card-actions align="right" class="dialog-card__actions">
-          <q-btn label="Cancelar" @click="dialogOpen = false" outline no-caps />
-          <q-btn label="Pronto" @click="confirmRow" color="primary" unelevated no-caps />
+          <q-btn label="Cancelar" @click="addOpen = false" outline no-caps />
+          <q-btn label="Adicionar" @click="confirmAdd" color="primary" unelevated no-caps />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="confirmOpen">
+      <q-card class="dialog-card">
+        <q-card-section>
+          <h2 class="dialog-card__title">{{ confirming?.group.name }}</h2>
+          <p class="dialog-card__text">{{ confirming ? CONFIRM_TEXT[confirming.action] : '' }}</p>
+        </q-card-section>
+        <q-card-actions align="right" class="dialog-card__actions">
+          <q-btn label="Cancelar" @click="confirmOpen = false" outline no-caps />
+          <q-btn label="Confirmar" @click="confirmAction" color="primary" unelevated no-caps />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -714,124 +703,55 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
   color: var(--ff-text-3);
 }
 
-.hoods {
+.city {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid var(--ff-divider);
 }
 
-.hoods__head,
-.hoods__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px 72px 100px;
+.city__head {
+  display: flex;
   gap: 12px;
   align-items: center;
 }
 
-.hoods__head {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ff-text-3);
-}
-
-.hoods :deep(.q-field--outlined .q-field__control) {
-  height: 48px;
-  min-height: 48px;
-}
-
-.areas {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.areas__bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.areas__hint {
+.city__title {
+  flex: 1;
   margin: 0;
-  font-size: 13px;
-  color: var(--ff-text-3);
+  font-size: 16px;
+  font-weight: 700;
 }
 
-.areas__official {
+.city__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.city__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 12px;
+  align-items: center;
+}
+
+.city__none {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  align-items: flex-start;
 }
 
-.areas__buttons {
-  display: flex;
-  gap: 8px;
-}
-
-.hoods__row--selected {
-  background: var(--ff-surface-2, rgb(30 107 71 / 8%));
-  border-radius: var(--ff-radius-option);
-}
-
-.hoods__tag {
-  grid-column: 1 / -1;
-  justify-self: start;
-}
-
-.hoods__moves {
-  display: flex;
-}
-
-.hoods__new {
+.city__new {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 150px auto;
   gap: 12px;
   align-items: end;
-  padding-top: 8px;
-}
-
-.touch-list {
-  padding: 0;
-  margin: 0 -18px;
-  list-style: none;
-}
-
-.touch-list__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'name tag'
-    'fee tag';
-  gap: 2px 12px;
-  align-items: center;
-  width: 100%;
-  min-height: 64px;
-  padding: 12px 18px;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-top: 1px solid var(--ff-divider);
-}
-
-.touch-list__name {
-  grid-area: name;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.touch-list__fee {
-  grid-area: fee;
-  font-size: 13px;
-  color: var(--ff-text-3);
-}
-
-.touch-list__row > :last-child {
-  grid-area: tag;
 }
 
 .dialog-card {
@@ -862,7 +782,8 @@ const feeLabel = (fee: string) => `R$ ${fee || '0,00'}`;
 }
 
 @media (max-width: 599px) {
-  .hoods__new {
+  .city__new,
+  .city__item {
     grid-template-columns: 1fr;
   }
 }

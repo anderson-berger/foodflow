@@ -1,6 +1,6 @@
 // Provedores externos de CEP e geocodificação (spec 023; decisões 198 e 201).
 // Todos recebem o fetch por parâmetro: os testes passam um falso, nunca há rede de verdade.
-import { BRAND, type CepLookupResult, type GeoPoint } from '@foodflow/contracts';
+import { BRAND, type CepLookupResult, type GeoPoint, type IbgeCity } from '@foodflow/contracts';
 import { z } from 'zod';
 
 export type Fetch = typeof fetch;
@@ -161,4 +161,25 @@ export async function nominatimLocate(
   if (!first) return { status: 'not_found' };
   const point = validPoint(first.lat, first.lon);
   return point ? { status: 'found', value: point } : { status: 'not_found' };
+}
+
+const IbgeMunicipalities = z.array(z.object({ id: z.number().int(), nome: z.string().min(1) }));
+
+/** Municípios de uma UF na API de localidades do IBGE (spec 032). Ordem alfabética. */
+export async function ibgeCities(
+  fetchFn: Fetch,
+  state: string,
+): Promise<ProviderResult<IbgeCity[]>> {
+  const res = await getJson(
+    fetchFn,
+    `https://servicodados.ibge.gov.br/api/v1/localidades/estados/${state}/municipios`,
+  );
+  if (res === null || res.status !== 200) return { status: 'failed' };
+  const parsed = IbgeMunicipalities.safeParse(res.body);
+  if (!parsed.success) return { status: 'failed' };
+  const items = parsed.data
+    .map((city) => ({ code: String(city.id), name: city.nome, state }))
+    .filter((city) => /^\d{7}$/.test(city.code))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  return items.length > 0 ? { status: 'found', value: items } : { status: 'not_found' };
 }

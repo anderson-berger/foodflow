@@ -135,6 +135,15 @@ describe('endereço da loja: constraints', () => {
       ).rejects.toMatchObject({ code: CHECK_VIOLATION, constraint: 'geo_lookups_kind_check' });
     });
     await inRolledBackTransaction(async () => {
+      // Spec 032: a lista de municípios e a marca de "cidade já buscada" também são aceitas.
+      for (const kind of ['cities', 'neighborhoods']) {
+        await app.query(`insert into geo_lookups (kind, key, payload) values ($1, $2, '{}')`, [
+          kind,
+          randomUUID(),
+        ]);
+      }
+    });
+    await inRolledBackTransaction(async () => {
       // O banco é compartilhado com os testes da API: a chave é só deste caso.
       const key = randomUUID();
       const insert = (kind: string) =>
