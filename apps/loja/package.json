@@ -2,7 +2,7 @@
   "name": "@foodflow/loja",
   "private": true,
   "type": "module",
-  "productName": "FoodFlow Loja",
+  "productName": "EatWise Loja",
   "scripts": {
     "dev": "quasar dev",
     "build": "quasar build",

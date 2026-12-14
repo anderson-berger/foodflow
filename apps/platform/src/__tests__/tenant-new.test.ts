@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { BRAND } from '@foodflow/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import TenantNewPage from '../pages/TenantNewPage.vue';
 import { api } from './api-mock';
@@ -111,7 +112,7 @@ describe('cadastro', () => {
 
     await click(byText(root, 'button', 'Copiar mensagem'));
     expect(writeText).toHaveBeenLastCalledWith(
-      `Olá, José! Seu acesso ao FoodFlow está pronto. Defina a sua senha por este link (vale 72 horas): ${INVITE_URL}`,
+      `Olá, José! Seu acesso ao ${BRAND.name} está pronto. Defina a sua senha por este link (vale 72 horas): ${INVITE_URL}`,
     );
   });
 

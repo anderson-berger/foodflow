@@ -13,6 +13,13 @@ export const RESERVED_SLUGS = [
   'static',
   'assets',
   'mail',
+  'painel',
+  'stage',
+  'entrar',
+  'blog',
+  'ajuda',
+  'status',
+  'docs',
 ] as const;
 
 /** A mensagem da recusa por nome reservado; a API a troca por `slug_reserved`. */

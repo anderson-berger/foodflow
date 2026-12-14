@@ -58,6 +58,13 @@ describe('restaurante da plataforma', () => {
     expect(UpdateTenantInput.safeParse({ plan: null }).success).toBe(true);
   });
 
+  it.each(['painel', 'stage', 'entrar', 'blog', 'ajuda', 'status', 'docs', 'mail'])(
+    'o slug %s é reservado',
+    (slug) => {
+      expect(CreateTenantInput.safeParse({ ...valid, slug }).success).toBe(false);
+    },
+  );
+
   it('os três códigos novos', () => {
     expect(ERRORS.slug_reserved.status).toBe(422);
     expect(ERRORS.slug_taken.status).toBe(409);

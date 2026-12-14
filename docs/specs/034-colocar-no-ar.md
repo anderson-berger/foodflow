@@ -52,7 +52,7 @@ Respostas do usuário nesta sessão:
   - `*.stage.eatwise.com.br`;
   - `admineatwise.com.br` + `*.admineatwise.com.br`.
 - O CloudFront aceita o curinga numa distribuição (lojas) e o nome exato noutra (painel). A 034c confere isso no primeiro deploy.
-- As duas zonas ficam no Route 53 da conta de prod (decisão 54). `stage.eatwise.com.br` e `stage.admineatwise.com.br` são delegadas para a conta de stage por registros NS.
+- As duas zonas (`eatwise.com.br` e `admineatwise.com.br`) ficam no Route 53 da conta única (decisão 218), sem delegação. Os nomes `stage.…` são registros dentro da mesma zona. A validação dos certificados é por DNS, nessas zonas.
 
 ## Tarefas
 
@@ -96,5 +96,5 @@ Todos vão para um tópico SNS com assinatura por e-mail. O e-mail é um parâme
 
 ## O que o usuário faz por fora
 
-- Registrar `eatwise.com.br` e `admineatwise.com.br` no Registro.br e conferir o nome no INPI (decisão 54).
-- Executar o runbook [`bootstrap-aws-neon.md`](../runbooks/bootstrap-aws-neon.md) antes da 034c: contas AWS, Neon, GitHub Pro ou Team e Serverless.
+- Registrar `eatwise.com.br` e `admineatwise.com.br` no Registro.br e conferir o nome no INPI (decisão 54). O registro foi feito em 14/12/2026.
+- Executar o runbook [`bootstrap-aws-neon.md`](../runbooks/bootstrap-aws-neon.md) antes da 034c: conta AWS única, Neon, GitHub Pro ou Team e Serverless. As zonas do Route 53 e a troca dos servidores no Registro.br estão na seção "DNS: Route 53 e Registro.br" do runbook.

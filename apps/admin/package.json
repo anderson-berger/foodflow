@@ -2,7 +2,7 @@
   "name": "@foodflow/admin",
   "private": true,
   "type": "module",
-  "productName": "FoodFlow Admin",
+  "productName": "EatWise Admin",
   "scripts": {
     "dev": "quasar dev",
     "build": "quasar build",
