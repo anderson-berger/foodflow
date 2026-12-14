@@ -876,6 +876,8 @@ apps/admin/src/
 
 ## 13. Infraestrutura e ambientes
 
+> **Endereços (14/12/2026):** os domínios da tabela abaixo são exemplos da época. Valem os da [spec 034](034-colocar-no-ar.md) (decisões 214 e 215): `eatwise.com.br` para o painel e as lojas e `admineatwise.com.br` para a plataforma.
+
 | | Local | Stage | Prod |
 |---|---|---|---|
 | Admin | `http://localhost:9000` | `admin.stage.foodflow.com.br` | `admin.foodflow.com.br` |

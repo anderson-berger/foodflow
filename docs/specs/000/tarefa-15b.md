@@ -2,6 +2,8 @@
 
 > Spec: seção 13 (serviços do Compose, artefatos), 11 (agendamento, concorrência, permissão), 7.4 (medir o login) · Depende de: T15a **e do nome e domínios definidos** · **Revisão Opus: sim**
 
+> **Endereços e acréscimos (14/12/2026):** esta tarefa é a 034c. Valem os endereços da [spec 034](../034-colocar-no-ar.md) (decisão 215), e o `serverless.ts` ganha a retenção de logs e os alarmes da decisão 216.
+
 ## Arquivos
 
 ```
