@@ -5,7 +5,7 @@ import {
   symRoundedReceiptLong,
 } from '@quasar/extras/material-symbols-rounded';
 import { QIcon, useQuasar } from 'quasar';
-import { computed, onMounted, onUnmounted, shallowRef } from 'vue';
+import { computed, onMounted, shallowRef } from 'vue';
 import ClosedBanner from '../modules/store/components/ClosedBanner.vue';
 import CategoryTabs from '../modules/store/components/CategoryTabs.vue';
 import CouponBanner from '../modules/store/components/CouponBanner.vue';
@@ -26,6 +26,7 @@ import {
   useCartStore,
   useOpenOrder,
   useStorefrontStore,
+  useVisibleInterval,
 } from '@foodflow/store-core';
 import UiButton from '../ui/UiButton.vue';
 import UiEmpty from '../ui/UiEmpty.vue';
@@ -76,13 +77,13 @@ async function reloadMenu() {
 
 // O estado de aberta vem da API: a página só relê a loja de tempos em tempos.
 const RELOAD_MS = 60_000;
-let timer: ReturnType<typeof setInterval> | undefined;
+// Só com a aba visível; ao voltar, relê na hora (034b).
+const reload = useVisibleInterval(() => void storefront.reloadStore(), RELOAD_MS);
 onMounted(() => {
   void storefront.load();
   void openOrder.load();
-  timer = setInterval(() => void storefront.reloadStore(), RELOAD_MS);
+  reload.start();
 });
-onUnmounted(() => clearInterval(timer));
 </script>
 
 <template>
