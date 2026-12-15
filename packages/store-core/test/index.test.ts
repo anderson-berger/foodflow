@@ -29,6 +29,7 @@ describe('entrada pública do store-core', () => {
         'timeline',
         'useOpenOrder',
         'useOrderTracking',
+        'useVisibleInterval',
         'maskPhone',
         'maskPostalCode',
         'useCartQuantity',

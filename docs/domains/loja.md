@@ -11,7 +11,7 @@ Definidas em `apps/loja/src/router/routes.ts`. Cada loja é um subdomínio (`<sl
 | `/` | `apps/loja/src/pages/StorePage.vue` | Topo, abas, destaques, categorias do cardápio e unidades |
 | `/montar` | `apps/loja/src/modules/menu-builder/pages/MenuBuilderPage.vue` | O montador de produtos de grade com divisão (`?produto=<id>`) |
 | `/checkout` | `apps/loja/src/modules/checkout/pages/CheckoutPage.vue` | Dados do cliente, entrega, pagamento e envio |
-| `/pedido` | `apps/loja/src/modules/orders/pages/OrderPage.vue` | O acompanhamento do pedido (consulta a cada 15 s) |
+| `/pedido` | `apps/loja/src/modules/orders/pages/OrderPage.vue` | O acompanhamento do pedido (consulta a cada 15 s, só com a aba visível) |
 | `/_componentes` | `apps/loja/src/dev/ComponentsPage.vue` | Galeria dos componentes, só em desenvolvimento |
 | outra | | Volta para `/` |
 
@@ -39,13 +39,14 @@ O comportamento sem visual (decisão 76): nenhum arquivo Vue e nenhum CSS. A loj
 | Carrinho | `packages/store-core/src/cart/cart.ts` | Um só tipo de item (`kind: 'item'`), que guarda a entrada que gerou a cotação. Chave `ff.cart.v3` |
 | Persistência | `packages/store-core/src/cart/storage.ts` | Salva o carrinho no `localStorage` por 24 h desde a última mudança. Sem `localStorage`, nada lança |
 | Quantidade | `packages/store-core/src/cart/useCartQuantity.ts` | Mudar a quantidade de um item e o teto `MAX_ITEM_QUANTITY` |
-| Loja e cardápio | `packages/store-core/src/storefront/storefront.ts` | Carrega a loja e o cardápio (`getMenu`); `reloadStore` relê a loja, e a `StorePage` o chama a cada 60 s; `reloadMenu` relê o cardápio |
+| Loja e cardápio | `packages/store-core/src/storefront/storefront.ts` | Carrega a loja e o cardápio (`getMenu`); `reloadStore` relê a loja, e a `StorePage` o chama a cada 60 s com a aba visível (`useVisibleInterval`); `reloadMenu` relê o cardápio |
 | Montador | `packages/store-core/src/menu-builder/useSizedBuilder.ts` | O estado do montador de tamanho e a cotação (`quoteItem`, de `@foodflow/menu-pricing`) |
 | Adicionar | `packages/store-core/src/menu-builder/useAddMenuItem.ts` | Pedem a cotação ao servidor e só então põem no carrinho |
 | Produto | `packages/store-core/src/menu-builder/useVariantBuilder.ts` | O estado do diálogo do produto (variação ou combo) e a cotação (`quoteItem`) |
 | Checkout | `packages/store-core/src/checkout/useCheckout.ts` | O formulário, o envio e a tentativa de pedido |
 | Endereço | `packages/store-core/src/checkout/address-lookup.ts` | Regras puras: o que o CEP preenche (`applyCep`) e a área que ele sugere (`suggestNeighborhood`, com `normalizePlaceName`); `applyAreaResult` decide a marca pelo ponto do endereço (spec 030) |
-| Pedido | `packages/store-core/src/order/useOrderTracking.ts` | Consulta o pedido a cada 15 s |
+| Consulta visível | `packages/store-core/src/polling/useVisibleInterval.ts` | O intervalo das consultas da loja: para com a aba escondida e, quando ela volta, consulta na hora e recomeça (034b) |
+| Pedido | `packages/store-core/src/order/useOrderTracking.ts` | Consulta o pedido a cada 15 s com a aba visível (`useVisibleInterval`) |
 | Tema | `packages/store-core/src/theme/deriveTheme.ts` | Das escolhas do restaurante às variáveis CSS |
 
 **Endereço no checkout (spec 025, decisão 203).** Na entrega, o cliente digita o CEP (máscara `#####-###`); com 8 dígitos o `useCheckout` busca em `GET /public/cep/:cep` e preenche rua, bairro, cidade e UF, e a tela leva o foco ao número. "Não sei o CEP" libera os campos sem o CEP; cidade e UF já vêm com as da loja (`PublicStore.units[].city` e `state`). Na entrega por bairro, o bairro do CEP é comparado com a lista da loja, sem acento e sem diferença de maiúscula: se casar, a área vem marcada com "Sugerido pelo seu CEP"; se não, aparece o aviso e nada é marcado. A sugestão nunca troca a área que o cliente já escolheu, e a taxa é a da área escolhida (decisão 200). CEP inexistente ou fora do ar só mostra um aviso: o pedido nunca fica preso no CEP. O aparelho lembra o endereço em `ff.customer.v2`; do `ff.customer.v1` aproveita nome e telefone, descarta o endereço em texto e apaga a chave.

@@ -29,8 +29,14 @@ const order = (over: Partial<PublicOrder> = {}): PublicOrder => ({
   ...over,
 });
 
+function setVisibility(state: 'visible' | 'hidden') {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -53,6 +59,21 @@ describe('useOrderTracking', () => {
     expect(tracking.order.value?.status).toBe('completed');
     await vi.advanceTimersByTimeAsync(60_000);
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('aba escondida: não consulta; ao voltar, consulta na hora', async () => {
+    const fetch = fakeApi({ '/orders/track': () => json(order()) });
+    const { scope, tracking } = start();
+    await tracking.load();
+
+    setVisibility('hidden');
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    setVisibility('visible');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    scope.stop();
   });
 
   it('o intervalo some com o escopo', async () => {

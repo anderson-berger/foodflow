@@ -95,7 +95,7 @@ A página da loja ([`StorePage.vue`](../../apps/loja/src/pages/StorePage.vue)) m
 - **Cabeçalho:** `statusText`: "Aberta · fecha às 23:30", "Pausada · volta às 21:10", "Fechada · abre hoje às 18:00" (ou "amanhã", ou o dia da semana) e "Fechada" sem turno.
 - **Barra de condições:** `deliverySummary`: entrega (fixa ou "a partir de" o menor bairro), tempo, pedido mínimo (só se maior que 0) e "Retirada no balcão". O botão "Horários e pagamento" abre o diálogo com `weekRows` (7 dias a partir de hoje no fuso da loja; "vira o dia", "24 horas" ou "Fechado") e `paymentNames`.
 - **Loja fechada:** um aviso com `role="status"`. O cardápio, o montador e o carrinho continuam funcionando; o bloqueio do pedido é da 006.
-- **Recarga:** o estado vem da API. Enquanto a página está montada, o `reloadStore()` relê a loja a cada 60 s; se falhar, mantém a loja atual.
+- **Recarga:** o estado vem da API. Enquanto a página está montada, o `reloadStore()` relê a loja a cada 60 s, só com a aba visível (ao voltar, relê na hora; 034b); se falhar, mantém a loja atual.
 - A lista "Nossas unidades" segue com "Aberta agora"/"Fechada" por unidade.
 
 ## Entrega por seleção (spec 032, decisão 211)

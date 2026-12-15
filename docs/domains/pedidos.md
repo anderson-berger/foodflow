@@ -60,7 +60,7 @@ O pedido guarda um **retrato** de tudo: nome e tamanho do item, preços, bairro,
 - A loja gera a chave e o token juntos, e eles valem até o pedido dar certo (decisão 114). Ficam na memória.
 - O banco guarda só o hash do token (`tracking_token_hash`). Na loja, o token fica no fragmento da URL (`/pedido#<token>`), que não vai para o servidor.
 - O aparelho guarda até 10 pedidos, o mais novo primeiro (`orders-storage.ts`). A página da loja mostra "Acompanhar pedido #N" para o mais novo, com menos de 24 h.
-- A página do pedido consulta a cada 15 s.
+- A página do pedido consulta a cada 15 s, só com a aba visível. Quando a aba volta, consulta na hora (034b).
 - O `PublicOrder` não traz nome, telefone nem endereço. O Pix só aparece com o pagamento pendente e o pedido aberto.
 
 ## Status
